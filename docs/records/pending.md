@@ -12,3 +12,5 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - `prototipo/tomas.py`: podman y el Motor solo se prueban con un doble; el CI no tiene GPU ni modelos. La primera Toma (GVMG-4) es la prueba real; después, decidir cómo dejar una prueba de humo.
 - `prototipo/tomas.py`: una Toma ya hecha se salta aunque hayan cambiado los modelos, el Motor o la imagen (solo se compara la petición).
 - `prototipo/tomas.py`: un corte entre las sustituciones finales deja audio sin Ficha; la siguiente pasada lo rehace, y en ese estado un encargo cambiado no para.
+- CI: `Install` (`apt-get` de `ffmpeg`) se quedó parado casi 10 minutos el 2026-12-22 en el PR #2; repetido, pasó. Si vuelve a pasar, plazo y reintentos en `ciInstall`.
+- Flujo (para Galivelop-workflow): `agent-signatures.py` lee la ruta de `--body-file` con el `;` pegado y rechaza la orden; mientras, `gh pr create` va sin nada detrás.
