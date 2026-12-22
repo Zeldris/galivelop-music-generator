@@ -368,7 +368,7 @@
     "command": ""
   },
   "plan": [],
-  "taskId": "GVM-\\d+",
+  "taskId": "GVMG-\\d+",
   "subagentCap": 30,
   "subagentCapStep": 10,
   "subagentCounterStaleDays": 7,
@@ -406,7 +406,7 @@
   ],
   "installLocal": false,
   "workerHint": true,
-  "projectSkillPrefix": "gvm-",
+  "projectSkillPrefix": "gvmg-",
   "prepushCiWarn": true,
   "prepushCiWarnTimeout": 10,
   "prepushClashBranches": 10,
