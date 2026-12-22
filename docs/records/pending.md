@@ -4,7 +4,11 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 
 ## Pendiente
 
-- DDD, pregunta 1: ¿efectos y onomatopeyas van aquí, en galivelop-voice-generator o en otro repo?
-- DDD, pregunta 3: ¿la Biblioteca guarda el audio en git o solo la Ficha? El MP3 de referencia C3 está fuera de git.
-- DDD, pregunta 4: ¿se mantiene el Motivo común entre vídeos?
-- Sin tests: check solo comprueba sintaxis. Falta relatedTests y ci-local.py --validate en check (avisos de doctor).
+- DDD: licencia del modelo de efectos sin confirmar (D-4).
+- Imagen de podman: el `Containerfile` parte de `archlinux:latest`, así que no se puede rehacer igual. Guardar un `podman save` o la lista de paquetes (GVMG-24).
+- Las Tomas descartadas van a la misma carpeta de salida que las buenas (invariante 3 del DDD); separarlas antes de la Escucha (GVMG-5).
+- Lista de nombres privados (`.claude/gw.local.json`, no se sube): faltan los nombres, los pone la persona.
+- `prototipo/tomas.py`: con SIGTERM o al cerrar la terminal no se quita el contenedor; solo lo corta `--timeout` (1500 s).
+- `prototipo/tomas.py`: podman y el Motor solo se prueban con un doble; el CI no tiene GPU ni modelos. La primera Toma (GVMG-4) es la prueba real; después, decidir cómo dejar una prueba de humo.
+- `prototipo/tomas.py`: una Toma ya hecha se salta aunque hayan cambiado los modelos, el Motor o la imagen (solo se compara la petición).
+- `prototipo/tomas.py`: un corte entre las sustituciones finales deja audio sin Ficha; la siguiente pasada lo rehace, y en ese estado un encargo cambiado no para.

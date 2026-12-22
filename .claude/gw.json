@@ -67,7 +67,9 @@
   "setup": [],
   "check": [
     "node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs",
-    "python3 -c \"import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())\""
+    "python3 -c \"import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())\"",
+    "python3 -m unittest discover -s prototipo",
+    "python3 .claude/gw/scripts/ci-local.py --validate"
   ],
   "checkWrapper": "",
   "checkLockWait": 0,
@@ -326,6 +328,7 @@
   ],
   "ciKeepSteps": true,
   "ciOnPush": true,
+  "ciInstall": ["sudo apt-get update", "sudo apt-get install -y ffmpeg"],
   "ciFailedLines": 40,
   "legacyNames": true,
   "legacyNamesSkip": [
@@ -342,7 +345,9 @@
     "^encargos/[^/]+\\.json$"
   ],
   "roadmap": false,
-  "roadmapFiles": [],
+  "roadmapFiles": [
+    {"path": "docs/roadmap.md", "done": "hecho", "open": ["pendiente", "en curso"]}
+  ],
   "selector": {
     "cases": []
   },
@@ -355,7 +360,10 @@
   "scoutDir": ".claude/gw/scout",
   "scoutMaxAgeDays": 30,
   "relatedTests": {
-    "fast": [],
+    "fast": [
+      {"command": "python3 -m unittest discover -s prototipo", "paths": "^(prototipo/.*\\.py|motor/SHA256SUMS)$"},
+      {"command": "node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs", "paths": "^prototipo/.*\\.mjs$"}
+    ],
     "slow": []
   },
   "changeSize": {

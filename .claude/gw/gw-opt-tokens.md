@@ -10,6 +10,7 @@ las crea una vez; desde entonces son del proyecto.
 - `python3 .claude/gw/scripts/recover.py --state` y `--search "<texto>"`: recuperar lo que se llevó una
   compactación.
 - `gw-orchestrate-dealer`: el trabajo de más de un paso, repartido a subagentes de contexto limpio.
+- Leer otros repos: con `gw-worker` o `Explore`, no con `general-purpose` (arranque medido el 2026-12-22: 7,6k tokens frente a 26k).
 
 ## Costes conocidos
 
