@@ -4,7 +4,8 @@
   python3 tomas.py <encargo.json> <carpeta de salida> [semilla ...]
 
 El encargo lleva `nombre` y `peticion` (el JSON de acestep.cpp). Cada toma deja su WAV, su MP3 y su ficha: lo necesario para repetirla
-(modelos, motor, peticiones, semillas y masterizado), sus licencias, las huellas de los audios y las medidas. Sin ficha, la toma se rehace.
+(modelos, motor, peticiones, semillas, dispositivo y masterizado), sus licencias, las huellas de los audios y las medidas. Una toma sin
+su WAV, su MP3 o su ficha se rehace; si el encargo ha cambiado desde la ficha, se para.
 Las medidas no dicen si la música gusta: eso lo decide quien escucha.
 """
 import fcntl
@@ -15,6 +16,7 @@ import re
 import subprocess
 import sys
 import time
+import uuid
 from pathlib import Path
 
 BASE = Path.home() / ".local/share/galivelop-audio"
@@ -24,6 +26,8 @@ LUFS, PEAK = -14.0, -1.0
 MIN_FREE_GB = 4.0
 SUMS = Path(__file__).resolve().parent.parent / "motor/SHA256SUMS"
 MP3_RATE = "320k"
+DEVICE = "Vulkan0"  # con --device, acestep.cpp falla en vez de calcular en CPU sin avisar
+TIMEOUT = 1500
 WEIGHTS_LICENSE = ("MIT, según la ficha de https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF "
                    "(leída el 2026-12-22, docs/research/audio-sistema.md)")
 
@@ -33,14 +37,32 @@ def free_gb():
 
 
 def engine(tool, work, request):
-    """Corre una herramienta de acestep.cpp en su contenedor, sin red."""
-    cmd = ["podman", "run", "--rm", "--network", "none", "--device", "/dev/dri", "--memory", "7g", "--security-opt", "label=disable",
+    """Corre una herramienta de acestep.cpp en su contenedor, sin red, y lo quita pase lo que pase."""
+    # Al vencer el plazo o con Ctrl+C muere el cliente de podman, no el contenedor, que seguiría con la GPU.
+    name = f"galivelop-{tool}-{uuid.uuid4().hex[:12]}"
+    cmd = ["podman", "run", "--rm", "--name", name, "--timeout", str(TIMEOUT), "--network", "none", "--device", "/dev/dri",
+           "--memory", "7g", "--security-opt", "label=disable",
            "-v", f"{BASE}/src/acestep.cpp:/w:ro", "-v", f"{BASE}/models:/m:ro", "-v", f"{work}:/o", "-w", "/o", IMAGE,
-           f"/w/build/{tool}", "--models", "/m", "--request", request]
+           f"/w/build/{tool}", "--models", "/m", "--request", request, "--device", DEVICE]
     start = time.time()
-    with open(work / f"{tool}-{Path(request).stem}.log", "w") as log:
-        subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, check=True, timeout=1500)
+    try:
+        with open(log_path(tool, work, request), "w") as log:
+            subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, check=True, timeout=TIMEOUT)
+    finally:
+        subprocess.run(["podman", "rm", "-f", "-t", "0", name], capture_output=True)
     return round(time.time() - start, 1)
+
+
+def log_path(tool, work, request):
+    return work / f"{tool}-{Path(request).stem}.log"
+
+
+def backends(tool, work, request):
+    """Las líneas del registro que dicen en qué se ha calculado."""
+    lines = re.findall(r"^\[Load\] .* backend: .*$", log_path(tool, work, request).read_text(errors="replace"), re.M)
+    if not lines:
+        sys.exit(f"{log_path(tool, work, request)} no dice en qué dispositivo se ha calculado")
+    return lines
 
 
 def output(*cmd):
@@ -59,10 +81,20 @@ def environment():
     present = sorted(path.name for path in (BASE / "models").glob("*.gguf"))
     if sorted(sums) != present:
         sys.exit(f"Los modelos de {BASE / 'models'} no son los de {SUMS}: {sorted(set(sums) ^ set(present))}")
+    wrong = [name for name in present if sha256(BASE / "models" / name) != sums[name]]
+    if wrong:
+        sys.exit(f"La huella no es la de {SUMS}: {', '.join(wrong)}")
+    changed = output("git", "-C", str(source), "status", "--porcelain", "--untracked-files=no")
+    if changed:
+        sys.exit(f"{source} tiene cambios sin commit, y el commit de la ficha no sería lo compilado:\n{changed}")
+    build = source / "build"
+    binaries = [build / "ace-lm", build / "ace-synth", *sorted(lib for lib in build.glob("libggml*.so*") if not lib.is_symlink())]
     return {"motor": "ACE-Step 1.5 (acestep.cpp)",
             "licencias": {"motor": f"{(source / 'LICENSE').read_text().splitlines()[0]} (acestep.cpp)", "pesos": WEIGHTS_LICENSE},
             "modelos": sums,
             "commit_acestep_cpp": output("git", "-C", str(source), "rev-parse", "HEAD"),
+            "binarios": {str(path.relative_to(source)): sha256(path) for path in binaries},
+            "dispositivo": DEVICE,
             "imagen_podman": {"nombre": IMAGE, "id": output("podman", "image", "inspect", "--format", "{{.Id}}", IMAGE)},
             "ffmpeg": output("ffmpeg", "-version").splitlines()[0]}
 
@@ -114,6 +146,13 @@ def master(source, target):
     return chain
 
 
+def write_atomic(path, text):
+    """Un corte no puede dejar un JSON a medias en su sitio."""
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(text)
+    os.replace(temporary, path)
+
+
 def main(argv):
     order = json.loads(Path(argv[0]).read_text())
     out = Path(argv[1]).expanduser()
@@ -128,19 +167,24 @@ def main(argv):
         setup = environment()
         for seed in seeds:
             name = f"{order['nombre']}-{seed}"
-            if (out / f"{name}.ficha.json").exists():
-                print(f"{name}: ya existe, no se repite", flush=True)
-                continue
+            wav, mp3, card_path = (out / f"{name}.{suffix}" for suffix in ("wav", "mp3", "ficha.json"))
+            # `seed` solo fija el DiT; sin `lm_seed`, ace-lm se inventa una y los códigos cambian. Sin wav24, el motor da MP3.
+            request = {"lm_seed": seed, **order["peticion"], "seed": seed, "output_format": "wav24"}
+            if card_path.exists():
+                if json.loads(card_path.read_text())["peticion"] != request:
+                    sys.exit(f"{card_path} es de otra petición: el encargo ha cambiado. Usa otro `nombre` u otra carpeta")
+                if wav.exists() and mp3.exists():
+                    print(f"{name}: ya existe, no se repite", flush=True)
+                    continue
             if free_gb() < MIN_FREE_GB:
                 sys.exit(f"Solo hay {free_gb():.1f} GB de memoria libre; hacen falta {MIN_FREE_GB}")
-            # `seed` solo fija el DiT; sin `lm_seed`, ace-lm se inventa una y los códigos cambian.
-            request = {"lm_seed": seed, **order["peticion"], "seed": seed}
+            card_path.unlink(missing_ok=True)  # la anterior no vale para el audio que se va a escribir
             (work / f"{name}-.json").write_text(json.dumps(request, ensure_ascii=False))
             planned, source = work / f"{name}-0.json", work / f"{name}-00.wav"
             planned.unlink(missing_ok=True)
             source.unlink(missing_ok=True)
             times = {"plan": engine("ace-lm", work, f"{name}-.json"), "audio": engine("ace-synth", work, planned.name)}
-            wav, mp3 = out / f"{name}.wav", out / f"{name}.mp3"
+            used = {tool: backends(tool, work, req) for tool, req in (("ace-lm", f"{name}-.json"), ("ace-synth", planned.name))}
             chain = master(source, wav)
             ffmpeg("-i", wav, "-b:a", MP3_RATE, mp3)
             raw, final = measure(source, seconds), measure(wav, seconds)
@@ -148,10 +192,10 @@ def main(argv):
             card = {**setup, "semilla": seed, "peticion": request, "peticion_de_ace_lm": json.loads(planned.read_text()),
                     "masterizado": {"filtro": chain, "codec": "pcm_s24le", "mp3": MP3_RATE},
                     "huellas_audio": {"original": sha256(source), "wav": sha256(wav), "mp3": sha256(mp3)},
-                    "segundos_de_calculo": times, "original": raw, "final": final, "descartada_por": bad}
+                    "backends": used, "segundos_de_calculo": times, "original": raw, "final": final, "descartada_por": bad}
             text = json.dumps(card, ensure_ascii=False, indent=2)
-            (work / f"{name}.ficha.json").write_text(text)
-            (out / f"{name}.ficha.json").write_text(text)
+            write_atomic(work / f"{name}.ficha.json", text)
+            write_atomic(card_path, text)
             print(f"{name}: {'DESCARTADA: ' + '; '.join(bad) if bad else 'pasa las medidas'} | {times} | {final}", flush=True)
 
 

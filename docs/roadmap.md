@@ -21,7 +21,7 @@
 
 | ID | Tarea | Estado |
 |---|---|---|
-| GVMG-2 | Ficha reproducible en `prototipo/tomas.py`, con test (`docs/tasks/P-nqezbg.md`, paso 1) | en curso |
+| GVMG-2 | Ficha reproducible en `prototipo/tomas.py`, con test (`docs/tasks/P-nqezbg.md`, paso 1) | hecho (2026-12-22) |
 | GVMG-3 | El test corre en el check y en el CI | en curso |
 | GVMG-4 | Primera Toma (semilla 1): tiempo y memoria en la Deck | pendiente |
 | GVMG-5 | Tomas 2 y 3, y Escucha de la persona frente a la C3 | pendiente |
