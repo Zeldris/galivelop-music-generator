@@ -11,8 +11,8 @@
 | **Rama** | `docs/investigacion` (sale de `gw/init`, PR #1 sin fusionar) |
 | **Fase / tarea** | `P-nqezbg`: música del vídeo de apertura (`docs/tasks/P-nqezbg.md`) |
 | **Último punto estable** | Investigación en `docs/research/` (mejoras, encaje, gvoice); gvsd activo; avisos `A-xv44en` (gvoice) y `A-kpvxcz` (WMF) |
-| **Siguiente paso** | Ficha reproducible en `prototipo/tomas.py` (paso 1 de `docs/tasks/P-nqezbg.md`); después, la primera Toma |
-| **Check** | `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`: verde (solo sintaxis; no hay tests) |
+| **Siguiente paso** | Toma con la semilla 1: tiempo y memoria en la Deck (paso 2 de `docs/tasks/P-nqezbg.md`) |
+| **Check** | `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`: verde (solo sintaxis); tests aparte: `python3 -m unittest discover -s prototipo` (8, en verde) |
 
 ## Para la próxima publicación
 

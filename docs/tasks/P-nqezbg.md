@@ -9,7 +9,7 @@ eco marcado. WAV 48 kHz 24 bits y MP3, en torno a -14 LUFS sin saturar. Con mode
 
 ## Pasos
 
-1. [ ] Ficha reproducible en `prototipo/tomas.py`, antes de la primera Toma.
+1. [x] Ficha reproducible en `prototipo/tomas.py`, antes de la primera Toma.
 2. [ ] Toma con la semilla 1: tiempo y memoria en la Deck.
 3. [ ] Tomas 2 y 3.
 4. [ ] Escucha de la persona frente a la C3 (antes, comprobar que los cascos no están en modo llamada).
