@@ -11,7 +11,7 @@
 | **Rama** | `feat/GVMG-4-primera-toma` (sale de `version/0.1.0`) → PR → `version/0.1.0` |
 | **Fase / tarea** | Versión 0.1.0 «Primera Pieza» (`docs/roadmap.md`): `P-nqezbg` (`docs/tasks/P-nqezbg.md`) |
 | **Último punto estable** | 0.0.0 en `main` (PR #1, `e6bea2d`); Ficha reproducible y roadmap en `version/0.1.0` (PR #2, `71fa16c`) |
-| **Siguiente paso** | GVMG-4: primera Toma, semilla 1 (`docs/ddd.md`, sección 8), midiendo tiempo y memoria; es la primera vez que corre el Motor real: mirar que `Vulkan0` aparece en el contenedor. Falta que la persona dé los nombres privados (`docs/records/pending.md`) |
+| **Siguiente paso** | GVMG-5: Tomas 2 y 3 en marcha en la Deck (`python3 prototipo/tomas.py encargos/D-lofi.json ~/Desktop/images-social/galivelop/youtube/musica 2 3`; lo ya hecho no se repite). Apuntar sus medidas en `docs/tasks/P-nqezbg.md` y, si alguna pasa, pedir la Escucha frente a la C3. La Toma 1 quedó descartada: no se ofrece |
 | **Check** | `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`, `python3 -m unittest discover -s prototipo`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde |
 
 ## Para la próxima publicación
@@ -20,9 +20,10 @@
 
 ## Hecho (5 últimas)
 
-1. 2026-12-22 — PR #2 fusionado en `version/0.1.0`: Ficha reproducible (GVMG-2) y tests en el check y el CI (GVMG-3).
-2. 2026-12-22 — PR #1 fusionado en `main` como 0.0.0, con confirmación de la persona; creada `version/0.1.0`.
-3. 2026-12-22 — Instalado el workflow y creado el repo público.
+1. 2026-12-22 — GVMG-4: el Motor real genera en la GPU; Toma 1 en 4 min 34 s, descartada por acabar en 53,4 s.
+2. 2026-12-22 — PR #2 fusionado en `version/0.1.0`: Ficha reproducible (GVMG-2) y tests en el check y el CI (GVMG-3).
+3. 2026-12-22 — PR #1 fusionado en `main` como 0.0.0, con confirmación de la persona; creada `version/0.1.0`.
+4. 2026-12-22 — Instalado el workflow y creado el repo público.
 
 ## Pendiente
 

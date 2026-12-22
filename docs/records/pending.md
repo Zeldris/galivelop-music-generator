@@ -7,9 +7,9 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - DDD: licencia del modelo de efectos sin confirmar (D-4).
 - Imagen de podman: el `Containerfile` parte de `archlinux:latest`, así que no se puede rehacer igual. Guardar un `podman save` o la lista de paquetes (GVMG-24).
 - Las Tomas descartadas van a la misma carpeta de salida que las buenas (invariante 3 del DDD); separarlas antes de la Escucha (GVMG-5).
-- Lista de nombres privados (`.claude/gw.local.json`, no se sube): faltan los nombres, los pone la persona.
+- Lista de nombres privados (`.claude/gw.local.json`, no se sube): creada el 2026-12-22 solo con el usuario del correo; si hay más nombres (clientes, personas, proyectos), los pone la persona.
 - `prototipo/tomas.py`: con SIGTERM o al cerrar la terminal no se quita el contenedor; solo lo corta `--timeout` (1500 s).
-- `prototipo/tomas.py`: podman y el Motor solo se prueban con un doble; el CI no tiene GPU ni modelos. La primera Toma (GVMG-4) es la prueba real; después, decidir cómo dejar una prueba de humo.
+- `prototipo/tomas.py`: podman y el Motor solo se prueban con un doble; el CI no tiene GPU ni modelos. La primera Toma (GVMG-4) salió bien con el Motor real; falta decidir cómo dejar una prueba de humo.
 - `prototipo/tomas.py`: una Toma ya hecha se salta aunque hayan cambiado los modelos, el Motor o la imagen (solo se compara la petición).
 - `prototipo/tomas.py`: un corte entre las sustituciones finales deja audio sin Ficha; la siguiente pasada lo rehace, y en ese estado un encargo cambiado no para.
 - CI: `Install` (`apt-get` de `ffmpeg`) se quedó parado casi 10 minutos el 2026-12-22 en el PR #2; repetido, pasó. Si vuelve a pasar, plazo y reintentos en `ciInstall`.

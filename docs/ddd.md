@@ -62,9 +62,9 @@ final y duración pedida ±3 s.
 
 | Ruta | Qué es | Estado |
 |---|---|---|
-| `prototipo/tomas.py` | Genera Tomas, iguala el volumen, mide y escribe la Ficha | Escrito, **nunca ejecutado de principio a fin** |
-| `encargos/D-lofi.json` | Primer Encargo: lo-fi, 74 BPM, 60 s | Sin generar |
-| `motor/` | Cómo está montado ACE-Step en esta máquina y cómo rehacerlo | Compilado; aún no ha generado ningún audio |
+| `prototipo/tomas.py` | Genera Tomas, iguala el volumen, mide y escribe la Ficha | Ejecutado con el Motor real el 2026-12-22 |
+| `encargos/D-lofi.json` | Primer Encargo: lo-fi, 74 BPM, 60 s | Medidas en `docs/tasks/P-nqezbg.md` |
+| `motor/` | Cómo está montado ACE-Step en esta máquina y cómo rehacerlo | Genera en la GPU de la Deck (`Vulkan0`) |
 | `prototipo/lofi.mjs`, `muestras.mjs`, `synth.mjs` | El método anterior, por código. `synth.mjs` es copia de la skill `gw-media-video` | Funcionan; se guardan como referencia y por el Motivo |
 | `referencias/C3-lo-fi-74-limpia.mp3` | La mejor versión hasta ahora según la persona: **la que hay que superar** | — |
 | `docs/research/audio-sistema.md` | Repos y modelos mirados, con licencia y descartes | Solo lectura de documentación |
@@ -88,7 +88,7 @@ reverberación y la saturación de cinta, y le sonó bastante peor.
 
 ## 9. Riesgos
 
-- Sin medir: calidad, tiempo y memoria en la Deck (14 GB compartidos con la GPU).
+- Memoria justa en la Deck (14 GB compartidos con la GPU): la primera Toma dejó 2,6 GB disponibles y casi llenó el swap. La calidad, sin Escucha.
 - La licencia MIT de los pesos no impide que YouTube reclame una pieza: se sube antes en privado y se mira.
 - ACE-Step pide declarar el uso de IA y comprobar que lo generado es original.
 - El Motivo se pierde si el Motor inventa la melodía. ACE-Step admite un audio de partida (versión o retoque): sin probar.

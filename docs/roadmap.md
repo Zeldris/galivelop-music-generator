@@ -22,7 +22,7 @@
 |---|---|---|
 | GVMG-2 | Ficha reproducible en `prototipo/tomas.py`, con test (`docs/tasks/P-nqezbg.md`, paso 1) | hecho (2026-12-22) |
 | GVMG-3 | El test corre en el check y en el CI | hecho (2026-12-22) |
-| GVMG-4 | Primera Toma (semilla 1): tiempo y memoria en la Deck | pendiente |
+| GVMG-4 | Primera Toma (semilla 1): tiempo y memoria en la Deck | hecho (2026-12-22) |
 | GVMG-5 | Tomas 2 y 3, y Escucha de la persona frente a la C3 | pendiente |
 | GVMG-6 | Si ninguna supera a la C3: segunda ronda con el modelo de lenguaje 1.7B; si tampoco, plan B con instrumentos grabados | pendiente |
 | GVMG-7 | Licencia de los cuatro modelos comprobada en su fuente y escrita en la Ficha | pendiente |
