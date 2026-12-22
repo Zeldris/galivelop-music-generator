@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `gw/init` |
+| **Rama** | `docs/investigacion` (sale de `gw/init`, PR #1 sin fusionar) |
 | **Fase / tarea** | Instalación de Galivelop-workflow v0.11.0; después, revisión del DDD |
-| **Último punto estable** | Base del repo en `main` (`5224397`): DDD, investigación, encargo, motor y prototipos |
-| **Siguiente paso** | Fusionar `gw/init` y revisar `docs/ddd.md` con una investigación de mejoras y de encaje con los repos hermanos |
+| **Último punto estable** | Investigación hecha: `docs/research/mejoras-ddd.md` y `encaje-repos.md` |
+| **Siguiente paso** | Decidir con la persona qué propuestas de `docs/research/mejoras-ddd.md` y `encaje-repos.md` entran en `docs/ddd.md`, y editarlo |
 | **Check** | `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`: verde (solo sintaxis; no hay tests) |
 
 ## Para la próxima publicación
