@@ -1,0 +1,3 @@
+{"agent":"general-purpose","branch":"gw/init","cacheRead":341129,"cacheWrite":63233,"date":"2026-12-22","input":18,"model":"claude-haiku-5-5","output":9529,"recorded":"2026-12-22T20:12:58Z","refs":[],"session":"b0e7eca6"}
+{"agent":"general-purpose","branch":"gw/init","cacheRead":0,"cacheWrite":26645,"date":"2026-12-22","input":2,"model":"claude-sonnet-5-6","output":134,"recorded":"2026-12-22T20:12:58Z","refs":[],"session":"b0e7eca6"}
+{"agent":"main","branch":"gw/init","cacheRead":1034334,"cacheWrite":80693,"date":"2026-12-22","input":30,"model":"claude-sonnet-5-6","output":9225,"recorded":"2026-12-22T20:12:58Z","refs":[],"session":"b0e7eca6"}
