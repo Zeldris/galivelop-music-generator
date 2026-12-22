@@ -27,6 +27,8 @@ with open(os.environ["FAKE_LOG"], "a") as log:
     log.write(json.dumps(args) + "\\n")
 if args[:2] == ["image", "inspect"]:
     print("{IMAGE_ID}")
+if args[0] == "rm" and os.environ.get("FAKE_RM_FAIL"):
+    sys.exit("Error: el contenedor no se deja quitar")
 if args[0] != "run":
     sys.exit()
 if os.environ.get("FAKE_HANG") == "int":
@@ -39,12 +41,15 @@ name = args[args.index("--request") + 1]
 with open(os.path.join(work, name)) as file:
     data = json.load(file)
 stem = os.path.join(work, name.removesuffix(".json"))
-print("[Load] " + ("LM" if tool == "ace-lm" else "DiT") + " backend: Vulkan0 (CPU threads: 4)")
+if not os.environ.get("FAKE_MUTE"):
+    print("[Load] " + ("LM" if tool == "ace-lm" else "DiT") + " backend: Vulkan0 (CPU threads: 4)")
 if tool == "ace-lm":
     with open(stem + "0.json", "w") as file:
         json.dump(dict(data, audio_codes="1,2,3"), file)
 else:
     shutil.copy(os.environ["FAKE_WAV"], stem + ("0.wav" if data.get("output_format") == "wav24" else "0.mp3"))
+if os.environ.get("FAKE_FAIL") == tool:
+    sys.exit(3)
 """
 
 
@@ -168,7 +173,7 @@ class Recorrido(Montaje):
         calls = self.podman("run")
         names = [call[call.index("--name") + 1] for call in calls]
         self.assertEqual(len(set(names)), 2)
-        for call, name, tool, request in zip(calls, names, ("ace-lm", "ace-synth"), ("prueba-7-.json", "prueba-7-0.json")):
+        for call, name, tool, request in zip(calls, names, ("ace-lm", "ace-synth"), ("prueba-7_nuevo-.json", "prueba-7_nuevo-0.json")):
             self.assertEqual(call, [
                 "run", "--rm", "--name", name, "--timeout", str(tomas.TIMEOUT), "--network", "none", "--device", "/dev/dri",
                 "--memory", "7g", "--security-opt", "label=disable", "-v", f"{self.source}:/w:ro", "-v", f"{self.base}/models:/m:ro",
@@ -207,7 +212,7 @@ class Recorrido(Montaje):
 
     def test_incomplete_take_is_repeated(self):
         self.run_main()
-        for missing in ("wav", "mp3", "ficha.json"):
+        for missing in ("wav", "ficha.json"):
             with self.subTest(missing):
                 (self.out / f"prueba-7.{missing}").unlink()
                 self.log.unlink()
@@ -225,9 +230,95 @@ class Recorrido(Montaje):
         self.assertEqual(self.podman("run"), [])
         self.assertEqual(self.card(), card)
 
-    def test_interrupted_card_is_not_left_half_written(self):
-        with mock.patch.object(tomas.os, "replace", side_effect=OSError("corte")), self.assertRaisesRegex(OSError, "corte"):
+    def cut_at(self, end):
+        """Corta al ir a poner en su sitio el primer archivo cuyo nombre acaba en `end`."""
+        replace = os.replace
+
+        def fake(source, target):
+            if str(target).endswith(end):
+                raise OSError("corte")
+            replace(source, target)
+        with mock.patch.object(tomas.os, "replace", fake), self.assertRaisesRegex(OSError, "corte"):
             self.run_main()
+
+    def contents(self):
+        """Lo que hay en la salida y en la carpeta de trabajo, sin los temporales ni los registros."""
+        return {path: path.read_bytes() for folder in (self.out, self.work) for path in folder.iterdir()
+                if "nuevo" not in path.name and path.suffix != ".log"}
+
+    def test_failed_container_removal_stops(self):
+        with mock.patch.dict(os.environ, FAKE_RM_FAIL="1"):
+            with self.assertRaisesRegex(SystemExit, "galivelop-ace-lm-[0-9a-f]{12}.*no se deja quitar"):
+                self.run_main()
+        self.assertEqual(len(self.podman("run")), 1)
+
+    def test_failed_removal_keeps_the_engine_error(self):
+        with mock.patch.dict(os.environ, FAKE_RM_FAIL="1", FAKE_FAIL="ace-lm"):
+            with self.assertRaisesRegex(SystemExit, "(?s)no se deja quitar.*fallado el motor: CalledProcessError"):
+                self.run_main()
+
+    def test_engine_without_backend_stops(self):
+        with mock.patch.dict(os.environ, FAKE_MUTE="1"), self.assertRaisesRegex(SystemExit, "no dice en qué dispositivo"):
+            self.run_main()
+        self.assertFalse((self.out / "prueba-7.ficha.json").exists())
+
+    def test_missing_mp3_is_rebuilt_from_the_wav(self):
+        self.run_main()
+        card, wav = self.card(), (self.out / "prueba-7.wav").read_bytes()
+        (self.out / "prueba-7.mp3").unlink()
+        self.log.unlink()
+        with mock.patch.object(tomas, "ffmpeg", lambda *args: Path(args[-1]).write_bytes(b"otro mp3")):
+            self.run_main()
+        self.assertEqual(self.podman("run"), [])
+        self.assertEqual((self.out / "prueba-7.wav").read_bytes(), wav)
+        card["huellas_audio"]["mp3"] = digest(self.out / "prueba-7.mp3")
+        self.assertEqual(self.card(), card)
+        self.assertEqual(json.loads((self.work / "prueba-7.ficha.json").read_text()), card)
+
+    def test_cut_while_rebuilding_mp3_leaves_no_foreign_audio(self):
+        self.run_main()
+        (self.out / "prueba-7.mp3").unlink()
+        self.cut_at(".ficha.json")
+        self.assertFalse((self.out / "prueba-7.mp3").exists())
+
+    def test_altered_wav_is_not_overwritten(self):
+        self.run_main()
+        (self.out / "prueba-7.mp3").unlink()
+        (self.out / "prueba-7.wav").write_bytes(b"retocado")
+        self.log.unlink()
+        self.assert_stops_before_generating("no casa con su huella")
+        self.assertEqual((self.out / "prueba-7.wav").read_bytes(), b"retocado")
+
+    def test_engine_failure_while_redoing_touches_nothing(self):
+        self.run_main()
+        (self.out / "prueba-7.wav").unlink()
+        before = self.contents()
+        self.wav.write_bytes(b"otro audio")
+        with mock.patch.dict(os.environ, FAKE_FAIL="ace-synth"), self.assertRaises(subprocess.CalledProcessError):
+            self.run_main()
+        self.assertEqual(self.contents(), before)
+
+    def test_cut_between_files_leaves_no_card(self):
+        for end in ("-00.wav", "prueba-7.wav", "prueba-7.mp3", "ficha.json"):
+            with self.subTest(end):
+                self.run_main()
+                (self.out / "prueba-7.wav").unlink(missing_ok=True)
+                self.cut_at(end)
+                self.assertFalse((self.out / "prueba-7.ficha.json").exists())
+                self.assertFalse((self.work / "prueba-7.ficha.json").exists())
+
+    def test_changed_order_stops_in_another_folder(self):
+        self.run_main()
+        before = self.contents()
+        self.reorder(bpm=80)
+        self.out = self.out.with_name("otra")
+        self.log.unlink()
+        self.assert_stops_before_generating(r"otra petición.*Usa otro `nombre`$")
+        self.out = self.out.with_name("salida")
+        self.assertEqual(self.contents(), before)
+
+    def test_interrupted_card_is_not_left_half_written(self):
+        self.cut_at(".ficha.json")
         self.assertFalse((self.out / "prueba-7.ficha.json").exists())
         self.assertFalse((self.work / "prueba-7.ficha.json").exists())
 

@@ -5,7 +5,8 @@
 
 El encargo lleva `nombre` y `peticion` (el JSON de acestep.cpp). Cada toma deja su WAV, su MP3 y su ficha: lo necesario para repetirla
 (modelos, motor, peticiones, semillas, dispositivo y masterizado), sus licencias, las huellas de los audios y las medidas. Una toma sin
-su WAV, su MP3 o su ficha se rehace; si el encargo ha cambiado desde la ficha, se para.
+su WAV o su ficha se rehace, y lo que hubiera no se toca hasta tener la nueva; si solo le falta el MP3, se saca del WAV, siempre que este
+siga siendo el de la ficha. Si el encargo ha cambiado desde la ficha (la de salida o su copia de trabajo), se para.
 Las medidas no dicen si la música gusta: eso lo decide quien escucha.
 """
 import fcntl
@@ -49,7 +50,12 @@ def engine(tool, work, request):
         with open(log_path(tool, work, request), "w") as log:
             subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, check=True, timeout=TIMEOUT)
     finally:
-        subprocess.run(["podman", "rm", "-f", "-t", "0", name], capture_output=True)
+        # Con uno que ya se ha quitado solo (`--rm`), `rm -f` sale en 0.
+        removal = subprocess.run(["podman", "rm", "-f", "-t", "0", name], capture_output=True, text=True)
+        if removal.returncode:
+            failed = sys.exc_info()[1]
+            before = f"\nAntes había fallado el motor: {failed!r}" if failed else ""
+            sys.exit(f"No se ha podido quitar el contenedor {name}, que puede seguir con la GPU: {removal.stderr.strip()}{before}")
     return round(time.time() - start, 1)
 
 
@@ -170,31 +176,53 @@ def main(argv):
             wav, mp3, card_path = (out / f"{name}.{suffix}" for suffix in ("wav", "mp3", "ficha.json"))
             # `seed` solo fija el DiT; sin `lm_seed`, ace-lm se inventa una y los códigos cambian. Sin wav24, el motor da MP3.
             request = {"lm_seed": seed, **order["peticion"], "seed": seed, "output_format": "wav24"}
-            if card_path.exists():
-                if json.loads(card_path.read_text())["peticion"] != request:
-                    sys.exit(f"{card_path} es de otra petición: el encargo ha cambiado. Usa otro `nombre` u otra carpeta")
-                if wav.exists() and mp3.exists():
+            saved = work / f"{name}.ficha.json"
+            # La carpeta de trabajo es la misma para todas las de salida: otra carpeta no salvaría lo que hay en ella.
+            for path in (card_path, saved):
+                if path.exists() and json.loads(path.read_text())["peticion"] != request:
+                    sys.exit(f"{path} es de otra petición: el encargo ha cambiado. Usa otro `nombre`")
+            new_wav, new_mp3 = (out / f"{name}.nuevo.{suffix}" for suffix in ("wav", "mp3"))
+            if card_path.exists() and wav.exists():
+                if mp3.exists():
                     print(f"{name}: ya existe, no se repite", flush=True)
                     continue
+                card = json.loads(card_path.read_text())
+                if sha256(wav) != card["huellas_audio"]["wav"]:
+                    sys.exit(f"{wav} no casa con su huella de {card_path}: no se pisa. Apártalo para rehacer la toma")
+                ffmpeg("-i", wav, "-b:a", MP3_RATE, new_mp3)
+                card["huellas_audio"]["mp3"] = sha256(new_mp3)
+                text = json.dumps(card, ensure_ascii=False, indent=2)
+                # Aquí la Ficha va antes: falta el MP3, y borrarla haría recalcular y pisar el WAV tras un corte.
+                write_atomic(saved, text)
+                write_atomic(card_path, text)
+                os.replace(new_mp3, mp3)
+                print(f"{name}: rehecho solo el MP3", flush=True)
+                continue
             if free_gb() < MIN_FREE_GB:
                 sys.exit(f"Solo hay {free_gb():.1f} GB de memoria libre; hacen falta {MIN_FREE_GB}")
-            card_path.unlink(missing_ok=True)  # la anterior no vale para el audio que se va a escribir
-            (work / f"{name}-.json").write_text(json.dumps(request, ensure_ascii=False))
-            planned, source = work / f"{name}-0.json", work / f"{name}-00.wav"
+            # El motor nombra sus salidas por la petición: con otro nombre no pisa las de una toma anterior.
+            asked, planned, source = (work / f"{name}_nuevo-{end}" for end in (".json", "0.json", "00.wav"))
+            asked.write_text(json.dumps(request, ensure_ascii=False))
             planned.unlink(missing_ok=True)
             source.unlink(missing_ok=True)
-            times = {"plan": engine("ace-lm", work, f"{name}-.json"), "audio": engine("ace-synth", work, planned.name)}
-            used = {tool: backends(tool, work, req) for tool, req in (("ace-lm", f"{name}-.json"), ("ace-synth", planned.name))}
-            chain = master(source, wav)
-            ffmpeg("-i", wav, "-b:a", MP3_RATE, mp3)
-            raw, final = measure(source, seconds), measure(wav, seconds)
+            times = {"plan": engine("ace-lm", work, asked.name), "audio": engine("ace-synth", work, planned.name)}
+            used = {tool: backends(tool, work, req) for tool, req in (("ace-lm", asked.name), ("ace-synth", planned.name))}
+            chain = master(source, new_wav)
+            ffmpeg("-i", new_wav, "-b:a", MP3_RATE, new_mp3)
+            raw, final = measure(source, seconds), measure(new_wav, seconds)
             bad = problems(raw, final, seconds)
             card = {**setup, "semilla": seed, "peticion": request, "peticion_de_ace_lm": json.loads(planned.read_text()),
                     "masterizado": {"filtro": chain, "codec": "pcm_s24le", "mp3": MP3_RATE},
-                    "huellas_audio": {"original": sha256(source), "wav": sha256(wav), "mp3": sha256(mp3)},
+                    "huellas_audio": {"original": sha256(source), "wav": sha256(new_wav), "mp3": sha256(new_mp3)},
                     "backends": used, "segundos_de_calculo": times, "original": raw, "final": final, "descartada_por": bad}
             text = json.dumps(card, ensure_ascii=False, indent=2)
-            write_atomic(work / f"{name}.ficha.json", text)
+            # Se quitan las Fichas antes de sustituir el audio, y las nuevas van las últimas: un corte no deja ninguna junto a otro audio.
+            card_path.unlink(missing_ok=True)
+            saved.unlink(missing_ok=True)
+            for new, target in ((asked, work / f"{name}-.json"), (planned, work / f"{name}-0.json"),
+                                (source, work / f"{name}-00.wav"), (new_wav, wav), (new_mp3, mp3)):
+                os.replace(new, target)
+            write_atomic(saved, text)
             write_atomic(card_path, text)
             print(f"{name}: {'DESCARTADA: ' + '; '.join(bad) if bad else 'pasa las medidas'} | {times} | {final}", flush=True)
 
