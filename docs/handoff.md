@@ -11,7 +11,7 @@
 | **Rama** | `feat/GVMG-4-primera-toma` (sale de `version/0.1.0`) → PR → `version/0.1.0` |
 | **Fase / tarea** | Versión 0.1.0 «Primera Pieza» (`docs/roadmap.md`): `P-nqezbg` (`docs/tasks/P-nqezbg.md`) |
 | **Último punto estable** | 0.0.0 en `main` (PR #1, `e6bea2d`); Ficha reproducible y roadmap en `version/0.1.0` (PR #2, `71fa16c`) |
-| **Siguiente paso** | Esperar en el hilo de `P-nqezbg` el guion completo del vídeo (historia, tono, escenas, textos y duraciones), no solo tiempos: la música se compone para él, como en una película. La persona quiere música adaptada al vídeo con golpes y efectos, sin repetir la muestra en bucle; oye bien la C4 y la Toma 2 de ACE-Step no se le parece. Propuesta por confirmar: componer por código (`prototipo/lofi.mjs`), que coloca cada golpe en su instante |
+| **Siguiente paso** | No componer ni generar Tomas: `social-manage` avisó en el hilo de `P-nqezbg` (2026-12-22) de que el guion no se cierra aún y que duración, voz y estructura pueden cambiar; avisará allí. Cuando llegue, la música se compone para él, adaptada a las escenas y sin bucle. Propuesta por confirmar: componer por código (`prototipo/lofi.mjs`), que coloca cada golpe en su instante |
 | **Check** | `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`, `python3 -m unittest discover -s prototipo`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde |
 
 ## Para la próxima publicación

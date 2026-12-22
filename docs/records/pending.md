@@ -13,3 +13,4 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - `prototipo/tomas.py`: un corte entre las sustituciones finales deja audio sin Ficha; la siguiente pasada lo rehace, y en ese estado un encargo cambiado no para.
 - CI: `Install` (`apt-get` de `ffmpeg`) se quedó parado casi 10 minutos el 2026-12-22 en el PR #2; repetido, pasó. Si vuelve a pasar, plazo y reintentos en `ciInstall`.
 - Flujo (para Galivelop-workflow): `agent-signatures.py` lee la ruta de `--body-file` con el `;` pegado y rechaza la orden; mientras, `gh pr create` va sin nada detrás.
+- Aviso `A-9z2d9s` de `galivelop-video-generator` (2026-12-22): es cliente de la música; propone figurar como tal en `docs/ddd.md` y recibir también la Pieza de `P-nqezbg` (`social-manage` pidió avisarles con la ruta al entregar, `gvsd notify video-generator`). Decide la persona.
