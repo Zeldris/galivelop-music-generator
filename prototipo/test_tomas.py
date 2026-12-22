@@ -147,6 +147,26 @@ class Recorrido(Montaje):
             patch.start()
             self.addCleanup(patch.stop)
 
+    def test_discarded_take_is_set_apart_and_not_repeated(self):
+        good = tomas.measure(None, 1)
+        files = [f"prueba-7.{suffix}" for suffix in ("wav", "mp3", "ficha.json")]
+        with mock.patch.object(tomas, "measure", lambda path, seconds: {**good, "huecos": [0.5]}):
+            self.run_main()
+        for name in files:
+            self.assertFalse((self.out / name).exists(), name)
+            self.assertTrue((self.out / "descartadas" / name).exists(), name)
+        self.log.unlink()
+        (self.out / "descartadas/prueba-7.mp3").unlink()
+        self.run_main()
+        self.assertEqual(self.podman("run"), [])
+        self.assertTrue((self.out / "descartadas/prueba-7.mp3").exists())
+        self.assertFalse((self.out / "prueba-7.mp3").exists())
+        (self.out / "descartadas/prueba-7.wav").unlink()
+        self.run_main()
+        for name in files:
+            self.assertTrue((self.out / name).exists(), name)
+            self.assertFalse((self.out / "descartadas" / name).exists(), name)
+
     def test_card_holds_audio_digests(self):
         self.run_main()
         self.assertEqual(self.card()["huellas_audio"], {
