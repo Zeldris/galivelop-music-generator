@@ -5,3 +5,6 @@
 {"agent":"main","branch":"gw/init","cacheRead":882586,"cacheWrite":17902,"date":"2026-12-22","input":18,"model":"claude-sonnet-5-6","output":5861,"recorded":"2026-12-22T20:19:46Z","refs":[],"session":"b0e7eca6"}
 {"agent":"general-purpose","branch":"gw/init","cacheRead":52214,"cacheWrite":20358,"date":"2026-12-22","input":4,"model":"claude-sonnet-5-6","output":1290,"recorded":"2026-12-22T20:19:58Z","refs":[],"session":"b0e7eca6"}
 {"agent":"main","branch":"gw/init","cacheRead":117926,"cacheWrite":1262,"date":"2026-12-22","input":2,"model":"claude-sonnet-5-6","output":281,"recorded":"2026-12-22T20:19:58Z","refs":[],"session":"b0e7eca6"}
+{"agent":"general-purpose","branch":"docs/investigacion","cacheRead":941644,"cacheWrite":143572,"date":"2026-12-22","input":26,"model":"claude-sonnet-5-6","output":17024,"recorded":"2026-12-22T20:24:03Z","refs":[],"session":"b0e7eca6"}
+{"agent":"main","branch":"docs/investigacion","cacheRead":502895,"cacheWrite":13707,"date":"2026-12-22","input":8,"model":"claude-sonnet-5-6","output":5818,"recorded":"2026-12-22T20:24:03Z","refs":[],"session":"b0e7eca6"}
+{"agent":"main","branch":"docs/investigacion","cacheRead":404494,"cacheWrite":4730,"date":"2026-12-22","input":8,"model":"claude-sonnet-5-6","output":319,"recorded":"2026-12-22T20:24:43Z","refs":[],"session":"b0e7eca6"}
