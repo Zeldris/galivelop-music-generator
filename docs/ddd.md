@@ -105,3 +105,8 @@ Ninguna. El repo es público, con licencia MIT.
 - **D-4** (persona, 2026-12-22): música y efectos van aquí; las onomatopeyas habladas, en `galivelop-voice-generator`; la fauna CC0, donde está.
 - **D-5** (persona, 2026-12-22): la Biblioteca guarda en git solo la Ficha; el audio va aparte.
 - **D-6** (persona, 2026-12-22): el Motivo común se mantiene, sin exigirlo en el vídeo de apertura mientras ACE-Step no esté probado con él.
+- **D-7** (persona, 2026-12-22): el roadmap se divide en versiones, una rama por versión menor (`version/0.1.0`); de la 0.0.0 a la última 0.x son beta.
+- **D-8** (persona, 2026-12-22): rama de trabajo → PR → rama de versión → PR → `main`. El agente fusiona en la rama de versión con el CI en verde y
+  el código revisado; a `main`, solo con la confirmación de la persona.
+- **D-9** (persona, 2026-12-22): la 1.0.0 es la final estable y tiene el recorrido completo de la música; los efectos van después.
+- **D-10** (persona, 2026-12-22): el PR #1 es la 0.0.0 y va directo a `main`, antes de crear `version/0.1.0`.

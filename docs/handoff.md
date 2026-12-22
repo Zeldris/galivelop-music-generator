@@ -10,9 +10,9 @@
 |---|---|
 | **Rama** | `docs/investigacion` (sale de `gw/init`, PR #1 sin fusionar) |
 | **Fase / tarea** | `P-nqezbg`: música del vídeo de apertura (`docs/tasks/P-nqezbg.md`) |
-| **Último punto estable** | Investigación en `docs/research/` (mejoras, encaje, gvoice); gvsd activo; avisos `A-xv44en` (gvoice) y `A-kpvxcz` (WMF) |
-| **Siguiente paso** | Toma con la semilla 1: tiempo y memoria en la Deck (paso 2 de `docs/tasks/P-nqezbg.md`) |
-| **Check** | `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`: verde (solo sintaxis); tests aparte: `python3 -m unittest discover -s prototipo` (8, en verde) |
+| **Último punto estable** | Ficha reproducible (`dbb08f2`), en revisión; roadmap por versiones en `docs/roadmap.md` (borrador), con el test en el check y en el CI |
+| **Siguiente paso** | Arreglar lo que diga la revisión de `dbb08f2`; retro de la 0.0.0 presentada a la persona y fusión del PR #1; crear `version/0.1.0` desde `main` y PR de esta rama a ella; después, GVMG-4 |
+| **Check** | `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`, `python3 -m unittest discover -s prototipo`: verde |
 
 ## Para la próxima publicación
 
@@ -29,6 +29,6 @@ Lo pendiente está en [`docs/records/pending.md`](records/pending.md); se añade
 ## Comprobar el estado
 
 - Últimos commits: `git fetch origin <rama> && git log --oneline -5 origin/<rama>`.
-- El check: `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`.
+- El check: `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`, `python3 -m unittest discover -s prototipo`.
 - Flujo bien montado: `python3 .claude/gw/scripts/doctor.py`.
 - Estado de la bitácora tal como lo recibe una sesión nueva: `python3 .claude/gw/scripts/recover.py --state`.

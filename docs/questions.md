@@ -38,3 +38,17 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí, pero sin exigirlo en este vídeo: con ACE-Step aún no está probado.
 - Answer: sí
 - Answered: 2026-12-22
+
+## Q-5
+- Refs: GVMG-8
+- Status: open
+- Asked: 2026-12-22
+- Question: gvsd entrega archivos desde un commit, y D-5 deja el audio fuera de git: ¿cómo se entrega el audio?
+- Recommendation: Publicación (release) de GitHub con el WAV y el MP3; en git, la Ficha con el enlace y la huella.
+
+## Q-6
+- Refs: GVMG-1
+- Status: open
+- Asked: 2026-12-22
+- Question: ¿Vale el reparto de tareas por versiones de docs/roadmap.md?
+- Recommendation: Sí.

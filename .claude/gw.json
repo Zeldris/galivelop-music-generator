@@ -67,7 +67,8 @@
   "setup": [],
   "check": [
     "node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs",
-    "python3 -c \"import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())\""
+    "python3 -c \"import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())\"",
+    "python3 -m unittest discover -s prototipo"
   ],
   "checkWrapper": "",
   "checkLockWait": 0,
@@ -326,6 +327,7 @@
   ],
   "ciKeepSteps": true,
   "ciOnPush": true,
+  "ciInstall": ["sudo apt-get update", "sudo apt-get install -y ffmpeg"],
   "ciFailedLines": 40,
   "legacyNames": true,
   "legacyNamesSkip": [
@@ -342,7 +344,9 @@
     "^encargos/[^/]+\\.json$"
   ],
   "roadmap": false,
-  "roadmapFiles": [],
+  "roadmapFiles": [
+    {"path": "docs/roadmap.md", "done": "hecho", "open": ["pendiente", "en curso"]}
+  ],
   "selector": {
     "cases": []
   },
