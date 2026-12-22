@@ -110,3 +110,4 @@ Ninguna. El repo es público, con licencia MIT.
   el código revisado; a `main`, solo con la confirmación de la persona.
 - **D-9** (persona, 2026-12-22): la 1.0.0 es la final estable y tiene el recorrido completo de la música; los efectos van después.
 - **D-10** (persona, 2026-12-22): el PR #1 es la 0.0.0 y va directo a `main`, antes de crear `version/0.1.0`.
+- **D-11** (persona, 2026-12-22): el audio de una Pieza se entrega en una release de GitHub (WAV y MP3); en git queda la Ficha, con el enlace y la huella.

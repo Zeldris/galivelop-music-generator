@@ -1,7 +1,6 @@
 # Roadmap
 
-> **Estado:** borrador (2026-12-22). La persona decidió la forma de trabajo y el alcance de la 1.0.0 (D-7 a D-10 de `docs/ddd.md`); el reparto de
-> tareas entre versiones es propuesta. Una fila se mira o se marca con `python3 .claude/gw/scripts/roadmap.py` (`list 0.1.0`, `show ID`, `done ID`).
+> **Estado:** aprobado por la persona (2026-12-22); decisiones D-7 a D-11 de `docs/ddd.md`. Una fila se mira o se marca con `python3 .claude/gw/scripts/roadmap.py` (`list 0.1.0`, `show ID`, `done ID`).
 
 - De la 0.0.0 a la última 0.x, todas las versiones son **beta**: pueden cambiar formatos y órdenes. La **1.0.0** es la final estable.
 - Cada versión tiene su rama, `version/0.x.0`. El trabajo va de rama de trabajo → PR → rama de versión → PR → `main`.
@@ -13,7 +12,7 @@
 
 | ID | Tarea | Estado |
 |---|---|---|
-| GVMG-1 | Instalar Galivelop-workflow v0.11.0 y gvsd (PR #1) | en curso |
+| GVMG-1 | Instalar Galivelop-workflow v0.11.0 y gvsd (PR #1) | hecho (2026-12-22) |
 
 ## `0.1.0` «Primera Pieza»
 
@@ -22,7 +21,7 @@
 | ID | Tarea | Estado |
 |---|---|---|
 | GVMG-2 | Ficha reproducible en `prototipo/tomas.py`, con test (`docs/tasks/P-nqezbg.md`, paso 1) | hecho (2026-12-22) |
-| GVMG-3 | El test corre en el check y en el CI | en curso |
+| GVMG-3 | El test corre en el check y en el CI | hecho (2026-12-22) |
 | GVMG-4 | Primera Toma (semilla 1): tiempo y memoria en la Deck | pendiente |
 | GVMG-5 | Tomas 2 y 3, y Escucha de la persona frente a la C3 | pendiente |
 | GVMG-6 | Si ninguna supera a la C3: segunda ronda con el modelo de lenguaje 1.7B; si tampoco, plan B con instrumentos grabados | pendiente |

@@ -1,6 +1,8 @@
 # Retro de la 0.0.0: instalación del flujo (PR #1)
 
-**Estado:** pendiente de presentar a la persona.
+**Estado:** aprobada por la persona el 2026-12-22 y aplicada (P1, P2, P4).
+
+P3 aprobada: la lista espera los nombres, que pone la persona.
 
 Medido con `measure.py` (sesión de instalación, 2026-12-22): 40 llamadas de la sesión principal, 110k de contexto medio, techo de 167k, sin
 compactaciones; con los 5 subagentes, 6,7 M de tokens de entrada. Sin desviaciones apuntadas.

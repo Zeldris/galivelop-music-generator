@@ -68,7 +68,8 @@
   "check": [
     "node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs",
     "python3 -c \"import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())\"",
-    "python3 -m unittest discover -s prototipo"
+    "python3 -m unittest discover -s prototipo",
+    "python3 .claude/gw/scripts/ci-local.py --validate"
   ],
   "checkWrapper": "",
   "checkLockWait": 0,
@@ -359,7 +360,10 @@
   "scoutDir": ".claude/gw/scout",
   "scoutMaxAgeDays": 30,
   "relatedTests": {
-    "fast": [],
+    "fast": [
+      {"command": "python3 -m unittest discover -s prototipo", "paths": "^(prototipo/.*\\.py|motor/SHA256SUMS)$"},
+      {"command": "node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs", "paths": "^prototipo/.*\\.mjs$"}
+    ],
     "slow": []
   },
   "changeSize": {
