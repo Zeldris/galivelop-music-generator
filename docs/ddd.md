@@ -47,7 +47,8 @@ final y duración pedida ±3 s.
 
 - **Dentro:** música instrumental para vídeos y proyectos Galivelop, su control de calidad, su Biblioteca y su entrega.
 - **Fuera:** montar el vídeo y publicar (el repo que pide); la voz (`galivelop-voice-generator`).
-- **Sin decidir:** efectos y onomatopeyas (pregunta 1).
+- **Dentro, más adelante:** efectos (D-4). Antes de generarlos hay que confirmar la licencia del modelo. Las onomatopeyas habladas son de
+  `galivelop-voice-generator` y los sonidos de fauna CC0 se quedan donde están.
 
 ## 6. Relación con otros repos
 
@@ -55,7 +56,7 @@ final y duración pedida ±3 s.
 - `galivelop-voice-generator`: tiene avisos de saturación y silencios, y escucha A/B en su web. Su plan reclama los efectos de fauna y deja fuera el
   audio generativo «hasta verificar su licencia».
 - `galivelop-runtime`: cola y candado de GPU para los generadores.
-- `gvsd`: Peticiones y Entregas. Este repo aún no está dado de alta.
+- `gvsd`: Peticiones y Entregas. Dado de alta y activo en este repo.
 
 ## 7. Lo que se ha traído
 
@@ -94,13 +95,13 @@ reverberación y la saturación de cinta, y le sonó bastante peor.
 
 ## 10. Preguntas abiertas
 
-1. ¿Los efectos y las onomatopeyas van aquí, en `galivelop-voice-generator` o en otro repo? La persona los pidió dentro del mismo sistema de calidad.
-2. ¿Repo público, como los de imagen y voz, y con qué licencia?
-3. ¿La Biblioteca guarda el audio en git o solo la Ficha, con el audio aparte?
-4. ¿Se mantiene el Motivo común entre vídeos?
+Ninguna. El repo es público, con licencia MIT.
 
 ## Decisiones
 
 - **D-1** (persona, 2026-12-22): la generación de música vive en su propio repo y se comunica con los demás por `gvsd`.
 - **D-2** (persona, 2026-12-22): se prueba ACE-Step 1.5 en local con tres Tomas lo-fi.
 - **D-3** (persona, 2026-12-22): el estilo del vídeo de apertura es lo-fi a 74 BPM; la C3 es la mejor versión hasta ahora.
+- **D-4** (persona, 2026-12-22): música y efectos van aquí; las onomatopeyas habladas, en `galivelop-voice-generator`; la fauna CC0, donde está.
+- **D-5** (persona, 2026-12-22): la Biblioteca guarda en git solo la Ficha; el audio va aparte.
+- **D-6** (persona, 2026-12-22): el Motivo común se mantiene, sin exigirlo en el vídeo de apertura mientras ACE-Step no esté probado con él.

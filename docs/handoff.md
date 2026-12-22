@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `docs/investigacion` (sale de `gw/init`, PR #1 sin fusionar) |
-| **Fase / tarea** | Instalación de Galivelop-workflow v0.11.0; después, revisión del DDD |
+| **Fase / tarea** | `P-nqezbg`: música del vídeo de apertura (`docs/tasks/P-nqezbg.md`) |
 | **Último punto estable** | Investigación en `docs/research/` (mejoras, encaje, gvoice); gvsd activo; avisos `A-xv44en` (gvoice) y `A-kpvxcz` (WMF) |
-| **Siguiente paso** | La persona acepta o rechaza `P-nqezbg` (música del vídeo de apertura) y decide qué entra en `docs/ddd.md`; después, Ficha reproducible en `prototipo/tomas.py` antes de la primera Toma |
+| **Siguiente paso** | Ficha reproducible en `prototipo/tomas.py` (paso 1 de `docs/tasks/P-nqezbg.md`); después, la primera Toma |
 | **Check** | `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`: verde (solo sintaxis; no hay tests) |
 
 ## Para la próxima publicación
