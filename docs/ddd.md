@@ -53,8 +53,8 @@ final y duración pedida ±3 s.
 ## 6. Relación con otros repos
 
 - `galivelop-social-manage`: primer cliente. Pide la música de sus vídeos y recibe la Pieza.
-- `galivelop-video-generator`: cliente (decidido por la persona el 2026-12-22). Hace y monta los vídeos; puede pedir música. La Pieza de `P-nqezbg` se entrega a
-  `social-manage`, que la pidió, y a `video-generator` se le avisa con la ruta (`gvsd notify video-generator`).
+- `galivelop-video-generator`: cliente (decidido por la persona el 2026-12-22). Hace y monta los vídeos; puede pedir música. Los archivos de `P-nqezbg` van a
+  `video-generator` (`gvsd notify video-generator`, con las rutas) y se avisa en el hilo a `social-manage`, que la pidió.
 - `galivelop-voice-generator`: tiene avisos de saturación y silencios, y escucha A/B en su web. Su plan reclama los efectos de fauna y deja fuera el
   audio generativo «hasta verificar su licencia».
 - `galivelop-runtime`: cola y candado de GPU para los generadores.

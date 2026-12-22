@@ -11,7 +11,7 @@
 | **Rama** | `feat/GVMG-4-primera-toma` (sale de `version/0.1.0`) → PR → `version/0.1.0` |
 | **Fase / tarea** | Versión 0.1.0 «Primera Pieza» (`docs/roadmap.md`): `P-nqezbg` (`docs/tasks/P-nqezbg.md`) |
 | **Último punto estable** | 0.0.0 en `main` (PR #1, `e6bea2d`); Ficha reproducible y roadmap en `version/0.1.0` (PR #2, `71fa16c`) |
-| **Siguiente paso** | No componer ni generar Tomas: `social-manage` avisó en el hilo de `P-nqezbg` (2026-12-22) de que el guion no se cierra aún y que duración, voz y estructura pueden cambiar; avisará allí. Cuando llegue, la música se compone para él, adaptada a las escenas y sin bucle. Propuesta por confirmar: componer por código (`prototipo/lofi.mjs`), que coloca cada golpe en su instante |
+| **Siguiente paso** | Hacer la escena de prueba (escenas 8 a 10, unos 30 s: tensión, descubrimiento de la moneda, alegría): dos propuestas distintas, cada una también sin golpes. Guion (borrador 2) en el hilo de `P-nqezbg`, `gvsd show P-nqezbg`. Por confirmar con la persona: componer por código (`prototipo/lofi.mjs`). La pieza entera espera la locución (`P-y9gw47`) |
 | **Check** | `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`, `python3 -m unittest discover -s prototipo`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde |
 
 ## Para la próxima publicación

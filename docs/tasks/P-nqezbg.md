@@ -7,6 +7,15 @@ Petición de `galivelop-social-manage` (SM-127), aceptada por la persona el 2026
 Lo-fi instrumental, 74 BPM, unos 60 s, final cerrado; el carácter de `referencias/C3-lo-fi-74-limpia.mp3` con mejor audio; sin voz, vinilo, soplo ni
 eco marcado. WAV 48 kHz 24 bits y MP3, en torno a -14 LUFS sin saturar. Con modelo, licencia y semilla.
 
+## Cambio del 2026-12-22 (guion, borrador 2, sin aprobar)
+
+Manda sobre «Qué se pide»; texto completo en `gvsd show P-nqezbg`.
+
+- Unos 2 min (los fija la locución), con final cerrado. Habrá voz: la música acompaña y deja hueco; la persona aún comparará con y sin voz.
+- Carácter de la C3/C4 sin bucle; 74 BPM es punto de partida. Sin crujido, soplo ni eco marcado.
+- Primero la prueba, escenas 8 a 10 (unos 30 s): dos propuestas distintas, y además la pista sin golpes.
+- Los archivos van a `galivelop-video-generator`, avisando en el hilo.
+
 ## Pasos
 
 1. [x] Ficha reproducible en `prototipo/tomas.py`, antes de la primera Toma.
