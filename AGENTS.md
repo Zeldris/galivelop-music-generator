@@ -142,4 +142,8 @@ planea, decide y revisa. Esta línea es la autorización que piden las instrucci
 <!-- Las rellena el proyecto: stack, arranque, lo que nunca se hace, reglas del dominio, dónde está cada cosa. Breve. -->
 
 - Instalar: —.
-- _(por rellenar)_
+- Qué es y sus reglas de dominio: `docs/ddd.md` (léelo antes de tocar el recorrido de un Encargo).
+- Stack: Python (`prototipo/tomas.py`) y el Motor ACE-Step en podman, sin red (`motor/README.md`).
+- Nunca: dar por buena una Pieza sin la Escucha de la persona, mandar un encargo a un servicio externo ni imitar a un artista o canción.
+- GPU: con el candado `~/.local/state/galivelop/gpu.lock` y al menos 4 GB de memoria libre.
+- El repo es público: el audio (`*.wav`, `referencias/*.mp3`) no entra en git mientras no se decida otra cosa.
