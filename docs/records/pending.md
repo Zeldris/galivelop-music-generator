@@ -9,3 +9,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - Las Tomas descartadas van a la misma carpeta de salida que las buenas (invariante 3 del DDD); separarlas antes de la Escucha (GVMG-5).
 - Lista de nombres privados (`.claude/gw.local.json`, no se sube): faltan los nombres, los pone la persona.
 - `prototipo/tomas.py`: con SIGTERM o al cerrar la terminal no se quita el contenedor; solo lo corta `--timeout` (1500 s).
+- `prototipo/tomas.py`: podman y el Motor solo se prueban con un doble; el CI no tiene GPU ni modelos. La primera Toma (GVMG-4) es la prueba real; después, decidir cómo dejar una prueba de humo.
+- `prototipo/tomas.py`: una Toma ya hecha se salta aunque hayan cambiado los modelos, el Motor o la imagen (solo se compara la petición).
+- `prototipo/tomas.py`: un corte entre las sustituciones finales deja audio sin Ficha; la siguiente pasada lo rehace, y en ese estado un encargo cambiado no para.

@@ -10,7 +10,7 @@
 |---|---|
 | **Rama** | `docs/investigacion` → PR → `version/0.1.0`. Fusionado ese PR, cada tarea en su rama desde `version/0.1.0` |
 | **Fase / tarea** | Versión 0.1.0 «Primera Pieza» (`docs/roadmap.md`): `P-nqezbg` (`docs/tasks/P-nqezbg.md`) |
-| **Último punto estable** | 0.0.0 en `main` (PR #1, `e6bea2d`); Ficha reproducible revisada (GVMG-2); retro de la 0.0.0 aplicada |
+| **Último punto estable** | 0.0.0 en `main` (PR #1, `e6bea2d`); Ficha reproducible con sus dos revisiones arregladas (GVMG-2); retro de la 0.0.0 aplicada |
 | **Siguiente paso** | GVMG-4: primera Toma, semilla 1 (`docs/ddd.md`, sección 8), midiendo tiempo y memoria. Falta que la persona dé los nombres privados (`docs/records/pending.md`) |
 | **Check** | `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`, `python3 -m unittest discover -s prototipo`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde |
 
