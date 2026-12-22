@@ -1,0 +1,16 @@
+{
+  "nombre": "D-lofi-ace",
+  "peticion": {
+    "lm_model": "acestep-5Hz-lm-0.6B-Q8_0.gguf",
+    "synth_model": "acestep-v15-turbo-Q8_0.gguf",
+    "caption": "Clean modern lo-fi hip hop instrumental, warm Rhodes electric piano playing a simple memorable melody, soft round bass, relaxed swung drums with a tight snare and gentle hi-hats, calm and optimistic mood, polished studio mix, clear and close sound, no vinyl crackle, no tape hiss, no vocals",
+    "lyrics": "[Instrumental]",
+    "bpm": 74,
+    "duration": 60,
+    "timesignature": "4",
+    "inference_steps": 8,
+    "guidance_scale": 1.0,
+    "shift": 3.0,
+    "output_format": "wav24"
+  }
+}

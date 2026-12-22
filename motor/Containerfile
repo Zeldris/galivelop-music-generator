@@ -1,0 +1,2 @@
+FROM docker.io/library/archlinux:latest
+RUN pacman -Syu --noconfirm --needed cmake gcc make git vulkan-headers vulkan-icd-loader vulkan-radeon vulkan-tools shaderc spirv-headers && pacman -Scc --noconfirm

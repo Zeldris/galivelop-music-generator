@@ -1,0 +1,106 @@
+# DDD: galivelop-music-generator
+
+> **Estado:** borrador 1 (2026-12-22), escrito desde `galivelop-social-manage` (SM-127). Lo decidido por la persona está en «Decisiones»; el resto
+> es propuesta y se revisa aquí.
+
+## 1. Propósito
+
+Generar en local la música de los proyectos Galivelop **con un mínimo de calidad garantizado**, y entregarla a los repos que la piden.
+
+Nace de un problema concreto: la música del vídeo de apertura de YouTube se hacía con código, nota a nota, y cada retoque era una lotería (cuatro
+versiones, y la última peor que la anterior). Hace falta un proceso repetible, no más retoques a ciegas.
+
+**Hecho cuando** otro repo pide una música por `gvsd` y recibe un audio que ha pasado las medidas y que la persona ha elegido, con su licencia y
+con lo necesario para volver a generarlo.
+
+## 2. Lenguaje del dominio
+
+| Término | Qué es |
+|---|---|
+| **Encargo** | Lo que se pide: uso, estilo, duración, tempo y qué evitar. Llega de otro repo por `gvsd` |
+| **Toma** | Un audio generado para un Encargo, con su semilla. Siempre varias por Encargo |
+| **Motor** | Lo que genera las Tomas. El primero, ACE-Step 1.5 |
+| **Medidas** | Control automático que descarta una Toma: volumen, picos, formato, silencios y duración. No dice si gusta |
+| **Escucha** | La persona oye las Tomas que pasan y elige. El agente no puede oír |
+| **Pieza** | La Toma elegida, terminada y guardada |
+| **Ficha** | Lo que acompaña a cada Toma: motor, licencia, petición, semilla y medidas |
+| **Biblioteca** | Las Piezas ya aprobadas. Se mira antes de generar |
+| **Motivo** | Melodía corta común a los vídeos de la marca |
+
+## 3. Recorrido
+
+Encargo → buscar en la Biblioteca → Tomas → Medidas → Escucha → Pieza con su Ficha → Entrega por `gvsd`
+
+## 4. Invariantes
+
+1. Ninguna Pieza sin Escucha de la persona: las Medidas solo descartan.
+2. Ninguna Pieza sin Ficha: origen, licencia, petición y semilla.
+3. Una Toma que no pasa las Medidas no se ofrece a la persona.
+4. Se genera en local: ningún encargo sale a un servicio externo.
+5. Se usa la GPU con el candado común, `~/.local/state/galivelop/gpu.lock`, y no se empieza con menos de 4 GB de memoria libre.
+6. No se imita a un artista ni una canción concreta.
+
+Medidas de partida, las de `prototipo/tomas.py`: −14 LUFS (±1), pico de −1 dBTP (margen de 0,2), 48 kHz estéreo, sin huecos de silencio antes del
+final y duración pedida ±3 s.
+
+## 5. Alcance
+
+- **Dentro:** música instrumental para vídeos y proyectos Galivelop, su control de calidad, su Biblioteca y su entrega.
+- **Fuera:** montar el vídeo y publicar (el repo que pide); la voz (`galivelop-voice-generator`).
+- **Sin decidir:** efectos y onomatopeyas (pregunta 1).
+
+## 6. Relación con otros repos
+
+- `galivelop-social-manage`: primer cliente. Pide la música de sus vídeos y recibe la Pieza.
+- `galivelop-voice-generator`: tiene avisos de saturación y silencios, y escucha A/B en su web. Su plan reclama los efectos de fauna y deja fuera el
+  audio generativo «hasta verificar su licencia».
+- `galivelop-runtime`: cola y candado de GPU para los generadores.
+- `gvsd`: Peticiones y Entregas. Este repo aún no está dado de alta.
+
+## 7. Lo que se ha traído
+
+| Ruta | Qué es | Estado |
+|---|---|---|
+| `prototipo/tomas.py` | Genera Tomas, iguala el volumen, mide y escribe la Ficha | Escrito, **nunca ejecutado de principio a fin** |
+| `encargos/D-lofi.json` | Primer Encargo: lo-fi, 74 BPM, 60 s | Sin generar |
+| `motor/` | Cómo está montado ACE-Step en esta máquina y cómo rehacerlo | Compilado; aún no ha generado ningún audio |
+| `prototipo/lofi.mjs`, `muestras.mjs`, `synth.mjs` | El método anterior, por código. `synth.mjs` es copia de la skill `gw-media-video` | Funcionan; se guardan como referencia y por el Motivo |
+| `referencias/C3-lo-fi-74-limpia.mp3` | La mejor versión hasta ahora según la persona: **la que hay que superar** | — |
+| `docs/research/audio-sistema.md` | Repos y modelos mirados, con licencia y descartes | Solo lectura de documentación |
+
+Las demás muestras (A, B, C, C2 y C4) siguen en `~/Desktop/images-social/galivelop/youtube/musica/`.
+
+## 8. Primer hito: tres Tomas contra la C3
+
+```bash
+python3 prototipo/tomas.py encargos/D-lofi.json ~/Desktop/images-social/galivelop/youtube/musica 1
+```
+
+1. Una sola Toma (la semilla `1`): ver si la Deck puede con ella, y cuánto tarda y ocupa.
+2. Las otras dos, con las semillas `2` y `3`.
+3. Escucha de la persona frente a la C3. Antes, mirar que los cascos no estén en modo llamada (mono a 16 kHz): ya hizo que todo sonara mal. La
+   persona pidió que lo compruebe el agente cuando avise de que va a escuchar.
+4. Si ninguna supera a la C3: probar el modelo de lenguaje mayor (1.7B) o el plan B, instrumentos grabados libres (VCSL con sfizz).
+
+Lo que la persona ha dicho de cómo debe sonar: lo-fi, limpio, sin ruido de fondo ni crujido de vinilo. En la C4 se quitaron a la vez la
+reverberación y la saturación de cinta, y le sonó bastante peor.
+
+## 9. Riesgos
+
+- Sin medir: calidad, tiempo y memoria en la Deck (14 GB compartidos con la GPU).
+- La licencia MIT de los pesos no impide que YouTube reclame una pieza: se sube antes en privado y se mira.
+- ACE-Step pide declarar el uso de IA y comprobar que lo generado es original.
+- El Motivo se pierde si el Motor inventa la melodía. ACE-Step admite un audio de partida (versión o retoque): sin probar.
+
+## 10. Preguntas abiertas
+
+1. ¿Los efectos y las onomatopeyas van aquí, en `galivelop-voice-generator` o en otro repo? La persona los pidió dentro del mismo sistema de calidad.
+2. ¿Repo público, como los de imagen y voz, y con qué licencia?
+3. ¿La Biblioteca guarda el audio en git o solo la Ficha, con el audio aparte?
+4. ¿Se mantiene el Motivo común entre vídeos?
+
+## Decisiones
+
+- **D-1** (persona, 2026-12-22): la generación de música vive en su propio repo y se comunica con los demás por `gvsd`.
+- **D-2** (persona, 2026-12-22): se prueba ACE-Step 1.5 en local con tres Tomas lo-fi.
+- **D-3** (persona, 2026-12-22): el estilo del vídeo de apertura es lo-fi a 74 BPM; la C3 es la mejor versión hasta ahora.
