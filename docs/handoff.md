@@ -11,7 +11,7 @@
 | **Rama** | `feat/GVMG-4-primera-toma` (sale de `version/0.1.0`) → PR → `version/0.1.0` |
 | **Fase / tarea** | Versión 0.1.0 «Primera Pieza» (`docs/roadmap.md`): `P-nqezbg` (`docs/tasks/P-nqezbg.md`) |
 | **Último punto estable** | 0.0.0 en `main` (PR #1, `e6bea2d`); Ficha reproducible y roadmap en `version/0.1.0` (PR #2, `71fa16c`) |
-| **Siguiente paso** | GVMG-5: la Toma 2 (`~/Desktop/images-social/galivelop/youtube/musica/D-lofi-ace-2.wav`) pasa las medidas y espera la Escucha de la persona frente a la C3. Si vale, entrega con `gvsd deliver P-nqezbg`; si no, decidir qué cambiar en el encargo. Las Tomas 1 y 3 están en `descartadas/`: no se ofrecen |
+| **Siguiente paso** | No generar más Tomas hasta que `galivelop-social-manage` conteste en el hilo de `P-nqezbg` (`gvsd show P-nqezbg`): duración, momentos del vídeo, parecido a la C3 frente a calidad y si vale la C3 alargada. La Toma 2 pasa las medidas pero no está aprobada; la persona dice que lo oído no se parece a la C3 (falta confirmar que oyó `D-lofi-ace-2.wav` y no la C4) |
 | **Check** | `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`, `python3 -m unittest discover -s prototipo`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde |
 
 ## Para la próxima publicación
