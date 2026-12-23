@@ -75,16 +75,16 @@ INSTRUMENTS = {
 # (voz, instrumento, dB, posición de -1 a 1)
 EXCERPTS = {
     "sonido-1": {"que": "Solo cuerda pulsada", "sala": -15, "partes": [
-        ("cantus", "arpa celta", 0, -0.15), ("altus", "strumstick", -5, 0.35), ("tenor", "arpa", -3, -0.35), ("bassus", "arpa", -1, 0.05)]},
+        ("cantus", "arpa celta", -1, -0.15), ("altus", "strumstick", -5, 0.35), ("tenor", "arpa", -3, -0.35), ("bassus", "arpa", -1, 0.05)]},
     "sonido-2": {"que": "Piano con contrabajo en pizzicato", "sala": -17, "partes": [
-        ("cantus", "piano", 0, 0.05), ("altus", "piano", -4.5, 0.0), ("tenor", "piano", -4, -0.05), ("bassus", "piano", -6, -0.1),
-        ("bassus", "contrabajo pizz.", -6, 0.1)]},
+        ("cantus", "piano", 0, 0.05), ("altus", "piano", -4.5, 0.0), ("tenor", "piano", -4, -0.05), ("bassus", "piano", -8, -0.1),
+        ("bassus", "contrabajo pizz.", -1, 0.1)]},
     "sonido-3": {"que": "Marimba y arpa con cuerdas en pizzicato", "sala": -16, "partes": [
         ("cantus", "marimba", 0, -0.1), ("cantus", "arpa", -5, -0.2), ("altus", "violas pizz.", -5, 0.35), ("tenor", "marimba", -5, -0.3),
         ("bassus", "chelos pizz.", -2, 0.15)]},
-    "sonido-4": {"que": "Mezcla de las tres", "sala": -16, "partes": [
+    "sonido-4": {"que": "Mezcla de las tres: piano y arpa en la melodía (sostienen más que la marimba), arpa y contrabajo debajo", "sala": -16, "partes": [
         ("cantus", "piano", 0, 0.0), ("cantus", "arpa", -7, -0.2), ("altus", "piano", -5, 0.05), ("tenor", "arpa", -3, -0.3),
-        ("bassus", "arpa", -3, 0.1), ("bassus", "contrabajo pizz.", -6, 0.1)]},
+        ("bassus", "arpa", -3, 0.1), ("bassus", "contrabajo pizz.", -3, 0.1)]},
 }
 BANDS = ((0, 60), (60, 150), (150, 500), (500, 2000), (2000, 5000), (5000, 10000), (10000, 20000))
 
@@ -286,7 +286,7 @@ def sfz(name, found, facts, notes, folder):
             picks = choose(found, note, layer)
             for turn, (root, _, path) in enumerate(picks, 1):
                 f = facts[str(path)]
-                level = min(max(-24 - f["rms"] - 0.35 * (f["cresta"] - 13), -20), 45)   # iguala el nivel entre muestras; la fuerza la pone la interpretación
+                level = min(max(-24 - f["rms"] - 0.6 * (f["cresta"] - 13), -20), 45)   # iguala el nivel entre muestras; la fuerza la pone la interpretación
                 out.append(f"<region> key={note} pitch_keycenter={root} tune={-round(f['cents'])} volume={level:.1f} offset={f['offset']} "
                            f"lovel={edges[layer]} hivel={edges[layer + 1] - 1} seq_length={len(picks)} seq_position={turn} "
                            f"sample={os.path.relpath(path, folder)}")
@@ -302,7 +302,8 @@ def load(path):
     warnings.simplefilter("ignore", wavfile.WavFileWarning)      # trozos que no son audio
     if str(path).endswith(".flac"):
         raw = Path(os.environ.get("TMPDIR", "/tmp")) / "una.wav"
-        subprocess.run(["sndfile-convert", "-float32", str(path), str(raw)], check=True, stdout=subprocess.DEVNULL)
+        # En entero: con -float32 normaliza el pico y se pierde la diferencia entre capas.
+        subprocess.run(["sndfile-convert", "-pcm24", str(path), str(raw)], check=True, stdout=subprocess.DEVNULL)
         path = raw
     rate, x = wavfile.read(path)
     x = x / float(2 ** (8 * x.dtype.itemsize - 1)) if x.dtype.kind == "i" else x.astype(float)
@@ -440,7 +441,7 @@ def inside(base, work, references):
         mix = mix / np.abs(mix).max() * 0.5
         wavfile.write(work / f"{name}.f32.wav", RATE, mix.astype(np.float32))
         report["extractos"][name] = {"bandas": shares(mix, RATE), "tramo_mas_callado": floor_db(mix), "muestras": {k: sorted(v) for k, v in used.items()}}
-    report["dudosas"] = sorted(p for p, f in facts.items() if f["dudosa"])
+    report["dudosas"] = sorted(str(Path(p).relative_to(base / "bancos")) for p, f in facts.items() if f["dudosa"])
     report["afinacion"] = {str(Path(p).relative_to(base / "bancos")): f["cents"] for p, f in sorted(facts.items())}
     for path in references:
         rate, x = load(path)
@@ -498,8 +499,9 @@ def make(base, out, references):
             "obra": {**WORK, "extracto": "estribillo entero, cuatro voces, sin cambiar ninguna nota; los unísonos del mismo instrumento suenan una vez"},
             "cadena": {"interprete": "sfizz_render 1.2.3", "interpretacion": f"dinámica y tempo por frase, acordes desplegados, semilla {SEED}",
                        "por_instrumento": {n: {k: s[k] for k in ("corte", "eq", "ataque", "caida")} for n, s in INSTRUMENTS.items()},
+                       "ataque": "% del nivel al empezar cada nota; llega al 100 en 80 ms",
                        "sala": "una sola, por convolución, cola de 0,9 s", "limitador": "no hay; reducción 0 dB", "objetivo_lufs": round(target, 1)},
-            "bancos": BANKS, "extractos": {}, "bandas_referencias": report["referencias"], "muestras_sin_afinar": report["dudosas"]}
+            "bancos": BANKS, "extractos": {}, "bandas_referencias": report["referencias"], "afinacion_corregida_solo_25_cents": report["dudosas"]}
     for name, spec in EXCERPTS.items():
         wav, mp3 = out / f"{name}.wav", out / f"{name}.mp3"
         quiet = ["ffmpeg", "-v", "error", "-y", "-i"]
