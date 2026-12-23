@@ -11,7 +11,7 @@ Las propuestas no están aceptadas.
 5. Términos que chocan: «Pieza» significa otra cosa en gvsd; «Ficha», en gvoice.
 
 ## Reutilizable
-- GPU: `tomas.py` usa `flock` sobre el mismo `gpu.lock` (compatible, sin escribir titular). `gvrun hold gpu` de `galivelop-runtime`; `gvrun` no está instalado y `~/.local/bin/grun` está roto.
+- GPU: `tomas.py` usa `flock` sobre el mismo `gpu.lock` (compatible, sin escribir titular). `gvrun hold gpu` de `galivelop-runtime`; `gvrun` está instalado desde el 2026-12-23 (aviso `A-d92qvf`; antes no lo estaba) y `~/.local/bin/grun` está roto.
 - Escucha A/B: `galivelop-voice-generator/gvoice/ui/js/compare-view.js` y `compare-model.js`; criterios sí/no en `gvoice/listening.py`.
 - Medidas: `gvoice/checks.py` sirve de idea (solo WAV PCM16; aquí se generan 24 bits).
 - Entregas: carpeta `entregas/<repo>/`, como `galivelop-image-generator`.
