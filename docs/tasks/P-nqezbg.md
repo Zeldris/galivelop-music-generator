@@ -91,3 +91,15 @@ Por código, en el estilo de la B: `node prototipo/prueba2.mjs <carpeta>`, 35 s.
 - **El motivo** se queda siempre en la cuarta nota; las notas de la melodía están en la Ficha y un test lo comprueba.
 
 **Escucha (2026-12-23), prueba 5-7:** la persona prefiere la versión sin golpes (`B-5-7-sin-golpes`).
+
+### Escenas 5 a 7 ajustadas a la voz definitiva (2026-12-23)
+
+`node prototipo/prueba2.mjs <carpeta>`, 46,5 s (la voz, 43,7). Audios y Ficha en `~/Desktop/images-social/galivelop/youtube/musica/prueba-5-7-voz/`.
+
+| Pista | LUFS / pico / LRA |
+|---|---|
+| B-5-7-sin-golpes | −14,2 / −1,5 / 5,0 |
+| B-5-7 | −14,0 / −1,5 / 4,4 |
+
+- Marca nueva `mancha` (13,0 s): la música queda en el aire hasta la escena 6. Corte en 25,7; el colchón vuelve a los 26,6 (0,9 s después); escena 7 en 27,6.
+- **Sin Escucha todavía:** no se avisa a los otros repos hasta que la persona la oiga.
