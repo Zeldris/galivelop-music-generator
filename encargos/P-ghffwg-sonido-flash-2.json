@@ -1,0 +1,23 @@
+{
+  "nombre": "P-ghffwg-sonido-flash-2",
+  "tipo": "muestra",
+  "motor": "ACE Music V1 Flash",
+  "peticion": {
+    "abc": false,
+    "streaming": false,
+    "sampler": "midpoint",
+    "steps": 16,
+    "cfg_scale": 1.0,
+    "caption": "Instrumental acoustic jazz chamber trio. A felt-softened upright piano and a pizzicato double bass share the lead: the bass states a wry, sidestepping riff and the piano answers with sparse low-register chords and short dry phrases, landing just behind the beat. Brushes on a snare whisper a light swing. Real interplay between players, rests used as jokes, no loop, each phrase varied. Mood of an old workshop after hours, dark wood and old gold, deadpan humour. Clean natural recording in a small wooden room, soft highs, tight controlled bass, quiet background. No synths, instrumental.",
+    "lyrics": "[Intro - Pizzicato Double Bass Riff Alone]\n\n[Theme A - Bass Riff, Sparse Piano Answers, Soft Brushes]\n\n[Theme B - Piano Lead, Walking Bass]\n\n[Outro - Bass and Piano, Dry Short Ending]",
+    "duration": 28,
+    "bpm": 104,
+    "keyscale": "G minor",
+    "timesignature": "4"
+  },
+  "semillas": [
+    11,
+    22,
+    33
+  ]
+}

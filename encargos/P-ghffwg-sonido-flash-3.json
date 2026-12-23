@@ -1,0 +1,28 @@
+{
+  "nombre": "P-ghffwg-sonido-flash-3",
+  "tipo": "muestra",
+  "motor": "ACE Music V1 Flash",
+  "peticion": {
+    "abc": true,
+    "streaming": false,
+    "sampler": "midpoint",
+    "steps": 16,
+    "cfg_scale": 1.0,
+    "caption": "Instrumental Renaissance dance, a calm pavane. A solo lute plays the melody clearly, a viola da gamba bows a quiet bass line underneath. Unhurried, steady, dignified. Clean natural close-miked recording in a small wooden room, soft highs, controlled bass, quiet background. No drums, no synths, instrumental.",
+    "lyrics": "",
+    "duration": 29,
+    "score": "X:1\nT:Belle qui tiens ma vie\nM:4/4\nL:1/4\nQ:1/4=100\nK:Gm\n\"Gm\"G2 G \"D\"^F|\"Gm\"G \"F\"A \"Bb\"B2|\"Bb\"B d \"C\"c \"Bb\"B|\"Eb\"B \"F\"A \"Bb\"B2|\n\"Gm\"G2 G \"D\"^F|\"Gm\"G \"F\"A \"Bb\"B2|\"Bb\"B d \"C\"c \"Bb\"B|\"Eb\"B \"F\"A \"Bb\"B2|\n\"Bb\"B2 \"F\"A \"Dm\"A|\"Gm\"G \"Cm\"G \"D\"^F2|\"Bb\"D2 \"C\"=E/F/ \"Gm\"G|\"D\"G ^F \"G\"G2|\n"
+  },
+  "semillas": [
+    11,
+    22,
+    33
+  ],
+  "partitura": {
+    "obra": "Belle qui tiens ma vie (pavana), Thoinot Arbeau, Orchesographie, 1588",
+    "fuente": "https://www.mutopiaproject.org/ftp/ArbeauT/Orch/belle/belle.ly",
+    "sha256": "c01629883002b41cca9e2c76315cbc4c41d0080fe88d6d802b7025c68e452f59",
+    "licencia": "dominio publico (Mutopia-2009/08/05-1)",
+    "adaptacion": "voz superior, frase A dos veces y B una; acordes reducidos de las cuatro voces"
+  }
+}

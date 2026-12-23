@@ -1,0 +1,23 @@
+{
+  "nombre": "P-ghffwg-sonido-flash-1",
+  "tipo": "muestra",
+  "motor": "ACE Music V1 Flash",
+  "peticion": {
+    "abc": false,
+    "streaming": false,
+    "sampler": "midpoint",
+    "steps": 16,
+    "cfg_scale": 1.0,
+    "caption": "Instrumental acoustic chamber folk. A fingerpicked nylon-string guitar leads with a sly, dry-witted tune in its warm middle register; a second plucked guitar answers in the gaps with short off-beat replies, and an upright bass played pizzicato walks a light counter-line, leaving rests. Real interplay between three players, syncopated and conversational, phrases that vary each time. An old wood-panelled workshop, dark and warm. Clean natural close-miked recording, soft rounded highs, tight controlled bass, quiet background, small dry room. No drums, no synths, instrumental.",
+    "lyrics": "[Intro - Solo Nylon Guitar, Dry Plucked Motif]\n\n[Theme A - Guitar Lead, Second Guitar Replies, Pizzicato Upright Bass]\n\n[Theme B - Bass Takes the Tune, Guitars Off-Beat]\n\n[Outro - Guitar Motif, Short Soft Ending]",
+    "duration": 28,
+    "bpm": 96,
+    "keyscale": "D minor",
+    "timesignature": "4"
+  },
+  "semillas": [
+    11,
+    22,
+    33
+  ]
+}
