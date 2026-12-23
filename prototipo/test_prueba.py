@@ -17,8 +17,8 @@ VERSIONS = ["A", "A-sin-golpes", "B", "B-sin-golpes"]
 MOVED = {"corte": 9.9, "moneda": 19.4}
 
 
-def start(out, *extra, script="prueba.mjs"):
-    return subprocess.Popen(["node", str(HERE / script), str(out), *extra], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+def start(out, *extra, script="prueba.mjs", env=None):
+    return subprocess.Popen(["node", str(HERE / script), str(out), *extra], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
 
 
 def samples(path):

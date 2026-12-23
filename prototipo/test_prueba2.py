@@ -1,5 +1,7 @@
 """Pruebas de prueba2.mjs (escenas 5 a 7): genera la escena de verdad y mira los audios (necesita node y ffmpeg)."""
 import json
+import os
+import shutil
 import sys
 import tempfile
 import unittest
@@ -14,10 +16,11 @@ import test_prueba  # noqa: E402
 VERSIONS = ["B-5-7", "B-5-7-sin-golpes"]
 MOTIF = [4, 7, 9, 7, 0]  # mi sol la sol do
 MOVED = {"pausa": 28.0, "cita": 28.7}
+LATE = {"escena7": 24}
 
 
-def start(out, *extra):
-    return test_prueba.start(out, *extra, script="prueba2.mjs")
+def start(out, *extra, env=None):
+    return test_prueba.start(out, *extra, script="prueba2.mjs", env=env)
 
 
 def finish(run):
@@ -33,11 +36,12 @@ class Scene(unittest.TestCase):
     def setUpClass(cls):
         folder = tempfile.TemporaryDirectory()
         cls.addClassCleanup(folder.cleanup)
-        cls.one, cls.two, cls.moved = (Path(folder.name) / name for name in ("una", "dos", "movida"))
+        cls.one, cls.two, cls.moved, cls.late = (Path(folder.name) / name for name in ("una", "dos", "movida", "tarde"))
         # En «dos», antes, una pasada con un silencio de más de dos segundos: no puede pasar las Medidas.
         runs = [start(cls.one), start(cls.moved, json.dumps(MOVED)), start(cls.two, '{"pausa": 26}')]
         results = [finish(run) for run in runs]
         cls.rejected = results.pop()
+        results.append(finish(start(cls.late, json.dumps(LATE))))
         cls.rejected_files = sorted(str(path.relative_to(cls.two)) for path in cls.two.rglob("*") if path.is_file())
         cls.rejected_card = card(cls.two) if cls.rejected_files else None
         results.append(finish(start(cls.two)))
@@ -85,6 +89,35 @@ class Scene(unittest.TestCase):
         notes = [midi % 12 for _, midi in sorted(card(self.one)["propuestas"]["B-5-7"]["melodia"])]
         self.assertIn(MOTIF[:4], [notes[i:i + 4] for i in range(len(notes))])
         self.assertNotIn(MOTIF, [notes[i:i + 5] for i in range(len(notes))])
+
+    def test_a_late_scene_7_brings_nothing_in_early(self):
+        data = card(self.late)
+        cues = data["marcas"]
+        melody = [t for t, _ in data["propuestas"]["B-5-7"]["melodia"]]
+        self.assertEqual([t for t in melody if cues["corte"] <= t < cues["escena7"]], [])
+        self.assertTrue([t for t in melody if cues["escena7"] <= t < cues["pausa"]])
+        # El colchón aguanta hasta el primer compás que suena, en 25,65 s.
+        bare = samples(self.late / "B-5-7-sin-golpes.wav")
+        self.assertGreater(level(bare, 23, 25.5), -40)
+
+    def test_a_failed_master_leaves_the_last_run_alone(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out, tools = Path(folder) / "salida", Path(folder) / "dobles"
+            (out / "descartadas").mkdir(parents=True)
+            tools.mkdir()
+            old = ["prueba-5-7.ficha.json", "descartadas/B-5-7.wav"] + [f"{v}.{kind}" for v in VERSIONS for kind in ("wav", "mp3")]
+            for name in old:
+                (out / name).write_text(f"pasada anterior: {name}")
+            # Un ffmpeg que hace todo menos el MP3 de la segunda versión.
+            double = tools / "ffmpeg"
+            double.write_text(f'#!/bin/sh\ncase "$*" in *sin-golpes.final.mp3*) echo "fallo del doble" >&2; exit 1;; esac\nexec {shutil.which("ffmpeg")} "$@"\n')
+            double.chmod(0o755)
+            text, code = finish(start(out, env={**os.environ, "PATH": f"{tools}{os.pathsep}{os.environ['PATH']}"}))
+            self.assertEqual(code, 1, text)
+            self.assertIn("sin-golpes.final.mp3", text)
+            self.assertIn("CalledProcessError", text)
+            found = {str(p.relative_to(out)): p.read_bytes() for p in out.rglob("*") if p.is_file()}
+            self.assertEqual(found, {name: f"pasada anterior: {name}".encode() for name in old})
 
 
 if __name__ == "__main__":

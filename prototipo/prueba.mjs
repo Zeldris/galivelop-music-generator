@@ -244,7 +244,6 @@ sys.path.insert(0, str(code))
 import tomas
 rejected = out / "descartadas"
 target = out / f"{card['prueba']}.ficha.json"
-target.unlink(missing_ok=True)
 card["fecha"] = time.strftime("%Y-%m-%d")
 card["codigo"] = {"commit": tomas.output("git", "-C", str(code), "rev-parse", "HEAD"),
                   "cambios_sin_commit": tomas.output("git", "-C", str(code), "status", "--porcelain", "--", *files).splitlines(),
@@ -252,7 +251,7 @@ card["codigo"] = {"commit": tomas.output("git", "-C", str(code), "rev-parse", "H
 card["ffmpeg"] = tomas.output("ffmpeg", "-version").splitlines()[0]
 card["audios"] = {}
 seconds = card["marcas"]["fin"]
-bad = {}
+bad, ready = {}, []
 for name in card["propuestas"]:
     for version in (name, f"{name}-sin-golpes"):
         source, wav, mp3 = work / f"{version}.wav", work / f"{version}.final.wav", work / f"{version}.final.mp3"
@@ -266,13 +265,17 @@ for name in card["propuestas"]:
         card["audios"][version] = {"masterizado": {"filtro": chain, "codec": "pcm_s24le", "mp3": tomas.MP3_RATE},
                                    "huellas": {"wav": tomas.sha256(wav), "mp3": tomas.sha256(mp3)},
                                    "medidas": final, "medidas_mp3": tomas.loudness(mp3), "descartada_por": bad[version]}
-        # Lo que no pasa las Medidas no se ofrece: va aparte, y no queda copia de una pasada anterior en el otro sitio.
-        place, other = (rejected, out) if bad[version] else (out, rejected)
-        place.mkdir(exist_ok=True)
-        for made, name_ in ((wav, f"{version}.wav"), (mp3, f"{version}.mp3")):
-            (other / name_).unlink(missing_ok=True)
-            shutil.move(made, place / name_)
+        ready.append((version, wav, mp3))
         print(version, final, "; ".join(bad[version]) or "pasa las medidas")
+# Lo anterior no se toca hasta tenerlo todo masterizado y medido: si ffmpeg falla, la carpeta queda como estaba.
+target.unlink(missing_ok=True)
+for version, wav, mp3 in ready:
+    # Lo que no pasa las Medidas no se ofrece: va aparte, y no queda copia de una pasada anterior en el otro sitio.
+    place, other = (rejected, out) if bad[version] else (out, rejected)
+    place.mkdir(exist_ok=True)
+    for made, name_ in ((wav, f"{version}.wav"), (mp3, f"{version}.mp3")):
+        (other / name_).unlink(missing_ok=True)
+        shutil.move(made, place / name_)
 tomas.write_atomic(target, json.dumps(card, ensure_ascii=False, indent=2) + "\\n")
 sys.exit(1 if any(bad.values()) else 0)
 `;

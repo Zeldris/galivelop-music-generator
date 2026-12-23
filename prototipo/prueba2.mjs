@@ -77,11 +77,13 @@ function base() {
 
   // Escena 7: se busca de dónde salió. Una gota por cada línea que sube el texto, cada vez más alta.
   const SEARCH = [[45, [55, 60, 64], 69], [46, [57, 62, 65], 74], [43, [57, 60, 62], 77]], ask = M.pausa - SEARCH.length * BAR;
-  pad(s, b.pad, back, [50, 57, 60, 64], Math.max(ask, back + 1) - back + 0.3, 0.032, 0.7);
+  // Ningún compás entra antes que la escena; el colchón aguanta hasta el primero que suena.
+  const heard = SEARCH.map((_, k) => ask + k * BAR).find((t) => t >= M.escena7) ?? M.pausa;
+  pad(s, b.pad, back, [50, 57, 60, 64], Math.max(heard, back + 1) - back + 0.3, 0.032, 0.7);
   if (ask - M.escena7 > 0.5) arp(M.escena7, 62, 1.4, 0.12, 1);
   SEARCH.forEach(([root, notes, drop], k) => {
     const t0 = ask + k * BAR;
-    if (t0 < back) return;
+    if (t0 < M.escena7) return;
     bassNote(s, b.bass, t0, root, BAR * 0.9, 0.22); pad(s, b.pad, t0, notes, BAR + 0.1, 0.028, 0.5);
     notes.forEach((m, i) => arp(t0 + i * B, m, B * 1.3, 0.11, i));
     sing(t0 + 1.5 * B, drop, 1.2 * B, 0.8);

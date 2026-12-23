@@ -59,8 +59,8 @@ Encargo `encargos/D-lofi.json`, 2026-12-22. Todo el cálculo en `Vulkan0`.
 
 ### Prueba, escenas 8 a 10 (2026-12-23)
 
-Por código: `node prototipo/prueba.mjs <carpeta>`, 32 s. Audios y Ficha en `~/Desktop/images-social/galivelop/youtube/musica/prueba-8-10/`. Pendiente de
-Escucha: nadie la ha oído todavía.
+Por código: `node prototipo/prueba.mjs <carpeta>`, 32 s. Audios y Ficha en `~/Desktop/images-social/galivelop/youtube/musica/prueba-8-10/`. Escuchada: ver
+abajo.
 
 | Pista | LUFS / pico / LRA | Cómo es |
 |---|---|---|
@@ -79,7 +79,7 @@ Escucha: nadie la ha oído todavía.
 ### Prueba, escenas 5 a 7 (2026-12-23)
 
 Por código, en el estilo de la B: `node prototipo/prueba2.mjs <carpeta>`, 35 s. Audios y Ficha en
-`~/Desktop/images-social/galivelop/youtube/musica/prueba-5-7/`. Pendiente de Escucha.
+`~/Desktop/images-social/galivelop/youtube/musica/prueba-5-7/`. Escuchada: ver abajo.
 
 | Pista | LUFS / pico / LRA | Cómo es |
 |---|---|---|
