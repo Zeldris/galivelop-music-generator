@@ -96,3 +96,6 @@
 {"agent":"gw-worker","branch":"feat/GVMG-4-primera-toma","cacheRead":145702,"cacheWrite":166652,"date":"2026-12-23","input":14,"model":"claude-sonnet-5-6","output":7979,"recorded":"2026-12-23T13:45:01Z","refs":[],"session":"53da426c"}
 {"agent":"main","branch":"feat/GVMG-4-primera-toma","cacheRead":480440,"cacheWrite":12791,"date":"2026-12-23","input":10,"model":"claude-sonnet-5-6","output":2263,"recorded":"2026-12-23T13:45:01Z","refs":[],"session":"53da426c"}
 {"agent":"main","branch":"feat/GVMG-4-primera-toma","cacheRead":343545,"cacheWrite":44060,"date":"2026-12-23","input":16,"model":"claude-sonnet-5-6","output":3158,"recorded":"2026-12-23T15:35:17Z","refs":[],"session":"19012d79"}
+{"agent":"main","branch":"feat/GVMG-4-primera-toma","cacheRead":63195,"cacheWrite":919,"date":"2026-12-23","input":4,"model":"claude-sonnet-5-6","output":228,"recorded":"2026-12-23T15:35:56Z","refs":[],"session":"19012d79"}
+{"agent":"main","branch":"feat/GVMG-4-primera-toma","cacheRead":195098,"cacheWrite":2020,"date":"2026-12-23","input":6,"model":"claude-sonnet-5-6","output":376,"recorded":"2026-12-23T15:38:15Z","refs":[],"session":"19012d79"}
+{"agent":"main","branch":"feat/GVMG-4-primera-toma","cacheRead":19135,"cacheWrite":47087,"date":"2026-12-23","input":4,"model":"claude-sonnet-5-6","output":120,"recorded":"2026-12-23T17:44:29Z","refs":[],"session":"19012d79"}
