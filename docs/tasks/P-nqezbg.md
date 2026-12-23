@@ -102,4 +102,4 @@ Por código, en el estilo de la B: `node prototipo/prueba2.mjs <carpeta>`, 35 s.
 | B-5-7 | −14,0 / −1,5 / 4,4 |
 
 - Marca nueva `mancha` (13,0 s): la música queda en el aire hasta la escena 6. Corte en 25,7; el colchón vuelve a los 26,6 (0,9 s después); escena 7 en 27,6.
-- **Sin Escucha todavía:** no se avisa a los otros repos hasta que la persona la oiga.
+**Escucha (2026-12-23):** la persona da por buena `B-5-7-sin-golpes`. Avisados los repos con la ruta.
