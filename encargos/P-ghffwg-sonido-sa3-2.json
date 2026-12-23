@@ -1,0 +1,13 @@
+{
+  "nombre": "P-ghffwg-sonido-sa3-2",
+  "tipo": "muestra",
+  "semillas": [
+    1,
+    2
+  ],
+  "peticion": {
+    "prompt": "TrackType: Music, VocalType: Instrumental, Genre: Chamber Jazz, Genre: Contemporary Classical, Instruments: Piano, Upright Bass. A sly, understated duo with the mood of an old workshop at night: dark wood, old gold, quiet curiosity and deadpan humour. The piano leads in its warm middle register with a sparse, syncopated tune, short left-hand answers and well-placed rests; the plucked upright bass plays a real counter-melody, trading phrases with the piano and shifting the accents from one phrase to the next. The second half develops the tune with new rhythms and richer harmony. Natural live studio recording of a well-tuned grand piano and an acoustic bass in a small, quiet wooden room, clean and intimate, soft felted highs, tight controlled low end, wide natural dynamics. 104 BPM",
+    "duration": 30,
+    "steps": 8
+  }
+}
