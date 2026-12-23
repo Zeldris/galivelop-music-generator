@@ -77,6 +77,6 @@ Palabras de la persona: «de todos el que mejor se ecucha creo que es  sonido-4 
 
 - **Dónde está apuntada:** en el registro de Escuchas como `P-ghffwg-sonido`, no en la hoja de dirección: son pruebas de sonido y no deben poder abrir la puerta.
 - **Qué decide:** el medio, instrumentos grabados con la paleta de `sonido-4` (piano, arpa y contrabajo pizz.), hecho con `prototipo/sonido.py`. El piano (Salamander, CC BY 3.0) pide crédito.
-- **Qué no decide:** la música. La obra era de Dowland, no nuestra; no hay dirección elegida y la puerta sigue cerrada. No dijo si la oyó con cascos, en la tele o en los dos: preguntado.
-- **Siguiente, si dice que sí a Q-16:** tres muestras de dirección distintas de verdad, de 45 s como mucho, sobre el vídeo y con ese sonido, a partir de obras de dominio público arregladas (partitura y edición libres, con su fuente). Direcciones: `docs/research/direccion-musical.md`.
+- **Qué no decide:** la música. La obra era de Dowland, no nuestra; no hay dirección elegida y la puerta sigue cerrada. La oyó con cascos y en la tele (respuesta del 2026-12-23: «los dos»).
+- **Siguiente (Q-16, aprobada el 2026-12-23):** tres muestras de dirección distintas de verdad, de 45 s como mucho, sobre el vídeo y con ese sonido, a partir de obras de dominio público arregladas (partitura y edición libres, con su fuente). Direcciones: `docs/research/direccion-musical.md`.
 - **Flash** ya no hace falta para decidir. Rama local `agent/GVMG-5-flash` (WIP `7f279db`, sin subir ni revisar): a las 22:00 generaba sus primeros sonidos. Sus pesos ocupan unos 8,4 GB en `~/.local/share/galivelop-audio/models-flash`; borrarlos pide permiso a la persona.

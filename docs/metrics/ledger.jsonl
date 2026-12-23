@@ -237,3 +237,5 @@
 {"agent":"gw-worker","branch":"feat/GVMG-4-primera-toma","cacheRead":310010,"cacheWrite":3938,"date":"2026-12-23","input":4,"model":"claude-opus-5-6","output":2398,"recorded":"2026-12-23T20:59:56Z","refs":[],"session":"0f7b1f05"}
 {"agent":"gw-worker","branch":"feat/GVMG-4-primera-toma","cacheRead":249643,"cacheWrite":14062,"date":"2026-12-23","input":6,"model":"claude-sonnet-5-6","output":2268,"recorded":"2026-12-23T20:59:56Z","refs":[],"session":"0f7b1f05"}
 {"agent":"main","branch":"feat/GVMG-4-primera-toma","cacheRead":1122333,"cacheWrite":40377,"date":"2026-12-23","input":20,"model":"claude-opus-5-6","output":7553,"recorded":"2026-12-23T20:59:56Z","refs":[],"session":"0f7b1f05"}
+{"agent":"gw-worker","branch":"feat/GVMG-4-primera-toma","cacheRead":477882,"cacheWrite":4779,"date":"2026-12-23","input":6,"model":"claude-opus-5-6","output":1593,"recorded":"2026-12-23T21:04:39Z","refs":[],"session":"0f7b1f05"}
+{"agent":"main","branch":"feat/GVMG-4-primera-toma","cacheRead":825934,"cacheWrite":84265,"date":"2026-12-23","input":18,"model":"claude-opus-5-6","output":8175,"recorded":"2026-12-23T21:04:39Z","refs":[],"session":"0f7b1f05"}
