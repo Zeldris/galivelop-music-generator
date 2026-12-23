@@ -235,10 +235,12 @@ function rawWav(path, [l, r]) {
 
 // Masterizado, medidas, huellas y Ficha, con las funciones de tomas.py: las mismas reglas que las Tomas del Motor.
 const FINISH = `
-import json, shutil, sys, time
+import json, shutil, subprocess, sys, time
 from pathlib import Path
 code, work, out = map(Path, sys.argv[1:4])
 card, files = json.loads(sys.argv[4]), json.loads(sys.argv[5])
+# Comprobador propio (opcional): orden que recibe el WAV y sus medidas y escribe la lista de fallos. Sustituye a tomas.problems.
+checker = json.loads(sys.argv[6])
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(code))
 import tomas
@@ -250,10 +252,11 @@ card["codigo"] = {"commit": tomas.output("git", "-C", str(code), "rev-parse", "H
                   "huellas": {name: tomas.sha256(code / name) for name in files}}
 card["ffmpeg"] = tomas.output("ffmpeg", "-version").splitlines()[0]
 card["audios"] = {}
-seconds = card["marcas"]["fin"]
+seconds = card.get("duracion_s") or card["marcas"]["fin"]
 bad, ready = {}, []
 for name in card["propuestas"]:
-    for version in (name, f"{name}-sin-golpes"):
+    hits = "golpes" in card["propuestas"][name]["semillas"]
+    for version in (name, f"{name}-sin-golpes") if hits else (name,):
         source, wav, mp3 = work / f"{version}.wav", work / f"{version}.final.wav", work / f"{version}.final.mp3"
         if version == name:
             chain = tomas.master(source, wav)
@@ -261,7 +264,11 @@ for name in card["propuestas"]:
             tomas.ffmpeg("-i", source, "-af", chain, "-c:a", "pcm_s24le", wav)
         tomas.ffmpeg("-i", wav, "-b:a", tomas.MP3_RATE, mp3)
         final = tomas.measure(wav, seconds)
-        bad[version] = tomas.problems(tomas.measure(source, seconds), final, seconds)
+        if checker:
+            run = subprocess.run([*checker, str(wav), json.dumps(final)], capture_output=True, text=True, check=True)
+            bad[version] = json.loads(run.stdout)
+        else:
+            bad[version] = tomas.problems(tomas.measure(source, seconds), final, seconds)
         card["audios"][version] = {"masterizado": {"filtro": chain, "codec": "pcm_s24le", "mp3": tomas.MP3_RATE},
                                    "huellas": {"wav": tomas.sha256(wav), "mp3": tomas.sha256(mp3)},
                                    "medidas": final, "medidas_mp3": tomas.loudness(mp3), "descartada_por": bad[version]}
@@ -281,22 +288,23 @@ sys.exit(1 if any(bad.values()) else 0)
 `;
 
 // Genera cada propuesta con y sin golpes en `out`, con su Ficha. `files`: el código del que salen, para sus huellas.
-export function render(out, { prueba, escenas, marcas, golpes, propuestas, files }) {
+export function render(out, { prueba, escenas, marcas, golpes, propuestas, files, peticion = 'P-nqezbg', revisar = null, ficha = {} }) {
   mkdirSync(out, { recursive: true });
   const work = mkdtempSync(join(tmpdir(), 'prueba-'));
   try {
     const cards = {};
     for (const [name, { texto, semilla, base, golpes: hitsOf }] of Object.entries(propuestas)) {
-      const { audio, ...extra } = base(), hits = hitsOf();
-      rawWav(join(work, `${name}-sin-golpes.wav`), audio);
-      rawWav(join(work, `${name}.wav`), audio.map((ch, k) => ch.map((v, i) => v + hits[k][i])));
-      cards[name] = { texto, semillas: { base: semilla, golpes: semilla + 1 }, ...extra };
+      // Sin golpes declarados, la propuesta sale en una sola versión.
+      const { audio, ...extra } = base(), hits = hitsOf?.();
+      if (hits) rawWav(join(work, `${name}-sin-golpes.wav`), audio);
+      rawWav(join(work, `${name}.wav`), hits ? audio.map((ch, k) => ch.map((v, i) => v + hits[k][i])) : audio);
+      cards[name] = { texto, semillas: { base: semilla, ...(hits && { golpes: semilla + 1 }) }, ...extra };
     }
     const card = {
-      prueba, peticion: 'P-nqezbg', escenas, metodo: 'composición propia por código, sin modelo de IA de audio', node: process.version, marcas, golpes, propuestas: cards,
+      prueba, peticion, escenas, metodo: 'composición propia por código, sin modelo de IA de audio', node: process.version, marcas, golpes, propuestas: cards, ...ficha,
       licencia: 'Composición propia por código (repositorio con licencia MIT); sin samples ni material de terceros',
     };
-    execFileSync('python3', ['-c', FINISH, dirname(fileURLToPath(import.meta.url)), work, out, JSON.stringify(card), JSON.stringify([...files, 'instrumentos.mjs', 'tomas.py'])], { stdio: 'inherit' });
+    execFileSync('python3', ['-c', FINISH, dirname(fileURLToPath(import.meta.url)), work, out, JSON.stringify(card), JSON.stringify([...files, 'instrumentos.mjs', 'tomas.py']), JSON.stringify(revisar)], { stdio: 'inherit' });
   } catch (error) {
     if (error.status == null) throw error;
     process.exitCode = 1;
