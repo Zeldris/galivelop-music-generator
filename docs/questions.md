@@ -115,3 +115,17 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Asked: 2026-12-23
 - Question: ¿Entregar P-b6ap4x a voice-generator, que la cierra en cuanto la entreguemos?
 - Recommendation: Sí
+
+## Q-14
+- Refs: GVMG-5
+- Status: open
+- Asked: 2026-12-23
+- Question: ¿Probar en P-ghffwg tres pistas hechas por personas, de la Biblioteca de audio de YouTube (las baja la persona desde su cuenta), montadas sobre el vídeo?
+- Recommendation: Sí, en paralelo a lo local: es lo que más probablemente suene bien en 70 s
+
+## Q-15
+- Refs: GVMG-5
+- Status: open
+- Asked: 2026-12-23
+- Question: ¿Probar el modelo Stable Audio 3 Medium en la Deck (registro gratuito en Stability y unos 2,4 GB más el codificador de texto)?
+- Recommendation: Sí, si la persona quiere música propia; la cuenta la crea la persona
