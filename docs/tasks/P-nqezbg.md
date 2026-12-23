@@ -47,3 +47,20 @@ Encargo `encargos/D-lofi.json`, 2026-12-22. Todo el cálculo en `Vulkan0`.
 - **Tomas 2 y 3:** 3 min 27 s las dos. La memoria disponible bajó de 10,3 a 5,1 GB, el swap casi no se movió (de 3,9 a 4,0 GB) y la GTT llegó a 4,2 GB.
 - **La Toma 2 por dentro:** el nivel sube unos 3 dB desde el segundo 36.
 - **Dónde están:** las descartadas, en `descartadas/` dentro de la carpeta de salida.
+
+### Prueba, escenas 8 a 10 (2026-12-23)
+
+Por código: `node prototipo/prueba.mjs <carpeta>`, 32 s. Audios y Ficha en `~/Desktop/images-social/galivelop/youtube/musica/prueba-8-10/`. Pendiente de
+Escucha: nadie la ha oído todavía.
+
+| Pista | LUFS / pico / LRA | Cómo es |
+|---|---|---|
+| A | −14,3 / −1,4 / 9,3 | Grupo lo-fi con batería, 74 BPM: un latido que se aprieta; golpe grave con acorde en la moneda |
+| A-sin-golpes | −14,6 / −1,5 / 9,5 | La misma, sin los golpes |
+| B | −14,2 / −1,5 / 6,6 | Vals sin batería, 92 BPM: arpegio que se acelera y sube; la moneda tintinea y rebota; caja de música |
+| B-sin-golpes | −14,6 / −1,5 / 6,9 | La misma, sin los golpes |
+
+- **Tiempos:** todos en la tabla `MARCAS` de `prueba.mjs`, estimados hasta tener la locución. Los golpes caen en 10,3 s («Fuera») y 19,0 s («una moneda»),
+  con 5 ms de retraso del limitador. En los dos sitios la música sin golpes también se para.
+- **Con y sin golpes** llevan la misma ganancia: en la moneda, la música vuelve en 19,0 s aunque el golpe se mueva en el montaje.
+- **El motivo** solo suena entero desde el segundo 23; antes hay notas sueltas.
