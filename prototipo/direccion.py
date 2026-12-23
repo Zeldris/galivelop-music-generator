@@ -1,0 +1,351 @@
+#!/usr/bin/env python3
+"""Puerta de la Dirección musical, registro de Escuchas y avisos sobre las notas (GVMG-5, Q-10).
+
+  python3 direccion.py puerta <archivo del encargo> --id <id> --segundos <n> [--tipo muestra]
+  python3 direccion.py escucha --encargo <id> (--muestra <id> | --pieza <nombre>) --veredicto <v> --palabras "…" --ambito "…"
+  python3 direccion.py elegir <hoja.direccion.json> --muestra <id> --palabras "…" --ambito "…"
+  python3 direccion.py consultar [--encargo <id>] [--veredicto <v>] [--texto <t>]
+  python3 direccion.py avisos <ficha.json> --plan <plan.json>
+
+Se obliga el proceso, no el gusto: aquí no se mira ni se lista ningún género, instrumento, tempo, armonía ni medio. La elección es de la
+persona: solo se apunta con argumentos explícitos y sus palabras. La hoja va junto al archivo del encargo, `<id>.direccion.json`, y el
+registro, en `docs/records/escuchas.jsonl` de la carpeta que contiene a la del encargo.
+"""
+import argparse
+import datetime
+import hashlib
+import json
+import math
+import os
+import re
+import sys
+import unicodedata
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+LOG = Path("docs/records/escuchas.jsonl")
+VERDICTS = ("elegida", "aprobada", "rechazada")
+FAVOURABLE = ("elegida", "aprobada")
+MIN_SAMPLES = 3
+MAX_SAMPLE_S = 45
+# Decidido antes de que existiera la puerta. Va atado al contenido exacto: si el Encargo cambia, pide su hoja como los demás.
+EARLIER = {
+    "D-lofi": ("3d0c63d678e5213021fe28faadb8fa091be8761d5b4a787feda9394a74d0aa1b", "Encargo del 2026-12-22 (D-2 y D-3 de docs/ddd.md), anterior a la puerta"),
+}
+
+# Umbrales de los avisos, con su origen. Ninguno bloquea. El motivo de mirarlos es la Escucha del 2026-12-23 («suena a niño que está
+# aprendiendo a tocar»); que estas medidas expliquen ese juicio es inferencia, y las cifras son criterio propio.
+FLAT_SHARE = 0.8      # criterio propio: «casi todas» las notas a la misma distancia (oficio-composicion.md §4 es más estricto, 60 %)
+FLAT_TOLERANCE = 0.1  # criterio propio: distancias que difieren menos de un 10 % se cuentan como la misma
+MIN_NOTES = 8         # criterio propio: con menos notas no hay patrón que juzgar
+REPEATED_BARS = 5     # criterio propio, de oficio-composicion.md §4: el mismo compás más de 4 veces seguidas
+DOUBLED_SHARE = 0.8   # criterio propio: la voz menor va doblada en 4 de cada 5 notas
+DOUBLED_SPAN = 0.5    # criterio propio: «toda la pieza» es al menos la mitad de su duración
+TOGETHER_S = 0.05     # criterio propio: dos ataques a menos de 50 ms suenan a la vez
+
+
+def text(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
+def is_date(value):
+    if not (isinstance(value, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", value)):
+        return False
+    try:
+        datetime.date.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
+
+
+def same(direction):
+    """Lo que hace que dos direcciones sean la misma frase: ni las mayúsculas, ni los espacios, ni la puntuación las distinguen."""
+    plain = unicodedata.normalize("NFC", direction).casefold()
+    return " ".join(re.sub(r"[^\w\s]", " ", plain).split())
+
+
+def read_log(path):
+    """Las Escuchas, en orden. Una línea rota para todo: podría ser un rechazo."""
+    path = Path(path)
+    if not path.exists():
+        return []
+    try:
+        content = path.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        raise ValueError(f"{path} no es UTF-8") from None
+    entries = []
+    for number, line in enumerate(content.split("\n"), 1):
+        if not line.strip():
+            continue
+        try:
+            entry = json.loads(line)
+        except json.JSONDecodeError:
+            raise ValueError(f"{path}, línea {number}: no es JSON; arréglala a mano") from None
+        bad = entry_problems(entry)
+        if bad:
+            raise ValueError(f"{path}, línea {number}: {'; '.join(bad)}")
+        entries.append(entry)
+    return entries
+
+
+def entry_problems(entry):
+    if not isinstance(entry, dict):
+        return ["no es un objeto"]
+    bad = [f"falta `{key}`" for key in ("encargo", "palabras", "ambito") if not text(entry.get(key))]
+    if not is_date(entry.get("fecha")):
+        bad.append("`fecha` no es AAAA-MM-DD")
+    if entry.get("veredicto") not in VERDICTS:
+        bad.append(f"`veredicto` no es uno de {', '.join(VERDICTS)}")
+    if sum(text(entry.get(key)) for key in ("muestra", "pieza")) != 1:
+        bad.append("lleva `muestra` o `pieza`, una de las dos")
+    return bad
+
+
+def append_listening(path, entry):
+    """Añade una línea; lo ya escrito no se toca."""
+    bad = entry_problems(entry)
+    if bad:
+        raise ValueError("; ".join(bad))
+    path = Path(path)
+    read_log(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lead = "\n" if path.exists() and path.stat().st_size and not path.read_bytes().endswith(b"\n") else ""
+    with open(path, "a", encoding="utf-8") as log:
+        log.write(lead + json.dumps(entry, ensure_ascii=False) + "\n")
+
+
+def sheet_problems(sheet, encargo, entries):
+    """Lo que le falta a la hoja para generar la pieza entera; vacía si pasa. Cada fallo dice cómo arreglarlo."""
+    if not isinstance(sheet, dict):
+        return ["la hoja no es un objeto JSON"]
+    bad = []
+    if sheet.get("id") != encargo:
+        bad.append(f"`id` tiene que ser «{encargo}»")
+    video = sheet.get("video")
+    if video is None:
+        if not text(sheet.get("sin_video")):
+            bad.append("sin `video`, di por qué en `sin_video`")
+    elif not (isinstance(video, dict) and text(video.get("ruta")) and is_date(video.get("visto"))):
+        bad.append("`video` lleva `ruta` y `visto` (AAAA-MM-DD, el día que alguien lo miró)")
+    if not text(sheet.get("funcion")):
+        bad.append("falta `funcion`: qué tiene que hacer sentir la música")
+    vetoes = sheet.get("vetos")
+    if not (isinstance(vetoes, list) and all(isinstance(v, dict) and text(v.get("que")) and text(v.get("origen")) for v in vetoes)):
+        bad.append("`vetos` es una lista (puede ir vacía) de `que` y `origen` (quién lo pidió)")
+
+    samples = sheet.get("muestras")
+    if not isinstance(samples, list):
+        return bad + ["`muestras` tiene que ser una lista"]
+    for number, sample in enumerate(samples, 1):
+        if not (isinstance(sample, dict) and text(sample.get("id")) and text(sample.get("direccion"))
+                and isinstance(sample.get("fuera_de_lo_conocido"), bool) and (text(sample.get("ficha")) or text(sample.get("huella")))):
+            bad.append(f"la muestra {number} lleva `id`, `direccion`, `fuera_de_lo_conocido` (true o false) y `ficha` o `huella`")
+    good = [s for s in samples if isinstance(s, dict) and text(s.get("id")) and text(s.get("direccion"))]
+    ids = [s["id"] for s in good]
+    if len(set(ids)) != len(ids):
+        bad.append("hay muestras con el mismo `id`")
+    directions = {same(s["direccion"]) for s in good}
+    if len(directions) < MIN_SAMPLES:
+        bad.append(f"hacen falta {MIN_SAMPLES} muestras con `direccion` distinta y hay {len(directions)}: genera muestras de "
+                   f"{MAX_SAMPLE_S} s o menos (`\"tipo\": \"muestra\"` en su encargo) y apúntalas en `muestras`")
+    if not any(s.get("fuera_de_lo_conocido") is True for s in good):
+        bad.append("falta una muestra fuera de lo conocido (`fuera_de_lo_conocido`: true)")
+
+    choice = sheet.get("eleccion")
+    if choice is None:
+        return bad + ["falta la `eleccion` de la persona: que escuche las muestras y apúntala con `direccion.py elegir`"]
+    if not (isinstance(choice, dict) and text(choice.get("muestra")) and is_date(choice.get("fecha")) and text(choice.get("palabras"))):
+        return bad + ["`eleccion` lleva `muestra`, `fecha` y `palabras` (las de la persona)"]
+    if choice["muestra"] not in ids:
+        return bad + [f"la elegida, «{choice['muestra']}», no está en `muestras`"]
+    # Manda el último veredicto: lo rechazado puede elegirse después, y lo elegido, rechazarse.
+    verdicts = [e["veredicto"] for e in entries if e["encargo"] == encargo and e.get("muestra") == choice["muestra"]]
+    if not verdicts:
+        bad.append(f"el registro de Escuchas no tiene la de «{choice['muestra']}»: apúntala con `direccion.py elegir`")
+    elif verdicts[-1] not in FAVOURABLE:
+        bad.append(f"la última Escucha de «{choice['muestra']}» es «{verdicts[-1]}»: hay que volver a elegir")
+    return bad
+
+
+def is_sample(kind, seconds):
+    return (kind == "muestra" and isinstance(seconds, (int, float)) and not isinstance(seconds, bool)
+            and math.isfinite(seconds) and 0 < seconds <= MAX_SAMPLE_S)
+
+
+def refusal(encargo_file, encargo, seconds, kind=None):
+    """None si se puede generar; si no, el mensaje de la puerta. Se llama antes de gastar GPU o escribir audio."""
+    if is_sample(kind, seconds):
+        return None
+    encargo_file = Path(encargo_file).resolve()
+    if encargo in EARLIER and encargo_file.exists():
+        if hashlib.sha256(encargo_file.read_bytes()).hexdigest() == EARLIER[encargo][0]:
+            return None
+    sheet_path = encargo_file.parent / f"{encargo}.direccion.json"
+    head = f"No se genera la pieza entera de {encargo}: falta decidir su Dirección musical ({sheet_path})."
+    try:
+        if not sheet_path.exists():
+            bad = [f"no existe la hoja: escríbela con `id`, `video`, `funcion`, `vetos`, `muestras` y `eleccion` (docs/ddd.md)"]
+        else:
+            sheet = json.loads(sheet_path.read_text(encoding="utf-8"))
+            bad = sheet_problems(sheet, encargo, read_log(encargo_file.parent.parent / LOG))
+    except (ValueError, OSError) as error:
+        # JSONDecodeError y UnicodeDecodeError son ValueError: la hoja o el registro no se pueden leer.
+        bad = [f"no se puede leer: {error}"]
+    return "\n".join([head, *(f"- {line}" for line in bad)]) if bad else None
+
+
+def record_choice(sheet_path, sample, words, scope, date):
+    """Apunta la elección de la persona en el registro y en la hoja. Antes el registro: un corte deja la puerta cerrada."""
+    sheet_path = Path(sheet_path).resolve()
+    sheet = json.loads(sheet_path.read_text(encoding="utf-8"))
+    samples = sheet.get("muestras") if isinstance(sheet, dict) else None
+    if not any(isinstance(s, dict) and s.get("id") == sample for s in samples or []):
+        raise ValueError(f"«{sample}» no está en las `muestras` de {sheet_path}")
+    append_listening(sheet_path.parent.parent / LOG, {
+        "fecha": date, "encargo": sheet.get("id"), "muestra": sample, "veredicto": "elegida", "palabras": words, "ambito": scope})
+    sheet["eleccion"] = {"muestra": sample, "fecha": date, "palabras": words}
+    temporary = sheet_path.with_name(sheet_path.name + ".tmp")
+    temporary.write_text(json.dumps(sheet, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    os.replace(temporary, sheet_path)
+
+
+def bar_grid(plan):
+    """Los principios de compás de un plan, con su final; vacía si no los dice."""
+    try:
+        grid = []
+        for part in plan["plan"]["tramos"]:
+            count = round(part["compases"])
+            step = (part["hasta_s"] - part["desde_s"]) / count
+            grid += [part["desde_s"] + k * step for k in range(count)]
+        return grid + [plan["plan"]["tramos"][-1]["hasta_s"]]
+    except (KeyError, IndexError, TypeError, ZeroDivisionError):
+        return []
+
+
+def in_bars(t, grid):
+    """Un segundo en compases, para que un cambio de tempo entre tramos no parezca un cambio de ritmo."""
+    if len(grid) < 2:
+        return t
+    k = 0
+    while k < len(grid) - 2 and t >= grid[k + 1] - 1e-6:
+        k += 1
+    return k + (t - grid[k]) / (grid[k + 1] - grid[k])
+
+
+def flat_voices(voices, grid):
+    for name, notes in voices.items():
+        onsets = sorted({in_bars(t, grid) for t, _ in notes})
+        gaps = sorted(b - a for a, b in zip(onsets, onsets[1:]))
+        if len(gaps) < MIN_NOTES - 1:
+            continue
+        share = max(sum(abs(g - base) <= FLAT_TOLERANCE * base for g in gaps) for base in gaps) / len(gaps)
+        if share >= FLAT_SHARE:
+            yield f"«{name}»: el {share:.0%} de las notas van a la misma distancia"
+
+
+def repeated_bars(voices, grid):
+    previous, run, worst, where = None, 0, 0, 0
+    for start, end in zip(grid, grid[1:]):
+        bar = tuple(sorted((name, round((t - start) / (end - start) * 24), m)
+                           for name, notes in voices.items() for t, m in notes if start - 1e-3 <= t < end - 1e-3))
+        run = run + 1 if bar and bar == previous else int(bool(bar))
+        previous = bar
+        if run > worst:
+            worst, where = run, start
+    if worst >= REPEATED_BARS:
+        yield f"{worst} compases iguales seguidos (hasta el que empieza en {where:.1f} s)"
+
+
+def doubled_voices(voices):
+    every = [t for notes in voices.values() for t, _ in notes]
+    names = sorted(voices)
+    for i, one in enumerate(names):
+        for other in names[i + 1:]:
+            small, big = sorted((voices[one], voices[other]), key=len)
+            if len(small) < MIN_NOTES:
+                continue
+            hits = [t for t, m in small if any(abs(t - u) <= TOGETHER_S and (m - n) % 12 == 0 for u, n in big)]
+            if len(hits) >= DOUBLED_SHARE * len(small) and max(hits) - min(hits) >= DOUBLED_SPAN * (max(every) - min(every)):
+                yield f"«{one}» y «{other}» se doblan casi todo el tiempo"
+
+
+def warnings(voices, grid=(), accepted=None):
+    """{aviso: detalle} de {voz: [[segundo, nota MIDI], …]}; los aceptados con un motivo escrito no salen."""
+    found = {"ritmo_plano": list(flat_voices(voices, grid)), "compases_repetidos": list(repeated_bars(voices, grid)),
+             "voces_dobladas": list(doubled_voices(voices))}
+    accepted = accepted if isinstance(accepted, dict) else {}
+    return {key: "; ".join(details) for key, details in found.items() if details and not text(accepted.get(key))}
+
+
+def card_voices(card):
+    """Las notas de una Ficha de ghffwg.mjs (`propuestas.<nombre>.notas`), de todas sus propuestas."""
+    proposals = card.get("propuestas") or {}
+    return {voice if len(proposals) == 1 else f"{name}/{voice}": notes
+            for name, proposal in proposals.items() for voice, notes in (proposal.get("notas") or {}).items()}
+
+
+def main(argv):
+    parser = argparse.ArgumentParser(prog="direccion.py")
+    commands = parser.add_subparsers(dest="command", required=True)
+    gate = commands.add_parser("puerta")
+    gate.add_argument("file")
+    gate.add_argument("--id", required=True)
+    gate.add_argument("--segundos", type=float, required=True)
+    gate.add_argument("--tipo")
+    heard = commands.add_parser("escucha")
+    heard.add_argument("--encargo", required=True)
+    heard.add_argument("--muestra")
+    heard.add_argument("--pieza")
+    heard.add_argument("--veredicto", required=True, choices=VERDICTS)
+    choose = commands.add_parser("elegir")
+    choose.add_argument("sheet")
+    choose.add_argument("--muestra", required=True)
+    for command in (heard, choose):
+        command.add_argument("--palabras", required=True)
+        command.add_argument("--ambito", required=True)
+        command.add_argument("--fecha", default=datetime.date.today().isoformat())
+    ask = commands.add_parser("consultar")
+    ask.add_argument("--encargo")
+    ask.add_argument("--veredicto", choices=VERDICTS)
+    ask.add_argument("--texto")
+    for command in (heard, ask):
+        command.add_argument("--registro", default=ROOT / LOG)
+    warn = commands.add_parser("avisos")
+    warn.add_argument("card")
+    warn.add_argument("--plan", required=True)
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "puerta":
+            message = refusal(args.file, args.id, args.segundos, args.tipo)
+            if message:
+                print(message, file=sys.stderr)
+                return 3
+        elif args.command == "escucha":
+            entry = {"fecha": args.fecha, "encargo": args.encargo, "muestra": args.muestra, "pieza": args.pieza,
+                     "veredicto": args.veredicto, "palabras": args.palabras, "ambito": args.ambito}
+            append_listening(args.registro, {key: value for key, value in entry.items() if value is not None})
+        elif args.command == "elegir":
+            record_choice(args.sheet, args.muestra, args.palabras, args.ambito, args.fecha)
+        elif args.command == "consultar":
+            for e in read_log(args.registro):
+                line = (f"{e['fecha']}  {e['encargo']}  {e.get('muestra') or e.get('pieza')}  {e['veredicto']}\n"
+                        f"    «{e['palabras']}»\n    caso: {e['ambito']}")
+                if ((not args.encargo or e["encargo"] == args.encargo) and (not args.veredicto or e["veredicto"] == args.veredicto)
+                        and (not args.texto or same(args.texto) in same(line))):
+                    print(line)
+        else:
+            plan = json.loads(Path(args.plan).read_text(encoding="utf-8"))
+            card = json.loads(Path(args.card).read_text(encoding="utf-8"))
+            found = warnings(card_voices(card), bar_grid(plan), plan.get("avisos_aceptados"))
+            if not found:
+                print("sin avisos sobre las notas (no dice si la música es buena)")
+            for key, detail in found.items():
+                print(f"aviso {key} (no bloquea): {detail}. Si es a propósito, apúntalo en `avisos_aceptados` del plan con su motivo")
+    except (ValueError, OSError) as error:
+        print(error, file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

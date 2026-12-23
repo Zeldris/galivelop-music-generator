@@ -13,6 +13,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import tomas  # noqa: E402
 import test_prueba  # noqa: E402
+from test_direccion import SHEET, heard, make_project  # noqa: E402
 
 RATE = 48000
 PLAN_PATH = HERE.parent / "encargos" / "P-ghffwg.plan.json"
@@ -88,6 +89,17 @@ class Plan(unittest.TestCase):
                 self.assertFalse(out.exists())
 
 
+class Door(unittest.TestCase):
+    def test_the_request_is_refused_until_the_person_chooses(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder) / "salida"
+            text, code = node(HERE / "ghffwg.mjs", out)
+            self.assertEqual(code, 3, text)
+            self.assertIn("No se genera la pieza entera de P-ghffwg", text)
+            self.assertIn("falta la `eleccion`", text)
+            self.assertFalse(out.exists())
+
+
 class Music(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -95,7 +107,12 @@ class Music(unittest.TestCase):
         cls.addClassCleanup(folder.cleanup)
         cls.folder = Path(folder.name)
         cls.out = cls.folder / "salida"
-        text, code = node(HERE / "ghffwg.mjs", cls.out)
+        # La pieza entera pide su Dirección: una copia del plan, con una hoja y un registro válidos a su lado.
+        order = make_project(cls.folder, dict(SHEET, id="P-ghffwg"), [heard(encargo="P-ghffwg")], "P-ghffwg")
+        planned = order.with_name("plan.json")
+        planned.write_text(PLAN_PATH.read_text())
+        text, code = node(HERE / "ghffwg.mjs", cls.out, planned)
+        cls.text = text
         if code:
             raise AssertionError(f"ghffwg.mjs ha fallado:\n{text}")
         cls.card = json.loads((cls.out / "P-ghffwg.ficha.json").read_text())
@@ -133,6 +150,9 @@ class Music(unittest.TestCase):
             self.assertEqual(data["P-ghffwg"]["huellas"][kind], tomas.sha256(self.out / f"P-ghffwg.{kind}"))
         self.assertEqual((self.card["peticion"], self.card["version_marcas"], self.card["marcas"]), ("P-ghffwg", PLAN["version_marcas"], MARKS))
         self.assertAlmostEqual(len(self.audio) / 2 / RATE, 70.4, delta=0.05)
+
+    def test_warnings_are_printed_and_do_not_block(self):
+        self.assertIn("sin avisos sobre las notas", self.text)
 
     def test_good_audio_passes(self):
         self.assertEqual(self.problems(), "")
