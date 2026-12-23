@@ -125,7 +125,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-15
 - Refs: GVMG-5
-- Status: open
+- Status: answered
 - Asked: 2026-12-23
 - Question: ¿Probar el modelo Stable Audio 3 Medium en la Deck (registro gratuito en Stability y unos 2,4 GB más el codificador de texto)?
 - Recommendation: Sí, si la persona quiere música propia; la cuenta la crea la persona
+- Answer: si, prueba stable
+- Answered: 2026-12-23
