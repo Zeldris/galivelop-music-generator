@@ -104,10 +104,12 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-12
 - Refs: GVMG-5
-- Status: open
+- Status: answered
 - Asked: 2026-12-23
 - Question: ¿Poner checkWrapper en .claude/gw.json para que el check y el pre-push pidan turno de CPU con gvrun (aviso A-d92qvf)?
 - Recommendation: Sí
+- Answer: sí
+- Answered: 2026-12-23
 
 ## Q-13
 - Refs: GVMG-5
