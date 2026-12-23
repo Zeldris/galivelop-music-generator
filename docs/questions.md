@@ -101,3 +101,17 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí, las cuatro, con ACE-Step, sobre el tramo de 0 a 42,4 s del vídeo y al mismo volumen
 - Answer: Sí, las cuatro, según la recomendación
 - Answered: 2026-12-23
+
+## Q-12
+- Refs: GVMG-5
+- Status: open
+- Asked: 2026-12-23
+- Question: ¿Poner checkWrapper en .claude/gw.json para que el check y el pre-push pidan turno de CPU con gvrun (aviso A-d92qvf)?
+- Recommendation: Sí
+
+## Q-13
+- Refs: GVMG-5
+- Status: open
+- Asked: 2026-12-23
+- Question: ¿Entregar P-b6ap4x a voice-generator, que la cierra en cuanto la entreguemos?
+- Recommendation: Sí
