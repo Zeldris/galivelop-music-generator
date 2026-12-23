@@ -49,3 +49,12 @@ vivan de forma determinista sin limitar.
 - **Rama `agent/GVMG-5-plan-musical`** (`50e0812`, en local, revisada y con sus 3 hallazgos arreglados): plan en JSON, comprobadores y el vals rechazado.
   Sin fusionar hasta saber qué parte sirve. Leves sin arreglar: el fundido de 1,2 s de `prueba.mjs` hace casi inútil el control de la cola;
   `capture_output` oculta el error del comprobador; falta el aviso de compases de melodía iguales seguidos.
+
+## Escucha de las cuatro muestras (2026-12-23): rechazadas
+
+Palabras de la persona: «las 4 suenan mal, el tirmo es simple, ruidoso y repetitivo.....prioriza la calidad del sonido....es como que los agudos chirrian y los graves vibran demasiado».
+
+- **Medido, no oído:** energía por debajo de 60 Hz a 10-13 dB del total en las cuatro (aunque la C3, que gustó, está en 13); la banda de 2 a 5 kHz va de -58 a -35 dB según la muestra (C3: -43): unas muy apagadas y otras ásperas. La muestra 2 casi no tiene dinámica (0,9 LU).
+- **Parte nuestra, sin demostrar que sea la causa:** los recortes pasaron dos veces por el limitador (ataque 5 ms, caída 80 ms) para llegar a -14 LUFS, y no hay filtro de subgraves.
+- **Qué cambia:** primero el sonido, después el estilo. Prueba de sonido corta con instrumentos grabados (CC0), sin vídeo, sin empujar el volumen y con una obra de dominio público escrita por un compositor, para que la composición nuestra no se confunda con el sonido. Es material de prueba, no una entrega.
+- ACE-Step turbo no se vuelve a ofrecer para esta petición sin resolver antes su sonido.
