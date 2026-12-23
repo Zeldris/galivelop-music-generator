@@ -20,3 +20,8 @@ comprobador, estrenado aquí. La skill del rol, después de una Escucha que lo c
 2. [ ] Música desde ese plan, partiendo de `prototipo/prueba2.mjs`, con las comprobaciones del audio (duración, silencios, huecos, cola, medidas).
 3. [ ] Escucha de la persona.
 4. [ ] Entrega por `gvsd deliver`.
+
+## Escucha (2026-12-23): rechazada
+
+La persona: suena a niño que está aprendiendo a tocar. El fallo está en lo elegido (instrumentos y cómo se combinan), no en la ejecución, y en no
+haber definido antes qué música pide el vídeo. No se entrega. El plan y sus comprobadores miden tiempos, silencios y nivel, no si es buena música.
