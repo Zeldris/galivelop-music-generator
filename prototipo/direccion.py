@@ -2,14 +2,16 @@
 """Puerta de la Dirección musical, registro de Escuchas y avisos sobre las notas (GVMG-5, Q-10).
 
   python3 direccion.py puerta <archivo del encargo> --id <id> --segundos <n> [--tipo muestra]
-  python3 direccion.py escucha --encargo <id> (--muestra <id> | --pieza <nombre>) --veredicto <v> --palabras "…" --ambito "…"
+  python3 direccion.py escucha --encargo <id> (--muestra <id> | --pieza <nombre>) --veredicto <v>
+                               (--palabras "…" | --resumen "…") --ambito "…" [--fuente "…"]
   python3 direccion.py elegir <hoja.direccion.json> --muestra <id> --palabras "…" --ambito "…"
   python3 direccion.py consultar [--encargo <id>] [--veredicto <v>] [--texto <t>]
   python3 direccion.py avisos <ficha.json> --plan <plan.json>
 
 Se obliga el proceso, no el gusto: aquí no se mira ni se lista ningún género, instrumento, tempo, armonía ni medio. La elección es de la
-persona: solo se apunta con argumentos explícitos y sus palabras. La hoja va junto al archivo del encargo, `<id>.direccion.json`, y el
-registro, en `docs/records/escuchas.jsonl` de la carpeta que contiene a la del encargo.
+persona: solo se apunta con argumentos explícitos y sus palabras. La hoja va junto al archivo del encargo, `<id>.direccion.json`. El registro
+es uno solo, `docs/records/escuchas.jsonl` de este repo, esté donde esté el encargo. En él, `palabras` es una cita literal de la persona; lo
+que no lo sea va en `resumen`.
 """
 import argparse
 import datetime
@@ -23,7 +25,8 @@ import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-LOG = Path("docs/records/escuchas.jsonl")
+# Sin opción para cambiarlo: con otro registro no se verían los rechazos. Los tests lo sustituyen.
+LOG = ROOT / "docs/records/escuchas.jsonl"
 VERDICTS = ("elegida", "aprobada", "rechazada")
 FAVOURABLE = ("elegida", "aprobada")
 MIN_SAMPLES = 3
@@ -44,8 +47,13 @@ DOUBLED_SPAN = 0.5    # criterio propio: «toda la pieza» es al menos la mitad 
 TOGETHER_S = 0.05     # criterio propio: dos ataques a menos de 50 ms suenan a la vez
 
 
+def visible(value):
+    """Sin caracteres de formato (Cf), como el espacio de ancho cero: no se ven."""
+    return "".join(c for c in value if unicodedata.category(c) != "Cf")
+
+
 def text(value):
-    return isinstance(value, str) and bool(value.strip())
+    return isinstance(value, str) and bool(visible(value).strip())
 
 
 def is_date(value):
@@ -59,8 +67,9 @@ def is_date(value):
 
 
 def same(direction):
-    """Lo que hace que dos direcciones sean la misma frase: ni las mayúsculas, ni los espacios, ni la puntuación las distinguen."""
-    plain = unicodedata.normalize("NFC", direction).casefold()
+    """Lo que hace que dos direcciones sean la misma frase: ni mayúsculas, ni acentos, ni espacios, ni puntuación las distinguen."""
+    plain = unicodedata.normalize("NFKD", visible(direction)).casefold()
+    plain = "".join(c for c in plain if unicodedata.category(c) != "Mn")
     return " ".join(re.sub(r"[^\w\s]", " ", plain).split())
 
 
@@ -91,7 +100,12 @@ def read_log(path):
 def entry_problems(entry):
     if not isinstance(entry, dict):
         return ["no es un objeto"]
-    bad = [f"falta `{key}`" for key in ("encargo", "palabras", "ambito") if not text(entry.get(key))]
+    bad = [f"falta `{key}`" for key in ("encargo", "ambito") if not text(entry.get(key))]
+    if "palabras" not in entry and "resumen" not in entry:
+        bad.append("falta `palabras` (cita literal de la persona) o `resumen` (si no lo es)")
+    bad += [f"`{key}` está vacío" for key in ("palabras", "resumen", "fuente") if key in entry and not text(entry[key])]
+    if entry.get("veredicto") == "elegida" and "muestra" in entry and "palabras" not in entry:
+        bad.append("elegir una muestra pide las `palabras` literales de la persona")
     if not is_date(entry.get("fecha")):
         bad.append("`fecha` no es AAAA-MM-DD")
     if entry.get("veredicto") not in VERDICTS:
@@ -114,7 +128,79 @@ def append_listening(path, entry):
         log.write(lead + json.dumps(entry, ensure_ascii=False) + "\n")
 
 
-def sheet_problems(sheet, encargo, entries):
+def sample_ids(sheet):
+    samples = sheet.get("muestras") if isinstance(sheet, dict) else None
+    return [s["id"] for s in samples if isinstance(s, dict) and text(s.get("id"))] if isinstance(samples, list) else []
+
+
+def check_sample_id(encargo, sample):
+    """Un veredicto con el id mal escrito no contaría para la puerta: se niega antes de apuntarlo."""
+    name = f"{encargo}.direccion.json"
+    sheets = [path for path in sorted((ROOT / "encargos").rglob("*.direccion.json")) if path.name == name]
+    if not sheets:
+        raise ValueError(f"no hay hoja {name} en {ROOT / 'encargos'}: apunta la muestra en ella antes que su Escucha")
+    ids = [i for path in sheets for i in sample_ids(json.loads(path.read_text(encoding="utf-8")))]
+    if sample not in ids:
+        raise ValueError(f"«{sample}» no está en las `muestras` de {', '.join(map(str, sheets))}; están: {', '.join(ids) or 'ninguna'}")
+
+
+def audio_problem(sample, folder):
+    """(fallo o None, huella del WAV o None) de la `ficha` o la `huella` de una muestra; la ficha es la que escribe tomas.py."""
+    digest = sample.get("huella")
+    if digest is not None and not (isinstance(digest, str) and re.fullmatch(r"[0-9a-fA-F]{64}", digest)):
+        return "`huella` no es el sha256 del WAV (64 cifras hexadecimales)", None
+    digest = digest and digest.lower()
+    if sample.get("ficha") is None:
+        return None, digest
+    path = folder / Path(sample["ficha"]).expanduser()
+    if not path.is_file():
+        return f"no existe la ficha {path}; si no está en esta máquina, quita `ficha` y deja solo `huella`, el sha256 del WAV", None
+    try:
+        card = json.loads(path.read_text(encoding="utf-8"))
+        seconds, own = card["final"]["segundos"], card["huellas_audio"]["wav"].lower()
+    except (ValueError, OSError, KeyError, TypeError, AttributeError):
+        return f"la ficha {path} no se puede leer o no lleva `final.segundos` y `huellas_audio.wav`, como las de tomas.py", None
+    if not is_sample("muestra", seconds):
+        return f"la ficha {path} dice que dura {seconds} s, y una muestra dura {MAX_SAMPLE_S} s o menos", own
+    if digest and digest != own:
+        return f"`huella` no es la del WAV de la ficha {path}", own
+    return None, own
+
+
+def origin_problem(order, choice):
+    """La pieza entera tiene que salir de la muestra elegida: el encargo o plan dice de cuál nace en `muestra`."""
+    origin = order.get("muestra") if isinstance(order, dict) else None
+    if not text(origin):
+        return ("el encargo no declara `muestra`: no nace de ninguna Muestra y no se genera entero. Haz uno desde la elegida, con su id "
+                "en `muestra`")
+    chosen = choice.get("muestra") if isinstance(choice, dict) else None
+    if text(chosen) and origin != chosen:
+        return f"el encargo nace de la muestra «{origin}» y la elegida es «{chosen}»: haz el encargo desde la elegida"
+    return None
+
+
+def choice_problem(choice, encargo, entries):
+    """La hoja y el registro tienen que decir lo mismo: manda la última `elegida`, y un rechazo posterior la cierra."""
+    chosen = choice["muestra"]
+    # Elegir una `pieza` entre las Tomas enteras no cambia de Dirección: aquí solo cuentan las muestras.
+    listened = [e for e in entries if e["encargo"] == encargo and "muestra" in e]
+    last = max((k for k, e in enumerate(listened) if e["veredicto"] == "elegida"), default=None)
+    if last is None:
+        return f"el registro de Escuchas no tiene la elección de «{chosen}»: apúntala con `direccion.py elegir`"
+    entry = listened[last]
+    if entry["muestra"] != chosen:
+        return (f"la última elegida del registro de Escuchas es «{entry['muestra']}» y la hoja dice «{chosen}»: apunta la buena con "
+                "`direccion.py elegir`")
+    different = [key for key in ("palabras", "fecha") if entry[key] != choice[key]]
+    if different:
+        return f"`eleccion` no coincide con el registro de Escuchas ({', '.join(different)}): apúntala con `direccion.py elegir`"
+    verdict = [e["veredicto"] for e in listened[last:] if e["muestra"] == chosen][-1]
+    if verdict not in FAVOURABLE:
+        return f"la última Escucha de «{chosen}» es «{verdict}»: hay que volver a elegir"
+    return None
+
+
+def sheet_problems(sheet, encargo, entries, folder):
     """Lo que le falta a la hoja para generar la pieza entera; vacía si pasa. Cada fallo dice cómo arreglarlo."""
     if not isinstance(sheet, dict):
         return ["la hoja no es un objeto JSON"]
@@ -136,15 +222,23 @@ def sheet_problems(sheet, encargo, entries):
     samples = sheet.get("muestras")
     if not isinstance(samples, list):
         return bad + ["`muestras` tiene que ser una lista"]
+    digests = []
     for number, sample in enumerate(samples, 1):
         if not (isinstance(sample, dict) and text(sample.get("id")) and text(sample.get("direccion"))
                 and isinstance(sample.get("fuera_de_lo_conocido"), bool) and (text(sample.get("ficha")) or text(sample.get("huella")))):
             bad.append(f"la muestra {number} lleva `id`, `direccion`, `fuera_de_lo_conocido` (true o false) y `ficha` o `huella`")
+            continue
+        problem, digest = audio_problem(sample, folder)
+        if problem:
+            bad.append(f"la muestra {number}: {problem}")
+        digests += [digest] if digest else []
+    if len(set(digests)) != len(digests):
+        bad.append("hay muestras con el mismo audio (la misma huella del WAV)")
     good = [s for s in samples if isinstance(s, dict) and text(s.get("id")) and text(s.get("direccion"))]
     ids = [s["id"] for s in good]
     if len(set(ids)) != len(ids):
         bad.append("hay muestras con el mismo `id`")
-    directions = {same(s["direccion"]) for s in good}
+    directions = {same(s["direccion"]) for s in good} - {""}
     if len(directions) < MIN_SAMPLES:
         bad.append(f"hacen falta {MIN_SAMPLES} muestras con `direccion` distinta y hay {len(directions)}: genera muestras de "
                    f"{MAX_SAMPLE_S} s o menos (`\"tipo\": \"muestra\"` en su encargo) y apúntalas en `muestras`")
@@ -158,13 +252,8 @@ def sheet_problems(sheet, encargo, entries):
         return bad + ["`eleccion` lleva `muestra`, `fecha` y `palabras` (las de la persona)"]
     if choice["muestra"] not in ids:
         return bad + [f"la elegida, «{choice['muestra']}», no está en `muestras`"]
-    # Manda el último veredicto: lo rechazado puede elegirse después, y lo elegido, rechazarse.
-    verdicts = [e["veredicto"] for e in entries if e["encargo"] == encargo and e.get("muestra") == choice["muestra"]]
-    if not verdicts:
-        bad.append(f"el registro de Escuchas no tiene la de «{choice['muestra']}»: apúntala con `direccion.py elegir`")
-    elif verdicts[-1] not in FAVOURABLE:
-        bad.append(f"la última Escucha de «{choice['muestra']}» es «{verdicts[-1]}»: hay que volver a elegir")
-    return bad
+    problem = choice_problem(choice, encargo, entries)
+    return bad + [problem] if problem else bad
 
 
 def is_sample(kind, seconds):
@@ -182,26 +271,30 @@ def refusal(encargo_file, encargo, seconds, kind=None):
             return None
     sheet_path = encargo_file.parent / f"{encargo}.direccion.json"
     head = f"No se genera la pieza entera de {encargo}: falta decidir su Dirección musical ({sheet_path})."
+    choice = None
     try:
+        order = json.loads(encargo_file.read_text(encoding="utf-8"))
         if not sheet_path.exists():
             bad = [f"no existe la hoja: escríbela con `id`, `video`, `funcion`, `vetos`, `muestras` y `eleccion` (docs/ddd.md)"]
         else:
             sheet = json.loads(sheet_path.read_text(encoding="utf-8"))
-            bad = sheet_problems(sheet, encargo, read_log(encargo_file.parent.parent / LOG))
+            bad = sheet_problems(sheet, encargo, read_log(LOG), sheet_path.parent)
+            choice = sheet.get("eleccion") if isinstance(sheet, dict) else None
+        origin = origin_problem(order, choice)
+        bad += [origin] if origin else []
     except (ValueError, OSError) as error:
-        # JSONDecodeError y UnicodeDecodeError son ValueError: la hoja o el registro no se pueden leer.
+        # JSONDecodeError y UnicodeDecodeError son ValueError: el encargo, la hoja o el registro no se pueden leer.
         bad = [f"no se puede leer: {error}"]
     return "\n".join([head, *(f"- {line}" for line in bad)]) if bad else None
 
 
 def record_choice(sheet_path, sample, words, scope, date):
-    """Apunta la elección de la persona en el registro y en la hoja. Antes el registro: un corte deja la puerta cerrada."""
+    """Apunta la elección de la persona en el registro y en la hoja. Antes el registro: tras un corte no coinciden y la puerta queda cerrada."""
     sheet_path = Path(sheet_path).resolve()
     sheet = json.loads(sheet_path.read_text(encoding="utf-8"))
-    samples = sheet.get("muestras") if isinstance(sheet, dict) else None
-    if not any(isinstance(s, dict) and s.get("id") == sample for s in samples or []):
+    if sample not in sample_ids(sheet):
         raise ValueError(f"«{sample}» no está en las `muestras` de {sheet_path}")
-    append_listening(sheet_path.parent.parent / LOG, {
+    append_listening(LOG, {
         "fecha": date, "encargo": sheet.get("id"), "muestra": sample, "veredicto": "elegida", "palabras": words, "ambito": scope})
     sheet["eleccion"] = {"muestra": sample, "fecha": date, "palabras": words}
     temporary = sheet_path.with_name(sheet_path.name + ".tmp")
@@ -300,16 +393,17 @@ def main(argv):
     choose = commands.add_parser("elegir")
     choose.add_argument("sheet")
     choose.add_argument("--muestra", required=True)
+    heard.add_argument("--palabras", help="cita literal de la persona")
+    heard.add_argument("--resumen", help="lo que dijo, si no es literal")
+    heard.add_argument("--fuente", help="de dónde sale")
+    choose.add_argument("--palabras", required=True, help="cita literal de la persona")
     for command in (heard, choose):
-        command.add_argument("--palabras", required=True)
         command.add_argument("--ambito", required=True)
         command.add_argument("--fecha", default=datetime.date.today().isoformat())
     ask = commands.add_parser("consultar")
     ask.add_argument("--encargo")
     ask.add_argument("--veredicto", choices=VERDICTS)
     ask.add_argument("--texto")
-    for command in (heard, ask):
-        command.add_argument("--registro", default=ROOT / LOG)
     warn = commands.add_parser("avisos")
     warn.add_argument("card")
     warn.add_argument("--plan", required=True)
@@ -322,22 +416,28 @@ def main(argv):
                 return 3
         elif args.command == "escucha":
             entry = {"fecha": args.fecha, "encargo": args.encargo, "muestra": args.muestra, "pieza": args.pieza,
-                     "veredicto": args.veredicto, "palabras": args.palabras, "ambito": args.ambito}
-            append_listening(args.registro, {key: value for key, value in entry.items() if value is not None})
+                     "veredicto": args.veredicto, "palabras": args.palabras, "resumen": args.resumen, "ambito": args.ambito, "fuente": args.fuente}
+            if args.muestra is not None:
+                check_sample_id(args.encargo, args.muestra)
+            append_listening(LOG, {key: value for key, value in entry.items() if value is not None})
         elif args.command == "elegir":
             record_choice(args.sheet, args.muestra, args.palabras, args.ambito, args.fecha)
         elif args.command == "consultar":
-            for e in read_log(args.registro):
-                line = (f"{e['fecha']}  {e['encargo']}  {e.get('muestra') or e.get('pieza')}  {e['veredicto']}\n"
-                        f"    «{e['palabras']}»\n    caso: {e['ambito']}")
+            for e in read_log(LOG):
+                line = "\n    ".join([f"{e['fecha']}  {e['encargo']}  {e.get('muestra') or e.get('pieza')}  {e['veredicto']}",
+                                      *(f"{label}: {e[key]}" for label, key in (("palabras", "palabras"), ("resumen", "resumen"),
+                                                                                ("caso", "ambito"), ("fuente", "fuente")) if key in e)])
                 if ((not args.encargo or e["encargo"] == args.encargo) and (not args.veredicto or e["veredicto"] == args.veredicto)
                         and (not args.texto or same(args.texto) in same(line))):
                     print(line)
         else:
             plan = json.loads(Path(args.plan).read_text(encoding="utf-8"))
             card = json.loads(Path(args.card).read_text(encoding="utf-8"))
-            found = warnings(card_voices(card), bar_grid(plan), plan.get("avisos_aceptados"))
-            if not found:
+            voices = card_voices(card)
+            found = warnings(voices, bar_grid(plan), plan.get("avisos_aceptados"))
+            if not any(voices.values()):
+                print(f"{args.card} no lleva `notas`: no hay notas que mirar")
+            elif not found:
                 print("sin avisos sobre las notas (no dice si la música es buena)")
             for key, detail in found.items():
                 print(f"aviso {key} (no bloquea): {detail}. Si es a propósito, apúntalo en `avisos_aceptados` del plan con su motivo")

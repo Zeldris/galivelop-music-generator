@@ -3,6 +3,7 @@ import array
 import copy
 import json
 import math
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -26,6 +27,15 @@ MOTIF = [76, 79, 81, 79, 84]  # mi sol la sol do
 def node(*args):
     run = subprocess.run(["node", *map(str, args)], capture_output=True, text=True)
     return run.stdout + run.stderr, run.returncode
+
+
+def copy_repo(folder):
+    """Copia el código en folder/prototipo, con su commit: el registro de Escuchas que mira es el de esa copia, no el del repo."""
+    shutil.copytree(HERE, folder / "prototipo", ignore=shutil.ignore_patterns("__pycache__", "test_*"))
+    git = ["git", "-C", str(folder), "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"]
+    for args in (["init", "-q"], ["add", "prototipo"], ["commit", "-qm", "x"]):
+        subprocess.run(git + args, check=True)
+    return folder / "prototipo" / "ghffwg.mjs"
 
 
 def mark(plan, name):
@@ -102,6 +112,20 @@ class Door(unittest.TestCase):
             self.assertIn("falta la `eleccion`", text)
             self.assertFalse(out.exists())
 
+    def test_the_rejected_waltz_is_refused_whatever_is_chosen(self):
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            order = make_project(folder, dict(SHEET, id="P-ghffwg"), [heard(encargo="P-ghffwg")], "P-ghffwg")
+            script, planned = copy_repo(folder), order.with_name("plan.json")
+            for origin, reason in ((None, "no nace de ninguna Muestra"), ("a", "nace de la muestra «a» y la elegida es «c»")):
+                planned.write_text(json.dumps({**PLAN, **({"muestra": origin} if origin else {})}))
+                text, code = node(script, folder / "salida", planned)
+                self.assertEqual(code, 3, text)
+                self.assertIn(reason, text)
+                # Es lo único que falta.
+                self.assertEqual(text.count("\n- "), 1, text)
+                self.assertFalse((folder / "salida").exists())
+
 
 class Music(unittest.TestCase):
     @classmethod
@@ -110,11 +134,11 @@ class Music(unittest.TestCase):
         cls.addClassCleanup(folder.cleanup)
         cls.folder = Path(folder.name)
         cls.out = cls.folder / "salida"
-        # La pieza entera pide su Dirección: una copia del plan, con una hoja y un registro válidos a su lado.
+        # La pieza entera pide su Dirección: una copia del código y del plan, que aquí sí nace de la muestra elegida.
         order = make_project(cls.folder, dict(SHEET, id="P-ghffwg"), [heard(encargo="P-ghffwg")], "P-ghffwg")
         planned = order.with_name("plan.json")
-        planned.write_text(PLAN_PATH.read_text())
-        text, code = node(HERE / "ghffwg.mjs", cls.out, planned)
+        planned.write_text(json.dumps({**PLAN, "muestra": "c"}))
+        text, code = node(copy_repo(cls.folder), cls.out, planned)
         cls.text = text
         if code:
             raise AssertionError(f"ghffwg.mjs ha fallado:\n{text}")
@@ -155,7 +179,7 @@ class Music(unittest.TestCase):
         self.assertAlmostEqual(len(self.audio) / 2 / RATE, 70.4, delta=0.05)
 
     def test_warnings_are_printed_and_do_not_block(self):
-        self.assertIn("sin avisos sobre las notas", self.text)
+        self.assertIn("aviso voces_dobladas (no bloquea): «caja» y «piano_melodia» se doblan", self.text)
 
     def test_good_audio_passes(self):
         self.assertEqual(self.problems(), "")

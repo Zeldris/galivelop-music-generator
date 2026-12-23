@@ -3,8 +3,8 @@
 
   python3 tomas.py <encargo.json> <carpeta de salida> [semilla ...]
 
-El encargo lleva `nombre` y `peticion` (el JSON de acestep.cpp). Salvo una muestra (`"tipo": "muestra"`, 45 s o menos), pide su hoja de Dirección
-(`direccion.py`). Cada toma deja su WAV, su MP3 y su ficha: lo necesario para repetirla
+El encargo lleva `nombre` y `peticion` (el JSON de acestep.cpp). Salvo una muestra (`"tipo": "muestra"`, 45 s o menos), pide su hoja de Dirección y
+llevar en `muestra` el id de la elegida (`direccion.py`). Cada toma deja su WAV, su MP3 y su ficha: lo necesario para repetirla
 (modelos, motor, peticiones, semillas, dispositivo y masterizado), sus licencias, las huellas de los audios y las medidas. Una toma sin
 su WAV o su ficha se rehace, y lo que hubiera no se toca hasta tener la nueva; si solo le falta el MP3, se saca del WAV, siempre que este
 siga siendo el de la ficha. Las que no pasan las medidas van a `descartadas/`, dentro de la carpeta de salida: no se ofrecen. Si el encargo ha cambiado desde la ficha (la de salida o su copia de trabajo), se para.
@@ -168,6 +168,9 @@ def main(argv):
     rejected = out / "descartadas"
     seeds = [int(x) for x in argv[2:]] or [1, 2, 3]
     seconds = order["peticion"]["duration"]
+    # Con códigos, el Motor saca de ellos la duración, no de `duration`: una muestra podría salir entera.
+    if order.get("tipo") == "muestra" and order["peticion"].get("audio_codes"):
+        sys.exit("Una muestra no puede llevar `audio_codes` en `peticion`: el Motor sacaría de ellos la duración, no de `duration`")
     # Antes de crear nada, coger la GPU o escribir audio: sin Dirección elegida por la persona solo se generan muestras.
     refused = direccion.refusal(argv[0], Path(argv[0]).stem, seconds, order.get("tipo"))
     if refused:

@@ -250,6 +250,10 @@ class Recorrido(Montaje):
         self.reorder(duration=46)
         self.assert_stops_before_generating("falta decidir su Dirección")
 
+    def test_sample_with_audio_codes_is_refused(self):
+        self.reorder(audio_codes="1,2,3")
+        self.assert_stops_before_generating("Una muestra no puede llevar `audio_codes`")
+
     def test_changed_order_stops(self):
         self.run_main()
         card = self.card()

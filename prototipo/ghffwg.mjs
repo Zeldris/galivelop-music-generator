@@ -27,11 +27,11 @@ function compose(plan) {
   // Sin silencios en el estudio: en ellos no empieza ninguna nota, pero la que suena se apaga sola.
   const s = stage(total, semilla, []);
   const b = { chords: s.bus(), lead: s.bus(), box: s.bus(), pad: s.bus(), bass: s.bus() };
-  const notas = { caja: [], piano: [] };
+  const notas = { caja: [], piano: [], piano_melodia: [] };
   const arp = (t, m, l, v, k = 0) => { notas.piano.push([Number(t.toFixed(3)), m]); s.rhodes(b.chords, t, m, fit(s, t, l), v, (k % 4) * 0.3 - 0.45); };
   const box = (t, m, v = 1) => { notas.caja.push([Number(t.toFixed(3)), m]); musicBox(s, b.box, t, m, 0.14 * v); };
   // La melodía: caja de música, y el piano una octava por debajo.
-  const sing = (t, m, l, v = 1) => { box(t, m, v); s.rhodes(b.lead, t, m - 12, fit(s, t, l), 0.17 * v, -0.1); };
+  const sing = (t, m, l, v = 1) => { box(t, m, v); notas.piano_melodia.push([Number(t.toFixed(3)), m - 12]); s.rhodes(b.lead, t, m - 12, fit(s, t, l), 0.17 * v, -0.1); };
   // Un compás de vals desde `from`, sin pasar de `to`.
   const bar = (from, to, B, [root, notes], v = 1) => {
     [0, 1, 2, 1, 2, 1].forEach((n, i) => { const t = from + i * B / 2; if (t < to - 0.2) arp(t, notes[n], Math.min(B * 1.1, to - t), (i ? 0.12 : 0.15) * v, n); });
