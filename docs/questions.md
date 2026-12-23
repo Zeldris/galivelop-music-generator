@@ -111,10 +111,12 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-13
 - Refs: GVMG-5
-- Status: open
+- Status: answered
 - Asked: 2026-12-23
 - Question: ¿Entregar P-b6ap4x a voice-generator, que la cierra en cuanto la entreguemos?
 - Recommendation: Sí
+- Answer: si
+- Answered: 2026-12-23
 
 ## Q-14
 - Refs: GVMG-5
