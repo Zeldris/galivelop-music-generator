@@ -1,0 +1,90 @@
+# Instrumentos grabados: instalación
+
+Segunda fuente de sonido, para la prueba de sonido de GVMG-5 (`prototipo/sonido.py`): muestras de instrumentos reales tocadas con sfizz. Todo vive
+en `~/.local/share/galivelop-audio/muestreado/`, sin tocar el sistema: `img/` (imagen), `bancos/` (muestras), `obra/` (partitura) y `trabajo/` (se
+puede borrar). Nada de eso entra en git.
+
+Antes de nada, las carpetas:
+
+```bash
+mkdir -p ~/.local/share/galivelop-audio/muestreado/{img,bancos,obra}
+```
+
+## Imagen
+
+sfizz 1.2.3 (BSD-2), del código oficial: `https://github.com/sfztools/sfizz/releases/download/1.2.3/sfizz-1.2.3.tar.gz` (etiqueta 1.2.3, commit
+`4e70dc0bef53b41f2853ed46e26f5911114c92d0`), sha256 `a9339eac7620d7f0f6b44bdfe860680fab73e66efad4b5f15b21198dd9436822`. Compiló a la primera.
+El `.tar.gz` y este `Containerfile` van en `img/`:
+
+```dockerfile
+FROM docker.io/library/ubuntu:22.04
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential cmake pkg-config libsndfile1-dev python3 python3-numpy python3-scipy
+COPY sfizz-1.2.3.tar.gz /src/
+RUN cd /src && tar xzf sfizz-1.2.3.tar.gz --no-same-owner && cmake -S /src/sfizz-1.2.3 -B /build -DCMAKE_BUILD_TYPE=Release -DSFIZZ_RENDER=ON -DSFIZZ_JACK=OFF -DSFIZZ_SHARED=OFF -DSFIZZ_LV2=OFF -DSFIZZ_VST=OFF -DSFIZZ_AU=OFF -DSFIZZ_TESTS=OFF -DSFIZZ_BENCHMARKS=OFF -DSFIZZ_DEMOS=OFF && cmake --build /build -j6 --target sfizz_render && install "$(find /build -name sfizz_render -type f | head -1)" /usr/local/bin/ && rm -rf /build
+RUN apt-get install -y --no-install-recommends sndfile-programs
+```
+
+```bash
+gvrun hold cpu --app gvmg -- podman build -t localhost/galivelop-muestreado:1 ~/.local/share/galivelop-audio/muestreado/img
+```
+
+Construir necesita red; tocar no: `sonido.py` corre la imagen con `--network none`.
+
+## Muestras
+
+| Banco (`bancos/…`) | Commit | Licencia | Qué se bajó |
+|---|---|---|---|
+| `vsco2`: https://github.com/sgossner/VSCO-2-CE | `440300901dfe9275fd84e0b7763af1f8443ae62e` | CC0 1.0 | contrabajo, chelos, violas, violines y violín solo, en pizzicato |
+| `vcsl`: https://github.com/sgossner/VCSL | `c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e` | CC0 1.0 | arpa de concierto, arpa celta, strumstick con dedo, marimba, salterio pulsado |
+| `salamander`: https://github.com/sfzinstruments/SalamanderGrandPiano | `3382bf9496bba2486f5ab0de55a264d1dfc38404` | **CC BY 3.0** | octavas 1 a 6, capas de fuerza 2 a 12 |
+
+**Crédito obligatorio si se publica algo con el piano:** «Salamander Grand Piano, Alexander Holm, CC BY 3.0
+(https://creativecommons.org/licenses/by/3.0/), modificado: ecualizado y mezclado».
+
+Clon parcial, solo con las carpetas necesarias:
+
+```bash
+mkdir -p ~/.local/share/galivelop-audio/muestreado/bancos && cd ~/.local/share/galivelop-audio/muestreado/bancos
+git clone --filter=blob:none --no-checkout https://github.com/sgossner/VSCO-2-CE vsco2
+git -C vsco2 sparse-checkout set --no-cone /LICENSE /README.md /Readme.txt '/Strings/Solo Contrabass/Pizz/' '/Strings/Cello Section/pizzT/' '/Strings/Viola Section/pizz/' '/Strings/Violin Section/Pizz/' '/Strings/Solo Violin/Pizz/'
+git -C vsco2 checkout 440300901dfe9275fd84e0b7763af1f8443ae62e
+git clone --filter=blob:none --no-checkout https://github.com/sgossner/VCSL vcsl
+git -C vcsl sparse-checkout set --no-cone /LICENSE /README.md '/Chordophones/Composite Chordophones/Concert Harp/' '/Chordophones/Composite Chordophones/Folk Harp/' '/Chordophones/Composite Chordophones/Strumstick/Finger/' '/Idiophones/Struck Idiophones/Marimba/' '/Chordophones/Zithers/Psaltery, Bowed and Plucked/Pluck/'
+git -C vcsl checkout c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e
+git clone --filter=blob:none --no-checkout https://github.com/sfzinstruments/SalamanderGrandPiano salamander
+git -C salamander sparse-checkout set --no-cone /LICENSE /README.md '/Salamander Grand Piano V3.sfz' '/Samples/*[ACF#D]*[1-6]v[2-9].flac' '/Samples/*[1-6]v1[0-2].flac'
+git -C salamander checkout 3382bf9496bba2486f5ab0de55a264d1dfc38404
+```
+
+- Los SFZ los escribe `sonido.py`, con la afinación, el nivel y el arranque medidos en cada muestra. En VCSL y VSCO 2 el do central se llama C3
+  (salvo en el arpa de concierto); en Salamander, C4. Si la octava no cuadra con lo que suena, el script se para.
+- Arpa, marimba, strumstick y piano traen una sola toma por nota y fuerza: se alterna con la nota vecina. Las cuerdas traen dos tomas.
+
+## Obra
+
+«Come Again», de John Dowland (1597), a cuatro voces: https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1691 (edición de Peter Chubb, dominio
+público). `obra/ComeAgain.mid`, sha256 `4cc353989108ac40a7b74a40b170d331f783d7c6e4dfc9ed12f1e33e4dee59a8`:
+
+```bash
+curl -o ~/.local/share/galivelop-audio/muestreado/obra/ComeAgain.mid https://www.mutopiaproject.org/ftp/DowlandJ/ALS17/ComeAgain/ComeAgain.mid
+```
+
+## Usar
+
+```bash
+python3 prototipo/sonido.py comprobar
+gvrun hold cpu --app gvmg -- python3 prototipo/sonido.py hacer --salida <carpeta> --referencias <wav>...
+```
+
+`comprobar` falla y dice qué notas quedan sin muestra cercana si una descarga está a medias. `--salida` va fuera del repo (es público y el audio no
+entra en git): dentro, `hacer` se niega.
+
+Entre los cuatro cambian los instrumentos y la sala, y además cómo se toca: en `sonido-2` y `sonido-4` (piano en la melodía) los acordes no van
+desplegados y la cola de cada nota es más corta. `fuentes.json` lo apunta en cada extracto.
+
+Escribe `sonido-1..4` en WAV y MP3 y `fuentes.json`. Solo sirve para extractos de hasta 45 s; una pieza entera pasa por la puerta de `direccion.py`.
+El volumen es el mismo en los cuatro y no hay limitador: si a un extracto no le caben los picos a -18 LUFS, bajan los cuatro.
+
+## Disco
+
+1,6 GB en la carpeta (casi todo, los bancos y su historial de git) y 1,02 GB la imagen, a 2026-12-23.
