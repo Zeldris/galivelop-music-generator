@@ -90,8 +90,8 @@ class Scene(unittest.TestCase):
         for name in "AB":
             _, bare = self.hits(self.one, name)
             for begin, end in ((cues["corte"], cues["escena9"]), (cues["pausa"], cues["moneda"])):
-                quiet, playing = level(bare, begin + 0.3, end - 0.02), level(bare, begin - 1, begin)
-                self.assertLess(quiet, playing - 20, f"{name}, {begin}")
+                quiet, playing = level(bare, begin + 0.05, end - 0.02), level(bare, begin - 1, begin)
+                self.assertLess(quiet, playing - 22, f"{name}, {begin}")
 
     def test_wrong_cues_are_refused(self):
         for change, reason in (({"moneda": 5}, "no van en orden"), ({"modena": 19}, "marcas que no existen: modena"), ({"fin": 30}, "no cabe el motivo")):
