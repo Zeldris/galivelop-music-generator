@@ -50,6 +50,27 @@ Tamaño y sha256 publicados en los metadatos de la API de Hugging Face, leídos 
 - **Peticiones** según la [guía oficial](https://github.com/Stability-AI/stable-audio-3/blob/main/docs/guides/prompting.md): etiquetas `TrackType`, `VocalType`, `Genre` e
   `Instruments`, luego instrumentos, ambiente, grabación y BPM. El modelo destilado va sin CFG, así que no hay petición negativa: no se nombra lo que no se quiere.
 
+## Acabado de los extractos
+
+De la toma cruda al WAV de 48 kHz y 24 bits, y de ahí al MP3. Solo un paso alto de 4 polos a 30 Hz y una ganancia fija: ni limitador ni compresor.
+
+```bash
+HP="highpass=f=30:p=2:precision=f64,highpass=f=30:p=2:precision=f64"
+ffmpeg -i <toma>.wav -af "aformat=sample_fmts=dblp,$HP,volume=<G>dB:precision=double,aresample=48000" -map_metadata -1 -c:a pcm_s24le <extracto>.wav
+ffmpeg -i <extracto>.wav -map_metadata -1 -b:a 320k <extracto>.mp3
+```
+
+- **Objetivo:** -18 LUFS ±0,3 y pico máximo de -3 dBTP. Si chocan, manda el pico: por eso el extracto 1 se queda en -18,36.
+- **Ganancia `<G>`:** el objetivo menos el `input_i` que da `loudnorm=print_format=json` sobre la toma ya filtrada con `$HP`.
+
+| Extracto | Semilla | Ganancia | Por qué esa toma y no la otra |
+|---|---|---|---|
+| `sa3-1` | 2 | +0,26 dB | la semilla 1 no pasa de -18,50 LUFS con el pico a -3 dBTP |
+| `sa3-2` | 1 | +0,13 dB | la semilla 2 pasa de -3 dBTP al nivel pedido |
+| `sa3-3` | 1 | -0,50 dB | las dos valían; la 2 tiene más rango (11,8 LU frente a 6,0) y menos energía de 2 a 5 kHz, que una tele puede perder |
+
+La elección es por medidas, no de oído.
+
 ## Medido en la Steam Deck (2026-12-23)
 
 - `sa3-smoke` ve `Vulkan0 AMD Custom GPU 0405 (RADV VANGOGH)` y su cálculo de prueba sale correcto; las tomas usan ese dispositivo.
