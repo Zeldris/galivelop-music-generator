@@ -3,7 +3,7 @@
 //      node ghffwg.mjs --revisar <plan.json> <audio.wav> <medidas en JSON>   (los fallos del resultado, en JSON)
 // Las marcas, los tiempos, el motivo y la semilla salen del plan: aquí solo está qué suena en cada marca.
 import { execFileSync } from 'node:child_process';
-import { realpathSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { R } from './instrumentos.mjs';
@@ -27,11 +27,11 @@ function compose(plan) {
   // Sin silencios en el estudio: en ellos no empieza ninguna nota, pero la que suena se apaga sola.
   const s = stage(total, semilla, []);
   const b = { chords: s.bus(), lead: s.bus(), box: s.bus(), pad: s.bus(), bass: s.bus() };
-  const notas = { caja: [], piano: [] };
+  const notas = { caja: [], piano: [], piano_melodia: [] };
   const arp = (t, m, l, v, k = 0) => { notas.piano.push([Number(t.toFixed(3)), m]); s.rhodes(b.chords, t, m, fit(s, t, l), v, (k % 4) * 0.3 - 0.45); };
   const box = (t, m, v = 1) => { notas.caja.push([Number(t.toFixed(3)), m]); musicBox(s, b.box, t, m, 0.14 * v); };
   // La melodía: caja de música, y el piano una octava por debajo.
-  const sing = (t, m, l, v = 1) => { box(t, m, v); s.rhodes(b.lead, t, m - 12, fit(s, t, l), 0.17 * v, -0.1); };
+  const sing = (t, m, l, v = 1) => { box(t, m, v); notas.piano_melodia.push([Number(t.toFixed(3)), m - 12]); s.rhodes(b.lead, t, m - 12, fit(s, t, l), 0.17 * v, -0.1); };
   // Un compás de vals desde `from`, sin pasar de `to`.
   const bar = (from, to, B, [root, notes], v = 1) => {
     [0, 1, 2, 1, 2, 1].forEach((n, i) => { const t = from + i * B / 2; if (t < to - 0.2) arp(t, notes[n], Math.min(B * 1.1, to - t), (i ? 0.12 : 0.15) * v, n); });
@@ -166,14 +166,27 @@ if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLTo
     console.log(JSON.stringify(audioProblems(decode(wav), JSON.parse(measured), readPlan(path))));
   } else {
     if (!first) { console.error('uso: node ghffwg.mjs <carpeta de salida> [plan.json]'); process.exit(2); }
-    const path = resolve(rest[0] ?? PLAN), plan = load(path);
+    const path = resolve(rest[0] ?? PLAN), plan = load(path), direction = join(HERE, 'direccion.py');
+    // La puerta, antes de escribir audio: sin Dirección elegida por la persona solo se generan muestras.
+    try {
+      execFileSync('python3', [direction, 'puerta', path, '--id', plan.id, '--segundos', String(plan.duracion_s), ...(plan.tipo ? ['--tipo', plan.tipo] : [])], { stdio: 'inherit' });
+    } catch (error) {
+      if (error.status == null) throw error;
+      process.exit(error.status);
+    }
     render(first, {
       prueba: plan.id, peticion: plan.id, escenas: '5 a 7, sin voz', golpes: [],
       marcas: Object.fromEntries(plan.marcas.map((m) => [m.id, m.segundo])),
       ficha: { duracion_s: plan.duracion_s, version_marcas: plan.version_marcas, silencios: plan.silencios },
-      files: ['ghffwg.mjs', 'plan.mjs', 'prueba.mjs', relative(HERE, path)],
+      // Un plan de fuera del repo no lleva huella de git.
+      files: ['ghffwg.mjs', 'plan.mjs', 'prueba.mjs', 'direccion.py', ...(relative(join(HERE, '..'), path).startsWith('..') ? [] : [relative(HERE, path)])],
       revisar: [process.execPath, fileURLToPath(import.meta.url), '--revisar', path],
       propuestas: { [plan.id]: { texto: 'vals sin batería, arpegio y caja de música, sin golpes', semilla: plan.plan.semilla, base: () => compose(plan) } },
     });
+    // Los avisos sobre las notas salen con la Ficha; informan y no bloquean.
+    const card = join(first, `${plan.id}.ficha.json`);
+    if (existsSync(card)) {
+      try { execFileSync('python3', [direction, 'avisos', card, '--plan', path], { stdio: 'inherit' }); } catch (error) { console.error(`no se han podido mirar los avisos: ${error.message}`); }
+    }
   }
 }

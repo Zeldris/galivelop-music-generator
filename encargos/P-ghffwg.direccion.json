@@ -1,0 +1,15 @@
+{
+  "id": "P-ghffwg",
+  "video": {
+    "ruta": "galivelop-video-generator/content/proyectos/tarkor/2026-12-23/02-simetria-prueba-5-7/media/video.mp4",
+    "visto": "2026-12-23"
+  },
+  "funcion": "PROPUESTA sin confirmar por la persona: acompañar un pequeño misterio con humor seco, sobre madera oscura y oro viejo, sin épica de tráiler.",
+  "vetos": [
+    {"que": "batería", "origen": "petición de galivelop-video-generator (gvsd show P-ghffwg, 2026-12-23)"},
+    {"que": "golpes, tampoco en «detrás» ni en la cita", "origen": "petición de galivelop-video-generator (gvsd show P-ghffwg, 2026-12-23)"},
+    {"que": "efectos", "origen": "petición de galivelop-video-generator (gvsd show P-ghffwg, 2026-12-23)"}
+  ],
+  "muestras": [],
+  "eleccion": null
+}

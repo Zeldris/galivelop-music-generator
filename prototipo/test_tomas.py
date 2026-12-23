@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import tomas  # noqa: E402
 
 IMAGE_ID = "5e3c9ddb" * 8
-ORDER = {"nombre": "prueba", "peticion": {"caption": "lo-fi", "duration": 1, "bpm": 74}}
+ORDER = {"nombre": "prueba", "tipo": "muestra", "peticion": {"caption": "lo-fi", "duration": 1, "bpm": 74}}
 MODELS = {"uno.gguf": b"uno", "dos.gguf": b"dos"}
 BINARIES = ("build/ace-lm", "build/ace-synth", "build/libggml.so.1.2.0", "build/libggml-vulkan.so.1.2.0")
 # Apunta cada llamada y hace de motor: como el real, da MP3 si la petición no dice otro formato.
@@ -239,6 +239,20 @@ class Recorrido(Montaje):
                 self.run_main()
                 self.assertEqual(len(self.podman("run")), 2)
                 self.assertTrue((self.out / f"prueba-7.{missing}").exists())
+
+    def test_whole_piece_without_direction_is_refused(self):
+        self.order.write_text(json.dumps({key: value for key, value in ORDER.items() if key != "tipo"}))
+        self.assert_stops_before_generating("(?s)No se genera la pieza entera de encargo.*no existe la hoja")
+        self.assertFalse(self.out.exists())
+        self.assertFalse(self.work.exists())
+
+    def test_long_sample_is_refused(self):
+        self.reorder(duration=46)
+        self.assert_stops_before_generating("falta decidir su Dirección")
+
+    def test_sample_with_audio_codes_is_refused(self):
+        self.reorder(audio_codes="1,2,3")
+        self.assert_stops_before_generating("Una muestra no puede llevar `audio_codes`")
 
     def test_changed_order_stops(self):
         self.run_main()
