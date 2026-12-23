@@ -77,7 +77,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-9
 - Refs: GVMG-5
-- Status: open
+- Status: answered
 - Asked: 2026-12-23
 - Question: ¿Convertimos la investigación del compositor/productor en un rol (plan musical antes de generar, comprobación por script y preguntas al cliente)?
 - Recommendation: Sí, y en pequeño: primero el plan musical en JSON con su comprobador, estrenado con P-ghffwg; la skill del rol, después de una Escucha que lo confirme
+- Answer: Sí, en pequeño: plan musical en JSON con su comprobador, estrenado con P-ghffwg; la skill del rol, después de una Escucha que lo confirme
+- Answered: 2026-12-23
