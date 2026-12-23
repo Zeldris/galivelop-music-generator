@@ -16,6 +16,14 @@ Manda sobre «Qué se pide»; texto completo en `gvsd show P-nqezbg`.
 - Primero la prueba, escenas 8 a 10 (unos 30 s): dos propuestas distintas, y además la pista sin golpes.
 - Los archivos van a `galivelop-video-generator`, avisando en el hilo.
 
+## Guion aprobado el 2026-12-23
+
+Sustituye al borrador 2 (y con él a las escenas 8 a 10 de la primera prueba). Texto en el hilo (`gvsd show P-nqezbg`); la escena 4 se corrigió después.
+
+- Primero, solo la prueba de las escenas 5, 6 y 7, en español, para comparar con voz y sin ella. Unos 35 s hasta tener la locución.
+- Música lo justo bajo la voz, con una versión que se sostenga sin ella. El motivo no suena entero hasta la escena 10.
+- Unos 2 min y medio en total; el resto, cuando la persona vea la prueba.
+
 ## Pasos
 
 1. [x] Ficha reproducible en `prototipo/tomas.py`, antes de la primera Toma.

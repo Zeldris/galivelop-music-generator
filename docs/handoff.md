@@ -11,7 +11,7 @@
 | **Rama** | `feat/GVMG-4-primera-toma` (sale de `version/0.1.0`) → PR → `version/0.1.0` |
 | **Fase / tarea** | Versión 0.1.0 «Primera Pieza» (`docs/roadmap.md`): `P-nqezbg` (`docs/tasks/P-nqezbg.md`) |
 | **Último punto estable** | 0.0.0 en `main` (PR #1, `e6bea2d`); Ficha reproducible y roadmap en `version/0.1.0` (PR #2, `71fa16c`) |
-| **Siguiente paso** | Esperar la locución (`P-y9gw47`) y componer la pieza entera (unos 2 min) siguiendo la propuesta B, la elegida por la persona (le suena mejor sin golpes). Prueba: `~/Desktop/images-social/galivelop/youtube/musica/prueba-8-10/B-sin-golpes.wav`. Avisados `video-generator` y el hilo de `P-nqezbg` |
+| **Siguiente paso** | Guion nuevo aprobado (2026-12-23, «Soy fan de la simetría»): hacer la prueba de las escenas 5 a 7, unos 35 s hasta tener la locución (`P-y9gw47`), que deje sitio a la voz y se sostenga sin ella; el motivo entero no suena hasta la escena 10. Partir de la propuesta B elegida (le suena mejor sin golpes). Por confirmar con la persona. Guion en el hilo de `P-nqezbg` y en `galivelop-social-manage`, `content/marca/youtube/guion-apertura.md` |
 | **Check** | `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`, `python3 -m unittest discover -s prototipo`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde |
 
 ## Para la próxima publicación
