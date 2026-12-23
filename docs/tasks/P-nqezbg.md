@@ -23,6 +23,7 @@ Sustituye al borrador 2 (y con él a las escenas 8 a 10 de la primera prueba). T
 - Primero, solo la prueba de las escenas 5, 6 y 7, en español, para comparar con voz y sin ella. Unos 35 s hasta tener la locución.
 - Música lo justo bajo la voz, con una versión que se sostenga sin ella. El motivo no suena entero hasta la escena 10.
 - Unos 2 min y medio en total; el resto, cuando la persona vea la prueba.
+- Escena 4 sin golpes. El golpe de la escena 7 sigue en el guion; si suena mal, se mandan las dos versiones y elige la persona (`social-manage`, 2026-12-23).
 
 ## Pasos
 
