@@ -11,7 +11,7 @@
 | **Rama** | `feat/GVMG-4-primera-toma` (sale de `version/0.1.0`) → PR → `version/0.1.0` |
 | **Fase / tarea** | Versión 0.1.0 «Primera Pieza» (`docs/roadmap.md`): `P-nqezbg` (`docs/tasks/P-nqezbg.md`) |
 | **Último punto estable** | 0.0.0 en `main` (PR #1, `e6bea2d`); Ficha reproducible y roadmap en `version/0.1.0` (PR #2, `71fa16c`) |
-| **Siguiente paso** | Guion nuevo aprobado (2026-12-23, «Soy fan de la simetría»): hacer la prueba de las escenas 5 a 7, unos 35 s hasta tener la locución (`P-y9gw47`), que deje sitio a la voz y se sostenga sin ella; el motivo entero no suena hasta la escena 10. Partir de la propuesta B elegida (le suena mejor sin golpes). Por confirmar con la persona. Guion en el hilo de `P-nqezbg` y en `galivelop-social-manage`, `content/marca/youtube/guion-apertura.md` |
+| **Siguiente paso** | Escucha de la persona: la prueba de las escenas 5 a 7, con y sin golpe, en `~/Desktop/images-social/galivelop/youtube/musica/prueba-5-7/` (antes, comprobar que los cascos no están en modo llamada). Con su visto bueno, avisar a `video-generator` y en el hilo de `P-nqezbg`. Los segundos son estimados: se ajustan en `MARCAS` de `prototipo/prueba2.mjs` cuando llegue la locución (`P-y9gw47`). Guion en el hilo y en `galivelop-social-manage`, `content/marca/youtube/guion-apertura.md` |
 | **Check** | `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`, `python3 -m unittest discover -s prototipo`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde |
 
 ## Para la próxima publicación
@@ -20,11 +20,11 @@
 
 ## Hecho (5 últimas)
 
-1. 2026-12-23 — GVMG-5: escena de prueba (escenas 8 a 10) por código, propuestas A y B, con y sin golpes; pasan las medidas, sin Escucha.
-2. 2026-12-22 — GVMG-5: Tomas 2 y 3 (la 2 pasa las medidas, la 3 no) y las descartadas, aparte.
-3. 2026-12-22 — GVMG-4: el Motor real genera en la GPU; Toma 1 en 4 min 34 s, descartada por acabar en 53,4 s.
-4. 2026-12-22 — PR #2 fusionado en `version/0.1.0`: Ficha reproducible (GVMG-2) y tests en el check y el CI (GVMG-3).
-5. 2026-12-22 — PR #1 fusionado en `main` como 0.0.0, con confirmación de la persona; creada `version/0.1.0`.
+1. 2026-12-23 — GVMG-5: prueba de las escenas 5 a 7 del guion aprobado, en el estilo de la B, con y sin golpe; pasa las medidas, sin Escucha.
+2. 2026-12-23 — GVMG-5: escena de prueba (escenas 8 a 10) por código, propuestas A y B, con y sin golpes; pasan las medidas, sin Escucha.
+3. 2026-12-22 — GVMG-5: Tomas 2 y 3 (la 2 pasa las medidas, la 3 no) y las descartadas, aparte.
+4. 2026-12-22 — GVMG-4: el Motor real genera en la GPU; Toma 1 en 4 min 34 s, descartada por acabar en 53,4 s.
+5. 2026-12-22 — PR #2 fusionado en `version/0.1.0`: Ficha reproducible (GVMG-2) y tests en el check y el CI (GVMG-3).
 
 ## Pendiente
 

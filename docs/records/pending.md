@@ -13,5 +13,3 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - `prototipo/tomas.py`: un corte entre las sustituciones finales deja audio sin Ficha; la siguiente pasada lo rehace, y en ese estado un encargo cambiado no para.
 - CI: `Install` (`apt-get` de `ffmpeg`) se quedó parado casi 10 minutos el 2026-12-22 en el PR #2; repetido, pasó. Si vuelve a pasar, plazo y reintentos en `ciInstall`.
 - Flujo (para Galivelop-workflow): `agent-signatures.py` lee la ruta de `--body-file` con el `;` pegado y rechaza la orden; mientras, `gh pr create` va sin nada detrás.
-- `prototipo/prueba.mjs:80-83`: el corte en «Fuera» y la pausa callan la señal pero no la cola de la sala (revisión de `053ada8...0afccc7`, leve). Decidir tras la Escucha si la cola se queda (y corregir el comentario) o se calla.
-- `prototipo/prueba.mjs`: una versión que no pasa las Medidas queda junto a las demás, no en `descartadas/`; la Ficha tampoco lleva fecha.

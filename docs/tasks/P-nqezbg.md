@@ -75,3 +75,17 @@ Escucha: nadie la ha oído todavía.
 - **El motivo** solo suena entero desde el segundo 23; antes hay notas sueltas.
 
 **Escucha (2026-12-23), prueba 8-10:** a la persona le parece que las versiones sin golpes se oyen mejor. Elige la B; la que mejor le suena es sin golpes. La A queda descartada.
+
+### Prueba, escenas 5 a 7 (2026-12-23)
+
+Por código, en el estilo de la B: `node prototipo/prueba2.mjs <carpeta>`, 35 s. Audios y Ficha en
+`~/Desktop/images-social/galivelop/youtube/musica/prueba-5-7/`. Pendiente de Escucha.
+
+| Pista | LUFS / pico / LRA | Cómo es |
+|---|---|---|
+| B-5-7-sin-golpes | −14,2 / −1,7 / 4,4 | Vals recto que cojea con las tres balanzas, sube y se corta; búsqueda tranquila, pausa y cierre suave |
+| B-5-7 | −14,0 / −1,5 / 4,1 | La misma, con un golpe suave en la cita |
+
+- **Tiempos:** en la tabla `MARCAS` de `prueba2.mjs`, estimados. Balanzas en 7,2, 9,6 y 10,8 s; corte al ver la moneda en 19,1; pausa en 27,6; cita en 28,4.
+- **Cortes:** los instrumentos callan en 30 ms y queda la cola natural de la sala, unos 20 dB por debajo en el corte y 27 en la pausa; se apaga antes de que vuelva la música.
+- **El motivo** se queda siempre en la cuarta nota; las notas de la melodía están en la Ficha y un test lo comprueba.

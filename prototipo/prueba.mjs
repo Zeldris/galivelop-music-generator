@@ -2,8 +2,9 @@
 // Uso: node prueba.mjs <carpeta de salida> ['{"moneda": 18.6}']   El segundo argumento cambia marcas de MARCAS sin tocar el código.
 // A: el grupo lo-fi de la C3, a 74 BPM, con batería. B: sin batería, un vals de arpegios con caja de música y colchón.
 // Las dos versiones de cada propuesta llevan la misma ganancia: solo se diferencian en los golpes. Sin samples ni dependencias.
+// Los instrumentos de la B, la mezcla y la salida los usa también prueba2.mjs: aquí solo se genera algo si se llama a este archivo.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,39 +23,44 @@ const MARCAS = {
 const GOLPES = ['corte', 'moneda'];
 const SEEDS = { A: 7401, B: 9203 };
 
-const [out, moved] = process.argv.slice(2);
-if (!out) { console.error('uso: node prueba.mjs <carpeta de salida> [marcas en JSON]'); process.exit(2); }
-const change = JSON.parse(moved ?? '{}');
-const unknown = Object.keys(change).filter((k) => !(k in MARCAS));
-const M = { ...MARCAS, ...change }, times = [0, ...Object.values(M)];
-if (unknown.length) { console.error(`marcas que no existen: ${unknown.join(', ')}`); process.exit(2); }
-if (!times.every(Number.isFinite) || times.some((t, i) => i && t <= times[i - 1])) {
-  console.error(`las marcas no van en orden: ${JSON.stringify(M)}`); process.exit(2);
+const MAIN = process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url);
+
+// Carpeta y marcas de la línea de órdenes; las marcas que no valen se rechazan antes de generar nada.
+export function readArgs(file, defaults) {
+  const [out, moved] = process.argv.slice(2);
+  const stop = (text) => { console.error(text); process.exit(2); };
+  if (!out) stop(`uso: node ${file} <carpeta de salida> [marcas en JSON]`);
+  const change = JSON.parse(moved ?? '{}');
+  const unknown = Object.keys(change).filter((k) => !(k in defaults));
+  const marks = { ...defaults, ...change }, times = [0, ...Object.values(marks)];
+  if (unknown.length) stop(`marcas que no existen: ${unknown.join(', ')}`);
+  if (!times.every(Number.isFinite) || times.some((t, i) => i && t <= times[i - 1])) stop(`las marcas no van en orden: ${JSON.stringify(marks)}`);
+  return { out, marks, stop };
 }
+const { out, marks: M, stop } = MAIN ? readArgs('prueba.mjs', MARCAS) : { marks: MARCAS };
 // Lo que dura el motivo con su final (8 pulsos a 74 BPM) y la cola del último acorde.
-if (M.fin - M.escena10 < 8 * 60 / 74 + 1.8) { console.error('entre escena10 y fin no cabe el motivo con su final'); process.exit(2); }
+if (MAIN && M.fin - M.escena10 < 8 * 60 / 74 + 1.8) stop('entre escena10 y fin no cabe el motivo con su final');
 
-const len = M.fin;
-// Una nota no pasa de su parte: ni suena en el silencio ni reaparece al volver.
-const parts = [0, M.corte, M.escena9, M.pausa, M.moneda, M.fin];
-const limit = (t) => parts.find((p) => p > t + 1e-6) ?? M.fin;
-const fit = (t, l) => Math.min(l, limit(t) - t);
+// Un estudio que sabe dónde calla la música. Una nota no pasa de su parte: ni suena en el silencio ni reaparece al volver.
+export const stage = (end, seed, silences) => ({ ...studio(end, seed), silences, parts: [0, ...silences.flat(), end] });
+const SILENCES = [[M.corte, M.escena9], [M.pausa, M.moneda]];
+export const fit = (s, t, l) => Math.min(l, (s.parts.find((p) => p > t + 1e-6) ?? s.parts.at(-1)) - t);
 
-function bassNote(s, b, t, midi, l, vol) {
-  const w = TAU * hz(midi), d = fit(t, l);
+export function bassNote(s, b, t, midi, l, vol) {
+  const w = TAU * hz(midi), d = fit(s, t, l);
   s.put(b, t, d, 0, (x) => vol * Math.exp(-x * 0.9) * Math.tanh(1.4 * Math.sin(w * x) + 0.35 * Math.sin(2 * w * x)), 0.012, 0.09);
 }
 const kick = (s, b, t, vol) => s.put(b, t, 0.42, 0, (x) => vol * (0.85 * Math.exp(-x * 9) * Math.sin(TAU * (49 * x + 2.6 * (1 - Math.exp(-x * 32)))) + 0.05 * Math.exp(-x * 260) * s.noise()));
 const snare = (s, b, t, vol) => s.put(b, t, 0.32, -0.04, (x) => vol * (0.44 * Math.exp(-x * 17) * s.noise() + 0.26 * Math.exp(-x * 26) * Math.sin(TAU * 186 * x)));
 const hat = (s, b, t, vol, pan = 0.25) => s.put(b, t, 0.1, pan, (x) => vol * Math.exp(-x * 60) * s.noise());
 // Caja de música: una lámina, casi un seno, con un parcial agudo que se apaga enseguida.
-function musicBox(s, b, t, midi, vol, pan = 0.1) {
-  const w = TAU * hz(midi), d = fit(t, 2.6);
+export function musicBox(s, b, t, midi, vol, pan = 0.1) {
+  const w = TAU * hz(midi), d = fit(s, t, 2.6);
   s.put(b, t, d, pan, (x) => vol * (Math.exp(-x * 2.6) * Math.sin(w * x) + 0.16 * Math.exp(-x * 14) * Math.sin(5.4 * w * x)), 0.004, 0.06);
 }
 // Colchón: tres senos desafinados por nota, que entran y salen despacio.
-function pad(s, b, t, notes, l, vol, rise = 0.8) {
-  const d = fit(t, l);
+export function pad(s, b, t, notes, l, vol, rise = 0.8) {
+  const d = fit(s, t, l);
   notes.forEach((m, j) => [-0.06, 0, 0.07].forEach((cents, k) => {
     const w = TAU * hz(m + cents), ph = s.rnd() * TAU;
     s.put(b, t, d, (k - 1) * 0.6, (x) => vol * (Math.sin(w * x + ph) + 0.18 * Math.sin(2 * w * x + ph)), Math.min(rise, d * 0.6), Math.min(0.5, d * 0.3));
@@ -63,9 +69,9 @@ function pad(s, b, t, notes, l, vol, rise = 0.8) {
 // Metal: parciales que no son armónicos, como una moneda.
 const coin = (s, b, t, f, vol, decay, pan = 0) => s.put(b, t, 1.6, pan, (x) => vol * [[1, 1, 1], [1.51, 0.6, 1.4], [2.38, 0.3, 2.4]]
   .reduce((v, [r, a, d]) => v + a * Math.exp(-x * decay * d) * Math.sin(TAU * f * r * x), 0), 0.001, 0.05);
-const chord = (s, b, t, notes, l, vol, strum = 0.014) => notes.forEach((m, j) => s.rhodes(b, t + j * strum, m, fit(t, l), vol, j * 0.3 - 0.45));
+const chord = (s, b, t, notes, l, vol, strum = 0.014) => notes.forEach((m, j) => s.rhodes(b, t + j * strum, m, fit(s, t, l), vol, j * 0.3 - 0.45));
 
-function finishBase(s, buses, sends) {
+export function finishBase(s, buses, sends) {
   const { chords, lead } = buses, { eq } = s;
   // Sin el realce de agudos de la C3 en los acordes: ahí va la voz.
   eq(chords, 'hp', 130); eq(chords, 'pk', 320, 0.9, -3); eq(chords, 'lp', 7000); s.tape(chords);
@@ -74,8 +80,8 @@ function finishBase(s, buses, sends) {
   for (const ch of [0, 1]) for (const [name, b] of Object.entries(buses)) for (let i = 0; i < s.N; i++) {
     dry[ch][i] += b[ch][i]; send[ch][i] += (sends[name] ?? 0) * b[ch][i];
   }
-  // El corte y la pausa callan todo, también lo que cinta y sala siguen soltando.
-  for (const [from, to] of [[M.corte, M.escena9], [M.pausa, M.moneda]]) for (const ch of [0, 1]) for (let i = 0; i < s.N; i++) {
+  // Los silencios callan los instrumentos y lo que suelta la cinta; la cola de la sala se queda, muy por debajo, y se apaga sola.
+  for (const [from, to] of s.silences) for (const ch of [0, 1]) for (let i = 0; i < s.N; i++) {
     const t = i / R, g = t < from || t >= to ? 1 : Math.max(0, 1 - (t - from) / 0.03);
     dry[ch][i] *= g; send[ch][i] *= g;
   }
@@ -85,7 +91,7 @@ function finishBase(s, buses, sends) {
   return dry;
 }
 // Los golpes van por su propio camino, con su sala: así la versión sin ellos es la misma música.
-function finishHits(s, b, amount) {
+export function finishHits(s, b, amount) {
   const send = s.bus();
   for (const ch of [0, 1]) for (let i = 0; i < s.N; i++) send[ch][i] = amount * b[ch][i];
   const wet = s.room(send, 1.2); s.eq(wet, 'hp', 200);
@@ -95,9 +101,9 @@ function finishHits(s, b, amount) {
 
 // A. Un latido que se aprieta hasta el corte; en la moneda, un golpe grave con un acorde ancho; alegría con la batería entera.
 function baseA() {
-  const s = studio(len, SEEDS.A), B = 60 / 74, SW = 0.11 * B;
+  const s = stage(M.fin, SEEDS.A, SILENCES), B = 60 / 74, SW = 0.11 * B;
   const b = { chords: s.bus(), lead: s.bus(), bass: s.bus(), kick: s.bus(), snare: s.bus(), hats: s.bus() };
-  const lead = (t, m, l, v) => s.rhodes(b.lead, t, m, fit(t, l), v, 0.08);
+  const lead = (t, m, l, v) => s.rhodes(b.lead, t, m, fit(s, t, l), v, 0.08);
   // Escena 8: 12 pulsos contados hacia atrás desde el corte; lo que falta por delante es una entrada con el mismo acorde.
   const TENSION = [[0, 4, 45, [55, 60, 64]], [4, 4, 47, [55, 59, 62, 65]], [8, 2, 48, [57, 60, 64, 67]], [10, 2, 50, [57, 60, 64, 66]]];
   const beats = 12, start = M.corte - beats * B;
@@ -149,7 +155,7 @@ function baseA() {
   return finishBase(s, b, { chords: 0.5, lead: 0.6, snare: 0.28, hats: 0.12 });
 }
 function hitsA() {
-  const s = studio(len, SEEDS.A + 1), b = s.bus();
+  const s = stage(M.fin, SEEDS.A + 1, []), b = s.bus();
   const boom = (t, vol, f, decay) => s.put(b, t, 1.8, 0, (x) => vol * Math.exp(-x * decay) * Math.sin(TAU * (f * x + 2.2 * (1 - Math.exp(-x * 26)))), 0.002, 0.2);
   const stab = (t, notes, vol, l) => notes.forEach((m, j) => s.put(b, t, l, j * 0.35 - 0.6, (x) => vol * Math.exp(-x * 2.2) * Math.sin(TAU * hz(m) * x + (0.3 + 1.2 * Math.exp(-x * 6)) * Math.sin(TAU * hz(m) * x)), 0.003, 0.12));
   boom(M.corte, 0.8, 46, 7); snare(s, b, M.corte, 0.8); stab(M.corte, [40, 52, 56, 62], 0.16, 0.22);
@@ -159,7 +165,7 @@ function hitsA() {
 
 // B. Sin batería: el arpegio se dobla y su nota alta sube de semitono en semitono; la moneda tintinea y rebota; alegría en vals.
 function baseB() {
-  const s = studio(len, SEEDS.B), B = 60 / 92, BAR = 3 * B;
+  const s = stage(M.fin, SEEDS.B, SILENCES), B = 60 / 92, BAR = 3 * B;
   const b = { chords: s.bus(), lead: s.bus(), box: s.bus(), pad: s.bus(), bass: s.bus() };
   const TOP = [64, 65, 66, 67, 68];
   const bars = TOP.length, start = M.corte - bars * BAR;
@@ -169,7 +175,7 @@ function baseB() {
     const shape = [57, 60, top, 60];
     for (let i = 0; i * step < BAR - 1e-6; i++) {
       const t = t0 + i * step;
-      if (t >= 0) s.rhodes(b.chords, t, shape[i % 4], fit(t, step * 1.6), 0.2 * up * (step < B / 3 ? 0.8 : 1), (i % 4) * 0.3 - 0.45);
+      if (t >= 0) s.rhodes(b.chords, t, shape[i % 4], fit(s, t, step * 1.6), 0.2 * up * (step < B / 3 ? 0.8 : 1), (i % 4) * 0.3 - 0.45);
     }
     if (t0 >= 0) { bassNote(s, b.bass, t0, 45, BAR * 0.95, 0.3 * up); pad(s, b.pad, t0, [57, 60, top], BAR + 0.2, 0.022 * up * up, 0.7); }
   });
@@ -194,7 +200,7 @@ function baseB() {
   });
   [[0, 76, 1], [1, 79, 0.5], [1.5, 81, 1.5], [3, 79, 1], [4, 84, 2.2], [7, 83, 1], [8, 79, 1], [9, 84, 5]].forEach(([q, m, l]) => {
     const t = J + q * B;
-    musicBox(s, b.box, t, m, 0.16); s.rhodes(b.lead, t, m - 12, fit(t, l * B), 0.21, -0.1);
+    musicBox(s, b.box, t, m, 0.16); s.rhodes(b.lead, t, m - 12, fit(s, t, l * B), 0.21, -0.1);
   });
   pad(s, b.pad, end, [48, 55, 60, 64], M.fin - end, 0.03, 0.2); bassNote(s, b.bass, end, 36, M.fin - end, 0.36);
   [48, 55, 60, 64, 67].forEach((m, k) => s.rhodes(b.chords, end + k * 0.09, m, M.fin - end - k * 0.09, 0.14, k * 0.25 - 0.5));
@@ -202,7 +208,7 @@ function baseB() {
   return finishBase(s, b, { chords: 0.5, lead: 0.5, box: 0.7, pad: 0.4 });
 }
 function hitsB() {
-  const s = studio(len, SEEDS.B + 1), b = s.bus();
+  const s = stage(M.fin, SEEDS.B + 1, []), b = s.bus();
   // En el corte, un toque de madera seco; en la moneda, el tintineo y sus rebotes, cada vez más juntos.
   s.put(b, M.corte, 0.3, 0, (x) => 0.75 * Math.exp(-x * 28) * Math.sin(TAU * 172 * x) + 0.4 * Math.exp(-x * 45) * Math.sin(TAU * 431 * x) + 0.5 * Math.exp(-x * 16) * Math.sin(TAU * 82.4 * x), 0.001, 0.05);
   coin(s, b, M.moneda, 1760, 0.3, 4.5); coin(s, b, M.moneda + 0.09, 2349, 0.2, 5.5, 0.15);
@@ -212,13 +218,13 @@ function hitsB() {
 }
 
 const PROPUESTAS = {
-  A: { texto: 'grupo lo-fi con batería, 74 BPM; golpes graves', base: baseA, golpes: hitsA },
-  B: { texto: 'vals sin batería, 92 BPM, arpegio y caja de música; golpes de madera y metal', base: baseB, golpes: hitsB },
+  A: { texto: 'grupo lo-fi con batería, 74 BPM; golpes graves', semilla: SEEDS.A, base: () => ({ audio: baseA() }), golpes: hitsA },
+  B: { texto: 'vals sin batería, 92 BPM, arpegio y caja de música; golpes de madera y metal', semilla: SEEDS.B, base: () => ({ audio: baseB() }), golpes: hitsB },
 };
 
 // WAV de 32 bits en coma flotante: lo que entra al masterizado.
 function rawWav(path, [l, r]) {
-  const pcm = new Float32Array(l.length * 2), fade = Math.min(1.2, M.fin - M.escena10) * R;
+  const pcm = new Float32Array(l.length * 2), fade = 1.2 * R;
   for (let i = 0; i < l.length; i++) { const g = 0.5 * Math.min(1, (l.length - 1 - i) / fade); pcm[2 * i] = l[i] * g; pcm[2 * i + 1] = r[i] * g; }
   if (!pcm.every(Number.isFinite)) throw new Error('la mezcla tiene valores que no son números');
   const h = Buffer.alloc(44), data = Buffer.from(pcm.buffer);
@@ -229,16 +235,17 @@ function rawWav(path, [l, r]) {
 
 // Masterizado, medidas, huellas y Ficha, con las funciones de tomas.py: las mismas reglas que las Tomas del Motor.
 const FINISH = `
-import json, os, sys
+import json, shutil, sys, time
 from pathlib import Path
 code, work, out = map(Path, sys.argv[1:4])
-card = json.loads(sys.argv[4])
+card, files = json.loads(sys.argv[4]), json.loads(sys.argv[5])
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(code))
 import tomas
-target = out / "prueba-8-10.ficha.json"
+rejected = out / "descartadas"
+target = out / f"{card['prueba']}.ficha.json"
 target.unlink(missing_ok=True)
-files = ["prueba.mjs", "instrumentos.mjs", "tomas.py"]
+card["fecha"] = time.strftime("%Y-%m-%d")
 card["codigo"] = {"commit": tomas.output("git", "-C", str(code), "rev-parse", "HEAD"),
                   "cambios_sin_commit": tomas.output("git", "-C", str(code), "status", "--porcelain", "--", *files).splitlines(),
                   "huellas": {name: tomas.sha256(code / name) for name in files}}
@@ -248,7 +255,7 @@ seconds = card["marcas"]["fin"]
 bad = {}
 for name in card["propuestas"]:
     for version in (name, f"{name}-sin-golpes"):
-        source, wav, mp3 = work / f"{version}.wav", out / f"{version}.wav", out / f"{version}.mp3"
+        source, wav, mp3 = work / f"{version}.wav", work / f"{version}.final.wav", work / f"{version}.final.mp3"
         if version == name:
             chain = tomas.master(source, wav)
         else:
@@ -259,30 +266,40 @@ for name in card["propuestas"]:
         card["audios"][version] = {"masterizado": {"filtro": chain, "codec": "pcm_s24le", "mp3": tomas.MP3_RATE},
                                    "huellas": {"wav": tomas.sha256(wav), "mp3": tomas.sha256(mp3)},
                                    "medidas": final, "medidas_mp3": tomas.loudness(mp3), "descartada_por": bad[version]}
+        # Lo que no pasa las Medidas no se ofrece: va aparte, y no queda copia de una pasada anterior en el otro sitio.
+        place, other = (rejected, out) if bad[version] else (out, rejected)
+        place.mkdir(exist_ok=True)
+        for made, name_ in ((wav, f"{version}.wav"), (mp3, f"{version}.mp3")):
+            (other / name_).unlink(missing_ok=True)
+            shutil.move(made, place / name_)
         print(version, final, "; ".join(bad[version]) or "pasa las medidas")
 tomas.write_atomic(target, json.dumps(card, ensure_ascii=False, indent=2) + "\\n")
 sys.exit(1 if any(bad.values()) else 0)
 `;
 
-mkdirSync(out, { recursive: true });
-const work = mkdtempSync(join(tmpdir(), 'prueba-'));
-let status = 0;
-try {
-  for (const [name, { base, golpes }] of Object.entries(PROPUESTAS)) {
-    const music = base(), hits = golpes();
-    rawWav(join(work, `${name}-sin-golpes.wav`), music);
-    rawWav(join(work, `${name}.wav`), music.map((ch, k) => ch.map((v, i) => v + hits[k][i])));
+// Genera cada propuesta con y sin golpes en `out`, con su Ficha. `files`: el código del que salen, para sus huellas.
+export function render(out, { prueba, escenas, marcas, golpes, propuestas, files }) {
+  mkdirSync(out, { recursive: true });
+  const work = mkdtempSync(join(tmpdir(), 'prueba-'));
+  try {
+    const cards = {};
+    for (const [name, { texto, semilla, base, golpes: hitsOf }] of Object.entries(propuestas)) {
+      const { audio, ...extra } = base(), hits = hitsOf();
+      rawWav(join(work, `${name}-sin-golpes.wav`), audio);
+      rawWav(join(work, `${name}.wav`), audio.map((ch, k) => ch.map((v, i) => v + hits[k][i])));
+      cards[name] = { texto, semillas: { base: semilla, golpes: semilla + 1 }, ...extra };
+    }
+    const card = {
+      prueba, peticion: 'P-nqezbg', escenas, metodo: 'composición propia por código, sin modelo de IA de audio', node: process.version, marcas, golpes, propuestas: cards,
+      licencia: 'Composición propia por código (repositorio con licencia MIT); sin samples ni material de terceros',
+    };
+    execFileSync('python3', ['-c', FINISH, dirname(fileURLToPath(import.meta.url)), work, out, JSON.stringify(card), JSON.stringify([...files, 'instrumentos.mjs', 'tomas.py'])], { stdio: 'inherit' });
+  } catch (error) {
+    if (error.status == null) throw error;
+    process.exitCode = 1;
+  } finally {
+    rmSync(work, { recursive: true, force: true });
   }
-  const card = {
-    peticion: 'P-nqezbg', escenas: '8 a 10', metodo: 'composición propia por código, sin modelo de IA de audio', node: process.version, marcas: M, golpes: GOLPES,
-    propuestas: Object.fromEntries(Object.entries(PROPUESTAS).map(([name, { texto }]) => [name, { texto, semillas: { base: SEEDS[name], golpes: SEEDS[name] + 1 } }])),
-    licencia: 'Composición propia por código (repositorio con licencia MIT); sin samples ni material de terceros',
-  };
-  execFileSync('python3', ['-c', FINISH, dirname(fileURLToPath(import.meta.url)), work, out, JSON.stringify(card)], { stdio: 'inherit' });
-} catch (error) {
-  if (error.status == null) throw error;
-  status = 1;
-} finally {
-  rmSync(work, { recursive: true, force: true });
 }
-process.exitCode = status;
+
+if (MAIN) render(out, { prueba: 'prueba-8-10', escenas: '8 a 10', marcas: M, golpes: GOLPES, propuestas: PROPUESTAS, files: ['prueba.mjs'] });
