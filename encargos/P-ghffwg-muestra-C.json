@@ -1,0 +1,18 @@
+{
+  "nombre": "P-ghffwg-muestra-C",
+  "tipo": "muestra",
+  "peticion": {
+    "lm_model": "acestep-5Hz-lm-0.6B-Q8_0.gguf",
+    "synth_model": "acestep-v15-turbo-Q8_0.gguf",
+    "caption": "Solemn chronicle chorale in D dorian: solo cello carries a dignified slow melody, a consort of violas plays long homophonic chords, bowed double bass underneath. Sustained legato ensemble playing with controlled vibrato, broad slow pulse, medium stone chapel room, rich dark warm strings, noble and sober, small ensemble, moderate dynamics ending on a full plain cadence, no percussion, no brass fanfare, no choir, instrumental, no vocals",
+    "lyrics": "[Instrumental]",
+    "bpm": 60,
+    "duration": 45,
+    "timesignature": "4",
+    "inference_steps": 8,
+    "guidance_scale": 1.0,
+    "shift": 3.0,
+    "output_format": "wav24",
+    "keyscale": "D minor"
+  }
+}
