@@ -133,3 +133,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí, si la persona quiere música propia; la cuenta la crea la persona
 - Answer: si, prueba stable
 - Answered: 2026-12-23
+
+## Q-16
+- Refs: GVMG-5
+- Status: open
+- Asked: 2026-12-23
+- Question: ¿Preparar para P-ghffwg tres muestras de dirección sobre el vídeo, con el sonido de sonido-4 y a partir de obras de dominio público arregladas?
+- Recommendation: Sí: lo que ha gustado lo compuso Dowland; el vals nuestro se rechazó

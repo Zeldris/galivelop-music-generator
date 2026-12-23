@@ -67,4 +67,16 @@ Palabras de la persona: «las 4 suenan mal, el tirmo es simple, ruidoso y repeti
 - Después, Escucha de la persona, primero con cascos y luego en la tele: ¿suena limpio?, ¿suena natural? Sin hablar aún de estilo. Sus palabras van a `docs/records/escuchas.jsonl`.
 - Dejar al menos 15 GB libres en disco; los pesos de lo que se descarte se borran solo con permiso de la persona.
 - Buzón mirado el 2026-12-23 a las 20:29 UTC: sin mensajes nuevos. Video-generator no sabe que las primeras muestras se rechazaron.
-- **`sonido-1..4` listos para la Escucha** (rama `agent/GVMG-5-sonido`, `9d7f7fc`, en revisión de código). Comprobado: 22,6 s, 48 kHz y 24 bits, -20,2 LUFS los cuatro, pico de -3,2 a -5,1 dBTP; en mono pierden de 1,2 a 1,7 LU. Misma obra en los cuatro (Dowland, «Come Again», 1597). El piano de los números 2 y 4 (Salamander) pide crédito. En 2-5 kHz quedan parecidos a la C3 y a dos de las rechazadas: la medida no dice si chirrían.
+- **`sonido-1..4` listos para la Escucha** (revisado y fusionado). Comprobado: 22,6 s, 48 kHz y 24 bits, -20,2 LUFS los cuatro, pico de -3,2 a -5,1 dBTP; en mono pierden de 1,2 a 1,7 LU. Misma obra en los cuatro (Dowland, «Come Again», 1597). El piano de los números 2 y 4 (Salamander) pide crédito. En 2-5 kHz quedan parecidos a la C3 y a dos de las rechazadas: la medida no dice si chirrían.
+- **`sa3-1..3`** (Stable Audio 3, revisado y fusionado): 30 s, -18,2 a -18,3 LUFS, pico de -3,0 a -3,5 dBTP; en mono pierden de 0,2 a 0,5 LU. Copias de los siete a -20,2 LUFS en `mismo-volumen/`.
+- El `fuentes.json` entregado dice «acordes desplegados» para los cuatro `sonido-*`: en el 2 y el 4 no lo están. El código ya lo apunta bien; el archivo no se ha rehecho.
+
+## Escucha de la prueba de sonido (2026-12-23): el sonido vale
+
+Palabras de la persona: «de todos el que mejor se ecucha creo que es  sonido-4 pero en general todos muy bien».
+
+- **Dónde está apuntada:** en el registro de Escuchas como `P-ghffwg-sonido`, no en la hoja de dirección: son pruebas de sonido y no deben poder abrir la puerta.
+- **Qué decide:** el medio, instrumentos grabados con la paleta de `sonido-4` (piano, arpa y contrabajo pizz.), hecho con `prototipo/sonido.py`. El piano (Salamander, CC BY 3.0) pide crédito.
+- **Qué no decide:** la música. La obra era de Dowland, no nuestra; no hay dirección elegida y la puerta sigue cerrada. No dijo si la oyó con cascos, en la tele o en los dos: preguntado.
+- **Siguiente, si dice que sí a Q-16:** tres muestras de dirección distintas de verdad, de 45 s como mucho, sobre el vídeo y con ese sonido, a partir de obras de dominio público arregladas (partitura y edición libres, con su fuente). Direcciones: `docs/research/direccion-musical.md`.
+- **Flash** ya no hace falta para decidir. Rama local `agent/GVMG-5-flash` (WIP `7f279db`, sin subir ni revisar): a las 22:00 generaba sus primeros sonidos. Sus pesos ocupan unos 8,4 GB en `~/.local/share/galivelop-audio/models-flash`; borrarlos pide permiso a la persona.
