@@ -50,6 +50,14 @@ Tamaño y sha256 publicados en los metadatos de la API de Hugging Face, leídos 
 - **Peticiones** según la [guía oficial](https://github.com/Stability-AI/stable-audio-3/blob/main/docs/guides/prompting.md): etiquetas `TrackType`, `VocalType`, `Genre` e
   `Instruments`, luego instrumentos, ambiente, grabación y BPM. El modelo destilado va sin CFG, así que no hay petición negativa: no se nombra lo que no se quiere.
 
+## Medido en la Steam Deck (2026-12-23)
+
+- `sa3-smoke` ve `Vulkan0 AMD Custom GPU 0405 (RADV VANGOGH)` y su cálculo de prueba sale correcto; las tomas usan ese dispositivo.
+- Seis tomas de 30 s, 8 pasos: entre 30 y 47 s cada una, con la carga de los pesos.
+- La memoria libre del equipo bajó entre 1,4 y 4,1 GB por toma, con un mínimo de 3,5 GB libres. Se mide en todo el equipo cada 0,5 s: incluye lo que hagan otros programas.
+- Los picos obligan a elegir: sin limitador, dos de las seis tomas no llegan a -18,3 LUFS con el pico a -3 dBTP, y una tercera se queda en -18,34.
+- Son cifras, no calidad: falta la Escucha de la persona.
+
 ## Licencias (leídas el 2026-12-23; lectura nuestra, no asesoría legal)
 
 **Pesos:** [Stability AI Community License](https://stability.ai/community-license-agreement), del 5 de julio de 2024. La persona confirmó el 2026-12-23 que se había registrado y
