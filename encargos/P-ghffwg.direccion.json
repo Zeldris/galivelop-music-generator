@@ -10,6 +10,11 @@
     {"que": "golpes, tampoco en «detrás» ni en la cita", "origen": "petición de galivelop-video-generator (gvsd show P-ghffwg, 2026-12-23)"},
     {"que": "efectos", "origen": "petición de galivelop-video-generator (gvsd show P-ghffwg, 2026-12-23)"}
   ],
-  "muestras": [],
+  "muestras": [
+    {"id": "muestra-1", "direccion": "Investigación muy seria: clarinete bajo y contrabajo, con mucho hueco", "fuera_de_lo_conocido": false, "huella": "a17aeda8378e3f6403e260956660c31054008ab987eb46fa22cc651fd555374e"},
+    {"id": "muestra-2", "direccion": "Libre: percusión de madera y metal, como un banco de trabajo", "fuera_de_lo_conocido": true, "huella": "4f4c8eca704016e38245103b02d445086d3d203588b7370e9dd5b95057a5e91c"},
+    {"id": "muestra-3", "direccion": "Crónica solemne: chelo y cuerdas graves; la gracia es la desproporción", "fuera_de_lo_conocido": false, "huella": "3bdcc053417fa04b15160f783ec8fb4a2e8a9cd19321bc1a9587bf045b0ada24"},
+    {"id": "muestra-4", "direccion": "Taller del artesano: laúd y cuerda frotada, aire antiguo", "fuera_de_lo_conocido": false, "huella": "7fb7dcc0cb47258ed2bb4de0e7cf2c2814f0df09eee64329013fc570cbad3208"}
+  ],
   "eleccion": null
 }
