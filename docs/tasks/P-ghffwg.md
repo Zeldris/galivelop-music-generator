@@ -58,3 +58,4 @@ Palabras de la persona: «las 4 suenan mal, el tirmo es simple, ruidoso y repeti
 - **Parte nuestra, sin demostrar que sea la causa:** los recortes pasaron dos veces por el limitador (ataque 5 ms, caída 80 ms) para llegar a -14 LUFS, y no hay filtro de subgraves.
 - **Qué cambia:** primero el sonido, después el estilo. Prueba de sonido corta con instrumentos grabados (CC0), sin vídeo, sin empujar el volumen y con una obra de dominio público escrita por un compositor, para que la composición nuestra no se confunda con el sonido. Es material de prueba, no una entrega.
 - ACE-Step turbo no se vuelve a ofrecer para esta petición sin resolver antes su sonido.
+- **Dónde escucha la persona** (respuesta del 2026-12-23): «con cascos y por el altavoz de la pantalla (tv)». El defecto no se explica solo por un altavoz pequeño. Cada mezcla se comprueba para los dos: subgraves y aspereza (cascos), graves de 80 a 250 Hz y suma a mono (tele).
