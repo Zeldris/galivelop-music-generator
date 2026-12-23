@@ -93,7 +93,10 @@ class Door(unittest.TestCase):
     def test_the_request_is_refused_until_the_person_chooses(self):
         with tempfile.TemporaryDirectory() as folder:
             out = Path(folder) / "salida"
-            text, code = node(HERE / "ghffwg.mjs", out)
+            order = make_project(folder, dict(SHEET, id="P-ghffwg", eleccion=None), (), "P-ghffwg")
+            planned = order.with_name("plan.json")
+            planned.write_text(PLAN_PATH.read_text())
+            text, code = node(HERE / "ghffwg.mjs", out, planned)
             self.assertEqual(code, 3, text)
             self.assertIn("No se genera la pieza entera de P-ghffwg", text)
             self.assertIn("falta la `eleccion`", text)

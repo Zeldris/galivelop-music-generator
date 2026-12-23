@@ -157,12 +157,11 @@ class Gate(Temporary):
         changed.write_text(order.read_text().replace("74", "80"))
         self.assertIn("no existe la hoja", direccion.refusal(changed, "D-lofi", 60))
 
-    def test_the_pending_request_is_refused_today(self):
-        message = direccion.refusal(HERE.parent / "encargos" / "P-ghffwg.plan.json", "P-ghffwg", 70.4)
-        self.assertIn("hay 0", message)
-        self.assertIn("falta la `eleccion`", message)
-        self.assertNotIn("`video` lleva", message)
-        self.assertNotIn("`vetos`", message)
+    def test_the_sheet_of_the_pending_request_is_well_formed(self):
+        # Hoy le faltan muestras y elección; lo demás tiene que estar bien ahora y cuando las tenga.
+        message = direccion.refusal(HERE.parent / "encargos" / "P-ghffwg.plan.json", "P-ghffwg", 70.4) or ""
+        for wrong in ("no existe la hoja", "no se puede leer", "`id`", "`video`", "`funcion`", "`vetos`", "la muestra "):
+            self.assertNotIn(wrong, message)
 
     def test_cli_gate(self):
         order = make_project(self.root)
@@ -217,7 +216,7 @@ class Log(Temporary):
 
     def test_the_seeded_log_reads(self):
         entries = direccion.read_log(HERE.parent / direccion.LOG)
-        self.assertEqual([e["veredicto"] for e in entries if e["encargo"] == "P-ghffwg"], ["rechazada"])
+        self.assertEqual([e["veredicto"] for e in entries if e["encargo"] == "P-ghffwg"][:1], ["rechazada"])
 
     def test_choose_writes_the_persons_words(self):
         order = make_project(self.root, dict(SHEET, eleccion=None), ())
