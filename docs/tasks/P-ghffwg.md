@@ -34,8 +34,14 @@ vivan de forma determinista sin limitar.
 - **El vídeo montado** (visto en fotogramas; no se había mirado antes de componer):
   `galivelop-video-generator/content/proyectos/tarkor/2026-12-23/02-simetria-prueba-5-7/media/video.mp4`, 70,4 s. Madera oscura, oro viejo, balanza
   medieval, un pequeño misterio y humor seco. La caja de música y el vals no pegaban. Elegir la B frente a la A no era aprobar un estilo.
-- **Cuatro investigaciones en marcha** (subagentes): dirección, oficio, medios y repos hermanos. Salida en
-  `/tmp/claude-1000/s/203443841934/scratchpad/inv-{direccion,oficio,medios,repos}.md`; se resumen en `docs/research/`. Si se han perdido, se repiten.
+- **Investigaciones hechas:** `docs/research/direccion-musical.md` (cómo se decide y cuatro direcciones para este vídeo), `oficio-composicion.md` (por qué
+  suena a principiante) y `medios-musica.md` (ACE-Step, muestras grabadas, evaluadores). Las tres, sin oír nada.
+- **Repos hermanos, lo reutilizable:** tres enfoques hechos sin verse y la persona elige con los tres delante
+  (`galivelop-video-generator/.claude/skills/gvv-guion-grafico/SKILL.md:14-31`); «un sí a una propuesta única es provisional», dos o tres caminos
+  distintos de verdad y muestra barata (`galivelop-social-manage/docs/metodo.md:11-46`); criterios de sí o no, algunos eliminatorios y cambiables por
+  proyecto (`galivelop-voice-generator/gvoice/listening.py`); biblia de Tarkor, «la madera sostiene, el oro remata», sin épica de tráiler y sin sección de
+  sonido (`galivelop-image-generator/docs/marcas/tarkor/biblia.md`); `video.mjs mix` cambia solo el audio de un vídeo.
+- **Ya estaba escrito y no se siguió:** `docs/research/audio-sistema.md` concluía el 2026-12-22 dejar de sintetizar música con código.
 - **Idea contada a la persona, sin decidir:** obligar en el proceso, no en el gusto. Un script bloquea la pieza entera sin una dirección elegida por la
   persona entre varias muestras distintas; otro avisa y deja seguir con un motivo; un registro de Escuchas guarda lo elegido y lo rechazado, por caso.
   Género, instrumentos y medio quedan libres, siempre hay una opción fuera de lo conocido y cada regla dice de qué Escucha salió.

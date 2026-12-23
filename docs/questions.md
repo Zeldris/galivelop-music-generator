@@ -83,3 +83,17 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí, y en pequeño: primero el plan musical en JSON con su comprobador, estrenado con P-ghffwg; la skill del rol, después de una Escucha que lo confirme
 - Answer: Sí, en pequeño: plan musical en JSON con su comprobador, estrenado con P-ghffwg; la skill del rol, después de una Escucha que lo confirme
 - Answered: 2026-12-23
+
+## Q-10
+- Refs: GVMG-5
+- Status: open
+- Asked: 2026-12-23
+- Question: ¿Montamos así la forma de decidir la música (ficha de dirección, puerta, avisos y registro de Escuchas)?
+- Recommendation: Sí: puerta que bloquea la pieza entera sin dirección elegida, avisos que se saltan con un motivo y registro de Escuchas por caso; gusto y medio, libres
+
+## Q-11
+- Refs: GVMG-5
+- Status: open
+- Asked: 2026-12-23
+- Question: ¿Genero muestras de cuatro direcciones para P-ghffwg (taller del artesano, investigación muy seria, crónica solemne y una libre con percusión de taller, que se salta el veto de la petición)?
+- Recommendation: Sí, las cuatro, con ACE-Step, sobre el tramo de 0 a 42,4 s del vídeo y al mismo volumen
