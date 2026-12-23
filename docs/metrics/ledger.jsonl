@@ -75,3 +75,4 @@
 {"agent":"general-purpose","branch":"feat/GVMG-4-primera-toma","cacheRead":60703,"cacheWrite":24250,"date":"2026-12-23","input":4,"model":"claude-sonnet-5-6","output":2085,"recorded":"2026-12-23T00:19:01Z","refs":[],"session":"7eda4f8a"}
 {"agent":"gw-reviewer","branch":"feat/GVMG-4-primera-toma","cacheRead":159162,"cacheWrite":38483,"date":"2026-12-23","input":6,"model":"claude-sonnet-5-6","output":4784,"recorded":"2026-12-23T00:19:01Z","refs":[],"session":"7eda4f8a"}
 {"agent":"main","branch":"feat/GVMG-4-primera-toma","cacheRead":276800,"cacheWrite":4832,"date":"2026-12-23","input":6,"model":"claude-sonnet-5-6","output":1658,"recorded":"2026-12-23T00:19:01Z","refs":[],"session":"7eda4f8a"}
+{"agent":"main","branch":"feat/GVMG-4-primera-toma","cacheRead":408258,"cacheWrite":82020,"date":"2026-12-23","input":16,"model":"claude-sonnet-5-6","output":2828,"recorded":"2026-12-23T09:06:11Z","refs":[],"session":"7eda4f8a"}

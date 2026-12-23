@@ -11,7 +11,7 @@
 | **Rama** | `feat/GVMG-4-primera-toma` (sale de `version/0.1.0`) → PR → `version/0.1.0` |
 | **Fase / tarea** | Versión 0.1.0 «Primera Pieza» (`docs/roadmap.md`): `P-nqezbg` (`docs/tasks/P-nqezbg.md`) |
 | **Último punto estable** | 0.0.0 en `main` (PR #1, `e6bea2d`); Ficha reproducible y roadmap en `version/0.1.0` (PR #2, `71fa16c`) |
-| **Siguiente paso** | Escucha de la persona: las dos propuestas de la escena de prueba, A y B, en `~/Desktop/images-social/galivelop/youtube/musica/prueba-8-10/` (antes, comprobar que los cascos no están en modo llamada). Con su visto bueno, entregarlas a `video-generator` y avisar en el hilo de `P-nqezbg`. La pieza entera espera la locución (`P-y9gw47`) |
+| **Siguiente paso** | Esperar la locución (`P-y9gw47`) y componer la pieza entera (unos 2 min) siguiendo la propuesta B, la elegida por la persona (le suena mejor sin golpes). Prueba: `~/Desktop/images-social/galivelop/youtube/musica/prueba-8-10/B-sin-golpes.wav`. Avisados `video-generator` y el hilo de `P-nqezbg` |
 | **Check** | `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`, `python3 -m unittest discover -s prototipo`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde |
 
 ## Para la próxima publicación

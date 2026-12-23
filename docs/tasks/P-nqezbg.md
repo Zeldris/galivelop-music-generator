@@ -65,4 +65,4 @@ Escucha: nadie la ha oído todavía.
 - **Con y sin golpes** llevan la misma ganancia: en la moneda, la música vuelve en 19,0 s aunque el golpe se mueva en el montaje.
 - **El motivo** solo suena entero desde el segundo 23; antes hay notas sueltas.
 
-**Escucha (2026-12-23), prueba 8-10:** a la persona le parece que las versiones sin golpes se oyen mejor. Falta que diga si prefiere A o B y qué hacer con los golpes.
+**Escucha (2026-12-23), prueba 8-10:** a la persona le parece que las versiones sin golpes se oyen mejor. Elige la B; la que mejor le suena es sin golpes. La A queda descartada.
