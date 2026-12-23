@@ -16,3 +16,4 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - `prototipo/lofi.mjs`: ningún test lo ejecuta tras mover sus instrumentos a `instrumentos.mjs`.
 - `.claude/gw.json`: el patrón `related` de `.mjs` solo lanza `node --check` de `lofi`, `muestras` y `synth`; faltan `prueba`, `prueba2` e `instrumentos`.
 - `prototipo/prueba.mjs`: en la Ficha de las pruebas, el `.strip()` de `tomas.output()` come el espacio inicial de la primera línea de `git status --porcelain`.
+- GVMG-5: en las versiones para voz, sin melodía continua ni el realce de 2,4 kHz de `finishBase`, y con un recorte ancho de 2-4 dB entre 1 y 5 kHz (comprometido con voice-generator en `P-b6ap4x`, 2026-12-23).
