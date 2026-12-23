@@ -25,3 +25,21 @@ comprobador, estrenado aquí. La skill del rol, después de una Escucha que lo c
 
 La persona: suena a niño que está aprendiendo a tocar. El fallo está en lo elegido (instrumentos y cómo se combinan), no en la ejecución, y en no
 haber definido antes qué música pide el vídeo. No se entrega. El plan y sus comprobadores miden tiempos, silencios y nivel, no si es buena música.
+
+## Dirección musical (en curso, 2026-12-23)
+
+La persona pide investigar en serio cómo decidir qué componer, mirar qué caminos tienen ya los repos de vídeo, `social-manage` y voces, y que las mejoras
+vivan de forma determinista sin limitar.
+
+- **El vídeo montado** (visto en fotogramas; no se había mirado antes de componer):
+  `galivelop-video-generator/content/proyectos/tarkor/2026-12-23/02-simetria-prueba-5-7/media/video.mp4`, 70,4 s. Madera oscura, oro viejo, balanza
+  medieval, un pequeño misterio y humor seco. La caja de música y el vals no pegaban. Elegir la B frente a la A no era aprobar un estilo.
+- **Cuatro investigaciones en marcha** (subagentes): dirección, oficio, medios y repos hermanos. Salida en
+  `/tmp/claude-1000/s/203443841934/scratchpad/inv-{direccion,oficio,medios,repos}.md`; se resumen en `docs/research/`. Si se han perdido, se repiten.
+- **Idea contada a la persona, sin decidir:** obligar en el proceso, no en el gusto. Un script bloquea la pieza entera sin una dirección elegida por la
+  persona entre varias muestras distintas; otro avisa y deja seguir con un motivo; un registro de Escuchas guarda lo elegido y lo rechazado, por caso.
+  Género, instrumentos y medio quedan libres, siempre hay una opción fuera de lo conocido y cada regla dice de qué Escucha salió.
+- **Después:** propuesta a la persona, muestras cortas sobre este vídeo y su elección.
+- **Rama `agent/GVMG-5-plan-musical`** (`50e0812`, en local, revisada y con sus 3 hallazgos arreglados): plan en JSON, comprobadores y el vals rechazado.
+  Sin fusionar hasta saber qué parte sirve. Leves sin arreglar: el fundido de 1,2 s de `prueba.mjs` hace casi inútil el control de la cola;
+  `capture_output` oculta el error del comprobador; falta el aviso de compases de melodía iguales seguidos.
