@@ -11,7 +11,7 @@
 | **Rama** | `feat/GVMG-4-primera-toma` (sale de `version/0.1.0`) → PR → `version/0.1.0` |
 | **Fase / tarea** | Versión 0.1.0 «Primera Pieza» (`docs/roadmap.md`): `P-nqezbg` (`docs/tasks/P-nqezbg.md`) |
 | **Último punto estable** | 0.0.0 en `main` (PR #1, `e6bea2d`); Ficha reproducible y roadmap en `version/0.1.0` (PR #2, `71fa16c`) |
-| **Siguiente paso** | `P-ghffwg` (`docs/tasks/P-ghffwg.md`): pasos 1 y 2 en curso (plan en JSON, Q-9 aprobada). `P-b6ap4x` (consulta de tonos de voz) aceptada: falta que la persona apruebe el borrador de la respuesta. La música de presentación del canal, cuando llegue, va antes. Presupuesto de compactaciones: 0 |
+| **Siguiente paso** | `P-ghffwg` (`docs/tasks/P-ghffwg.md`): pasos 1 y 2 en curso (plan en JSON, Q-9 aprobada). `P-b6ap4x` (tonos de voz) contestada el 2026-12-23; la cierra `voice-generator`. Comprometido: en las versiones para voz, quitar el realce de 2,4 kHz. La música de presentación del canal, cuando llegue, va antes. Presupuesto de compactaciones: 0 |
 | **Check** | `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`, `python3 -m unittest discover -s prototipo`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde |
 
 ## Para la próxima publicación
