@@ -59,3 +59,11 @@ Palabras de la persona: «las 4 suenan mal, el tirmo es simple, ruidoso y repeti
 - **Qué cambia:** primero el sonido, después el estilo. Prueba de sonido corta con instrumentos grabados (CC0), sin vídeo, sin empujar el volumen y con una obra de dominio público escrita por un compositor, para que la composición nuestra no se confunda con el sonido. Es material de prueba, no una entrega.
 - ACE-Step turbo no se vuelve a ofrecer para esta petición sin resolver antes su sonido.
 - **Dónde escucha la persona** (respuesta del 2026-12-23): «con cascos y por el altavoz de la pantalla (tv)». El defecto no se explica solo por un altavoz pequeño. Cada mezcla se comprueba para los dos: subgraves y aspereza (cascos), graves de 80 a 250 Hz y suma a mono (tele).
+
+## Prueba de sonido en curso (2026-12-23): cómo retomarla
+
+- Tres subagentes, cada uno en su rama y worktree local (`.claude/worktrees/`), sin subir hasta fusionar: `agent/GVMG-5-sonido` (`sonido-1..4`, `fuentes.json`), `agent/GVMG-5-flash` (`flash-1..3`, `flash.json`) y `agent/GVMG-5-stable` (`sa3-1..3`, `sa3.json`; pesos Q8 ya autorizados). Si se cortan: `git log` y `git status` en cada worktree antes de repetir nada.
+- Al volver cada uno: comprobar los audios con ffprobe y ebur128 (mismo volumen, sin limitador, suma a mono), revisar su código con un `gw-reviewer`, fusionar con `merge-branch.sh` y subir.
+- Después, Escucha de la persona, primero con cascos y luego en la tele: ¿suena limpio?, ¿suena natural? Sin hablar aún de estilo. Sus palabras van a `docs/records/escuchas.jsonl`.
+- Dejar al menos 15 GB libres en disco; los pesos de lo que se descarte se borran solo con permiso de la persona.
+- Buzón mirado el 2026-12-23 a las 20:29 UTC: sin mensajes nuevos. Video-generator no sabe que las primeras muestras se rechazaron.
