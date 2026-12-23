@@ -11,7 +11,7 @@
 | **Rama** | `feat/GVMG-4-primera-toma` (sale de `version/0.1.0`) → PR → `version/0.1.0` |
 | **Fase / tarea** | Versión 0.1.0 «Primera Pieza» (`docs/roadmap.md`): `P-nqezbg` (`docs/tasks/P-nqezbg.md`) |
 | **Último punto estable** | 0.0.0 en `main` (PR #1, `e6bea2d`); Ficha reproducible y roadmap en `version/0.1.0` (PR #2, `71fa16c`) |
-| **Siguiente paso** | Esperar la toma nueva de la escena 5 (`P-y9gw47`) y sus segundos (hilo de `P-nqezbg`, pedido el 2026-12-23 a las 12:16) para ajustar la prueba de las escenas 5 a 7 a la voz, en el estilo de la B y sin golpes. Sin decidir por la persona: hacer ya una versión para el montaje sin voz (68,6 s, hilo `P-k242e3`). La pieza entera (unos 2 min y medio), cuando haya visto la prueba |
+| **Siguiente paso** | Voz definitiva de las escenas 5 a 7 recibida (hilo de `P-nqezbg`, 2026-12-23 15:08, con sus segundos; 43,7 s): ajustar la prueba B sin golpes, si la persona dice que sí. Petición `P-ghffwg` (70,4 s sin voz, prioridad baja) sin aceptar ni rechazar. Las dos preguntas, en `docs/questions.md`. La pieza entera (unos 2 min y medio), cuando haya visto la prueba |
 | **Check** | `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`, `python3 -m unittest discover -s prototipo`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde |
 
 ## Para la próxima publicación

@@ -56,3 +56,17 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí.
 - Answer: sí
 - Answered: 2026-12-22
+
+## Q-7
+- Refs: P-ghffwg
+- Status: open
+- Asked: 2026-12-23
+- Question: ¿Aceptas P-ghffwg (video-generator): música sin voz de 70,4 s para las escenas 5 a 7 de Tarkor, en el vals de la B y sin golpes?
+- Recommendation: Aceptar, con prioridad baja: es la misma pieza B alargada a 70,4 s por código, detrás de la música de presentación del canal
+
+## Q-8
+- Refs: P-nqezbg
+- Status: open
+- Asked: 2026-12-23
+- Question: ¿Ajusto ya la prueba B sin golpes a la voz definitiva de las escenas 5 a 7 (43,7 s)?
+- Recommendation: Sí, ya: hay voz definitiva y la música de presentación del canal aún no tiene encargo
