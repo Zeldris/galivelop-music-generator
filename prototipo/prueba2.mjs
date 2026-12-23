@@ -4,17 +4,18 @@
 import { TAU, hz } from './instrumentos.mjs';
 import { bassNote, finishBase, finishHits, fit, musicBox, pad, readArgs, render, stage } from './prueba.mjs';
 
-// La única tabla de tiempos, en segundos desde el principio de la escena 5. Son estimados hasta tener la locución.
+// La única tabla de tiempos, en segundos desde el principio de la escena 5, medidos sobre la voz definitiva (43,7 s).
 const MARCAS = {
-  balanza1: 7.2, // «Esta es la primera que nos salió»: la melodía empieza a cojear
-  balanza2: 9.6, // «Esta es otra»
-  balanza3: 10.8, // «Y esta viene con una mancha»
-  escena6: 13, // el pedido nuevo: todo recto, y sube
-  corte: 19.1, // se ve la moneda: la música se para
-  escena7: 20, // «¿Y de dónde había sacado la moneda?»
-  pausa: 27.6, // silencio antes de la cita
-  cita: 28.4, // «como grabada en una moneda»: el golpe
-  fin: 35,
+  balanza1: 8.4, // «Esta es la primera que nos salió»: la melodía empieza a cojear
+  balanza2: 10.9, // «Esta es otra»
+  balanza3: 12, // «Y otra»
+  mancha: 13, // «Y las tres, con una mancha de oro»: se derrama y se queda en el aire
+  escena6: 17.3, // el pedido nuevo: todo recto, y sube
+  corte: 25.7, // se ve la moneda: la música se para
+  escena7: 27.6, // «¿Y de dónde había sacado la moneda?»
+  pausa: 37.2, // silencio antes de la cita
+  cita: 38.1, // «como grabada en una moneda»: el golpe
+  fin: 46.5, // la voz acaba en 43,7 y la música respira después
 };
 const SEED = 5607, B = 60 / 92, BAR = 3 * B;
 
@@ -36,21 +37,22 @@ function base() {
   const arp = (t, m, l, v, k) => s.rhodes(b.chords, t, m, fit(s, t, l), v, (k % 4) * 0.3 - 0.45);
 
   // Escena 5, la idea: vals recto y una melodía que se lee igual al derecho y al revés. Se cuenta hacia atrás desde la primera balanza.
-  const STRAIGHT = [[48, [55, 60, 64]], [45, [55, 60, 64]], [41, [57, 60, 64]]], first = M.balanza1 - STRAIGHT.length * BAR;
+  const STRAIGHT = [[48, [55, 60, 64]], [45, [55, 60, 64]], [41, [57, 60, 64]], [43, [55, 59, 62]]], first = M.balanza1 - STRAIGHT.length * BAR;
   pad(s, b.pad, 0, [48, 55, 64], Math.max(first, 0) + 0.6, 0.03, 0.5);
-  [55, 60, 62, 64].forEach((m, k) => first > 0.8 && arp(k * 0.12, m, first, 0.12, k));
+  [55, 60, 62, 64].forEach((m, k) => first > 0.5 && arp(k * 0.12, m, first, 0.12, k));
   STRAIGHT.forEach(([root, notes], k) => {
     const t0 = first + k * BAR;
     [0, 1, 2, 1, 2, 1].forEach((n, i) => { const t = t0 + i * B / 2; if (t >= 0) arp(t, notes[n], B * 1.1, i ? 0.12 : 0.15, n); });
     if (t0 >= 0) { bassNote(s, b.bass, t0, root, BAR * 0.9, 0.3); pad(s, b.pad, t0, notes, BAR + 0.1, 0.024, 0.3); }
   });
-  [[0, 76], [1.5, 79], [3, 81], [4.5, 79], [6, 76]].forEach(([q, m]) => first + q * B >= 0 && sing(first + q * B, m, 1.4 * B));
+  [[0, 76], [1.5, 79], [3, 81], [4.5, 79], [6, 81], [7.5, 79], [9, 76]].forEach(([q, m]) => first + q * B >= 0 && sing(first + q * B, m, 1.4 * B));
 
   // Las balanzas torcidas: el acorde llega tarde, falta un pulso y la melodía pisa mal; con la mancha, se derrama.
   const LIMP = [
     [M.balanza1, M.balanza2, 41, [57, 60, 64], [[0, 76], [0.65, 79], [1.95, 80], [2.3, 79]]],
     [M.balanza2, M.balanza3, 40, [56, 62, 64], [[0, 76], [0.35, 75], [1.15, 78]]],
-    [M.balanza3, M.escena6, 39, [55, 58, 62], [[0, 79], [0.2, 78], [0.42, 77], [0.68, 75], [2, 74]]],
+    [M.balanza3, M.mancha, 39, [55, 61, 63], [[0, 77], [0.3, 80], [0.95, 79]]],
+    [M.mancha, M.escena6, 38, [53, 56, 60], [[0, 79], [0.2, 78], [0.42, 77], [0.68, 75], [2, 74]]],
   ];
   for (const [from, to, root, notes, tune] of LIMP) {
     const room = to - from;
@@ -59,8 +61,14 @@ function base() {
     tune.forEach(([q, m], i) => q * B < room - 0.15 && sing(from + q * B, m, Math.min(0.9 * B, room - q * B), i % 2 ? 0.75 : 1));
   }
 
+  // Después del derrame la música se recoge y se queda en el aire, sin resolver: colchón, un grave y notas sueltas hasta la escena 6.
+  const held = M.escena6 - M.mancha;
+  pad(s, b.pad, M.mancha, [50, 53, 56, 60], held + 0.15, 0.032, 0.5);
+  if (held > 1.1 * B) bassNote(s, b.bass, M.mancha + 1.1 * B, 38, held - 1.1 * B, 0.16);
+  [[3.4, 68], [4.6, 65], [5.7, 72]].forEach(([q, m], i) => q * B < held - 0.3 && arp(M.mancha + q * B, m, held - q * B, 0.1 - 0.012 * i, i));
+
   // Escena 6: otra vez recto, cada compás un escalón más arriba, hasta un acorde que pide resolver y se queda sin hacerlo.
-  const CLIMB = [[50, [57, 60, 65]], [52, [59, 62, 67]], [53, [60, 65, 69]], [55, [62, 65, 71]]];
+  const CLIMB = [[50, [57, 60, 65]], [50, [57, 62, 65]], [52, [59, 62, 67]], [53, [60, 65, 69]], [55, [62, 65, 71]]];
   const bars = Math.ceil((M.corte - M.escena6) / BAR - 0.05), start = M.corte - bars * BAR;
   for (let k = 0; k < bars; k++) for (let i = 0; i < 12; i++) {
     const last = k === bars - 1, t = start + k * BAR + i * B / 4, up = 0.65 + 0.35 * (k + i / 12) / bars;
@@ -76,7 +84,7 @@ function base() {
   pad(s, b.pad, M.corte - swell, [55, 65, 71], swell, 0.04, swell * 0.95);
 
   // Escena 7: se busca de dónde salió. Una gota por cada línea que sube el texto, cada vez más alta.
-  const SEARCH = [[45, [55, 60, 64], 69], [46, [57, 62, 65], 74], [43, [57, 60, 62], 77]], ask = M.pausa - SEARCH.length * BAR;
+  const SEARCH = [[45, [55, 60, 64], 69], [46, [57, 62, 65], 74], [43, [57, 60, 62], 77], [40, [55, 59, 62], 79]], ask = M.pausa - SEARCH.length * BAR;
   // Ningún compás entra antes que la escena; el colchón aguanta hasta el primero que suena.
   const heard = SEARCH.map((_, k) => ask + k * BAR).find((t) => t >= M.escena7) ?? M.pausa;
   pad(s, b.pad, back, [50, 57, 60, 64], Math.max(heard, back + 1) - back + 0.3, 0.032, 0.7);

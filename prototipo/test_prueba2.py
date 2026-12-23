@@ -15,8 +15,8 @@ import test_prueba  # noqa: E402
 
 VERSIONS = ["B-5-7", "B-5-7-sin-golpes"]
 MOTIF = [4, 7, 9, 7, 0]  # mi sol la sol do
-MOVED = {"pausa": 28.0, "cita": 28.7}
-LATE = {"escena7": 24}
+MOVED = {"pausa": 37.6, "cita": 38.5}
+LATE = {"escena7": 32}
 
 
 def start(out, *extra, env=None):
@@ -38,7 +38,7 @@ class Scene(unittest.TestCase):
         cls.addClassCleanup(folder.cleanup)
         cls.one, cls.two, cls.moved, cls.late = (Path(folder.name) / name for name in ("una", "dos", "movida", "tarde"))
         # En «dos», antes, una pasada con un silencio de más de dos segundos: no puede pasar las Medidas.
-        runs = [start(cls.one), start(cls.moved, json.dumps(MOVED)), start(cls.two, '{"pausa": 26}')]
+        runs = [start(cls.one), start(cls.moved, json.dumps(MOVED)), start(cls.two, '{"pausa": 35.6}')]
         results = [finish(run) for run in runs]
         cls.rejected = results.pop()
         results.append(finish(start(cls.late, json.dumps(LATE))))
@@ -82,8 +82,17 @@ class Scene(unittest.TestCase):
 
     def test_music_stops_at_the_coin_and_before_the_quote(self):
         cues, bare = card(self.one)["marcas"], samples(self.one / "B-5-7-sin-golpes.wav")
-        for begin, end in ((cues["corte"], cues["escena7"]), (cues["pausa"], cues["cita"])):
+        # Tras el corte, si la escena 7 tarda, el colchón vuelve a los 0,9 s.
+        back = min(cues["escena7"], cues["corte"] + 0.9)
+        for begin, end in ((cues["corte"], back), (cues["pausa"], cues["cita"])):
             self.assertLess(level(bare, begin + 0.05, end - 0.02), level(bare, begin - 1, begin) - 22, begin)
+
+    def test_the_stain_stays_in_the_air(self):
+        cues, bare = card(self.one)["marcas"], samples(self.one / "B-5-7-sin-golpes.wav")
+        # Ningún cuarto de segundo se queda mudo entre la mancha y la escena 6.
+        for k in range(int((cues["escena6"] - cues["mancha"]) / 0.25)):
+            begin = cues["mancha"] + k * 0.25
+            self.assertGreater(level(bare, begin, begin + 0.25), -40, begin)
 
     def test_the_motif_is_never_whole(self):
         notes = [midi % 12 for _, midi in sorted(card(self.one)["propuestas"]["B-5-7"]["melodia"])]
@@ -96,9 +105,9 @@ class Scene(unittest.TestCase):
         melody = [t for t, _ in data["propuestas"]["B-5-7"]["melodia"]]
         self.assertEqual([t for t in melody if cues["corte"] <= t < cues["escena7"]], [])
         self.assertTrue([t for t in melody if cues["escena7"] <= t < cues["pausa"]])
-        # El colchón aguanta hasta el primer compás que suena, en 25,65 s.
+        # El colchón aguanta hasta el primer compás que suena, en 33,3 s.
         bare = samples(self.late / "B-5-7-sin-golpes.wav")
-        self.assertGreater(level(bare, 23, 25.5), -40)
+        self.assertGreater(level(bare, 31, 33.2), -40)
 
     def test_a_failed_master_leaves_the_last_run_alone(self):
         with tempfile.TemporaryDirectory() as folder:
