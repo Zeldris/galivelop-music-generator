@@ -4,6 +4,7 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const EPS = 1e-6, EXACT = 0.05, BPM_RANGE = 0.06, BPM_ROUNDING = 0.1;
+const MEASURES = ['lufs', 'tolerancia_lufs', 'pico_dbtp', 'hz', 'canales', 'cola_db'];
 
 // Los pulsos de un tramo, en segundos, con su final.
 export function beats(tramo, compas) {
@@ -19,6 +20,8 @@ export function planProblems(plan) {
     && Array.isArray(music?.tramos) && music.tramos.length && /^\d+\/\d+$/.test(music.compas) && music.bpm_base > 0)) {
     return ['faltan campos: duracion_s, margen_s, marcas, silencios o plan (compas, bpm_base, tramos)'];
   }
+  // Sin estos números las comparaciones del resultado salen falsas y los controles se apagan.
+  for (const key of MEASURES) if (!Number.isFinite(plan.medidas?.[key])) bad.push(`medidas.${key} falta o no es un número`);
   marcas.forEach((m, i) => {
     if (!(m.segundo >= 0 && m.segundo < total)) bad.push(`marca ${m.id} fuera de la duración`);
     if (i && !(m.segundo > marcas[i - 1].segundo)) bad.push(`marca ${m.id} fuera de orden`);

@@ -69,6 +69,11 @@ class Plan(unittest.TestCase):
         self.refused(lambda p: p["plan"]["tramos"][0].update(bpm=92), "son 90.9 BPM, no 92")
         self.refused(lambda p: p["plan"]["tramos"][0].update(compases=4, bpm=72.7), "se aleja más del 6 %")
 
+    def test_measures(self):
+        self.refused(lambda p: p["medidas"].pop("cola_db"), "medidas.cola_db falta")
+        self.refused(lambda p: p.pop("medidas"), "medidas.lufs falta")
+        self.refused(lambda p: p["medidas"].update(pico_dbtp="-1"), "medidas.pico_dbtp falta o no es un número")
+
     def test_the_generator_refuses_a_bad_plan(self):
         for change, reason in ((lambda p: mark(p, "cierre").update(segundo=71), "fuera de la duración"),
                                (lambda p: p["marcas"].remove(mark(p, "cita")), "falta la marca cita")):
@@ -141,6 +146,14 @@ class Music(unittest.TestCase):
 
     def test_attack_in_a_silence(self):
         self.assertIn("ataque nuevo en el silencio", self.problems(self.paint(43.6, 44.2, self.tone)))
+
+    def test_attack_right_at_the_start_of_a_silence(self):
+        for begin in (42.4, 58.8):
+            bad = self.problems(self.paint(begin, begin + 0.3, lambda t, x: x + 0.2 * math.sin(2 * math.pi * 440 * t)))
+            self.assertIn("ataque nuevo en el silencio, en %.2f" % begin, bad)
+
+    def test_a_silent_ending_is_not_a_tail(self):
+        self.assertIn("hueco de 67.00", self.problems(self.paint(67, 70.5, lambda t, x: 0.0)))
 
     def test_a_dry_cut_is_not_a_decay(self):
         self.assertIn("se corta en seco en 42.4", self.problems(self.paint(42.4, 44.8, lambda t, x: 0.0)))

@@ -13,6 +13,8 @@ import { beats, planProblems, readPlan } from './plan.mjs';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PLAN = join(HERE, '..', 'encargos', 'P-ghffwg.plan.json');
 const NEEDED = ['idea', 'balanza1', 'balanza2', 'balanza3', 'juntas', 'reescribe', 'moneda', 'detras', 'pregunta', 'pausa', 'cita', 'resolucion', 'cierre'];
+// Lo más que puede durar la cola apagada: antes de esos segundos del final tiene que seguir sonando.
+const TAIL_S = 2;
 const NOTES = { do: 84, mi: 76, sol: 79, la: 81 };
 
 function compose(plan) {
@@ -109,15 +111,15 @@ function level([l, r], from, to) {
 
 // Lista de fallos del audio terminado frente al plan; vacía si pasa.
 export function audioProblems(audio, measured, plan) {
-  const bad = [], { duracion_s: total, medidas: want, silencios, marcas } = plan;
+  const bad = [], { duracion_s: total, medidas: want, silencios } = plan;
   const seconds = audio[0].length / R, floor = want.cola_db;
   if (measured.hz !== want.hz || measured.canales !== want.canales) bad.push(`formato ${measured.hz} Hz, ${measured.canales} canales`);
   if (!(Math.abs(seconds - total) <= 0.05)) bad.push(`dura ${seconds.toFixed(2)} s y se pidieron ${total}`);
   if (!(Math.abs(measured.lufs - want.lufs) <= want.tolerancia_lufs)) bad.push(`volumen ${measured.lufs} LUFS`);
   if (!(measured.pico <= want.pico_dbtp)) bad.push(`pico ${measured.pico} dBTP`);
   for (const { desde_s: from, hasta_s: to } of silencios) {
-    // Un ataque es una subida sobre lo más bajo oído hasta entonces; por debajo de -60 dB no cuenta.
-    let low = Infinity;
+    // Un ataque es una subida sobre lo más bajo oído desde justo antes del silencio; por debajo de -60 dB no cuenta.
+    let low = level(audio, from - 0.1, from);
     for (let t = from; t + 0.1 <= to + 1e-6; t += 0.05) {
       const now = level(audio, t, t + 0.1);
       if (now > -60 && now > low + 4) { bad.push(`ataque nuevo en el silencio, en ${t.toFixed(2)} s`); break; }
@@ -126,8 +128,8 @@ export function audioProblems(audio, measured, plan) {
     if (level(audio, from, from + 0.1) < level(audio, from - 0.1, from) - 10) bad.push(`la música se corta en seco en ${from} s`);
     if (level(audio, to - 0.1, to) > floor) bad.push(`el silencio de ${from} s no llega a apagarse`);
   }
-  // Huecos: un segundo o más por debajo del suelo solo se admite en un silencio declarado y en la cola tras la última marca.
-  const step = 0.02, last = marcas.at(-1).segundo;
+  // Huecos: un segundo o más por debajo del suelo solo se admite en un silencio declarado y en la cola, cerca del final.
+  const step = 0.02;
   let start = null;
   for (let k = 0; k * step < seconds; k++) {
     const t = k * step, quiet = level(audio, t, t + step) < floor;
@@ -135,7 +137,7 @@ export function audioProblems(audio, measured, plan) {
     const end = quiet ? t + step : t;
     if (start !== null && (!quiet || end >= seconds - 1e-6)) {
       const declared = silencios.some((q) => start >= q.desde_s - 0.05 && end <= q.hasta_s + 0.3);
-      const tail = end >= seconds - 1e-6 && start >= last;
+      const tail = end >= seconds - 1e-6 && start >= total - TAIL_S;
       if (end - start >= 1 && !declared && !tail) bad.push(`hueco de ${start.toFixed(2)} a ${end.toFixed(2)} s`);
       start = null;
     }
