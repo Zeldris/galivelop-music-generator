@@ -2,7 +2,10 @@
 import contextlib
 import hashlib
 import io
+import json
+import os
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -19,6 +22,10 @@ TRACKS = [[(67, F, F + 1), (67, F + 1, F + 1.5), (67, F + 1.5, F + 2), (69, F + 
           [(62, F, F + 2), (60, F + 2, F + 24)], [(43, F - 2, F), (43, F, F + 24)]]
 
 
+def spelled(number):
+    return "C C# D D# E F F# G G# A A# B".split()[number % 12] + str(number // 12 - 1)
+
+
 def fake_base(folder):
     """Una instalación con archivos vacíos que se llaman como los de verdad."""
     base = Path(folder)
@@ -28,8 +35,8 @@ def fake_base(folder):
         target = base / "bancos" / spec["banco"] / spec["carpeta"]
         target.mkdir(parents=True, exist_ok=True)
         for layer in spec["capas"]:
-            for note in ("C3", "F#3"):
-                (target / names[name].format(n=note, c=layer)).touch()
+            for number in range(36, 85):         # cubre de sobra lo que se toca
+                (target / names[name].format(n=spelled(number - spec["octava"]), c=layer)).touch()
     (base / "obra").mkdir()
     (base / sonido.WORK["archivo"]).write_bytes(b"obra")
     return base
@@ -142,6 +149,93 @@ class Installed(unittest.TestCase):
             with contextlib.redirect_stdout(out):
                 self.assertEqual(sonido.main(["comprobar", "--base", folder]), 1)
             self.assertIn("falta el banco Salamander", out.getvalue())
+
+
+class Gaps(unittest.TestCase):
+    """Una descarga a medias: no se toca transportando desde una muestra lejana."""
+    def test_a_missing_note_is_named_and_stops_the_check_and_the_render(self):
+        run = subprocess.run
+
+        def git(order, **kw):
+            return mock.Mock(stdout=head(order[2])) if order[-1] == "HEAD" else run(order, **kw)
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(sonido.WORK, sha256=hashlib.sha256(b"obra").hexdigest()), \
+                mock.patch.object(sonido.subprocess, "run", git):
+            base = fake_base(folder)
+            for number in (59, 60, 61):
+                (base / "bancos/salamander/Samples" / f"{spelled(number)}v5.flac").unlink()
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = sonido.main(["comprobar", "--base", str(base)])
+            self.assertIn("faltan muestras de «piano», capa 5: ninguna a 1 semitono(s) o menos de C4:", out.getvalue())
+            self.assertEqual((code, out.getvalue().count("faltan")), (1, 1))
+            with self.assertRaisesRegex(SystemExit, "«piano», capa 5"):
+                sonido.make(str(base), folder + "/out", [])
+
+    def test_only_two_notes_per_layer_is_not_enough(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(sonido.WORK, sha256=hashlib.sha256(b"obra").hexdigest()):
+            base = fake_base(folder)
+            for path in (base / "bancos/vcsl").rglob("M_*.wav"):
+                if path.name.split("_")[1] not in ("C3", "F#3"):
+                    path.unlink()
+            text = "\n".join(sonido.missing(base, head))
+        self.assertRegex(text, "«marimba», capa loud: ninguna a 3 semitono.s. o menos de .*D5")
+
+    def test_a_voice_outside_the_checked_range_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "la voz bassus se sale de su ámbito"):
+            sonido.excerpt(TRACKS[:3] + [[(30, F, F + 1)]])
+
+
+class Output(unittest.TestCase):
+    def refused(self, out, base):
+        with self.assertRaisesRegex(SystemExit, "dentro del repo"):
+            sonido.main(["hacer", "--base", base, "--salida", str(out)])
+
+    def test_this_repo_is_refused(self):
+        with tempfile.TemporaryDirectory() as folder:
+            link = Path(folder, "enlace")
+            link.symlink_to(HERE)
+            for out in (HERE.parent, HERE.parent / "no" / "existe", link / "prueba", os.path.relpath(HERE / "prueba")):
+                self.refused(out, folder)
+
+    def test_worktrees_and_nested_repos_are_refused_and_outside_passes(self):
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        with tempfile.TemporaryDirectory() as folder:
+            repo, tree = Path(folder, "repo"), Path(folder, "arbol")
+
+            def git(*args):
+                subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.hooksPath=/dev/null", *args],
+                               check=True, capture_output=True, env=env)
+            git("init", "-q", str(repo))
+            git("-C", str(repo), "commit", "-q", "--allow-empty", "-m", "uno")
+            git("-C", str(repo), "worktree", "add", "-q", str(tree))
+            git("init", "-q", str(repo / "dentro"))
+            for ours, out in ((repo, tree / "prueba"), (tree, repo / "prueba"), (repo, repo / "dentro" / "prueba")):
+                with mock.patch.object(sonido, "REPO", ours, create=True):
+                    self.refused(out, folder)
+            with mock.patch.object(sonido, "REPO", repo, create=True), self.assertRaisesRegex(SystemExit, "motor/muestreado.md"):
+                sonido.main(["hacer", "--base", folder, "--salida", folder + "/fuera"])
+
+
+class Card(unittest.TestCase):
+    def test_each_excerpt_says_how_it_was_played(self):
+        run = subprocess.run
+
+        def fake(order, **kw):
+            if order[0] == "git":
+                return run(order, **kw)
+            if order[0] == "podman":
+                work = Path(order[order.index("--trabajo") + 1])
+                (work / "medidas.json").write_text(json.dumps({"extractos": {n: {} for n in sonido.EXCERPTS}, "referencias": {}, "dudosas": []}))
+            else:
+                Path(order[-1]).write_bytes(b"audio")
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(sonido, "missing", return_value=[]), \
+                mock.patch.object(sonido.subprocess, "run", fake), mock.patch.object(sonido, "seconds_of", return_value=30.0), \
+                mock.patch.object(sonido, "loudness", return_value={"lufs": sonido.LUFS, "pico": -10.0, "lra": 1.0}):
+            sonido.make(folder + "/base", folder + "/out", [])
+            card = json.loads(Path(folder, "out", "fuentes.json").read_text())
+        how = {n: (e.get("acordes_desplegados"), e.get("cola_de_nota_s")) for n, e in card["extractos"].items()}
+        self.assertEqual(how, {"sonido-1": (True, 0.12), "sonido-2": (False, 0.05), "sonido-3": (True, 0.12), "sonido-4": (False, 0.05)})
+        self.assertNotIn("desplegados", card["cadena"]["interpretacion"])
 
 
 class Limits(unittest.TestCase):

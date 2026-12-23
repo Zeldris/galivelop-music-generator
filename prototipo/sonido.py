@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Prueba de sonido con instrumentos grabados (GVMG-5): cuatro extractos de la misma obra, en los que solo cambia el sonido.
+"""Prueba de sonido con instrumentos grabados (GVMG-5): cuatro extractos de la misma obra.
 
   python3 sonido.py comprobar [--base <carpeta>]
   python3 sonido.py hacer --salida <carpeta> [--referencias <carpeta>] [--base <carpeta>]
 
 No es una entrega ni una elección de Dirección. Las notas son de John Dowland y salen de un MIDI de dominio público; aquí se decide cómo se tocan
-y con qué se mezclan, no qué se toca. Lo instalado y sus licencias: `motor/muestreado.md`.
+y con qué se mezclan, no qué se toca. Entre extractos cambian los instrumentos y la sala y, donde el piano lleva la melodía, también cómo se toca:
+sin desplegar los acordes y con la cola de cada nota más corta (`fuentes.json` lo apunta por extracto). `--salida` va fuera del repo. Lo instalado y sus licencias: `motor/muestreado.md`.
 
 En el anfitrión solo hacen falta podman y ffmpeg. El análisis de las muestras, `sfizz_render` y la mezcla corren en la imagen, sin red.
 Las medidas no dicen si suena bien: eso es la Escucha de la persona.
@@ -49,28 +50,32 @@ WORK = {
 FIRST, LAST = 28, 52
 RING = 2.4            # segundos que se deja sonar el último acorde
 VOICES = ("cantus", "altus", "tenor", "bassus")
+# Nota más grave y más aguda de cada voz en el extracto (`excerpt` lo comprueba): lo que las muestras tienen que cubrir.
+RANGES = {"cantus": (62, 74), "altus": (59, 71), "tenor": (55, 64), "bassus": (43, 55)}
+REPO = Path(__file__).resolve().parent         # el repo es público y los MP3 no se ignoran: ahí no se escribe
 
 # octava: cuánto hay que sumar a la nota del nombre del archivo (medido: casi todos llaman C3 al do central).
 # ataque: % del nivel con que empieza la nota; llega al 100 en 80 ms y redondea el golpe del dedo o la baqueta (envolvente por nota, no limitador).
+# lejos: semitonos, como mucho, de una nota a su muestra más cercana con el banco completo (medido el 2026-12-23); más es que faltan muestras.
 # capas: de suave a fuerte. caida: segundos que tarda en apagarse al soltar. corte: paso alto en Hz. eq: (tipo, Hz, dB, Q).
 INSTRUMENTS = {
     "arpa": {"banco": "vcsl", "carpeta": "Chordophones/Composite Chordophones/Concert Harp", "patron": r"_(?P<nota>[A-G]#?\d)_(?P<capa>mf|f)\d\.wav$",
-             "capas": ["mf", "f"], "octava": 0, "ataque": 55, "caida": 0.7, "corte": 75, "eq": [("bajos", 160, -2.5, 0.7)]},
+             "lejos": 2, "capas": ["mf", "f"], "octava": 0, "ataque": 55, "caida": 0.7, "corte": 75, "eq": [("bajos", 160, -2.5, 0.7)]},
     "arpa celta": {"banco": "vcsl", "carpeta": "Chordophones/Composite Chordophones/Folk Harp", "patron": r"_(?P<nota>[A-G]#?\d)_v(?P<capa>\d)_RR\d\.wav$",
-                   "capas": ["2", "3"], "octava": 12, "ataque": 55, "caida": 0.7, "corte": 120, "eq": []},
+                   "lejos": 1, "capas": ["2", "3"], "octava": 12, "ataque": 55, "caida": 0.7, "corte": 120, "eq": []},
     "strumstick": {"banco": "vcsl", "carpeta": "Chordophones/Composite Chordophones/Strumstick/Finger",
                    "patron": r"_(?P<nota>[A-G]#?\d)_vl(?P<capa>\d)_rr\d\.wav$",
-                   "capas": ["1", "2", "3"], "octava": 12, "ataque": 50, "caida": 0.35, "corte": 120, "eq": [("campana", 3200, -3.0, 0.8), ("agudos", 7000, -3.0, 0.7)]},
+                   "lejos": 1, "capas": ["1", "2", "3"], "octava": 12, "ataque": 50, "caida": 0.35, "corte": 120, "eq": [("campana", 3200, -3.0, 0.8), ("agudos", 7000, -3.0, 0.7)]},
     "marimba": {"banco": "vcsl", "carpeta": "Idiophones/Struck Idiophones/Marimba", "patron": r"_(?P<nota>[A-G]#?\d)_(?P<capa>soft|med|loud)_\d+\.wav$",
-                "capas": ["soft", "med", "loud"], "octava": 12, "ataque": 65, "caida": 1.2, "corte": 110, "eq": [("campana", 3000, -3.0, 0.8)]},
+                "lejos": 3, "capas": ["soft", "med", "loud"], "octava": 12, "ataque": 65, "caida": 1.2, "corte": 110, "eq": [("campana", 3000, -3.0, 0.8)]},
     "piano": {"banco": "salamander", "carpeta": "Samples", "patron": r"^(?P<nota>[A-G]#?\d)v(?P<capa>\d+)\.flac$",
-              "capas": [str(n) for n in range(2, 13)], "octava": 0, "ataque": 65, "caida": 0.3, "corte": 85, "eq": [("bajos", 180, -2.0, 0.7)]},
+              "lejos": 1, "capas": [str(n) for n in range(2, 13)], "octava": 0, "ataque": 65, "caida": 0.3, "corte": 85, "eq": [("bajos", 180, -2.0, 0.7)]},
     "contrabajo pizz.": {"banco": "vsco2", "carpeta": "Strings/Solo Contrabass/Pizz", "patron": r"_(?P<nota>[A-G]#?\d)_v(?P<capa>1)_rr\d\.wav$",
-                         "capas": ["1"], "octava": 12, "ataque": 65, "caida": 0.45, "corte": 60, "eq": [("bajos", 130, -3.0, 0.7)]},
+                         "lejos": 2, "capas": ["1"], "octava": 12, "ataque": 65, "caida": 0.45, "corte": 60, "eq": [("bajos", 130, -3.0, 0.7)]},
     "violas pizz.": {"banco": "vsco2", "carpeta": "Strings/Viola Section/pizz", "patron": r"_(?P<nota>[A-G]#?\d)_v(?P<capa>\d)_rr\d\.wav$",
-                     "capas": ["1", "2"], "octava": 12, "ataque": 60, "caida": 0.6, "corte": 120, "eq": []},
+                     "lejos": 2, "capas": ["1", "2"], "octava": 12, "ataque": 60, "caida": 0.6, "corte": 120, "eq": []},
     "chelos pizz.": {"banco": "vsco2", "carpeta": "Strings/Cello Section/pizzT", "patron": r"_(?P<nota>[A-G]#?\d)_v(?P<capa>\d)_RR\d\.wav$",
-                     "capas": ["1", "2"], "octava": 12, "ataque": 60, "caida": 0.6, "corte": 65, "eq": [("bajos", 140, -3.0, 0.7)]},
+                     "lejos": 2, "capas": ["1", "2"], "octava": 12, "ataque": 60, "caida": 0.6, "corte": 65, "eq": [("bajos", 140, -3.0, 0.7)]},
 }
 # (voz, instrumento, dB, posición de -1 a 1)
 EXCERPTS = {
@@ -161,7 +166,12 @@ def excerpt(tracks):
     """Las cuatro voces del estribillo, contadas desde su primer compás."""
     if len(tracks) != len(VOICES):
         raise ValueError(f"la obra tiene {len(VOICES)} voces y el MIDI trae {len(tracks)}")
-    return {v: [(n, a - FIRST, b - FIRST) for n, a, b in t if FIRST - 1e-6 <= a < LAST] for v, t in zip(VOICES, tracks)}
+    voices = {v: [(n, a - FIRST, b - FIRST) for n, a, b in t if FIRST - 1e-6 <= a < LAST] for v, t in zip(VOICES, tracks)}
+    for voice, notes in voices.items():
+        low, high = RANGES[voice]
+        if any(not low <= n <= high for n, _, _ in notes):
+            raise ValueError(f"la voz {voice} se sale de su ámbito ({low}-{high}): las muestras no están comprobadas ahí")
+    return voices
 
 
 # --- Cómo se toca ----------------------------------------------------------------------------------------------------------------------------
@@ -170,6 +180,7 @@ def excerpt(tracks):
 DYNAMICS = ((0, 56), (4, 64), (8, 76), (10, 88), (13, 74), (16, 78), (19, 80), (22, 66), (24, 54))
 TEMPO = ((0, 70), (3, 74), (8, 77), (10, 71), (14, 74), (19, 74), (21.5, 69), (23, 58), (24, 54))
 WEIGHT = {"cantus": 6, "altus": -7, "tenor": -4, "bassus": 0}
+TAIL = {True: 0.12, False: 0.05}      # segundos que dura cada nota de más, según los acordes vayan desplegados o no
 
 
 def curve(points, x):
@@ -206,7 +217,7 @@ def perform(voices, rolled=True, seed=SEED):
             if together[round(start, 4)] >= 3:
                 spread = order * 0.016 if rolled else (0 if voice == "cantus" else 0.009)
             begin = clock(start) + 0.15 + spread + drift
-            stop = clock(end) + 0.15 + (0.12 if rolled else 0.05) + (RING if end >= LAST - FIRST - 1e-3 else 0)
+            stop = clock(end) + 0.15 + TAIL[rolled] + (RING if end >= LAST - FIRST - 1e-3 else 0)
             out.append((note, int(min(max(velocity, 25), 112)), max(begin, 0.0), max(stop, begin + 0.12)))
             last = note
         # Una cuerda se apaga al volver a tocarla: la misma nota no se pisa a sí misma.
@@ -215,6 +226,12 @@ def perform(voices, rolled=True, seed=SEED):
             out[i] = (note, velocity, begin, min(stop, again - 0.012) if again else stop)
         played[voice] = out
     return played
+
+
+def playing(spec):
+    """Cómo se toca un extracto. Con el piano en la melodía, los acordes no se despliegan."""
+    rolled = not any(i == "piano" and v == "cantus" for v, i, *_ in spec["partes"])
+    return {"acordes_desplegados": rolled, "cola_de_nota_s": TAIL[rolled]}
 
 
 def without_unisons(parts, played):
@@ -241,6 +258,10 @@ def samples(base, name):
     return found
 
 
+def note_name(number):
+    return ("C C# D D# E F F# G G# A A# B".split())[number % 12] + str(number // 12 - 1)
+
+
 def missing(base, head=None):
     """Lo que falta para poder tocar, en frases. `head(carpeta)` da el commit de un banco."""
     base, out = Path(base), []
@@ -257,10 +278,17 @@ def missing(base, head=None):
         elif head(str(folder)) != bank["commit"]:
             out.append(f"el banco {bank['nombre']} no está en el commit {bank['commit'][:12]}: {folder}")
     for name, spec in INSTRUMENTS.items():
-        have = {layer for _, layer, _ in samples(base, name)}
+        found = samples(base, name)
+        played = {n for e in EXCERPTS.values() for v, i, *_ in e["partes"] if i == name for n in range(RANGES[v][0], RANGES[v][1] + 1)}
+        folder = base / "bancos" / spec["banco"] / spec["carpeta"]
         for i, layer in enumerate(spec["capas"]):
-            if i not in have:
-                out.append(f"faltan muestras de «{name}», capa {layer}: {base / 'bancos' / spec['banco'] / spec['carpeta']}")
+            roots = {root for root, at, _ in found if at == i}
+            far = [n for n in sorted(played) if not any(abs(root - n) <= spec["lejos"] for root in roots)]
+            if not roots:
+                out.append(f"faltan muestras de «{name}», capa {layer}: {folder}")
+            elif far:
+                out.append(f"faltan muestras de «{name}», capa {layer}: ninguna a {spec['lejos']} semitono(s) o menos de "
+                           f"{', '.join(map(note_name, far))}: {folder}")
     return out
 
 
@@ -393,8 +421,7 @@ def inside(base, work, references):
     voices = excerpt(read_midi((base / WORK["archivo"]).read_bytes()))
     facts, report, hall = {}, {"extractos": {}, "referencias": {}, "partes_sueltas": {}}, room()
     for name, spec in EXCERPTS.items():
-        rolled = not any(i == "piano" and v == "cantus" for v, i, *_ in spec["partes"])
-        played, mix, used = perform(voices, rolled), None, {}
+        played, mix, used = perform(voices, playing(spec)["acordes_desplegados"]), None, {}
         for n, (part, notes) in enumerate(zip(spec["partes"], without_unisons(spec["partes"], played))):
             voice, instrument, gain, pan = part
             found = samples(base, instrument)
@@ -475,11 +502,25 @@ def shared_gain(levels):
     return target, {name: target - m["lufs"] for name, m in levels.items()}
 
 
+def repo_of(folder):
+    """El directorio de git que comparten un repo y sus worktrees, o None."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}      # dentro de un gancho, GIT_DIR manda sobre -C
+    done = subprocess.run(["git", "-C", str(folder), "rev-parse", "--git-common-dir"], capture_output=True, text=True, env=env)
+    return (Path(folder) / done.stdout.strip()).resolve() if done.returncode == 0 else None
+
+
+def check_outside_repo(out):
+    out, ours = Path(out).resolve(), repo_of(REPO)
+    if ours and any(repo_of(folder) == ours for folder in (out, *out.parents) if folder.is_dir()):
+        raise SystemExit(f"--salida está dentro del repo ({out}): el repo es público y el audio no entra en git. Elige una carpeta de fuera.")
+
+
 def make(base, out, references):
+    check_length(clock(LAST - FIRST) + 0.15 + RING)
+    check_outside_repo(out)
     problems = missing(base)
     if problems:
         raise SystemExit("No se puede tocar; instálalo como dice motor/muestreado.md:\n- " + "\n- ".join(problems))
-    check_length(clock(LAST - FIRST) + 0.15 + RING)
     base, out = Path(base).resolve(), Path(out).resolve()
     work = base / "trabajo"
     shutil.rmtree(work, ignore_errors=True)
@@ -497,7 +538,7 @@ def make(base, out, references):
     target, gains = shared_gain(levels)
     card = {"que_es": "Prueba de sonido con la misma obra. No es una entrega ni una dirección. Nadie la ha oído todavía: las cifras son hechos, no calidad.",
             "obra": {**WORK, "extracto": "estribillo entero, cuatro voces, sin cambiar ninguna nota; los unísonos del mismo instrumento suenan una vez"},
-            "cadena": {"interprete": "sfizz_render 1.2.3", "interpretacion": f"dinámica y tempo por frase, acordes desplegados, semilla {SEED}",
+            "cadena": {"interprete": "sfizz_render 1.2.3", "interpretacion": f"dinámica y tempo por frase, semilla {SEED}; acordes y cola de nota, en cada extracto",
                        "por_instrumento": {n: {k: s[k] for k in ("corte", "eq", "ataque", "caida")} for n, s in INSTRUMENTS.items()},
                        "ataque": "% del nivel al empezar cada nota; llega al 100 en 80 ms",
                        "sala": "una sola, por convolución, cola de 0,9 s", "limitador": "no hay; reducción 0 dB", "objetivo_lufs": round(target, 1)},
@@ -512,7 +553,7 @@ def make(base, out, references):
         check_length(seconds, name)
         if final["pico"] > PEAK or abs(final["lufs"] - target) > 0.3:
             raise SystemExit(f"{name}: {final} fuera de {target:.1f} LUFS ±0,3 y {PEAK} dBTP")
-        card["extractos"][name] = {"que": spec["que"], "partes": [dict(zip(("voz", "instrumento", "db", "posicion"), p)) for p in spec["partes"]],
+        card["extractos"][name] = {"que": spec["que"], "partes": [dict(zip(("voz", "instrumento", "db", "posicion"), p)) for p in spec["partes"]], **playing(spec),
                                    "segundos": round(seconds, 2), **final, "pico_mp3": loudness(mp3)["pico"], "reduccion_limitador_db": 0,
                                    **report["extractos"][name], "sha256": hashlib.sha256(wav.read_bytes()).hexdigest()}
     (out / "fuentes.json").write_text(json.dumps(card, ensure_ascii=False, indent=1) + "\n")

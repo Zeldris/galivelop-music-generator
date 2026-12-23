@@ -4,6 +4,12 @@ Segunda fuente de sonido, para la prueba de sonido de GVMG-5 (`prototipo/sonido.
 en `~/.local/share/galivelop-audio/muestreado/`, sin tocar el sistema: `img/` (imagen), `bancos/` (muestras), `obra/` (partitura) y `trabajo/` (se
 puede borrar). Nada de eso entra en git.
 
+Antes de nada, las carpetas:
+
+```bash
+mkdir -p ~/.local/share/galivelop-audio/muestreado/{img,bancos,obra}
+```
+
 ## Imagen
 
 sfizz 1.2.3 (BSD-2), del código oficial: `https://github.com/sfztools/sfizz/releases/download/1.2.3/sfizz-1.2.3.tar.gz` (etiqueta 1.2.3, commit
@@ -38,7 +44,7 @@ Construir necesita red; tocar no: `sonido.py` corre la imagen con `--network non
 Clon parcial, solo con las carpetas necesarias:
 
 ```bash
-cd ~/.local/share/galivelop-audio/muestreado/bancos
+mkdir -p ~/.local/share/galivelop-audio/muestreado/bancos && cd ~/.local/share/galivelop-audio/muestreado/bancos
 git clone --filter=blob:none --no-checkout https://github.com/sgossner/VSCO-2-CE vsco2
 git -C vsco2 sparse-checkout set --no-cone /LICENSE /README.md /Readme.txt '/Strings/Solo Contrabass/Pizz/' '/Strings/Cello Section/pizzT/' '/Strings/Viola Section/pizz/' '/Strings/Violin Section/Pizz/' '/Strings/Solo Violin/Pizz/'
 git -C vsco2 checkout 440300901dfe9275fd84e0b7763af1f8443ae62e
@@ -69,6 +75,12 @@ curl -o ~/.local/share/galivelop-audio/muestreado/obra/ComeAgain.mid https://www
 python3 prototipo/sonido.py comprobar
 gvrun hold cpu --app gvmg -- python3 prototipo/sonido.py hacer --salida <carpeta> --referencias <wav>...
 ```
+
+`comprobar` falla y dice qué notas quedan sin muestra cercana si una descarga está a medias. `--salida` va fuera del repo (es público y el audio no
+entra en git): dentro, `hacer` se niega.
+
+Entre los cuatro cambian los instrumentos y la sala, y además cómo se toca: en `sonido-2` y `sonido-4` (piano en la melodía) los acordes no van
+desplegados y la cola de cada nota es más corta. `fuentes.json` lo apunta en cada extracto.
 
 Escribe `sonido-1..4` en WAV y MP3 y `fuentes.json`. Solo sirve para extractos de hasta 45 s; una pieza entera pasa por la puerta de `direccion.py`.
 El volumen es el mismo en los cuatro y no hay limitador: si a un extracto no le caben los picos a -18 LUFS, bajan los cuatro.
