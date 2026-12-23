@@ -11,7 +11,7 @@
 | **Rama** | `feat/GVMG-4-primera-toma` (sale de `version/0.1.0`) → PR → `version/0.1.0` |
 | **Fase / tarea** | Versión 0.1.0 «Primera Pieza» (`docs/roadmap.md`): `P-nqezbg` (`docs/tasks/P-nqezbg.md`) |
 | **Último punto estable** | 0.0.0 en `main` (PR #1, `e6bea2d`); Ficha reproducible y roadmap en `version/0.1.0` (PR #2, `71fa16c`) |
-| **Siguiente paso** | La persona prefiere la prueba de las escenas 5 a 7 sin golpes: `~/Desktop/images-social/galivelop/youtube/musica/prueba-5-7/B-5-7-sin-golpes.wav`. Por confirmar: mandarla a `video-generator` (`gvsd notify`) y avisar en el hilo de `P-nqezbg`. La pieza entera espera la locución (`P-y9gw47`), sin golpes |
+| **Siguiente paso** | Enviada a `video-generator` y al hilo de `P-nqezbg` la prueba de las escenas 5 a 7 sin golpes. Esperar a que la persona vea la prueba del vídeo y la locución (`P-y9gw47`) para componer la pieza entera (unos 2 min y medio), en el estilo de la B y sin golpes |
 | **Check** | `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`, `python3 -m unittest discover -s prototipo`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde |
 
 ## Para la próxima publicación
