@@ -67,3 +67,4 @@ Palabras de la persona: «las 4 suenan mal, el tirmo es simple, ruidoso y repeti
 - Después, Escucha de la persona, primero con cascos y luego en la tele: ¿suena limpio?, ¿suena natural? Sin hablar aún de estilo. Sus palabras van a `docs/records/escuchas.jsonl`.
 - Dejar al menos 15 GB libres en disco; los pesos de lo que se descarte se borran solo con permiso de la persona.
 - Buzón mirado el 2026-12-23 a las 20:29 UTC: sin mensajes nuevos. Video-generator no sabe que las primeras muestras se rechazaron.
+- **`sonido-1..4` listos para la Escucha** (rama `agent/GVMG-5-sonido`, `9d7f7fc`, en revisión de código). Comprobado: 22,6 s, 48 kHz y 24 bits, -20,2 LUFS los cuatro, pico de -3,2 a -5,1 dBTP; en mono pierden de 1,2 a 1,7 LU. Misma obra en los cuatro (Dowland, «Come Again», 1597). El piano de los números 2 y 4 (Salamander) pide crédito. En 2-5 kHz quedan parecidos a la C3 y a dos de las rechazadas: la medida no dice si chirrían.
