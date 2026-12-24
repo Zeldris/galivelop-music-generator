@@ -88,13 +88,12 @@ La persona eligió **`voz-4`** (Q-21: «nos quedamos con voz-4»). No dijo el vo
 
 ## Lo que está en marcha (2026-12-24, 10:35): empieza por aquí tras un `/clear`
 
-1. **La inglesa:** un `gw-worker` la toca en el worktree `.claude/worktrees/agent-a8c8ca1cbd119e0f8` (`presentacion.py hacer --idioma en`), con salida en `escuchas/presentacion/entera-en/`. Tiempos: 5,34,
-   11,73, 60,18, 69,05 y 77,1; acorde final en 72,21. La española tiene que seguir saliendo idéntica (WAV `7701855534a7`). Si no hay commit suyo, mirar `git status` del worktree antes de repetir nada.
+1. **La inglesa: hecha y comprobada aparte del script** (`e529346`), en `escuchas/presentacion/entera-en/`; espera su Escucha (Q-24). 77,1 s, -20,0 LUFS, pico -4,5; con la voz, -14,0 y -1,5; entra en 5,34;
+   voz sin desfase; imagen igual al borrador `56087bc89386`. WAV `edbfdf69bf25`; la española, `7701855534a7`.
 2. **La revisión** de `3d035f3`, `a9b864c` y `00ebf86`: acabada, nada grave; los arreglos los hace el mismo `gw-worker` tras la inglesa, sin cambiar el audio (commit con `Findings: 7`): la entrada se comprueba
    después de borrar lo de antes, las marcas del arpegio pasan con cualquier nota, faltan tests de `make`, `dentro` esquiva la puerta, `read_order` no mira `id` ni `idioma`, `check_mix` sin máximo, y
    textos de compases a mano.
-3. **Después:** comprobar la inglesa aparte del script (duración, volumen, pico, huecos, desfase de la voz, imagen y huella del borrador, `56087bc89386`), dársela a escuchar, aplicar la revisión, fusionar
-   `agent/GVMG-5-voz` en `feat/GVMG-4-primera-toma`.
+3. **Después:** leer los arreglos, comprobar que las dos piezas siguen idénticas y fusionar `agent/GVMG-5-voz` en `feat/GVMG-4-primera-toma`.
 4. **Entrega (Q-23: a):** por la carpeta de este equipo, con las huellas y sin publicar el audio, cuando la persona apruebe la inglesa. Al Origen: la música va a 15 LU bajo la voz (su montaje pone 18) y en do mayor.
 
 ## Cómo retomarlo tras un `/clear` (2026-12-24)

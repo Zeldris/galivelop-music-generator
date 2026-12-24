@@ -209,3 +209,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a: nada se publica y se puede volver a tocar igual con el código
 - Answer: a: «si la a»
 - Answered: 2026-12-24
+
+## Q-24
+- Refs: GVMG-5
+- Status: open
+- Asked: 2026-12-24
+- Question: Pieza entera en inglés de P-h7jkhy (entera-en): ¿la das por buena?
+- Recommendation: Darla por buena si la voz inglesa se entiende igual de bien; con el sí, se entregan las dos
