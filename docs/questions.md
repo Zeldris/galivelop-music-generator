@@ -272,3 +272,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Escucharla primero sobre el vídeo (pieza-1.mp4), con cascos y en la tele; lo nuevo empieza en 44,8 s. Si algo no encaja, basta con el segundo y qué molesta
 - Answer: sí: «si, se escucha genial»
 - Answered: 2026-12-24
+
+## Q-31
+- Refs: P-ghffwg
+- Status: open
+- Asked: 2026-12-24
+- Question: La toma aprobada de Tarkor mide -15,2 LUFS y el margen llega a -15,0: ¿a) entregarla tal cual, como excepción, o b) subirla entera hasta que entre en el margen y que la vuelvas a escuchar?
+- Recommendation: a
