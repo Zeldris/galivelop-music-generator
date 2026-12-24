@@ -185,7 +185,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-21
 - Refs: GVMG-5
-- Status: open
+- Status: answered
 - Asked: 2026-12-24
 - Question: Música de la presentación (P-h7jkhy): ¿voz-2 o voz-4 (la luminosa), y con qué volumen bajo la voz, 15 (un poco más alta) o 12 (bastante más alta)?
 - Recommendation: La luminosa (voz-4) si te quita la tristeza sin distraer; el volumen, 15, y subir a 12 solo si en la tele se entienden todas las palabras
+- Answer: voz-4: «nos quedamos con voz-4» (volumen sin decir: se sigue con 15, el recomendado)
+- Answered: 2026-12-24

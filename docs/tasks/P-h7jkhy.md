@@ -55,6 +55,23 @@ Mismo sonido que `sonido-4` (instrumentos grabados), sin limitador. No se añade
 - **Lo malo de cada una, dicho antes de oírlas:** Bach y Satie son muy conocidas y se han usado mucho debajo de voces; Codax es la menos vista y la más nuestra, pero también la más arriesgada.
 - **Depende de** `agent/GVMG-5-direcciones`: el nivelado del piano se está arreglando ahí y estas muestras usan el mismo código.
 
+## La pieza entera: el plan (2026-12-24)
+
+La persona eligió **`voz-4`** (Q-21: «nos quedamos con voz-4»). No dijo el volumen: se sigue con la música a **15 LU** bajo la voz, el recomendado, y se le dice.
+
+| Tramo (es) | Compases de BWV 846 | Papel |
+|---|---|---|
+| 0-4,72 s | ninguno | silencio pedido |
+| 4,72-59,52 s | 1-3, 1-11, 15-19 (19 compases, unos 2,88 s cada uno) | entra baja y sigue igual, sin subir en 11,64 |
+| 59,52-68,14 s | 1-3 (la marca cae en el 1, que sube una octava desde el 19) | se abre un poco |
+| 68,14-76,2 s | 4 y 35 | sostiene y se apaga |
+
+- Es el recorrido de `voz-4` con nueve compases delante: su paso queda casi igual (83 negras por minuto; la muestra, 85). No se añaden notas; los saltos se declaran.
+- **Se arregla lo que fallaba en `voz-4`:** en la marca el volumen percibido tiene que subir alrededor de 1 LU (bajaba 0,6), con una subida lenta de la mezcla.
+- La inglesa usa los mismos compases con sus marcas (5,34; 60,18; 69,05; 77,1), solo tras el sí de la persona a la española.
+- La hoja lleva `voz-4` y su `eleccion` antes de tocar la pieza entera: es la puerta de `direccion.py`.
+- Al entregar, decir al Origen el margen elegido, porque el volumen lo pone su montaje, y la tonalidad (do mayor) para `P-afnkdj`.
+
 ## Cómo retomarlo tras un `/clear` (2026-12-24)
 
 Al cerrar la sesión, el primer encargo seguía en marcha y el segundo ya había acabado:
