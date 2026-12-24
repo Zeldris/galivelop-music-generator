@@ -24,3 +24,5 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - `motor/muestreado.md`: licencias y versiones sin fecha de comprobación; no explica de dónde sale `gvrun`; la imagen parte de `ubuntu:22.04` con apt sin fijar.
 - `motor/sa3.md`: «Compilar» no crea `image-sa3` ni su `Containerfile`, ni enlaza la imagen base de `motor/README.md`.
 - `prototipo/sa3.py`: su ficha no lleva `final.segundos` ni `huellas_audio.wav`, así que la puerta la rechaza (las muestras SA3 van solo con `huella`); `environment()` corre antes de tomar el candado.
+- `prototipo/sonido.py`: `hacer` borra entera la carpeta `muestreado/trabajo/`, también lo que otros scripts tengan dentro; que use `trabajo/sonido`.
+- `prototipo/sonido.py`: en el arpa, fa sostenido 4 y sol 4 alternan unos 5 dB entre tomas a la misma fuerza; se nota en `muestra-6` y `muestra-7` (`voz.py` lo compensa por su cuenta).

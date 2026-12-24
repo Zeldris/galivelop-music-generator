@@ -23,7 +23,7 @@ import sonido  # noqa: E402
 
 LENGTH = 44.8             # segundos de cada muestra: el final nominal es 42,4 s («DETRÁS.»)
 FADE = (42.6, 44.0)       # la cola suena sola y se apaga aquí; después, silencio
-HOLD = 43.6               # las notas finales se sueltan aquí
+HOLD = 44.1               # las notas finales se sueltan aquí, pasado el fundido: soltarlas dentro cortaba la cola
 EPS = 1e-6
 THIRD = 1 / 3
 LUFS = -20.0              # el volumen de las tres; más bajo solo si a alguna no le caben los picos
@@ -184,7 +184,7 @@ PIECES = {
         "anclas": ((0, 0.0), (CENTRE, 21.2), (CANON_END, 42.4)), "marcas": (CENTRE,),
         "forma": ((0, 1.0), (64, 1.0), (72, 0.9), (80, 1.0), (132, 1.0), (144, 0.8)),
         "fuerza": ((0, 60), (16, 66), (36, 74), (56, 70), (72, 60), (88, 70), (108, 77), (128, 70), (144, 58)),
-        "partes": (("voz1", "piano", -1.5, -0.3), ("voz2", "arpa", 0, 0.3), ("bajo", "contrabajo pizz.", -4, 0.0)),
+        "partes": (("voz1", "piano", 0.0, -0.3), ("voz2", "arpa", 0, 0.3), ("bajo", "contrabajo pizz.", -4, 0.0)),
         "peso": {"voz1": 3, "voz2": 3, "bajo": -5},
     },
     "muestra-6": {
@@ -193,7 +193,7 @@ PIECES = {
         "anclas": ((0, 0.0), (64, 21.2), (LAST_CHORD, 42.4), (RAMEAU_END, 43.3)), "marcas": (64, LAST_CHORD),
         "forma": ((0, 1.0), (60, 1.0), (64, 0.9), (66, 1.0), (118, 1.0), (124, 0.78), (126, 0.7)),
         "fuerza": ((0, 70), (16, 78), (28, 70), (32, 74), (48, 82), (62, 68), (64, 70), (80, 80), (96, 84), (112, 70), (120, 80), (124, 72), (126, 68)),
-        "partes": (("derecha", "arpa", 0, -0.15), ("doble", "piano", -12, 0.2), ("izquierda", "arpa", -4, 0.1), ("bajo", "contrabajo pizz.", -3, 0.05)),
+        "partes": (("derecha", "arpa", 0, -0.15), ("doble", "piano", -10, 0.2), ("izquierda", "arpa", -4, 0.1), ("bajo", "contrabajo pizz.", -3, 0.05)),
         "peso": {"derecha": 4, "doble": 0, "izquierda": -6, "bajo": -3},
     },
     "muestra-7": {
@@ -204,7 +204,7 @@ PIECES = {
         "forma": ((0, 1.0), (6, 1.04), (13, 1.0), (16, 0.93), (17, 1.04), (22, 1.0), (24, 0.86), (26.75, 0.7), (27, 0.42), (27.75, 0.62), (28, 0.93),
                   (30, 1.03), (39, 1.0), (42, 0.84), (44, 0.72)),
         "fuerza": ((0, 52), (5, 62), (8, 54), (13, 62), (16, 54), (20, 60), (24, 52), (27, 44), (28, 52), (33, 64), (36, 56), (40, 52), (44, 40)),
-        "partes": (("melodia", "piano", 0, 0.05), ("segunda", "piano", -1, 0.0), ("interior", "arpa", -5, -0.3), ("bajo", "arpa", -5, 0.15),
+        "partes": (("melodia", "piano", 2.6, 0.05), ("segunda", "piano", -0.4, 0.0), ("interior", "arpa", -5, -0.3), ("bajo", "arpa", -5, 0.15),
                    ("contrabajo", "contrabajo pizz.", -3, 0.1)),
         "peso": {"melodia": 12, "segunda": -4, "interior": -14, "bajo": -6, "contrabajo": -4},
     },

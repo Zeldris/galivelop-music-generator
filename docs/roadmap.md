@@ -39,6 +39,7 @@
 | GVMG-11 | Comparar 0.6B con 1.7B y turbo con SFT, una variable cada vez, con las mismas semillas | pendiente |
 | GVMG-12 | Receta: parámetros probados por estilo, límite de rondas y paso al plan B | pendiente |
 | GVMG-13 | Veredicto de la Escucha: elegida o rechazada, y por qué | pendiente |
+| GVMG-28 | Comprobador único del audio terminado, aparte del código que lo toca: recibe archivo y Encargo y dice «vale» o qué falla y en qué segundo (formato, duración, volumen, pico, huecos, marcas, colas, distancia y desfase con la voz, imagen intacta, huellas y borrador vigente). Ninguna Entrega sale sin pasarlo; usa los umbrales de GVMG-10 (pedido por la persona, 2026-12-24) | pendiente |
 
 ## `0.3.0` «Biblioteca»
 

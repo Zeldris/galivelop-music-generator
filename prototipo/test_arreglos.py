@@ -106,7 +106,7 @@ class Voices(unittest.TestCase):
                 low, high = arreglos.SPAN[instrument]
                 self.assertEqual([n for n, *_ in played[voice]], [n for n, _, _ in sorted(voices[voice], key=lambda x: (x[1], x[0]))])
                 self.assertTrue(all(low <= n <= high for n, *_ in played[voice]), f"{name} {voice}")
-                self.assertTrue(all(0 <= begin < stop < arreglos.FADE[1] for _, _, begin, stop in played[voice]), f"{name} {voice}")
+                self.assertTrue(all(0 <= begin < stop <= arreglos.HOLD for _, _, begin, stop in played[voice]), f"{name} {voice}")
 
     def test_a_low_note_is_taken_from_the_layer_that_has_it(self):
         found = [(35, 0, Path("suave")), (31, 1, Path("fuerte"))]
@@ -148,6 +148,7 @@ class Timing(unittest.TestCase):
     def test_under_the_limit(self):
         self.assertLessEqual(arreglos.LENGTH, sonido.MAX_S)
         self.assertLess(arreglos.FADE[1], arreglos.LENGTH)
+        self.assertGreater(arreglos.HOLD, arreglos.FADE[1])      # nada se suelta dentro del fundido
 
 
 class Publishing(unittest.TestCase):

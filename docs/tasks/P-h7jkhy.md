@@ -32,6 +32,18 @@ Se rechaza cualquier otro hueco de 0,5 s o más.
 - Los tiempos, las marcas y las huellas no cambian.
 - Delante y detrás irán otros dos sonidos, que no alargan esta pista: son la petición `P-afnkdj` (Q-18, aceptada). La tonalidad tiene que casar con la de esta música.
 
+## Mensaje del Origen (2026-12-24, 08:20 UTC)
+
+- Los dos borradores se han actualizado en las mismas rutas y llevan delante 3,2 s mudos: 79,4 s (es) y 80,3 s (en). **La pista y sus marcas no cambian**; en el archivo, todo va 3,2 s más tarde.
+  El tramo de las muestras (31,2 a 76,2 s) es ahora de 34,4 a 79,4 s del archivo.
+- Los últimos 8 s, sin voz, tienen imagen nueva que se apaga: la música se apaga con ella.
+
+## Mensaje del Origen (2026-12-24, 09:03 UTC)
+
+- Cambia la imagen de los últimos 8 s (`P-gh7ncq`). **Duraciones, marcas y huellas, iguales: la pista no cambia.** Contado desde 68,14: el momento va del 1,6 al 4,5 (69,7 a 72,6 s) y se apaga entre
+  el 7,3 y el 7,9 (75,4 a 76,0 s). El acorde final de la pieza cae hacia 71,3, dentro de ese tramo, y se queda sonando.
+- Los borradores nuevos irán en las mismas rutas: al avisar, rehacer la mezcla `-con-voz` sobre ellos.
+
 ## Tres muestras de dirección: el plan (2026-12-24)
 
 Las tres cubren el mismo tramo del borrador en español, de 31,2 a 76,2 s (45 s): voz, la marca en que se abre (59,52), el final de la voz (68,14) y la cola.
@@ -49,13 +61,35 @@ Mismo sonido que `sonido-4` (instrumentos grabados), sin limitador. No se añade
 - **Lo malo de cada una, dicho antes de oírlas:** Bach y Satie son muy conocidas y se han usado mucho debajo de voces; Codax es la menos vista y la más nuestra, pero también la más arriesgada.
 - **Depende de** `agent/GVMG-5-direcciones`: el nivelado del piano se está arreglando ahí y estas muestras usan el mismo código.
 
+## La pieza entera: el plan (2026-12-24)
+
+La persona eligió **`voz-4`** (Q-21: «nos quedamos con voz-4»). No dijo el volumen: se sigue con la música a **15 LU** bajo la voz, el recomendado, y se le dice.
+
+| Tramo (es) | Compases de BWV 846 | Papel |
+|---|---|---|
+| 0-4,72 s | ninguno | silencio pedido |
+| 4,72-59,52 s | 1-3, 1-11, 15-19 (19 compases, unos 2,88 s cada uno) | entra baja y sigue igual, sin subir en 11,64 |
+| 59,52-68,14 s | 1-3 (la marca cae en el 1, que sube una octava desde el 19) | se abre un poco |
+| 68,14-76,2 s | 4 y 35 | sostiene y se apaga |
+
+- Es el recorrido de `voz-4` con nueve compases delante: su paso queda casi igual (83 negras por minuto; la muestra, 85). No se añaden notas; los saltos se declaran.
+- **Se arregla lo que fallaba en `voz-4`:** en la marca el volumen percibido tiene que subir alrededor de 1 LU (bajaba 0,6), con una subida lenta de la mezcla.
+- La inglesa usa los mismos compases con sus marcas (5,34; 60,18; 69,05; 77,1), solo tras el sí de la persona a la española.
+- La hoja lleva `voz-4` y su `eleccion` antes de tocar la pieza entera: es la puerta de `direccion.py`.
+- Al entregar, decir al Origen el margen elegido, porque el volumen lo pone su montaje, y la tonalidad (do mayor) para `P-afnkdj`.
+
 ## Cómo retomarlo tras un `/clear` (2026-12-24)
 
 Al cerrar la sesión, el primer encargo seguía en marcha y el segundo ya había acabado:
 
-- **Arreglos de `arreglos.py`** (`gw-worker`, `sonnet medium`): worktree `.claude/worktrees/agent-a4ecb1242d2ca0895`, rama `agent/GVMG-5-direcciones`, sin subir. Partía de `6e12ecc`;
-  si hay un commit `fix(GVMG-5)` encima, acabó. Si no, `git status` y `git diff` allí. Los 9 puntos: `.git/review-GVMG-5-direcciones.md` (solo en este equipo).
-  Después: comprobar las medidas, revisión corta del arreglo, `merge-branch.sh`, y apuntar `muestra-5..7` con sus huellas en `encargos/P-ghffwg.direccion.json`.
+- **La persona eligió `voz-2`** (Q-20, 2026-12-24): «son todas un poco tristes pero la que mas me gusta es la 2 pero le subiria un poco el volumen cuando lo mezclas con la voz».
+  - Volumen: `voz-2` con la música a 15 y a 12 LU bajo la voz (era 18), en `escuchas/presentacion/volumen/`. Falta que elija una; el volumen final lo pone el montaje, así que se le dice al Origen.
+  - Tristeza: hecha y medida `voz-4`, el mismo preludio por sus compases claros (7-11, 15-19, 1-4 y 35), en `escuchas/presentacion/luminosa/`. Su código aún no está en git: es una copia de `voz.py` en el
+    scratchpad de la sesión (`volumen/voz.py`). Espera la Escucha (Q-21), a 18, 15 y 12 LU; si gusta, se lleva a la rama.
+    Dos cosas por arreglar en la pieza entera: en la marca baja 0,6 LU (`voz-2` sube 1,1), porque se abre solo en altura, y tiene un 50 % de su energía en la zona de la voz (`voz-2`, un 24 %).
+  - `eleccion` de la hoja sigue sin escribir: se hace con `direccion.py elegir` tras fusionar, con las palabras de la persona.
+- **Código de `agent/GVMG-5-voz`** (`44d48cc`, subida): revisado, nada grave; un `gw-worker` hace los arreglos en su worktree. Luego, leer el diff y fusionar.
+- **Arreglos de `arreglos.py` y `sonido.py`: revisados y fusionados** (2026-12-24, `4ae0e06`). `muestra-5..7` de `P-ghffwg` esperan su Escucha en `~/.local/share/galivelop-audio/escuchas/direcciones/`.
 - **Notas de Codax: conseguidas** (`~/.local/share/galivelop-audio/muestreado/obra/CodaxCantigaI.json`, por sílabas). Final en sol, sin alteraciones, de fa4 a re5; la minúscula es nota de adorno:
   - Verso 1: G4 A4 · C5 · B4 C5 D5 C5 · C5 B4 A4 · C5 · B4 C5 D5 C5 B4 A4 B4 a4 · A4 G4
   - Verso 2: A4 · C5 · B4 C5 D5 C5 · C5 B4 A4 · C5 · B4 C5 D5 C5 · D5 C5 B4 A4 B4 a4 · A4 G4
