@@ -156,20 +156,24 @@ def bach_voices(data):
         "notas_que_no_suenan": "ninguna", "cambios_de_octava": "ninguno; el contrabajo dobla a su altura la nota más grave al empezar cada compás, salvo en el último"}
 
 
-def bright_voices(data):
-    left, right = cut(sonido.read_midi(data), [(7, 11), (15, 19), (1, 4), (35, 35)], 4)
+BRIGHT_BARS = ((7, 11), (15, 19), (1, 4), (35, 35))       # el último es el acorde final
+
+
+def bright_voices(data, bars=BRIGHT_BARS):
+    left, right = cut(sonido.read_midi(data), bars, 4)
+    end = 4 * sum(last - first + 1 for first, last in bars[:-1])          # la negra del acorde final
     bass = [x for x in left if abs(x[1] % 2) < 1e-6]
     held = [x for x in left if abs(x[1] % 2 - 0.25) < 1e-6]
     if len(bass) + len(held) != len(left):
         raise ValueError("la mano izquierda de Bach no es un bajo y una voz tenida")
     double = []
-    for bar in range(0, 56, 4):
+    for bar in range(0, end, 4):
         n, at, d = min(x for x in bass if abs(x[1] - bar) < 1e-6)
         while n > 50:
             n -= 12
         double.append((n, at, d))
-    before = lambda notes: [x for x in notes if x[1] < 56 - 1e-6]  # noqa: E731
-    final = [x for x in right + held + bass if x[1] >= 56 - 1e-6]
+    before = lambda notes: [x for x in notes if x[1] < end - 1e-6]  # noqa: E731
+    final = [x for x in right + held + bass if x[1] >= end - 1e-6]
     return {"agua": before(right), "tenida": before(held), "bajo": before(bass), "contrabajo": double, "final": final}, {
         "notas_que_no_suenan": "ninguna de los compases elegidos; se salta del 11 al 15, del 19 al 1 y del 4 al 35",
         "cambios_de_octava": "el contrabajo dobla la nota más grave de cada compás, bajada a re3 o menos"}
@@ -251,9 +255,10 @@ def clock_of(name):
     return arreglos.tempo_clock(PIECES[name]["anclas"], PIECES[name]["forma"])
 
 
-def perform(name, voices, seed=SEED):
+def perform(name, voices, seed=SEED, piece=None, seconds=LENGTH):
     """{voz: [(nota, fuerza, inicio, fin)]} en segundos: casi sin acentos, con una deriva lenta que es la misma para todas las voces."""
-    piece, clock = PIECES[name], clock_of(name)
+    piece = piece or PIECES[name]
+    clock = arreglos.tempo_clock(piece["anclas"], piece["forma"])
     fixed, final = [a for a, _ in piece["anclas"]], piece["final"] - 1e-6
     rng, drift, shared = random.Random(seed), 0.0, {}
     for position in sorted({round(a, 3) for notes in voices.values() for _, a, _ in notes}):
@@ -270,7 +275,7 @@ def perform(name, voices, seed=SEED):
             begin = max(clock(start) + jitter + (rng.gauss(0, 0.002) if jitter else 0), 0.0)
             if start >= final:
                 begin += chord.index(note) * piece["rueda"]
-                stop = LENGTH + 0.5                        # suena hasta el final: lo apagan su propia caída y el fundido
+                stop = seconds + 0.5                       # suena hasta el final: lo apagan su propia caída y el fundido
             else:
                 stop = clock(start + length) + piece["suelta"][voice]
             out.append((note, int(min(max(velocity, 22), 100)), begin, max(stop, begin + 0.12)))
@@ -483,23 +488,23 @@ def envelope(spans, depth=MARGIN - PAUSE):
     return f"pow(10,-{depth}*min(1,{'+'.join(ramps) or '0'})/20)"
 
 
-def check_voice_end(spans):
+def check_voice_end(spans, free=FREE):
     end = spans[-1][1] if spans else None
-    if end is None or abs(end - FREE) > SLACK:
-        raise SystemExit(f"la voz del borrador acaba en {end} s de la muestra y se esperaba en {FREE}: ¿ha cambiado el montaje, o ya lleva música?")
+    if end is None or abs(end - free) > SLACK:
+        raise SystemExit(f"la voz del borrador acaba en {end} s de la muestra y se esperaba en {free}: ¿ha cambiado el montaje, o ya lleva música?")
 
 
-def mix_with_voice(voice, music, folder, out, margin=MARGIN):
+def mix_with_voice(voice, music, folder, out, margin=MARGIN, length=LENGTH, free=FREE):
     """Deja en `out` la voz con la música `margin` LU por debajo y devuelve lo medido."""
     said = sonido.loudness(voice)["lufs"]
-    spans = speech(silences(voice, said - 25, 0.25))
-    check_voice_end(spans)
+    spans = speech(silences(voice, said - 25, 0.25, length), length)
+    check_voice_end(spans, free)
     voice_gain, music_gain = VOICE - said, VOICE - PAUSE - sonido.loudness(music)["lufs"]
     under, talk, pre = folder / "debajo.wav", folder / "habla.wav", folder / "suma.wav"
     arreglos.ffmpeg("-i", music, "-af", f"asetnsamples=n=480,volume={music_gain:.2f}dB:precision=float,volume='{envelope(spans, margin - PAUSE)}':eval=frame:precision=float",
                     "-c:a", "pcm_f32le", under)
     arreglos.ffmpeg("-i", voice, "-af", f"volume={voice_gain:.2f}dB:precision=float", "-c:a", "pcm_f32le", talk)
-    arreglos.ffmpeg("-i", talk, "-i", under, "-filter_complex", "amix=inputs=2:duration=longest:normalize=0", "-t", LENGTH, "-c:a", "pcm_f32le", pre)
+    arreglos.ffmpeg("-i", talk, "-i", under, "-filter_complex", "amix=inputs=2:duration=longest:normalize=0", "-t", length, "-c:a", "pcm_f32le", pre)
     # La distancia se mide solo donde hay voz, como en el vídeo. No con aselect: en ffmpeg 8.0.1 lo deja pasar todo sin avisar.
     count = len(spans)
     only = ";".join([f"[0:a]asplit={count}" + "".join(f"[a{i}]" for i in range(count)),
@@ -512,7 +517,7 @@ def mix_with_voice(voice, music, folder, out, margin=MARGIN):
     gain = MASTER - sonido.loudness(pre)["lufs"]
     for _ in range(4):
         arreglos.ffmpeg("-i", pre, "-af", f"volume={gain:.2f}dB:precision=float,aresample=192000,alimiter=limit={CEILING}dB:attack=5:release=50:level=false:"
-                        f"latency=true,aresample={sonido.RATE},apad=whole_dur={LENGTH}", "-t", LENGTH, "-c:a", "pcm_s24le", out)
+                        f"latency=true,aresample={sonido.RATE},apad=whole_dur={length}", "-t", length, "-c:a", "pcm_s24le", out)
         off = MASTER - sonido.loudness(out)["lufs"]
         if abs(off) < 0.2:
             break

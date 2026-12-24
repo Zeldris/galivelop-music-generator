@@ -1,0 +1,15 @@
+{
+  "id": "P-h7jkhy",
+  "muestra": "voz-4",
+  "idioma": "es",
+  "duracion_s": 76.2,
+  "marcas": {"entra": 4.72, "no_sube": 11.64, "se_abre": 59.52, "voz_acabada": 68.14, "fin": 76.2},
+  "margen_lu": 15,
+  "otros_idiomas": {
+    "en": {
+      "estado": "sin tocar: espera a la Escucha de la española",
+      "duracion_s": 77.1,
+      "marcas": {"entra": 5.34, "no_sube": 11.73, "se_abre": 60.18, "voz_acabada": 69.05, "fin": 77.1}
+    }
+  }
+}
