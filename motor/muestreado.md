@@ -171,3 +171,27 @@ gvrun hold cpu --app gvmg -- python3 prototipo/presentacion.py hacer --salida <c
   distancia a la voz (de 1 LU de menos a 2 de más).
 - La entrada viene del silencio y el audio la sitúa (0,06 s). En las marcas de dentro del arpegio, los eventos dicen que la nota de las negras 76 y
   88 cae donde se pide; el audio solo, que hay un ataque ahí, sin decir de qué nota.
+
+## El sonido de marca (`marca.py`)
+
+Para `P-afnkdj` (`docs/tasks/P-afnkdj.md`): candidatas de la entrada, un motivo propio de cuatro notas en do mayor sobre un fondo grabado, el mismo en todas.
+El fondo va en `~/.local/share/galivelop-audio/ambiente`, fuera de git. Las dos fichas declaran Public Domain Mark 1.0, puesta por quien la subió; `marca.py` comprueba la huella:
+
+| Archivo | Grabación | Autor | sha256 |
+|---|---|---|---|
+| `aporee_45977_52245.wav` | [olas en la playa de Seaia, Malpica](https://archive.org/details/aporee_45977_52245) | Nicolas Germain | `ed0aedbeafa3437e64b11134bf47c3de4283ce9cc67becc52a0b6c087c81381e` |
+| `aporee_53971_61695.mp3` | [gaviotas de noche, Aldeburgh](https://archive.org/details/aporee_53971_61695) | david.j.pitt | `a36c6c5ad3e7c584e9d53610454a6c4006301d210030e44c0bfcb9e189bf8e44` |
+
+```bash
+cd ~/.local/share/galivelop-audio/ambiente
+curl -fLo aporee_45977_52245.wav https://archive.org/download/aporee_45977_52245/PraiaDeSeaia1808191758.WAV
+curl -fLo aporee_53971_61695.mp3 https://archive.org/download/aporee_53971_61695/SEAGULLSKINGSTREET.mp3
+```
+
+```bash
+python3 prototipo/marca.py comprobar
+gvrun hold cpu --app gvmg -- python3 prototipo/marca.py hacer --salida <carpeta> [--video <muestra muda.mp4>]
+```
+
+Medio minuto. Escribe, por candidata, la mezcla (3,2 s exactos, 48 kHz, 24 bits, -18 LUFS, sin limitador), `-motivo.wav` y `-fondo.wav`, que sumados dan la
+mezcla, y con `--video` el MP4; `fuentes.json` lleva notas, medidas, huellas y fuentes. Quien publique algo con el piano pone la frase de `creditos`.

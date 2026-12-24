@@ -218,3 +218,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Darla por buena si la voz inglesa se entiende igual de bien; con el sí, se entregan las dos
 - Answer: sí: «perfecto»
 - Answered: 2026-12-24
+
+## Q-25
+- Refs: GVMG-5
+- Status: open
+- Asked: 2026-12-24
+- Question: Entrada del sonido de marca (P-afnkdj): ¿entrada-1 (arpa, sube y se abre), entrada-2 (piano, va y vuelve) o entrada-3 (arpa celta, baja y se posa), y qué hay que cambiarle?
+- Recommendation: La que se reconozca sin mirar la pantalla; vale también «ninguna», diciendo qué falla. Con cascos y en la tele

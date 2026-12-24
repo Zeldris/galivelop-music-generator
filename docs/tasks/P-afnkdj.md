@@ -13,9 +13,11 @@ Texto completo, con la muestra y los tiempos: `gvsd show P-afnkdj`. **No ha sali
 ## Pasos
 
 1. [x] Q-19 (2026-12-24): cada tipo de vídeo tendrá su propia melodía; esta es la del taller, y puede ir ligada a su ambiente. Los demás tipos se piden aparte.
-2. [ ] Buscar las grabaciones de ambiente, con licencia que permita el uso y apuntando la fuente.
-3. [ ] Con la dirección de `P-h7jkhy` elegida: dos o tres candidatas de la entrada, en una tonalidad que case, montadas sobre la muestra.
-4. [ ] Escucha y elección de la persona, con cascos y en la tele.
+2. [x] Grabaciones de ambiente, de dominio público según sus fichas: olas de Malpica y gaviotas de noche (`motor/muestreado.md`, «El sonido de marca»). Descartadas: las del
+   NPS (mono y con poca calidad) y BigSoundBank (no admite descargas por programa).
+3. [x] Tres candidatas de la entrada en do mayor (`prototipo/marca.py`), montadas sobre la muestra: `~/.local/share/galivelop-audio/escuchas/marca/`. Mismo fondo en las tres.
+   `entrada-1`, arpa, sube y se abre; `entrada-2`, piano, va y vuelve; `entrada-3`, arpa celta, baja y se posa. Falta revisar el código antes de fusionar a versión.
+4. [ ] Escucha y elección de la persona, con cascos y en la tele (Q-25).
 5. [ ] El cierre sobre la elegida, y su Escucha.
 6. [ ] Entrega con `gvsd deliver`: decidir antes cómo, porque el audio aún no entra en git.
 
