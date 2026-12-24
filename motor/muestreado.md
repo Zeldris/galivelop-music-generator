@@ -114,6 +114,32 @@ Las pruebas de `test_sonido.py` que miden audio necesitan numpy y scipy; sin ell
 podman run --rm --network none -v "$PWD":/repo:ro localhost/galivelop-muestreado:1 python3 -B -m unittest discover -s /repo/prototipo -p test_sonido.py -k Audio
 ```
 
+## Las tres muestras que van debajo de una voz (`prototipo/voz.py`)
+
+Para `P-h7jkhy` (`docs/tasks/P-h7jkhy.md`). Mismos bancos e imagen, y tres obras:
+
+| Archivo en `obra/` | sha256 |
+|---|---|
+| `CodaxCantigaI.json` | `f36c877756f42414fdbb848bb7cf06a9726fa319b5808d9fb0d9cf1ad567a4e8` |
+| `BachBWV846Preludio.mid` | `874e07d0479542971bfceaf420d6117da8d602d89d26eea4610e7dd1ef58bf26` |
+| `Gymnopedie3.mid` | `fd1dceff4da08e997b083acc5b571bebe980bc89421b75b052dbb93ecf06ca23` |
+
+Los dos MIDI son de Mutopia (direcciones en `WORKS`, dentro del script). El JSON son solo las notas de la cantiga por sílabas, que están escritas en
+`docs/tasks/P-h7jkhy.md`; el ritmo es nuestro y sale de una regla que cuenta `codax_voices`.
+
+```bash
+python3 prototipo/voz.py comprobar
+gvrun hold cpu --app gvmg -- python3 prototipo/voz.py hacer --salida <carpeta> --video <borrador.mp4>
+```
+
+Unos 3 minutos las tres; `--muestra voz-1` hace solo esa, al mismo volumen, y conserva lo apuntado de las otras. `--salida` va fuera del repo.
+Escribe, por muestra, WAV y MP3 (la música sola, -20 LUFS, sin limitador), `-con-voz.mp4` (mezclada como la mezcla el vídeo: 18 LU por debajo de la
+voz, y sube al callar) y `-sola.mp4`, además de `fuentes.json` con las marcas y los niveles medidos y la huella del borrador usado.
+
+`LEAD` son los segundos que el borrador lleva delante y `VIDEO_S`, lo que dura. Si el borrador cambia de duración o la voz no acaba donde se
+espera, el script se para: se miran esos dos datos antes de seguir. También se para con un hueco de 0,5 s, una marca a más de 0,2 s o una parte
+cortada en seco. Cada toma se nivela por lo que suena tras el filtro: en el arpa, dos tomas de la misma nota se separaban 5 dB.
+
 ## Disco
 
 1,6 GB en la carpeta (casi todo, los bancos y su historial de git) y 1,02 GB la imagen, a 2026-12-23.

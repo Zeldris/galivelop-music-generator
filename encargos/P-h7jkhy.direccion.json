@@ -1,0 +1,20 @@
+{
+  "id": "P-h7jkhy",
+  "video": {
+    "ruta": "galivelop-video-generator/content/proyectos/galivelop/2026-12-23/01-presentacion-es/media/borrador.mp4",
+    "visto": "2026-12-24"
+  },
+  "funcion": "PROPUESTA sin confirmar por la persona: sostener una voz con calma y sin llamar la atención, abrirse un poco en la marca y, cuando la voz calla, valerse sola hasta apagarse.",
+  "vetos": [
+    {"que": "golpes ni remates", "origen": "petición de galivelop-video-generator (gvsd show P-h7jkhy, 2026-12-24)"},
+    {"que": "batería", "origen": "petición de galivelop-video-generator (gvsd show P-h7jkhy, 2026-12-24)"},
+    {"que": "efectos", "origen": "petición de galivelop-video-generator (gvsd show P-h7jkhy, 2026-12-24)"},
+    {"que": "una melodía que compita con la voz", "origen": "petición de galivelop-video-generator (gvsd show P-h7jkhy, 2026-12-24)"}
+  ],
+  "muestras": [
+    {"id": "voz-1", "direccion": "La canción del mar de aquí: una melodía gallega de hace casi 800 años, desnuda y sin compás marcado", "fuera_de_lo_conocido": true, "huella": "ad6710545380905344604672b385488e66e694f8a0e312de5a1da089bb85e879"},
+    {"id": "voz-2", "direccion": "Agua que no para: movimiento continuo y suave, sin melodía", "fuera_de_lo_conocido": false, "huella": "c5941adaf0da01e9d8e995950781335e03d76193ad6a96e135fe5e5fe8efb6f4"},
+    {"id": "voz-3", "direccion": "Aire quieto: acordes sueltos con mucho hueco y una ironía suave", "fuera_de_lo_conocido": false, "huella": "0833a1094ab3dac4a00a66d95dedddd1e68235ba7d85387b71ec5d74543b5118"}
+  ],
+  "eleccion": null
+}

@@ -27,7 +27,7 @@ FROM, LENGTH = 31.2, 45.0             # segundo del encargo en que empieza la mu
 LEAD = 3.2                            # s que el archivo del borrador lleva delante del segundo 0 del encargo
 VIDEO_S = 79.4                        # lo que dura ese archivo: si cambia, LEAD puede ser otro y hay que mirarlo
 OPEN, FREE = 28.32, 36.94             # en segundos de la muestra: se abre un poco; la voz ha acabado
-FADE_S = 2.4                          # el fundido del final, sobre la última nota sonando
+FADE_S = 2.0                          # el fundido del final, sobre la última nota sonando
 LUFS, PEAK = -20.0, -1.0              # fijos: hecha sola o con las otras, una muestra sale al mismo volumen
 SLACK = 0.2                           # s: margen de cada marca
 NEAR = 0.1                            # s a cada lado en que se busca el ataque de una marca: menos de medio paso del arpegio de Bach
@@ -181,9 +181,9 @@ PIECES = {
         # La marca es el paso a do (compás 32); la voz acaba en la nota más aguda del compás 34.
         "anclas": ((0, 0.0), (32, OPEN), (41.25, FREE), (44, 39.9), (48, LENGTH)),
         "forma": ((0, 1.0), (31, 1.0), (32, 0.94), (33, 1.0), (40, 0.97), (42, 0.95), (44, 0.75), (48, 0.75)),
-        "fuerza": ((0, 44), (12, 47), (16, 50), (20, 50), (28, 45), (31.5, 45), (32, 54), (36, 54), (41.25, 58), (43, 48), (44, 36), (48, 36)),
+        "fuerza": ((0, 44), (12, 47), (16, 50), (20, 50), (28, 45), (31.5, 45), (32, 60), (36, 60), (41.25, 62), (43, 48), (44, 36), (48, 36)),
         "partes": (("agua", "arpa velada", 0, -0.15), ("tenida", "piano velado", -5, 0.15), ("bajo", "arpa velada", -1, 0.05),
-                   ("contrabajo", "contrabajo pizz.", -7, 0.05), ("final", "arpa velada", -5, -0.05)),
+                   ("contrabajo", "contrabajo pizz.", -7, 0.05), ("final", "arpa velada", -2, -0.05)),
         "peso": {"agua": -4, "tenida": 0, "bajo": 4, "contrabajo": -2, "final": 0},
         "suelta": {"agua": 0.45, "tenida": 0.15, "bajo": 0.3, "contrabajo": 0.2, "final": 0.3},
     },
@@ -194,7 +194,7 @@ PIECES = {
         "forma": ((0, 1.0), (28, 1.0), (30, 0.95), (32, 1.0), (39, 0.98), (42, 0.8), (48, 0.8)),
         "fuerza": ((0, 48), (12, 54), (21, 50), (29.9, 46), (30, 56), (34, 60), (39, 54), (41.9, 52), (42, 32), (48, 32)),
         "partes": (("melodia", "piano velado", -3, 0.05), ("acordes", "piano velado", -2, 0.0), ("bajo", "piano velado", 0, -0.05),
-                   ("bajo_arpa", "arpa velada", -5, -0.2), ("contrabajo", "contrabajo pizz.", -6, 0.1), ("final", "piano velado", -8, 0.0)),
+                   ("bajo_arpa", "arpa velada", -5, -0.2), ("contrabajo", "contrabajo pizz.", -6, 0.1), ("final", "piano velado", -5, 0.0)),
         "peso": {"melodia": 2, "acordes": -4, "bajo": 4, "bajo_arpa": -2, "contrabajo": -2, "final": 0},
         "suelta": {"melodia": 0.15, "acordes": 0.25, "bajo": 0.25, "bajo_arpa": 0.3, "contrabajo": 0.2, "final": 0.3},
     },
