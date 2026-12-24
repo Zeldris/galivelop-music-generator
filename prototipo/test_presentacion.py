@@ -195,6 +195,12 @@ class Texts(unittest.TestCase):
 
 
 class Door(unittest.TestCase):
+    def setUp(self):
+        # `main` añade los instrumentos velados a los de `sonido`: sin devolverlos, fallan las pruebas que corran después en el mismo proceso.
+        kept = mock.patch.dict(sonido.INSTRUMENTS)
+        kept.start()
+        self.addCleanup(kept.stop)
+
     def test_inside_is_only_for_the_image(self):
         with mock.patch.object(presentacion, "inside") as inside, self.assertRaisesRegex(SystemExit, "solo corre dentro de la imagen"):
             presentacion.main(["dentro", "--trabajo", "x"])
@@ -233,6 +239,7 @@ class Make(unittest.TestCase):
                  (presentacion, "rise_at_mark", lambda *_: 1.0), (presentacion, "format_of", lambda *_: {"codec": "pcm_s24le", "hz": 48000, "canales": 2}),
                  (voz, "mix_with_voice", lambda *a, **k: {"margen_lu": 15, "lu_de_la_voz_a_la_musica": 15.0})]
         patches = [mock.patch.object(where, name, mocks.get(name, fake)) for where, name, fake in fakes]
+        patches.append(mock.patch.dict(sonido.INSTRUMENTS, voz.VARIANTS))          # los pone `main`, que aquí no corre
         patches += [mock.patch.object(where, name, mocks[name]) for where, name in ((presentacion, "check_audio"), (voz, "check_mix")) if name in mocks]
         for patch in patches:
             patch.start()

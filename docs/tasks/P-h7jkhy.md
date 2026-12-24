@@ -90,7 +90,7 @@ La persona eligió **`voz-4`** (Q-21: «nos quedamos con voz-4»). No dijo el vo
 
 1. **La inglesa: hecha y comprobada aparte del script** (`e529346`), en `escuchas/presentacion/entera-en/`; aprobada por la persona (Q-24, 2026-12-24: «perfecto»). 77,1 s, -20,0 LUFS, pico -4,5; con la voz, -14,0 y -1,5; entra en 5,34;
    voz sin desfase; imagen igual al borrador `56087bc89386`. WAV `edbfdf69bf25`; la española, `7701855534a7`.
-2. **La revisión** de `3d035f3`, `a9b864c` y `00ebf86`: cerrada en `8199358`, con las dos piezas idénticas y las 240 pruebas en verde.
+2. **La revisión** de `3d035f3`, `a9b864c` y `00ebf86`: cerrada en `8199358`, con las dos piezas idénticas; las pruebas se aíslan en el commit siguiente (una dejaba instrumentos puestos y rompía `test_sonido` en un solo proceso). 240 en verde.
 3. **Fusionada:** `agent/GVMG-5-voz` entra en `feat/GVMG-4-primera-toma` por avance directo.
 4. **Entregada (2026-12-24, 10:56):** `gvsd deliver` con `123a012` y la ficha `encargos/P-h7jkhy.entrega.json`; las piezas `es` y `en` van como `--without` porque el audio no entra en git (Q-23), con rutas, huellas,
    15 LU, do mayor y crédito en el hilo. La cierra el Origen; no mover ni rehacer `entera-es/` ni `entera-en/` hasta entonces.
