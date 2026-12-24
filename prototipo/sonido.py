@@ -220,12 +220,17 @@ def perform(voices, rolled=True, seed=SEED):
             stop = clock(end) + 0.15 + TAIL[rolled] + (RING if end >= LAST - FIRST - 1e-3 else 0)
             out.append((note, int(min(max(velocity, 25), 112)), max(begin, 0.0), max(stop, begin + 0.12)))
             last = note
-        # Una cuerda se apaga al volver a tocarla: la misma nota no se pisa a sí misma.
-        for i, (note, velocity, begin, stop) in enumerate(out):
-            again = next((b for n, _, b, _ in out[i + 1:] if n == note), None)
-            out[i] = (note, velocity, begin, min(stop, again - 0.012) if again else stop)
-        played[voice] = out
+        played[voice] = damped(out)
     return played
+
+
+def damped(notes):
+    """Una cuerda se apaga al volver a tocarla: la misma nota no se pisa a sí misma. `notes`, en orden de ataque."""
+    out = list(notes)
+    for i, (note, velocity, begin, stop) in enumerate(out):
+        again = next((b for n, _, b, _ in out[i + 1:] if n == note), None)
+        out[i] = (note, velocity, begin, min(stop, again - 0.012) if again else stop)
+    return out
 
 
 def playing(spec):
@@ -262,28 +267,39 @@ def note_name(number):
     return ("C C# D D# E F F# G G# A A# B".split())[number % 12] + str(number // 12 - 1)
 
 
-def missing(base, head=None):
-    """Lo que falta para poder tocar, en frases. `head(carpeta)` da el commit de un banco."""
+def reach_of_excerpts():
+    """{instrumento: notas} que pueden tocarse en los extractos."""
+    return {name: {n for e in EXCERPTS.values() for v, i, *_ in e["partes"] if i == name for n in range(RANGES[v][0], RANGES[v][1] + 1)}
+            for name in INSTRUMENTS}
+
+
+def missing(base, head=None, works=None, reach=None, any_layer=False):
+    """Lo que falta para poder tocar, en frases. `head(carpeta)` da el commit de un banco.
+
+    `works` (obras con `archivo` y `sha256`) y `reach` ({instrumento: notas}) son, si no se dan, los de los extractos. Con `any_layer` basta
+    con que una capa llegue a cada nota (`choose` la toma de ahí)."""
     base, out = Path(base), []
     head = head or (lambda folder: subprocess.run(["git", "-C", folder, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip())
-    midi = base / WORK["archivo"]
-    if not midi.is_file():
-        out.append(f"falta la obra: {midi}")
-    elif hashlib.sha256(midi.read_bytes()).hexdigest() != WORK["sha256"]:
-        out.append(f"la obra no es la esperada (cambia su huella): {midi}")
+    for work in [WORK] if works is None else works:
+        midi = base / work["archivo"]
+        if not midi.is_file():
+            out.append(f"falta la obra: {midi}")
+        elif hashlib.sha256(midi.read_bytes()).hexdigest() != work["sha256"]:
+            out.append(f"la obra no es la esperada (cambia su huella): {midi}")
     for key, bank in BANKS.items():
         folder = base / "bancos" / key
         if not folder.is_dir():
             out.append(f"falta el banco {bank['nombre']}: {folder}")
         elif head(str(folder)) != bank["commit"]:
             out.append(f"el banco {bank['nombre']} no está en el commit {bank['commit'][:12]}: {folder}")
-    for name, spec in INSTRUMENTS.items():
+    for name, played in (reach_of_excerpts() if reach is None else reach).items():
+        spec = INSTRUMENTS[name]
         found = samples(base, name)
-        played = {n for e in EXCERPTS.values() for v, i, *_ in e["partes"] if i == name for n in range(RANGES[v][0], RANGES[v][1] + 1)}
         folder = base / "bancos" / spec["banco"] / spec["carpeta"]
         for i, layer in enumerate(spec["capas"]):
             roots = {root for root, at, _ in found if at == i}
-            far = [n for n in sorted(played) if not any(abs(root - n) <= spec["lejos"] for root in roots)]
+            near = {root for root, _, _ in found} if any_layer else roots
+            far = [n for n in sorted(played) if not any(abs(root - n) <= spec["lejos"] for root in near)]
             if not roots:
                 out.append(f"faltan muestras de «{name}», capa {layer}: {folder}")
             elif far:
@@ -292,8 +308,14 @@ def missing(base, head=None):
     return out
 
 
-def choose(found, note, layer):
-    """Dos muestras que se alternan: tomas distintas de la nota más cercana o, si solo hay una, también la nota vecina."""
+def choose(found, note, layer, reach=None):
+    """Dos muestras que se alternan: tomas distintas de la nota más cercana o, si solo hay una, también la nota vecina.
+
+    Con `reach` (semitonos), si la capa pedida no llega a la nota y otra sí, se usa la capa más cercana que llega."""
+    if reach is not None:
+        near = {at for root, at, _ in found if abs(root - note) <= reach}
+        if near:
+            layer = min(near, key=lambda at: (abs(at - layer), at))
     pool = sorted((s for s in found if s[1] == layer), key=lambda s: (abs(s[0] - note), s[0], str(s[2])))
     if not pool:
         raise ValueError(f"sin muestras en la capa {layer}")
@@ -311,7 +333,7 @@ def sfz(name, found, facts, notes, folder):
     out = [f"<global> amp_veltrack=70 ampeg_start={spec['ataque']} ampeg_attack=0.08 ampeg_release={spec['caida']}"]
     for note in sorted(set(notes)):
         for layer in range(layers):
-            picks = choose(found, note, layer)
+            picks = choose(found, note, layer, spec["lejos"])
             for turn, (root, _, path) in enumerate(picks, 1):
                 f = facts[str(path)]
                 level = min(max(-24 - f["rms"] - 0.6 * (f["cresta"] - 13), -20), 45)   # iguala el nivel entre muestras; la fuerza la pone la interpretación
@@ -413,59 +435,68 @@ def floor_db(x):
     return round(float(20 * np.log10(min(levels) / np.sqrt(np.mean(x ** 2)))), 1)
 
 
+def mix_parts(base, work, name, parts, notes_of, hall, room_db, length, facts, used, loose, low=("bassus",), tail_s=1.6):
+    """La mezcla estéreo (pico 0,5) de unas partes: (voz, instrumento, dB, posición), con sus notas en `notes_of`, en el mismo orden.
+
+    `low`: las voces graves, que quedan casi en el centro. `length`: segundos, con un fundido final de `tail_s`."""
+    import numpy as np
+    from scipy.signal import butter, fftconvolve, sosfilt
+    mix = None
+    for n, (part, notes) in enumerate(zip(parts, notes_of)):
+        voice, instrument, gain, pan = part
+        found = samples(base, instrument)
+        keys = {k for k, *_ in notes}
+        layers = range(len(INSTRUMENTS[instrument]["capas"]))
+        for root, _, path in {s for k in keys for la in layers for s in choose(found, k, la, INSTRUMENTS[instrument]["lejos"])}:
+            if str(path) not in facts:
+                facts[str(path)] = measure_sample(path, root)
+            used.setdefault(instrument, set()).add(str(path.relative_to(base / "bancos")))
+        stem = work / f"{name}-{n}"
+        stem.with_suffix(".sfz").write_text(sfz(instrument, found, facts, keys, work))
+        stem.with_suffix(".mid").write_bytes(write_midi(notes))
+        subprocess.run(["sfizz_render", "--sfz", f"{stem}.sfz", "--midi", f"{stem}.mid", "--wav", f"{stem}.wav", "-s", str(RATE), "-q", "10",
+                        "-p", "128", "--use-eot"], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        _, x = load(f"{stem}.wav")
+        if np.abs(x).max() < 1e-4:
+            raise SystemExit(f"«{instrument}» ({voice}) no suena en {name}")
+        peak_in = float(np.abs(x).max())
+        x = sosfilt(butter(2, INSTRUMENTS[instrument]["corte"], "high", fs=RATE, output="sos"), x, axis=0)
+        for eq in INSTRUMENTS[instrument]["eq"]:
+            x = sosfilt(biquad(*eq), x, axis=0)
+        # Estrecha la toma y la coloca: el grave, casi en el centro.
+        middle, side = x.mean(1), (x[:, 0] - x[:, 1]) / 2 * (0.35 if voice in low else 0.6)
+        angle = (pan + 1) * np.pi / 4
+        x = np.stack([(middle + side) * np.cos(angle), (middle - side) * np.sin(angle)], 1) * 2 ** 0.5 * 10 ** (gain / 20)
+        loose[f"{name} {voice} {instrument}"] = {"bandas": shares(x, RATE), "pico_de_sfizz": round(20 * np.log10(peak_in), 1),
+                                                 "rms": round(float(10 * np.log10(np.mean(x ** 2))), 1), "pico": round(float(20 * np.log10(np.abs(x).max())), 1),
+                                                 "pico_en": round(float(np.abs(x).max(1).argmax() / RATE), 2)}
+        if mix is None:
+            mix = x
+        else:
+            size = max(len(mix), len(x))
+            mix = np.pad(mix, ((0, size - len(mix)), (0, 0))) + np.pad(x, ((0, size - len(x)), (0, 0)))
+    wet = np.stack([fftconvolve(mix[:, c], hall[:, c])[:len(mix)] for c in (0, 1)], 1)
+    wet *= 10 ** (room_db / 20) * np.sqrt(np.mean(mix ** 2) / np.mean(wet ** 2))
+    mix = mix + wet
+    # Acaba con la caída natural del último acorde y un fundido hasta el silencio.
+    mix = mix[:int(length * RATE)]
+    ramp = np.ones(len(mix))
+    tail = int(tail_s * RATE)
+    ramp[-tail:] = np.cos(np.linspace(0, np.pi / 2, tail)) ** 2
+    mix = mix * ramp[:, None]
+    return mix / np.abs(mix).max() * 0.5
+
+
 def inside(base, work, references):
     import numpy as np
     from scipy.io import wavfile
-    from scipy.signal import butter, fftconvolve, sosfilt
     base, work = Path(base), Path(work)
     voices = excerpt(read_midi((base / WORK["archivo"]).read_bytes()))
     facts, report, hall = {}, {"extractos": {}, "referencias": {}, "partes_sueltas": {}}, room()
     for name, spec in EXCERPTS.items():
-        played, mix, used = perform(voices, playing(spec)["acordes_desplegados"]), None, {}
-        for n, (part, notes) in enumerate(zip(spec["partes"], without_unisons(spec["partes"], played))):
-            voice, instrument, gain, pan = part
-            found = samples(base, instrument)
-            keys = {k for k, *_ in notes}
-            layers = range(len(INSTRUMENTS[instrument]["capas"]))
-            for root, _, path in {s for k in keys for la in layers for s in choose(found, k, la)}:
-                if str(path) not in facts:
-                    facts[str(path)] = measure_sample(path, root)
-                used.setdefault(instrument, set()).add(str(path.relative_to(base / "bancos")))
-            stem = work / f"{name}-{n}"
-            stem.with_suffix(".sfz").write_text(sfz(instrument, found, facts, keys, work))
-            stem.with_suffix(".mid").write_bytes(write_midi(notes))
-            subprocess.run(["sfizz_render", "--sfz", f"{stem}.sfz", "--midi", f"{stem}.mid", "--wav", f"{stem}.wav", "-s", str(RATE), "-q", "10",
-                            "-p", "128", "--use-eot"], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            _, x = load(f"{stem}.wav")
-            if np.abs(x).max() < 1e-4:
-                raise SystemExit(f"«{instrument}» ({voice}) no suena en {name}")
-            peak_in = float(np.abs(x).max())
-            x = sosfilt(butter(2, INSTRUMENTS[instrument]["corte"], "high", fs=RATE, output="sos"), x, axis=0)
-            for eq in INSTRUMENTS[instrument]["eq"]:
-                x = sosfilt(biquad(*eq), x, axis=0)
-            # Estrecha la toma y la coloca: el grave, casi en el centro.
-            middle, side = x.mean(1), (x[:, 0] - x[:, 1]) / 2 * (0.35 if voice == "bassus" else 0.6)
-            angle = (pan + 1) * np.pi / 4
-            x = np.stack([(middle + side) * np.cos(angle), (middle - side) * np.sin(angle)], 1) * 2 ** 0.5 * 10 ** (gain / 20)
-            report["partes_sueltas"][f"{name} {voice} {instrument}"] = {"bandas": shares(x, RATE), "pico_de_sfizz": round(20 * np.log10(peak_in), 1),
-                                                                      "rms": round(float(10 * np.log10(np.mean(x ** 2))), 1), "pico": round(float(20 * np.log10(np.abs(x).max())), 1),
-                                                                      "pico_en": round(float(np.abs(x).max(1).argmax() / RATE), 2)}
-            if mix is None:
-                mix = x
-            else:
-                size = max(len(mix), len(x))
-                mix = np.pad(mix, ((0, size - len(mix)), (0, 0))) + np.pad(x, ((0, size - len(x)), (0, 0)))
-        wet = np.stack([fftconvolve(mix[:, c], hall[:, c])[:len(mix)] for c in (0, 1)], 1)
-        wet *= 10 ** (spec["sala"] / 20) * np.sqrt(np.mean(mix ** 2) / np.mean(wet ** 2))
-        mix = mix + wet
-        # Acaba con la caída natural del último acorde y un fundido de 1,6 s hasta el silencio.
-        length = clock(LAST - FIRST) + 0.15 + RING
-        mix = mix[:int(length * RATE)]
-        ramp = np.ones(len(mix))
-        tail = int(1.6 * RATE)
-        ramp[-tail:] = np.cos(np.linspace(0, np.pi / 2, tail)) ** 2
-        mix = mix * ramp[:, None]
-        mix = mix / np.abs(mix).max() * 0.5
+        played, used = perform(voices, playing(spec)["acordes_desplegados"]), {}
+        mix = mix_parts(base, work, name, spec["partes"], without_unisons(spec["partes"], played), hall, spec["sala"],
+                        clock(LAST - FIRST) + 0.15 + RING, facts, used, report["partes_sueltas"])
         wavfile.write(work / f"{name}.f32.wav", RATE, mix.astype(np.float32))
         report["extractos"][name] = {"bandas": shares(mix, RATE), "tramo_mas_callado": floor_db(mix), "muestras": {k: sorted(v) for k, v in used.items()}}
     report["dudosas"] = sorted(str(Path(p).relative_to(base / "bancos")) for p, f in facts.items() if f["dudosa"])
