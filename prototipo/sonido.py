@@ -30,6 +30,7 @@ RATE = 48000
 MAX_S = 45            # por encima es una pieza y manda la puerta de direccion.py
 LUFS, PEAK = -18.0, -3.0
 SEED = 1597
+WIDTH = 0.6           # cuánto se conserva de la anchura estéreo de una toma al mezclar (las voces graves, menos)
 
 BANKS = {
     "vsco2": {"nombre": "VSCO 2 Community Edition", "url": "https://github.com/sgossner/VSCO-2-CE",
@@ -360,8 +361,11 @@ def load(path):
     return rate, np.atleast_2d(x.T).T if x.ndim == 1 else x
 
 
-def measure_sample(path, root):
-    """Desafinación (cents), nivel de los primeros 0,4 s y dónde empieza."""
+def measure_sample(path, root, width=None):
+    """Desafinación (cents), nivel de los primeros 0,4 s y dónde empieza.
+
+    Con `width`, el nivel es el de la toma en estéreo tal como la estrecha la mezcla (M² + (width·S)²), no sumada a mono: una toma muy ancha se
+    cancela en mono y el nivelado la subiría de más."""
     import numpy as np
     rate, x = load(path)
     mono = x.mean(1)
@@ -369,6 +373,10 @@ def measure_sample(path, root):
     start = int(np.argmax(np.abs(mono) > top * 0.02))
     offset = max(0, start - int(0.002 * rate))
     body = mono[start:start + int(0.4 * rate)]
+    if width is not None:
+        wide = x[start:start + int(0.4 * rate)]
+        body = np.hypot((wide[:, 0] + wide[:, -1]) / 2, (wide[:, 0] - wide[:, -1]) / 2 * width)
+        top = np.abs(x).max()
     part = mono[start + int(0.04 * rate):start + int(0.64 * rate)]
     size = 2 ** 19
     spectrum = np.abs(np.fft.rfft(part * np.hanning(len(part)), size))
@@ -435,10 +443,13 @@ def floor_db(x):
     return round(float(20 * np.log10(min(levels) / np.sqrt(np.mean(x ** 2)))), 1)
 
 
-def mix_parts(base, work, name, parts, notes_of, hall, room_db, length, facts, used, loose, low=("bassus",), tail_s=1.6):
+def mix_parts(base, work, name, parts, notes_of, hall, room_db, length, facts, used, loose, low=("bassus",), tail_s=1.6, measure_width=None, pad=False):
     """La mezcla estéreo (pico 0,5) de unas partes: (voz, instrumento, dB, posición), con sus notas en `notes_of`, en el mismo orden.
 
-    `low`: las voces graves, que quedan casi en el centro. `length`: segundos, con un fundido final de `tail_s`."""
+    `low`: las voces graves, que quedan casi en el centro. `length`: segundos, con un fundido final de `tail_s`.
+
+    `measure_width`: ver `width` en `measure_sample`. `pad`: si las notas acaban antes de `length`, se rellena con silencio (la sala sigue sonando) para
+    que el fundido caiga donde se dice y no sobre el final de la mezcla."""
     import numpy as np
     from scipy.signal import butter, fftconvolve, sosfilt
     mix = None
@@ -449,7 +460,7 @@ def mix_parts(base, work, name, parts, notes_of, hall, room_db, length, facts, u
         layers = range(len(INSTRUMENTS[instrument]["capas"]))
         for root, _, path in {s for k in keys for la in layers for s in choose(found, k, la, INSTRUMENTS[instrument]["lejos"])}:
             if str(path) not in facts:
-                facts[str(path)] = measure_sample(path, root)
+                facts[str(path)] = measure_sample(path, root, measure_width)
             used.setdefault(instrument, set()).add(str(path.relative_to(base / "bancos")))
         stem = work / f"{name}-{n}"
         stem.with_suffix(".sfz").write_text(sfz(instrument, found, facts, keys, work))
@@ -464,7 +475,7 @@ def mix_parts(base, work, name, parts, notes_of, hall, room_db, length, facts, u
         for eq in INSTRUMENTS[instrument]["eq"]:
             x = sosfilt(biquad(*eq), x, axis=0)
         # Estrecha la toma y la coloca: el grave, casi en el centro.
-        middle, side = x.mean(1), (x[:, 0] - x[:, 1]) / 2 * (0.35 if voice in low else 0.6)
+        middle, side = x.mean(1), (x[:, 0] - x[:, 1]) / 2 * (0.35 if voice in low else WIDTH)
         angle = (pan + 1) * np.pi / 4
         x = np.stack([(middle + side) * np.cos(angle), (middle - side) * np.sin(angle)], 1) * 2 ** 0.5 * 10 ** (gain / 20)
         loose[f"{name} {voice} {instrument}"] = {"bandas": shares(x, RATE), "pico_de_sfizz": round(20 * np.log10(peak_in), 1),
@@ -475,6 +486,8 @@ def mix_parts(base, work, name, parts, notes_of, hall, room_db, length, facts, u
         else:
             size = max(len(mix), len(x))
             mix = np.pad(mix, ((0, size - len(mix)), (0, 0))) + np.pad(x, ((0, size - len(x)), (0, 0)))
+    if pad:
+        mix = np.pad(mix, ((0, max(int(length * RATE) - len(mix), 0)), (0, 0)))
     wet = np.stack([fftconvolve(mix[:, c], hall[:, c])[:len(mix)] for c in (0, 1)], 1)
     wet *= 10 ** (room_db / 20) * np.sqrt(np.mean(mix ** 2) / np.mean(wet ** 2))
     mix = mix + wet
@@ -527,9 +540,9 @@ def check_length(seconds, name="el extracto"):
         raise SystemExit(f"{name} dura {seconds:.1f} s y aquí el máximo son {MAX_S}: una pieza entera pasa por la puerta de direccion.py")
 
 
-def shared_gain(levels):
+def shared_gain(levels, top=LUFS):
     """La ganancia de cada extracto: todos al mismo LUFS, y más bajo si a alguno no le cabe el pico. Nunca se limita."""
-    target = min([LUFS] + [m["lufs"] + PEAK - 0.2 - m["pico"] for m in levels.values()])
+    target = min([top] + [m["lufs"] + PEAK - 0.2 - m["pico"] for m in levels.values()])
     return target, {name: target - m["lufs"] for name, m in levels.items()}
 
 

@@ -85,6 +85,35 @@ desplegados y la cola de cada nota es más corta. `fuentes.json` lo apunta en ca
 Escribe `sonido-1..4` en WAV y MP3 y `fuentes.json`. Solo sirve para extractos de hasta 45 s; una pieza entera pasa por la puerta de `direccion.py`.
 El volumen es el mismo en los cuatro y no hay limitador: si a un extracto no le caben los picos a -18 LUFS, bajan los cuatro.
 
+## Las tres muestras de dirección (`prototipo/arreglos.py`)
+
+Usa los mismos bancos e imagen, y dos obras de Mutopia (dominio público; el canon de Bach va escrito en el script):
+
+| Archivo en `obra/` | sha256 |
+|---|---|
+| `LesSauvages.mid` | `2e68b87d0bc57e72baf8681f86f42b72bc16c66b7752851b236d434d65e13157` |
+| `SchumannOp15No01.mid` | `e58e708afe8b31c634a0e9f3354a4ed94670e929d82926f7ff49dea3ebe146c2` |
+
+```bash
+cd ~/.local/share/galivelop-audio/muestreado/obra
+curl -o LesSauvages.mid https://www.mutopiaproject.org/ftp/RameauJP/sauvages/sauvages.mid
+curl -o SchumannOp15No01.mid https://www.mutopiaproject.org/ftp/SchumannR/O15/SchumannOp15No01/SchumannOp15No01.mid
+```
+
+```bash
+python3 prototipo/arreglos.py comprobar
+gvrun hold cpu --app gvmg -- python3 prototipo/arreglos.py hacer --salida <carpeta> --video <mp4>
+```
+
+`--video` es el vídeo montado sobre el que se escuchan (44,8 s o más; se usa su imagen, no su sonido). `--salida` va fuera del repo. Escribe
+`muestra-5..7` en WAV, MP3 y MP4 y `fuentes.json`, todas a -20 LUFS y sin limitador; si algo falla, en la carpeta queda lo que había.
+
+Las pruebas de `test_sonido.py` que miden audio necesitan numpy y scipy; sin ellos salen saltadas. Se corren en la imagen:
+
+```bash
+podman run --rm --network none -v "$PWD":/repo:ro localhost/galivelop-muestreado:1 python3 -B -m unittest discover -s /repo/prototipo -p test_sonido.py -k Audio
+```
+
 ## Disco
 
 1,6 GB en la carpeta (casi todo, los bancos y su historial de git) y 1,02 GB la imagen, a 2026-12-23.

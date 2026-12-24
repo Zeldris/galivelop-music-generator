@@ -1,4 +1,6 @@
 """Pruebas de las tres muestras de dirección (arreglos.py); sin muestras, sin podman y sin audio."""
+import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -72,6 +74,20 @@ class Voices(unittest.TestCase):
         self.assertEqual([n for n, _, _ in voices["bajo"]], [31, 38, 52])
         self.assertEqual(about["contrabajo_notas_cambiadas_de_octava"], 2)
 
+    def test_rameau_bass_drops_what_starts_over_a_lower_note(self):
+        # Compás 23: mi bemol de dos tiempos abajo y un re encima que, bajado de octava, chocaría con él.
+        left = [(51, 44.0, 45.0), (62, 44.5, 45.0)]
+        voices, _ = arreglos.rameau_voices([[], left])
+        self.assertEqual([n for n, _, _ in voices["bajo"]], [51])
+
+    def test_rameau_ends_on_the_first_beat_of_bar_32_and_lets_it_ring(self):
+        right = [(69, 61.75, 62.0), (70, 62.0, 64.0)]
+        left = [(41, 61.5, 62.0), (46, 62.0, 62.25), (50, 62.25, 62.5), (62, 63.0, 63.25)]
+        voices, _ = arreglos.rameau_voices([right, left])
+        self.assertEqual(voices["derecha"][-1], (70, 124.0, 2.0))
+        self.assertEqual(voices["izquierda"][1:], [(46, 124.0, 2.0), (50, 124.5, 1.5)])
+        self.assertEqual([n for n, _, _ in voices["bajo"]], [41, 46])
+
     def test_other_number_of_tracks(self):
         with self.assertRaisesRegex(ValueError, "2 pistas y el MIDI trae 1"):
             arreglos.quarters([UPPER], 44)
@@ -105,10 +121,15 @@ class Timing(unittest.TestCase):
         return arreglos.tempo_clock(piece["anclas"], piece["forma"])
 
     def test_the_boundaries_fall_on_the_picture(self):
-        for name, position, seconds in (("muestra-5", 72, 21.2), ("muestra-5", 144, 42.4), ("muestra-6", 64, 21.2), ("muestra-6", 128, 42.4),
+        for name, position, seconds in (("muestra-5", 72, 21.2), ("muestra-5", 144, 42.4), ("muestra-6", 64, 21.2), ("muestra-6", 124, 42.4),
                                         ("muestra-7", 28, 28.2), ("muestra-7", 44, 42.4)):
             self.assertAlmostEqual(self.clock(name)(position), seconds, places=9)
-        self.assertLess(abs(self.clock("muestra-7")(16) - 15.4), 0.3)
+        self.assertLess(abs(self.clock("muestra-7")(16) - 14.4), 0.3)
+
+    def test_the_theme_comes_back_at_nearly_the_same_tempo(self):
+        clock = self.clock("muestra-7")
+        first, again = (12 / (clock(a + 12) - clock(a)) for a in (0, 28))
+        self.assertLess(abs(again / first - 1), 0.06)
 
     def test_the_tempo_never_stops_nor_goes_back(self):
         for name, piece in arreglos.PIECES.items():
@@ -127,6 +148,51 @@ class Timing(unittest.TestCase):
     def test_under_the_limit(self):
         self.assertLessEqual(arreglos.LENGTH, sonido.MAX_S)
         self.assertLess(arreglos.FADE[1], arreglos.LENGTH)
+
+
+class Publishing(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.base, self.out = Path(folder.name, "base"), Path(folder.name, "out")
+        self.out.mkdir()
+        (self.out / "muestra-5.wav").write_bytes(b"de antes")
+        (self.out / "fuentes.json").write_text("de antes")
+
+    def make(self, broken=None):
+        run, level = subprocess.run, {"lufs": -20.0, "pico": -10.0, "lra": 1.0}
+
+        def fake(order, **kw):
+            if order[0] == "git":
+                return run(order, **kw)
+            if order[0] == "podman":
+                work = Path(order[order.index("--trabajo") + 1])
+                empty = {"muestras": {n: {} for n in arreglos.PIECES}, "partes_sueltas": {}, "dudosas": []}
+                (work / "medidas.json").write_text(json.dumps(empty))
+            elif broken and Path(order[-1]).name == broken:
+                raise subprocess.CalledProcessError(1, order)
+            else:
+                Path(order[-1]).write_bytes(b"audio")
+        with mock.patch.object(arreglos, "check_video", return_value=Path("video.mp4")), mock.patch.object(arreglos, "problems", return_value=[]), \
+                mock.patch.object(arreglos.subprocess, "run", fake), mock.patch.object(sonido, "seconds_of", return_value=arreglos.LENGTH), \
+                mock.patch.object(sonido, "loudness", return_value=level):
+            arreglos.make(self.base, self.out, "video.mp4")
+
+    def test_a_failure_half_way_leaves_what_was_there(self):
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.make(broken="muestra-6.mp3")
+        self.assertEqual(sorted(p.name for p in self.out.iterdir()), ["fuentes.json", "muestra-5.wav"])
+        self.assertEqual((self.out / "muestra-5.wav").read_bytes(), b"de antes")
+        self.assertEqual((self.out / "fuentes.json").read_text(), "de antes")
+
+    def test_the_card_carries_the_whole_piano_credit(self):
+        self.make()
+        card = json.loads((self.out / "fuentes.json").read_text())
+        self.assertEqual((self.out / "muestra-5.wav").read_bytes(), b"audio")
+        self.assertEqual(len(list(self.out.iterdir())), 10)
+        self.assertEqual(card["cadena"]["objetivo_lufs"], -20.0)
+        doc = " ".join((HERE.parent / "motor/muestreado.md").read_text().split())
+        self.assertIn(f"«{card['creditos']}»", doc)
 
 
 class Refusals(unittest.TestCase):

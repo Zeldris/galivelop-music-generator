@@ -185,6 +185,57 @@ class Gaps(unittest.TestCase):
             sonido.excerpt(TRACKS[:3] + [[(30, F, F + 1)]])
 
 
+class AnyLayer(unittest.TestCase):
+    def test_a_note_in_another_layer_is_enough_and_a_note_in_none_is_not(self):
+        with tempfile.TemporaryDirectory() as folder:
+            base = fake_base(folder)
+            bank = base / "bancos/salamander/Samples"
+            for path in bank.glob("*.flac"):
+                path.unlink()
+            # Cada capa tiene un do grave; el do central solo está en la 5.
+            for name in (*(f"C3v{c}.flac" for c in sonido.INSTRUMENTS["piano"]["capas"]), "C4v5.flac"):
+                (bank / name).touch()
+            def gaps(note, **kw):
+                return "\n".join(sonido.missing(base, head, works=[], reach={"piano": {note}}, **kw))
+            self.assertIn("C4", gaps(60))
+            self.assertEqual(gaps(60, any_layer=True), "")
+            self.assertRegex(gaps(120, any_layer=True), r"ninguna a 1 semitono\(s\) o menos de C9")
+
+
+try:
+    import numpy
+except ImportError:
+    numpy = None
+
+
+@unittest.skipUnless(numpy, "sin numpy: estas dos pruebas se corren dentro de la imagen (motor/muestreado.md)")
+class Audio(unittest.TestCase):
+    def test_a_wide_take_is_levelled_by_what_is_heard_not_by_its_mono_sum(self):
+        t = numpy.arange(48000) / 48000
+        tone = sum(numpy.sin(2 * numpy.pi * 440 * h * t) / h for h in (1, 2, 3)) * 0.1
+        wide = numpy.stack([tone, -0.6 * tone], 1)         # casi en contrafase: en mono se cancela
+        with mock.patch.object(sonido, "load", return_value=(48000, wide)):
+            mono, heard = sonido.measure_sample("x", 69), sonido.measure_sample("x", 69, 0.6)
+        expected = 10 * numpy.log10(numpy.mean(tone[:19200] ** 2) * (0.2 ** 2 + (0.8 * 0.6) ** 2))
+        self.assertAlmostEqual(heard["rms"], expected, delta=0.1)
+        self.assertGreater(heard["rms"] - mono["rms"], 8)
+
+    def test_with_padding_the_fade_ends_where_it_says(self):
+        short = numpy.ones((sonido.RATE, 2)) * 0.1         # las notas acaban al segundo y se piden dos
+        def fake(order, **kw):
+            Path(order[order.index("--wav") + 1]).touch()
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(sonido, "samples", return_value=[(60, 0, Path(folder, "bancos/a"))]), \
+                mock.patch.object(sonido, "measure_sample", return_value={"cents": 0, "rms": -20.0, "cresta": 13.0, "offset": 0}), \
+                mock.patch.object(sonido.subprocess, "run", fake), mock.patch.object(sonido, "load", return_value=(sonido.RATE, short)):
+            hall = numpy.zeros((10, 2))
+            hall[0] = 1
+            def mix(**kw):
+                return sonido.mix_parts(Path(folder), Path(folder), "p", (("v", "piano", 0, 0.0),), [[(60, 60, 0.0, 1.0)]], hall, -16, 2.0, {}, {}, {},
+                                        tail_s=0.5, **kw)
+            self.assertEqual(len(mix()), sonido.RATE)
+            self.assertEqual(len(mix(pad=True)), 2 * sonido.RATE)
+
+
 class Output(unittest.TestCase):
     def refused(self, out, base):
         with self.assertRaisesRegex(SystemExit, "dentro del repo"):
