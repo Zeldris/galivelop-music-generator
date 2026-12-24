@@ -26,6 +26,12 @@ Se rechaza cualquier otro hueco de 0,5 s o más.
 4. [ ] La pieza entera en español, su Escucha y, con el sí, la inglesa.
 5. [ ] Entrega con `gvsd deliver`: los dos WAV y sus huellas. El audio aún no entra en git (repo público): decidir antes cómo se entrega.
 
+## Mensaje del Origen (2026-12-24, 08:02 UTC)
+
+- El encargo es la guía, no un límite: si al ver el vídeo va mejor otra música, se propone. Se pueden entregar varias candidatas; elige la persona de oído.
+- Los tiempos, las marcas y las huellas no cambian.
+- Delante y detrás irán otros dos sonidos, que no alargan esta pista: son la petición `P-afnkdj` (Q-18, sin decidir). La tonalidad tiene que casar con la de esta música.
+
 ## Tres muestras de dirección: el plan (2026-12-24)
 
 Las tres cubren el mismo tramo del borrador en español, de 31,2 a 76,2 s (45 s): voz, la marca en que se abre (59,52), el final de la voz (68,14) y la cola.
