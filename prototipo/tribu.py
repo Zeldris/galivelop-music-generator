@@ -171,19 +171,21 @@ def drums_of(piece):
     return sorted(hits + [("maza", 102, END, 0.0), ("bombo", 102, END, 0.0)], key=lambda h: h[2])
 
 
-def on_mark(beat):
-    return any(abs(beat - a) < 0.01 for a, _ in ANCHORS)
+def on_mark(beat, anchors=ANCHORS):
+    return any(abs(beat - a) < 0.01 for a, _ in anchors)
 
 
-def perform(piece, seed=sonido.SEED):
-    """{voz: [(nota, fuerza, inicio, fin)]} en segundos."""
+def perform(piece, seed=sonido.SEED, clock=CLOCK, anchors=ANCHORS, end=END, hold=HOLD, force=FORCE, voices=None):
+    """{voz: [(nota, fuerza, inicio, fin)]} en segundos. Lo que empieza en el pulso `end` o después se suelta en `hold`.
+
+    Sin más argumentos, la muestra; `tarkor.py` trae su reloj, sus marcas y sus voces ya escritas."""
     played = {}
-    for index, (voice, notes) in enumerate(voices_of(piece).items()):
+    for index, (voice, notes) in enumerate((voices_of(piece) if voices is None else voices).items()):
         rng, out = random.Random(seed * 31 + index), []
         for note, at, length in sorted(notes, key=lambda x: (x[1], x[0])):
-            begin = max(CLOCK(at) + (0 if on_mark(at) else rng.gauss(0, 0.006)), 0)
-            stop = HOLD if at >= END else CLOCK(at + length) + 0.04
-            velocity = sonido.curve(FORCE, at) + WEIGHT[voice] + rng.uniform(-3, 3)
+            begin = max(clock(at) + (0 if on_mark(at, anchors) else rng.gauss(0, 0.006)), 0)
+            stop = hold if at >= end else clock(at + length) + 0.04
+            velocity = sonido.curve(force, at) + WEIGHT[voice] + rng.uniform(-3, 3)
             out.append((note, int(min(max(velocity, 25), 115)), begin, max(stop, begin + 0.15)))
         played[voice] = sonido.damped(out)
     return played
@@ -227,8 +229,10 @@ def problems(base):
 
 # --- Dentro de la imagen ---------------------------------------------------------------------------------------------------------------------
 
-def one_hit(path, top):
-    """El golpe a 48 kHz, estrechado como las demás tomas, desde su ataque y con 0,15 s de cuerpo a nivel 1."""
+def one_hit(path, top, fade_out=0.0):
+    """El golpe a 48 kHz, estrechado como las demás tomas, desde su ataque y con 0,15 s de cuerpo a nivel 1.
+
+    `fade_out`: segundos de fundido al final. Con 0, el corte a los 3 s es en seco, y así están hechas las muestras elegidas."""
     import numpy as np
     from scipy.signal import butter, resample_poly, sosfilt
     rate, x = sonido.load(path)
@@ -242,16 +246,22 @@ def one_hit(path, top):
     ramp = int(0.002 * sonido.RATE)
     x[:ramp] *= np.linspace(0, 1, ramp)[:, None]
     x /= np.sqrt(np.mean(x[:int(0.15 * sonido.RATE)] ** 2))
+    if fade_out:
+        tail = min(int(fade_out * sonido.RATE), len(x))
+        x[-tail:] *= np.linspace(1, 0, tail)[:, None]
     # Se redondea el pico: sin esto, el golpe obliga a bajar todo lo demás; y sus armónicos son lo que se oye de un tambor grave en la tele.
     return ROUND * np.tanh(x / ROUND)
 
 
-def drum_bus(base, hits, hall, room_db, used, seed=sonido.SEED):
-    """Los tambores con su sala. Nunca suena dos veces seguidas la misma toma si hay otra."""
+def drum_bus(base, hits, hall, room_db, used, seed=sonido.SEED, clock=CLOCK, anchors=ANCHORS, seconds=FADE[1], fade_out=0.0):
+    """Los tambores con su sala, durante `seconds`. Nunca suena dos veces seguidas la misma toma si hay otra. `fade_out`, como en `one_hit`.
+
+    `room_db` no es lo mismo que en `sonido.mix_parts`: allí se iguala antes el nivel de la sala al de lo seco, y aquí no, así que la sala queda unos
+    4 dB por encima de lo que se pide (con -12 salen unos -8). Se deja así porque es el sonido de la muestra elegida."""
     import numpy as np
     from scipy.signal import fftconvolve
     rng, last, cache = random.Random(seed), {}, {}
-    size = int(FADE[1] * sonido.RATE)
+    size = int(seconds * sonido.RATE)
     bus = np.zeros((size, 2))
     for drum, velocity, beat, pan in hits:
         layers = takes(base, drum)
@@ -259,8 +269,8 @@ def drum_bus(base, hits, hall, room_db, used, seed=sonido.SEED):
         path = rng.choice([p for p in layer if p != last.get(drum)] or layer)
         last[drum] = path
         used.setdefault(drum, set()).add(str(path.relative_to(base / "bancos")))
-        x = cache[path] if path in cache else cache.setdefault(path, one_hit(path, DRUMS[drum][4]))
-        at = int(max(CLOCK(beat) + (0 if on_mark(beat) else rng.gauss(0, 0.005)), 0) * sonido.RATE)
+        x = cache[path] if path in cache else cache.setdefault(path, one_hit(path, DRUMS[drum][4], fade_out))
+        at = int(max(clock(beat) + (0 if on_mark(beat, anchors) else rng.gauss(0, 0.005)), 0) * sonido.RATE)
         n = min(len(x), size - at)
         gain = 10 ** ((DRUMS[drum][3] + (velocity - 100) * 0.25 + rng.uniform(-0.7, 0.7)) / 20)
         bus[at:at + n] += x[:n] * gain * np.array([min(1, 1 - pan), min(1, 1 + pan)])
@@ -275,12 +285,13 @@ def middle_level(x):
     return float(10 * np.log10(np.mean(sosfilt(butter(2, [80, 5000], "band", fs=sonido.RATE, output="sos"), x, axis=0) ** 2) + 1e-12))
 
 
-def inside(base, work):
+def inside(base, work, pieces=None):
+    """Toca `pieces` (sin decir nada, todas las muestras) y deja en `work` cada mezcla y las medidas."""
     import numpy as np
     from scipy.io import wavfile
     base, work = Path(base), Path(work)
     facts, report, hall = {}, {"muestras": {}, "partes_sueltas": {}}, sonido.room()
-    for name, piece in PIECES.items():
+    for name, piece in (PIECES if pieces is None else pieces).items():
         used, played = {}, perform(piece)
         heard = sonido.without_unisons(piece["partes"], played)
         notes = sonido.mix_parts(base, work, name, piece["partes"], heard, hall, piece["sala"], FADE[1], facts, used, report["partes_sueltas"],
