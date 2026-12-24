@@ -200,3 +200,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Darla por buena si la voz se entiende en la tele y no se hace larga; con el sí, se toca la inglesa
 - Answer: sí: «perfecto!»
 - Answered: 2026-12-24
+
+## Q-23
+- Refs: GVMG-5
+- Status: open
+- Asked: 2026-12-24
+- Question: Entrega de los dos audios de P-h7jkhy al generador de vídeos: ¿a) por la carpeta de este equipo, con sus huellas y sin publicarlos, o b) subidos al repositorio, que es público?
+- Recommendation: a: nada se publica y se puede volver a tocar igual con el código

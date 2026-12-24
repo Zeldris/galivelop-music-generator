@@ -86,6 +86,15 @@ La persona eligió **`voz-4`** (Q-21: «nos quedamos con voz-4»). No dijo el vo
 - La música va subiendo: -21,6 LUFS al entrar, -18,9 antes de la marca y -17,9 después. Suena unos 3 dB más a la izquierda, como `voz-4`.
 - **Falta:** revisar `a9b864c` y `00ebf86` (código nuevo, leído por la sesión pero sin revisión aparte; mirar `MIN_RISE`, bajado de 2,5 a 1,0 dB); fusionar en la rama de trabajo; la inglesa.
 
+## Lo que está en marcha (2026-12-24, 10:35): empieza por aquí tras un `/clear`
+
+1. **La inglesa:** un `gw-worker` la toca en el worktree `.claude/worktrees/agent-a8c8ca1cbd119e0f8` (`presentacion.py hacer --idioma en`), con salida en `escuchas/presentacion/entera-en/`. Tiempos: 5,34,
+   11,73, 60,18, 69,05 y 77,1; acorde final en 72,21. La española tiene que seguir saliendo idéntica (WAV `7701855534a7`). Si no hay commit suyo, mirar `git status` del worktree antes de repetir nada.
+2. **La revisión** de `3d035f3`, `a9b864c` y `00ebf86`: un `gw-reviewer`, sin escribir nada. Si su informe se pierde, se repite.
+3. **Después:** comprobar la inglesa aparte del script (duración, volumen, pico, huecos, desfase de la voz, imagen y huella del borrador, `56087bc89386`), dársela a escuchar, aplicar la revisión, fusionar
+   `agent/GVMG-5-voz` en `feat/GVMG-4-primera-toma`.
+4. **Entrega:** según Q-23. Al Origen: la música va a 15 LU bajo la voz (su montaje pone 18) y en do mayor.
+
 ## Cómo retomarlo tras un `/clear` (2026-12-24)
 
 Al cerrar la sesión, el primer encargo seguía en marcha y el segundo ya había acabado:
