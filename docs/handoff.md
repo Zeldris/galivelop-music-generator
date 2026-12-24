@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `docs/roadmap-1.0`, desde `origin/version/0.1.0` con el PR #3 fusionado (2026-12-24, CI en verde) |
-| **Fase / tarea** | Sesión de diseño del roadmap de la 0.0.0 a la 1.0.0 (`docs/tasks/roadmap-1.0.md`). Ronda 1 respondida (Q-32 a Q-41, D-12 a D-18 del DDD); ronda 2 preguntada (Q-42 a Q-50) |
+| **Fase / tarea** | Sesión de diseño del roadmap de la 0.0.0 a la 1.0.0 (`docs/tasks/roadmap-1.0.md`). Rondas 1 y 2 respondidas (Q-32 a Q-50); `docs/roadmap.md` nuevo, propuesto |
 | **Último punto estable** | 0.0.0 en `main` (PR #1, `e6bea2d`); Ficha reproducible y roadmap en `version/0.1.0` (PR #2, `71fa16c`) |
-| **Siguiente paso** | Leer las respuestas a Q-42 a Q-50 y escribir el `docs/roadmap.md` nuevo para que la persona lo apruebe. Licencia de Stability releída (2026-12-24, lectura nuestra): publicar solo audio no parece pedir «Powered by Stability AI»; repartir una herramienta que use el modelo, sí, con su aviso. Cabe en D-17. Aviso del disco y la SD enviado por `gvsd` a los repos (el de runtime, `A-fcxj18`), sin `verinews`, que es de otra persona. `P-ghffwg` (Tarkor) **entregada**: no rehacer nada hasta que la persona diga si la toma sirve. Sin `gvrun` en la máquina, vaciar `checkWrapper` en `.claude/gw.json`. CPU pesada: `gvrun hold cpu --app gvmg -- <orden>`. Presupuesto de compactaciones: 2 |
+| **Siguiente paso** | Que la persona apruebe `docs/roadmap.md`; entonces, marcarlo aprobado, PR de `docs/roadmap-1.0` a `version/0.1.0` y cerrar la 0.1.0 (GVMG-29). `P-ghffwg` (Tarkor) **entregada**, sin cerrar: no rehacer nada hasta que la persona diga si la toma sirve. `escuchas`, `trabajo` y `models` de `~/.local/share/galivelop-audio` pasan a `/run/media/deck/SD128/galivelop/galivelop-music-generator/`, con un enlace en la ruta antigua: sin la SD montada no se leen. Sin `gvrun` en la máquina, vaciar `checkWrapper` en `.claude/gw.json`. CPU pesada: `gvrun hold cpu --app gvmg -- <orden>`. Presupuesto de compactaciones: 2 |
 | **Check** | `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`, `python3 -m unittest discover -s prototipo`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde |
 
 ## Para la próxima publicación

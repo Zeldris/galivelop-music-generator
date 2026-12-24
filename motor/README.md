@@ -5,7 +5,7 @@ Ya montado en esta máquina, en `~/.local/share/galivelop-audio/` (fuera de git)
 - `src/acestep.cpp`: [repo](https://github.com/ServeurpersoCom/acestep.cpp) en el commit `dea01b490beb0a58dfd6d4b8d37bfb8392236176`, compilado con Vulkan
   el 2026-12-22 (`build/ace-lm` y `build/ace-synth`).
 - `models/`: cuatro archivos GGUF (4,4 GB) de [Serveurperso/ACE-Step-1.5-GGUF](https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF), con la huella
-  comprobada contra `SHA256SUMS`.
+  comprobada contra `SHA256SUMS`. Desde el 2026-12-24 es un enlace a la SD (`/run/media/deck/SD128/galivelop/galivelop-music-generator/models`), que tiene que estar montada.
 - Imagen de podman `localhost/galivelop-audio:1`, hecha con el `Containerfile` de esta carpeta.
 
 Para rehacerlo:

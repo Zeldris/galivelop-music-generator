@@ -4,7 +4,8 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 
 ## Pendiente
 
-- DDD: licencia del modelo de efectos sin confirmar (D-4).
+- Stable Audio 3: licencia leída el 2026-12-24 (gratis hasta 1 M USD al año, con registro para uso comercial). Falta comprobar que su lista `/core-models` incluye la 3.0 (GVMG-7).
+- Los scripts de `prototipo/` no comprueban si la SD está montada; sin ella, `escuchas`, `trabajo` y `models` fallan por el enlace roto (GVMG-38).
 - Imagen de podman: el `Containerfile` parte de `archlinux:latest`, así que no se puede rehacer igual. Guardar un `podman save` o la lista de paquetes (GVMG-24).
 - Lista de nombres privados (`.claude/gw.local.json`, no se sube): creada el 2026-12-22 solo con el usuario del correo; si hay más nombres (clientes, personas, proyectos), los pone la persona.
 - `prototipo/tomas.py`: con SIGTERM o al cerrar la terminal no se quita el contenedor; solo lo corta `--timeout` (1500 s).

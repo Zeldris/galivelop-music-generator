@@ -374,63 +374,81 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-42
 - Refs: roadmap-1.0
-- Status: open
+- Status: answered
 - Asked: 2026-12-24
 - Question: ¿Vale el catálogo ampliado de 28 familias (21 de música y 7 de sonido) y sus oleadas? Música: O1 cámara y acústica, clásica, percusión épica, ambient, lo-fi; O2 hip-hop y trap, house y techno, drum and bass, synthwave, chiptune; O3 rock, metal, funk y soul, jazz y blues, pop, latina y reggae; O4 folk y medieval, músicas del mundo, orquestal de cine, terror y tensión, comedia e infantil. Sonido: ambientes, efectos, foley, interfaz, marca, magia y ciencia ficción, criaturas sin voz
 - Recommendation: Sí, las 28, en cuatro oleadas
+- Answer: ok, e incluiría también el tema de tambores, sonidos guturales y fantasía, por el tema de Tarkor
+- Answered: 2026-12-24
 
 ## Q-43
 - Refs: roadmap-1.0
-- Status: open
+- Status: answered
 - Asked: 2026-12-24
 - Question: ¿Qué pide la 1.0.0 si alguna familia no llega con medios gratuitos?
 - Recommendation: Las 28 intentadas y 22 admitidas como mínimo; las demás salen marcadas beta, con lo que falla escrito
+- Answer: se intenta y se valora
+- Answered: 2026-12-24
 
 ## Q-44
 - Refs: roadmap-1.0
-- Status: open
+- Status: answered
 - Asked: 2026-12-24
 - Question: Validación determinista: ¿bloquea lo técnico (volumen, clics, cortes, bucle, licencia, huellas) y también la coherencia medible (tonalidad, tempo, motivo, repetición, marcas, sitio para la voz)?
 - Recommendation: Sí: bloquea solo fallos objetivos, con umbrales por familia, y cada rechazo de la persona se convierte en comprobación si se puede medir
+- Answer: sí
+- Answered: 2026-12-24
 
 ## Q-45
 - Refs: roadmap-1.0
-- Status: open
+- Status: answered
 - Asked: 2026-12-24
 - Question: Validación agéntica: ¿un agente de contexto limpio, que no hizo la pieza y no puede oírla, juzga partitura, medidas, espectrogramas y modelos de escucha locales contra la Dirección?
 - Recommendation: Sí: puede rechazar o avisar, nunca aprobar, y se calibra con las Escuchas ya apuntadas
+- Answer: sí
+- Answered: 2026-12-24
 
 ## Q-46
 - Refs: roadmap-1.0
-- Status: open
+- Status: answered
 - Asked: 2026-12-24
 - Question: Validación humana: ¿qué pide admitir una familia?
 - Recommendation: Dos piezas distintas aprobadas por familia, en cascos y en la tele, a ciegas contra una grabación profesional de licencia libre
+- Answer: la aprobación de un humano, sin más
+- Answered: 2026-12-24
 
 ## Q-47
 - Refs: roadmap-1.0
-- Status: open
+- Status: answered
 - Asked: 2026-12-24
 - Question: ¿Se elige motor con un torneo por familia, en lugar de uno fijo?
 - Recommendation: Sí: el mismo encargo por cada vía posible (código e instrumentos grabados, síntesis, modelo, mezcla de vías); gana la que mejor pase las tres validaciones, y eso queda como Receta de la familia
+- Answer: sí
+- Answered: 2026-12-24
 
 ## Q-48
 - Refs: roadmap-1.0
-- Status: open
+- Status: answered
 - Asked: 2026-12-24
 - Question: Estudio de voz: ¿voice-generator entrega la voz limpia y los tiempos, y este repo hace la guía (melodía y tempo), la mejora, la monta y entrega la mezcla y las pistas sueltas?
 - Recommendation: Sí: primero voz hablada, en una versión temprana; la cantada, en una versión propia que depende de que voice-generator sepa cantar
+- Answer: voice-generator + music-generator
+- Answered: 2026-12-24
 
 ## Q-49
 - Refs: roadmap-1.0
-- Status: open
+- Status: answered
 - Asked: 2026-12-24
 - Question: ¿Se aplica así el reparto entre disco y SD en este repo?
 - Recommendation: Sí: a la SD las escuchas, el trabajo y los pesos de ACE-Step (se mueven, no se borran); bancos y modelos en uso, en el disco interno con tope de 20 GB
+- Answer: ok
+- Answered: 2026-12-24
 
 ## Q-50
 - Refs: roadmap-1.0
-- Status: open
+- Status: answered
 - Asked: 2026-12-24
 - Question: ¿La herramienta estable es una orden gmusic, como gimg y gvoice, con página local de Escucha?
 - Recommendation: Sí: orden gmusic en Python, sobre gvrun, y una página local para escuchar y comparar
+- Answer: no es gmusic, es gvmg, y es gvig; pero sí, como dices
+- Answered: 2026-12-24
