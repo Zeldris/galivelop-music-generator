@@ -88,7 +88,7 @@ La persona eligió **`voz-4`** (Q-21: «nos quedamos con voz-4»). No dijo el vo
 
 ## Lo que está en marcha (2026-12-24, 10:35): empieza por aquí tras un `/clear`
 
-1. **La inglesa: hecha y comprobada aparte del script** (`e529346`), en `escuchas/presentacion/entera-en/`; espera su Escucha (Q-24). 77,1 s, -20,0 LUFS, pico -4,5; con la voz, -14,0 y -1,5; entra en 5,34;
+1. **La inglesa: hecha y comprobada aparte del script** (`e529346`), en `escuchas/presentacion/entera-en/`; aprobada por la persona (Q-24, 2026-12-24: «perfecto»). 77,1 s, -20,0 LUFS, pico -4,5; con la voz, -14,0 y -1,5; entra en 5,34;
    voz sin desfase; imagen igual al borrador `56087bc89386`. WAV `edbfdf69bf25`; la española, `7701855534a7`.
 2. **La revisión** de `3d035f3`, `a9b864c` y `00ebf86`: acabada, nada grave; los arreglos los hace el mismo `gw-worker` tras la inglesa, sin cambiar el audio (commit con `Findings: 7`): la entrada se comprueba
    después de borrar lo de antes, las marcas del arpegio pasan con cualquier nota, faltan tests de `make`, `dentro` esquiva la puerta, `read_order` no mira `id` ni `idioma`, `check_mix` sin máximo, y

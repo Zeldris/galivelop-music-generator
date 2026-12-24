@@ -212,7 +212,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-24
 - Refs: GVMG-5
-- Status: open
+- Status: answered
 - Asked: 2026-12-24
 - Question: Pieza entera en inglés de P-h7jkhy (entera-en): ¿la das por buena?
 - Recommendation: Darla por buena si la voz inglesa se entiende igual de bien; con el sí, se entregan las dos
+- Answer: sí: «perfecto»
+- Answered: 2026-12-24
