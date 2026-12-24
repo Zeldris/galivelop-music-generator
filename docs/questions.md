@@ -230,7 +230,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-26
 - Refs: GVMG-5
-- Status: open
+- Status: answered
 - Asked: 2026-12-24
 - Question: Cierre del sonido de marca (P-afnkdj): ¿valen cierre-6 y cierre-8 (este, sobre el final de la presentación en español y en inglés), y qué hay que cambiarles?
 - Recommendation: Darlos por buenos si se reconoce el motivo de la entrada y el final suena a cerrado; si no, decir cuál y qué falla. Con cascos y en la tele
+- Answer: sí: «perfecto»
+- Answered: 2026-12-24

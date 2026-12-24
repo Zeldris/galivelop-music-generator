@@ -18,7 +18,7 @@ Texto completo, con la muestra y los tiempos: `gvsd show P-afnkdj`. **No ha sali
 3. [x] Tres candidatas de la entrada en do mayor (`prototipo/marca.py`), montadas sobre la muestra: `~/.local/share/galivelop-audio/escuchas/marca/`. Mismo fondo en las tres.
    `entrada-1`, arpa, sube y se abre; `entrada-2`, piano, va y vuelve; `entrada-3`, arpa celta, baja y se posa. Falta revisar el código antes de fusionar a versión.
 4. [x] Elegida por la persona el 2026-12-24 (Q-25): **`entrada-1`**, sin cambios y con su mar de Malpica (pidió el de `aporee_44997_51127` y lo retiró: no se cambia).
-5. [ ] El cierre sobre `entrada-1` (arpa y contrabajo; sol4, do5, si4, mi5), en do mayor, y su Escucha. Es el mismo motivo, más largo y resuelto en do. Mismas fuentes de mar y gaviota.
+5. [x] El cierre sobre `entrada-1` (arpa y contrabajo; sol4, do5, si4, mi5), en do mayor, y su Escucha. Es el mismo motivo, más largo y resuelto en do. Mismas fuentes de mar y gaviota.
    - **6 s:** la ola baja en 0-0,8; de día, con gaviotas, hasta 2,6; apoyo hacia el 3,9; se apaga en 5,3-5,9.
    - **8 s:** sin ola al principio; apoyo en el 4,1; se apaga en 7,3-7,9. Se prueba sobre el final de `entera-es` y `entera-en` (`escuchas/presentacion/`).
    - **Hechos** `cierre-6` y `cierre-8` en `~/.local/share/galivelop-audio/escuchas/marca/cierre/` (`marca.py hacer cierre`): las cuatro notas de la entrada, más lentas, y re y do.
@@ -26,8 +26,9 @@ Texto completo, con la muestra y los tiempos: `gvsd show P-afnkdj`. **No ha sali
    - Prueba sobre los últimos 16 s de `entera-es` y `entera-en`: pico de -0,8 y -1,9 dBTP (sin el cierre, -1,5 y -1,9). Quien haga la mezcla final en español
      tiene que bajarla un poco si pide -1 dBTP.
    - Los tiempos ya son datos de cada forma (`FORMS`); el audio de `entrada-1` no ha cambiado (sha256 `cc900aaf…6a05`).
-   - **Falta su Escucha** (Q-26). Después, revisar `marca.py` y `test_marca.py`.
-6. [ ] Entrega con `gvsd deliver`: decidir antes cómo, porque el audio aún no entra en git.
+   - Aprobados por la persona, sin cambios (Q-26, 2026-12-24: «perfecto»).
+6. [ ] Entrega con `gvsd deliver` y la ficha `encargos/P-afnkdj.entrega.json`, por la carpeta local como en Q-23. Hasta que el Origen la cierre, no mover ni rehacer `escuchas/marca/`.
+7. [ ] Revisar `marca.py` y `test_marca.py` antes de fusionar a versión.
 
 ## Mensaje del Origen (2026-12-24, 09:03 UTC)
 
