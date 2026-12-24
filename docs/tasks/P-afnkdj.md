@@ -12,7 +12,7 @@ Texto completo, con la muestra y los tiempos: `gvsd show P-afnkdj`. **No ha sali
 
 ## Pasos
 
-1. [ ] Q-19 (abierta): ¿el motivo sirve también para otros tipos de vídeo?
+1. [x] Q-19 (2026-12-24): cada tipo de vídeo tendrá su propia melodía; esta es la del taller, y puede ir ligada a su ambiente. Los demás tipos se piden aparte.
 2. [ ] Buscar las grabaciones de ambiente, con licencia que permita el uso y apuntando la fuente.
 3. [ ] Con la dirección de `P-h7jkhy` elegida: dos o tres candidatas de la entrada, en una tonalidad que case, montadas sobre la muestra.
 4. [ ] Escucha y elección de la persona, con cascos y en la tele.

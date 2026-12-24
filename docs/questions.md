@@ -167,7 +167,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-19
 - Refs: GVMG-5
-- Status: open
+- Status: answered
 - Asked: 2026-12-24
 - Question: Si se acepta P-afnkdj, ¿el motivo de tres o cuatro notas debe servir también para los demás tipos de vídeo, cambiando solo el ambiente?
 - Recommendation: Sí: un motivo de tres o cuatro notas que funcione solo, sin depender del ambiente; cuesta poco si se decide antes de componerlo
+- Answer: b: una melodía distinta según el tipo de vídeo; esta es la del taller
+- Answered: 2026-12-24
