@@ -27,3 +27,11 @@ La persona cambió y aprobó la imagen (`P-gh7ncq`). Duraciones iguales, 3,2 s y
 - **Cierre** (sustituye a los tiempos del encargo): 0-0,8 igual; 0,8-2,6 de día, ya sin el nombre; 2,6-3,7 anochece; **el momento del cierre es hacia el 3,9** (2,9-4,3) y ahí se apoya el motivo;
   5,3-5,9 se apaga.
 - **Tonalidad: do mayor**, la de `voz-4` de `P-h7jkhy`. Dicha al Origen por el hilo.
+
+## Mensaje del Origen (2026-12-24, 10:24 UTC): el cierre de la presentación dura 8 s
+
+Medido por ellos, contado desde que acaba la voz, igual en es y en: 1,2-2,7 anochece; **el momento del cierre es el 4,1**; 7,3-7,9 se apaga; acaba en 8,0. La entrada no cambia. Debajo sigue la música de
+`P-h7jkhy`, cuyo acorde final (do mayor) entra a los 3,16 s de acabar la voz, en los dos idiomas.
+
+**Contestado:** habrá dos cierres con el mismo motivo, el de 6 s (vídeos del taller, apoyo hacia el 3,9) y el de 8 s (presentación, apoyo en el 4,1), este probado sobre el final de `entera-es` y `entera-en`.
+Motivo y ambiente en pistas separadas, solo si salen bien. **Primero, dos o tres candidatas de la entrada, sin esperar al cierre:** ellos las montan en el vídeo para que la persona elija de oído.
