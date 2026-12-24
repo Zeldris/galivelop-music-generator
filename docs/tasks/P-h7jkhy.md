@@ -61,8 +61,9 @@ Al cerrar la sesión, el primer encargo seguía en marcha y el segundo ya había
 
 - **La persona eligió `voz-2`** (Q-20, 2026-12-24): «son todas un poco tristes pero la que mas me gusta es la 2 pero le subiria un poco el volumen cuando lo mezclas con la voz».
   - Volumen: `voz-2` con la música a 15 y a 12 LU bajo la voz (era 18), en `escuchas/presentacion/volumen/`. Falta que elija una; el volumen final lo pone el montaje, así que se le dice al Origen.
-  - Tristeza: en marcha `voz-4`, el mismo preludio por sus compases claros (7-11, 15-19, 1-4 y 35), en `escuchas/presentacion/luminosa/`. Su código aún no está en git: es una copia de `voz.py` en el
-    scratchpad de la sesión (`volumen/voz.py`). Falta comprobarla, darla a escuchar y, si gusta, llevarla a la rama.
+  - Tristeza: hecha y medida `voz-4`, el mismo preludio por sus compases claros (7-11, 15-19, 1-4 y 35), en `escuchas/presentacion/luminosa/`. Su código aún no está en git: es una copia de `voz.py` en el
+    scratchpad de la sesión (`volumen/voz.py`). Espera la Escucha (Q-21), a 18, 15 y 12 LU; si gusta, se lleva a la rama.
+    Dos cosas por arreglar en la pieza entera: en la marca baja 0,6 LU (`voz-2` sube 1,1), porque se abre solo en altura, y tiene un 50 % de su energía en la zona de la voz (`voz-2`, un 24 %).
   - `eleccion` de la hoja sigue sin escribir: se hace con `direccion.py elegir` tras fusionar, con las palabras de la persona.
 - **Código de `agent/GVMG-5-voz`** (`44d48cc`, subida): revisado, nada grave; un `gw-worker` hace los arreglos en su worktree. Luego, leer el diff y fusionar.
 - **Arreglos de `arreglos.py` y `sonido.py`: revisados y fusionados** (2026-12-24, `4ae0e06`). `muestra-5..7` de `P-ghffwg` esperan su Escucha en `~/.local/share/galivelop-audio/escuchas/direcciones/`.

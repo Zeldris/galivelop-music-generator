@@ -182,3 +182,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Escucharlas con cascos y en la tele antes de decidir; vale también «ninguna», diciendo qué falla
 - Answer: voz-2: «son todas un poco tristes pero la que mas me gusta es la 2 pero le subiria un poco el volumen cuando lo mezclas con la voz»
 - Answered: 2026-12-24
+
+## Q-21
+- Refs: GVMG-5
+- Status: open
+- Asked: 2026-12-24
+- Question: Música de la presentación (P-h7jkhy): ¿voz-2 o voz-4 (la luminosa), y con qué volumen bajo la voz, 15 (un poco más alta) o 12 (bastante más alta)?
+- Recommendation: La luminosa (voz-4) si te quita la tristeza sin distraer; el volumen, 15, y subir a 12 solo si en la tele se entienden todas las palabras
