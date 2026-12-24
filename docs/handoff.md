@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `feat/GVMG-4-primera-toma` → PR #3 → `version/0.1.0`. La siguiente tarea va en una rama nueva, `docs/roadmap-1.0`, desde `origin/version/0.1.0` con el PR #3 ya fusionado |
-| **Fase / tarea** | Sesión de diseño del roadmap de la 0.0.0 a la 1.0.0 (`docs/tasks/roadmap-1.0.md`) |
+| **Rama** | `docs/roadmap-1.0`, desde `origin/version/0.1.0` con el PR #3 fusionado (2026-12-24, CI en verde) |
+| **Fase / tarea** | Sesión de diseño del roadmap de la 0.0.0 a la 1.0.0 (`docs/tasks/roadmap-1.0.md`). Ronda 1 preguntada: Q-32 a Q-41 |
 | **Último punto estable** | 0.0.0 en `main` (PR #1, `e6bea2d`); Ficha reproducible y roadmap en `version/0.1.0` (PR #2, `71fa16c`) |
-| **Siguiente paso** | Comprobar que el PR #3 está fusionado (`gh pr view 3`); si no, fusionarlo con el CI en verde. Después, en **Opus con esfuerzo alto**, la sesión de diseño del **roadmap** que pidió la persona: `docs/tasks/roadmap-1.0.md`, con la skill `grilling`. `P-ghffwg` (Tarkor) está **entregada** (`ecbe425`); el vídeo va a cambiar y la persona dirá si la toma sirve: no rehacer nada hasta entonces. Sin `gvrun` en la máquina, vaciar `checkWrapper` en `.claude/gw.json`. CPU pesada: `gvrun hold cpu --app gvmg -- <orden>`. Presupuesto de compactaciones: 2 |
+| **Siguiente paso** | Leer las respuestas a Q-32 a Q-41 en `docs/questions.md` y hacer la ronda 2 (skill `grilling`): versiones, herramientas, guías y pruebas de motor. Dos investigaciones en marcha: `docs/research/modelos-sonido.md` y `docs/research/bancos-instrumentos.md`; si no existen, repetirlas. `P-ghffwg` (Tarkor) está **entregada**: no rehacer nada hasta que la persona diga si la toma sirve. Sin `gvrun` en la máquina, vaciar `checkWrapper` en `.claude/gw.json`. CPU pesada: `gvrun hold cpu --app gvmg -- <orden>`. Presupuesto de compactaciones: 2 |
 | **Check** | `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`, `python3 -m unittest discover -s prototipo`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde |
 
 ## Para la próxima publicación

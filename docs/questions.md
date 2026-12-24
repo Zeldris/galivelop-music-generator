@@ -281,3 +281,73 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a
 - Answer: a: «si, pero vamos a cambiar el video aunque pueda que sirva la toma como ejemplo te aviso pero tu mandale eso»
 - Answered: 2026-12-24
+
+## Q-32
+- Refs: roadmap-1.0
+- Status: open
+- Asked: 2026-12-24
+- Question: ¿Para quién genera la 1.0.0: a) todos los proyectos Galivelop, juegos y apps incluidos, b) solo vídeos, o c) además una herramienta que cualquiera pueda instalar?
+- Recommendation: a
+
+## Q-33
+- Refs: roadmap-1.0
+- Status: open
+- Asked: 2026-12-24
+- Question: ¿Entran los sonidos antes de la 1.0.0 (ambientes, efectos, interfaz y sonidos de marca), cambiando lo decidido en D-4 y D-9?
+- Recommendation: Sí
+
+## Q-34
+- Refs: roadmap-1.0
+- Status: open
+- Asked: 2026-12-24
+- Question: ¿Música cantada?
+- Recommendation: Fuera la voz con letra hasta después de la 1.0.0; dentro los coros sin letra
+
+## Q-35
+- Refs: roadmap-1.0
+- Status: open
+- Asked: 2026-12-24
+- Question: ¿Qué familias tiene la 1.0.0 y en qué orden? Música: 1 cámara y acústica, 2 percusión épica y tribal, 3 folk y fantasía medieval, 4 ambient, 5 lo-fi y chill, 6 orquestal de cine, 7 electrónica, synthwave y chiptune, 8 jazz y banda. Sonido: 9 ambientes, 10 efectos, 11 interfaz, 12 marca y cortinillas
+- Recommendation: Las 12 familias, en el orden de la lista
+
+## Q-36
+- Refs: roadmap-1.0
+- Status: open
+- Asked: 2026-12-24
+- Question: ¿Cuándo una familia tiene «calidad muy alta»?
+- Recommendation: Dos piezas distintas aprobadas por familia, en cascos y en la tele, comparadas a ciegas con una grabación profesional de licencia libre
+
+## Q-37
+- Refs: roadmap-1.0
+- Status: open
+- Asked: 2026-12-24
+- Question: ¿Qué motor manda?
+- Recommendation: Instrumentos grabados y código como vía principal; los modelos, donde eso no llega, y cada modelo nuevo se admite solo si gana en una Escucha a ciegas
+
+## Q-38
+- Refs: roadmap-1.0
+- Status: open
+- Asked: 2026-12-24
+- Question: ¿Cuánto disco puede usar este repo y se borran los pesos de ACE-Step?
+- Recommendation: Tope de 20 GB para este repo y borrar los pesos de ACE-Step (4,1 GB, se pueden volver a bajar)
+
+## Q-39
+- Refs: roadmap-1.0
+- Status: open
+- Asked: 2026-12-24
+- Question: ¿Qué licencias se admiten en bancos y modelos?
+- Recommendation: CC0, dominio público, CC BY con crédito y la licencia comunitaria de Stability; nunca lo no comercial ni lo que no declara licencia
+
+## Q-40
+- Refs: roadmap-1.0
+- Status: open
+- Asked: 2026-12-24
+- Question: ¿Hay presupuesto para instrumentos de pago, como Pianoteq (139 a 399 euros)?
+- Recommendation: 0 euros hasta la 1.0.0; si una familia no convence con lo libre, se propone una compra concreta
+
+## Q-41
+- Refs: roadmap-1.0
+- Status: open
+- Asked: 2026-12-24
+- Question: ¿Se cierra la 0.1.0 con lo entregado (P-h7jkhy, P-ghffwg y P-afnkdj) aunque siga abierta la música lo-fi de apertura, P-nqezbg?
+- Recommendation: Sí: cerrarla con las tres piezas ya entregadas y pasar P-nqezbg a la versión del lo-fi
