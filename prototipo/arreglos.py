@@ -15,6 +15,7 @@ import random
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))     # dentro de la imagen se corre con -I
@@ -25,6 +26,12 @@ FADE = (42.6, 44.0)       # la cola suena sola y se apaga aquí; después, silen
 HOLD = 43.6               # las notas finales se sueltan aquí
 EPS = 1e-6
 THIRD = 1 / 3
+LUFS = -20.0              # el volumen de las tres; más bajo solo si a alguna no le caben los picos
+LAST_CHORD = 124          # negra del primer tiempo del compás 32 de Rameau: ahí acaba, en el acorde de si bemol
+RAMEAU_END = 126          # fin de ese primer tiempo (compás de 2/2): lo que sigue es la bajada hacia la vuelta del tema y no se toca
+# La frase que exige motor/muestreado.md para publicar algo con el piano.
+CREDIT = ("Salamander Grand Piano, Alexander Holm, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), "
+          "modificado: ecualizado y mezclado")
 
 # --- Las obras -------------------------------------------------------------------------------------------------------------------------------
 
@@ -40,7 +47,7 @@ WORKS = {
                   "edicion": "notas copiadas a mano de la página 8; esa edición moderna no declara licencia y solo se toman las notas de Bach",
                   "url": "https://archive.org/details/imslp-opfer-bwv-1079-bach-johann-sebastian", "licencia": "obra en dominio público",
                   "sha256": "bc9053cea589b046fcc8b6ac61a685b0b63da310b860d109a70476e9c0dacbd0"},
-    "muestra-6": {"obra": "Les Sauvages, compases 1-32", "autor": "Jean-Philippe Rameau (1683-1764)", "año": 1728,
+    "muestra-6": {"obra": "Les Sauvages, compases 1-31 y el primer tiempo del 32", "autor": "Jean-Philippe Rameau (1683-1764)", "año": 1728,
                   "edicion": "Mutopia-2013/02/21-407, sobre Durand 1895", "licencia": "dominio público",
                   "url": "https://www.mutopiaproject.org/ftp/RameauJP/sauvages/", "archivo": "obra/LesSauvages.mid",
                   "sha256": "2e68b87d0bc57e72baf8681f86f42b72bc16c66b7752851b236d434d65e13157"},
@@ -114,10 +121,17 @@ def bass_octave(note):
     return note
 
 
+def bottom_line(notes):
+    """La línea de abajo: las notas que no empiezan mientras suena (o empieza) otra más grave."""
+    return [(n, a, d) for n, a, d in notes if not any(m < n and b <= a + EPS < b + e - EPS for m, b, e in notes)]
+
+
 def rameau_voices(tracks):
-    right, left = quarters(tracks, 128)
+    right, left = quarters(tracks, RAMEAU_END)
+    # El acorde final se deja sonar: lo que empieza en él dura hasta el final.
+    right, left = ([(n, a, RAMEAU_END - a if a >= LAST_CHORD - EPS else d) for n, a, d in hand] for hand in (right, left))
     lowest = {}
-    for n, a, d in left:
+    for n, a, d in bottom_line(left):
         key = round(a, 3)
         if key not in lowest or n < lowest[key][0]:
             lowest[key] = (n, a, d)
@@ -176,17 +190,17 @@ PIECES = {
     "muestra-6": {
         "que": "Danza: el arpa manda, el piano dobla en bajo la línea de arriba y el contrabajo las notas largas del bajo",
         "voces": rameau_voices, "por_negra": 1, "compas": 4, "sala": -16,
-        "anclas": ((0, 0.0), (64, 21.2), (128, 42.4)), "marcas": (64,),
-        "forma": ((0, 1.0), (60, 1.0), (64, 0.9), (66, 1.0), (122, 1.0), (128, 0.82)),
-        "fuerza": ((0, 70), (16, 78), (28, 70), (32, 74), (48, 82), (62, 68), (64, 70), (80, 80), (96, 84), (112, 70), (124, 80), (128, 68)),
+        "anclas": ((0, 0.0), (64, 21.2), (LAST_CHORD, 42.4), (RAMEAU_END, 43.3)), "marcas": (64, LAST_CHORD),
+        "forma": ((0, 1.0), (60, 1.0), (64, 0.9), (66, 1.0), (118, 1.0), (124, 0.78), (126, 0.7)),
+        "fuerza": ((0, 70), (16, 78), (28, 70), (32, 74), (48, 82), (62, 68), (64, 70), (80, 80), (96, 84), (112, 70), (120, 80), (124, 72), (126, 68)),
         "partes": (("derecha", "arpa", 0, -0.15), ("doble", "piano", -12, 0.2), ("izquierda", "arpa", -4, 0.1), ("bajo", "contrabajo pizz.", -3, 0.05)),
         "peso": {"derecha": 4, "doble": 0, "izquierda": -6, "bajo": -3},
     },
     "muestra-7": {
         "que": "Cercana: el piano canta, el arpa hace los tresillos y el bajo va en arpa suave y contrabajo",
         "voces": schumann_voices, "por_negra": 1, "compas": 2, "sala": -16,
-        # A empieza en 0, B (la negra 16) hacia los 15,4 s y la vuelta del tema (la 28) en 28,2 s.
-        "anclas": ((0, 0.0), (16, 15.3), (28, 28.2), (44, 42.4)), "marcas": (16, 28),
+        # A empieza en 0, B (la negra 16) hacia los 14,4 s y la vuelta del tema (la 28) en 28,2 s.
+        "anclas": ((0, 0.0), (16, 14.4), (28, 28.2), (44, 42.4)), "marcas": (16, 28),
         "forma": ((0, 1.0), (6, 1.04), (13, 1.0), (16, 0.93), (17, 1.04), (22, 1.0), (24, 0.86), (26.75, 0.7), (27, 0.42), (27.75, 0.62), (28, 0.93),
                   (30, 1.03), (39, 1.0), (42, 0.84), (44, 0.72)),
         "fuerza": ((0, 52), (5, 62), (8, 54), (13, 62), (16, 54), (20, 60), (24, 52), (27, 44), (28, 52), (33, 64), (36, 56), (40, 52), (44, 40)),
@@ -288,7 +302,7 @@ def tempo_map(name):
     piece = PIECES[name]
     clock, bar, per_quarter = tempo_clock(piece["anclas"], piece["forma"]), piece["compas"], piece["por_negra"]
     return [{"compas": at // bar + 1, "s": round(clock(at), 3), "negras_por_minuto": round(60 * bar / per_quarter / (clock(at + bar) - clock(at)), 1)}
-            for at in range(0, piece["anclas"][-1][0], bar)]
+            for at in range(0, piece["anclas"][-1][0] - bar + 1, bar)]
 
 
 # --- Dentro de la imagen ---------------------------------------------------------------------------------------------------------------------
@@ -315,7 +329,8 @@ def inside(base, work):
         parts = piece["partes"]
         heard = sonido.without_unisons(parts, played)
         mix = sonido.mix_parts(base, work, name, parts, heard, hall, piece["sala"], FADE[1], facts, used, report["partes_sueltas"],
-                               low=("bajo", "contrabajo"), tail_s=FADE[1] - FADE[0])
+                               low=("bajo", "contrabajo"), tail_s=FADE[1] - FADE[0],
+                               measure_width=sonido.WIDTH, pad=True)
         size = int(LENGTH * sonido.RATE)
         mix = np.pad(mix, ((0, size - len(mix)), (0, 0)))
         wavfile.write(work / f"{name}.f32.wav", sonido.RATE, mix.astype(np.float32))
@@ -360,38 +375,44 @@ def make(base, out, video):
     work = base / "trabajo" / "direcciones"
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir(parents=True)
-    out.mkdir(parents=True, exist_ok=True)
     here = Path(__file__).resolve().parent
     subprocess.run(["podman", "run", "--rm", "--network", "none", "-v", f"{base}:{base}:ro", "-v", f"{work}:{work}",
                     "-v", f"{here / 'sonido.py'}:/sonido.py:ro", "-v", f"{here / 'arreglos.py'}:/arreglos.py:ro",
                     sonido.IMAGE, "python3", "-I", "/arreglos.py", "dentro", "--base", str(base), "--trabajo", str(work)], check=True)
     report = json.loads((work / "medidas.json").read_text())
     levels = {name: sonido.loudness(work / f"{name}.f32.wav") for name in PIECES}
-    target, gains = sonido.shared_gain(levels)
-    card = {"que_es": "Tres muestras de dirección. No son entregas y nadie las ha oído todavía: las cifras son hechos, no calidad.",
+    target, gains = sonido.shared_gain(levels, LUFS)
+    card = {"creditos": CREDIT,
+            "que_es": "Tres muestras de dirección. No son entregas y nadie las ha oído todavía: las cifras son hechos, no calidad.",
             "video": {"archivo": video.name, "segundos_usados": LENGTH, "sonido_del_video": "quitado"},
             "cadena": {"interprete": "sfizz_render 1.2.3", "semilla": sonido.SEED, "limitador": "no hay; reducción 0 dB",
                        "objetivo_lufs": round(target, 1), "fundido_s": FADE,
                        "por_instrumento": {n: {k: sonido.INSTRUMENTS[n][k] for k in ("banco", "corte", "eq", "ataque", "caida")} for n in SPAN}},
             "bancos": sonido.BANKS, "muestras": {}, "afinacion_corregida_solo_25_cents": report["dudosas"]}
-    for name, piece in PIECES.items():
-        wav, mp3, mp4 = (out / f"{name}.{kind}" for kind in ("wav", "mp3", "mp4"))
-        ffmpeg("-i", work / f"{name}.f32.wav", "-af", f"volume={gains[name]:.3f}dB:precision=double", "-ar", sonido.RATE, "-c:a", "pcm_s24le", wav)
-        ffmpeg("-i", wav, "-c:a", "libmp3lame", "-b:a", "320k", mp3)
-        # La imagen se vuelve a codificar para cortarla en el fotograma justo (copiada, sobran o faltan); el sonido del vídeo no entra.
-        ffmpeg("-i", video, "-i", wav, "-map", "0:v:0", "-map", "1:a:0", "-c:v", "libx264", "-crf", 18, "-pix_fmt", "yuv420p", "-c:a", "aac",
-               "-b:a", "256k", "-t", LENGTH, mp4)
-        seconds, final = sonido.seconds_of(wav), sonido.loudness(wav)
-        sonido.check_length(seconds, name)
-        if final["pico"] > sonido.PEAK or abs(final["lufs"] - target) > 0.3:
-            raise SystemExit(f"{name}: {final} fuera de {target:.1f} LUFS ±0,3 y {sonido.PEAK} dBTP")
-        card["muestras"][name] = {
-            "que": piece["que"], "fuente": WORKS[name],
-            "partes": [dict(zip(("voz", "instrumento", "db", "posicion"), p)) for p in piece["partes"]],
-            "tempo": tempo_map(name), "segundos": round(seconds, 3), **final, "pico_mp3": sonido.loudness(mp3)["pico"],
-            "pico_mp4": sonido.loudness(mp4)["pico"], "reduccion_limitador_db": 0, **report["muestras"][name],
-            "sha256": hashlib.sha256(wav.read_bytes()).hexdigest()}
-    (out / "fuentes.json").write_text(json.dumps(card, ensure_ascii=False, indent=1) + "\n")
+    # Todo se escribe aparte y se mueve al final: si una falla, en `out` sigue lo de antes, con su fuentes.json.
+    out.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=out, prefix=".nuevas-") as folder:
+        new = Path(folder)
+        for name, piece in PIECES.items():
+            wav, mp3, mp4 = (new / f"{name}.{kind}" for kind in ("wav", "mp3", "mp4"))
+            ffmpeg("-i", work / f"{name}.f32.wav", "-af", f"volume={gains[name]:.3f}dB:precision=double", "-ar", sonido.RATE, "-c:a", "pcm_s24le", wav)
+            ffmpeg("-i", wav, "-c:a", "libmp3lame", "-b:a", "320k", mp3)
+            # La imagen se vuelve a codificar para cortarla en el fotograma justo (copiada, sobran o faltan); el sonido del vídeo no entra.
+            ffmpeg("-i", video, "-i", wav, "-map", "0:v:0", "-map", "1:a:0", "-c:v", "libx264", "-crf", 18, "-pix_fmt", "yuv420p", "-c:a", "aac",
+                   "-b:a", "256k", "-t", LENGTH, mp4)
+            seconds, final = sonido.seconds_of(wav), sonido.loudness(wav)
+            sonido.check_length(seconds, name)
+            if final["pico"] > sonido.PEAK or abs(final["lufs"] - target) > 0.3:
+                raise SystemExit(f"{name}: {final} fuera de {target:.1f} LUFS ±0,3 y {sonido.PEAK} dBTP")
+            card["muestras"][name] = {
+                "que": piece["que"], "fuente": WORKS[name],
+                "partes": [dict(zip(("voz", "instrumento", "db", "posicion"), p)) for p in piece["partes"]],
+                "tempo": tempo_map(name), "segundos": round(seconds, 3), **final, "pico_mp3": sonido.loudness(mp3)["pico"],
+                "pico_mp4": sonido.loudness(mp4)["pico"], "reduccion_limitador_db": 0, **report["muestras"][name],
+                "sha256": hashlib.sha256(wav.read_bytes()).hexdigest()}
+        (new / "fuentes.json").write_text(json.dumps(card, ensure_ascii=False, indent=1) + "\n")
+        for path in sorted(new.iterdir(), key=lambda p: p.name == "fuentes.json"):
+            path.replace(out / path.name)
     return card
 
 
