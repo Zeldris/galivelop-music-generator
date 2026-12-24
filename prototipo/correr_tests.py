@@ -2,14 +2,16 @@
 
   python3 prototipo/correr_tests.py [carpeta] [--a-la-vez N]
 
-Cada `test_*.py` va en su propio proceso. Sale en 1 si uno falla o si entre todos corren menos tests de los que hay.
+Cada `test_*.py` va en su propio proceso. Sale en 1 si uno falla o no corre todos sus tests.
 Sin `TMPDIR`, los temporales van a `~/.cache/gvmg-tmp`: la cuota de `/tmp` la llenan otras sesiones y ffmpeg aborta.
 """
 import argparse
 import os
 import re
+import signal
 import subprocess
 import sys
+import threading
 import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -34,13 +36,40 @@ def environment(home=None):
     return env
 
 
-def run(folder, name, env):
+class Children:
+    """Los procesos en marcha, para que al cortar la suite no siga ninguno ni arranque otro."""
+
+    def __init__(self):
+        self.lock, self.live, self.stopped = threading.Lock(), set(), False
+
+    def start(self, command, env):
+        with self.lock:
+            if self.stopped:
+                raise InterruptedError("la suite se ha cortado")
+            child = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                                     errors="replace", env=env)
+            self.live.add(child)
+            return child
+
+    def stop(self):
+        with self.lock:
+            self.stopped = True
+            for child in self.live:
+                child.terminate()
+
+
+def expected_tests(folder, name):
+    return unittest.TestLoader().discover(str(folder), pattern=f"{name}.py").countTestCases()
+
+
+def run(folder, name, env, children):
     start = time.monotonic()
-    done = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", str(folder), "-p", f"{name}.py"],
-                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", env=env)
-    ran = re.findall(r"^Ran (\d+) tests? in", done.stdout, re.M)
-    skipped = re.findall(r"^(?:OK|FAILED) \(.*?skipped=(\d+)", done.stdout, re.M)
-    return {"name": name, "code": done.returncode, "text": done.stdout, "seconds": time.monotonic() - start,
+    child = children.start([sys.executable, "-m", "unittest", "discover", "-s", str(folder), "-p", f"{name}.py"], env)
+    out, err = child.communicate()
+    # unittest escribe su resumen en stderr; en stdout solo está lo que imprimen los tests.
+    ran = re.findall(r"^Ran (\d+) tests? in", err, re.M)
+    skipped = re.findall(r"^(?:OK|FAILED) \(.*?skipped=(\d+)", err, re.M)
+    return {"name": name, "code": child.returncode, "text": out + err, "seconds": time.monotonic() - start,
             "ran": int(ran[-1]) if ran else 0, "skipped": int(skipped[-1]) if skipped else 0}
 
 
@@ -53,27 +82,31 @@ def main(argv=None):
     if not names:
         print(f"no hay ningún test_*.py en {args.carpeta}")
         return 1
-    expected = unittest.TestLoader().discover(str(args.carpeta)).countTestCases()
-    env, results = environment(), []
+    expected = {name: expected_tests(args.carpeta, name) for name in names}
+    env, results, children = environment(), [], Children()
     with ThreadPoolExecutor(max(1, args.a_la_vez)) as pool:
-        for future in as_completed([pool.submit(run, args.carpeta, name, env) for name in names]):
-            result = future.result()
-            results.append(result)
-            print(f"{'ok   ' if result['code'] == 0 else 'FALLA'} {result['name']}: {result['ran']} tests, "
-                  f"{result['skipped']} saltados, {result['seconds']:.0f} s", flush=True)
-    failed = [result for result in results if result["code"]]
+        try:
+            for future in as_completed([pool.submit(run, args.carpeta, name, env, children) for name in names]):
+                result = future.result()
+                result["bad"] = result["code"] != 0 or not result["ran"] or result["ran"] != expected[result["name"]]
+                results.append(result)
+                print(f"{'FALLA' if result['bad'] else 'ok   '} {result['name']}: {result['ran']} de "
+                      f"{expected[result['name']]} tests, {result['skipped']} saltados, {result['seconds']:.0f} s", flush=True)
+        except BaseException:
+            pool.shutdown(wait=False, cancel_futures=True)
+            children.stop()
+            raise
+    failed = [result for result in results if result["bad"]]
     for result in failed:
-        print(f"\n===== {result['name']} (código {result['code']})\n{result['text']}")
-    ran = sum(result["ran"] for result in results)
-    print(f"{ran} de {expected} tests, {sum(result['skipped'] for result in results)} saltados")
+        print(f"\n===== {result['name']} (código {result['code']}, {result['ran']} de {expected[result['name']]} tests)\n"
+              f"{result['text']}")
+    print(f"{sum(result['ran'] for result in results)} de {sum(expected.values())} tests, "
+          f"{sum(result['skipped'] for result in results)} saltados")
     if failed:
         print("fallan: " + ", ".join(result["name"] for result in failed))
-        return 1
-    if ran < expected:
-        print(f"faltan {expected - ran} tests por correr")
-        return 1
-    return 0
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     sys.exit(main())

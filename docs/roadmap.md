@@ -36,7 +36,7 @@
 | GVMG-3 | El test corre en el check y en el CI | hecho (2026-12-22) |
 | GVMG-4 | Primera Toma (semilla 1): tiempo y memoria en la Deck | hecho (2026-12-22) |
 | GVMG-5 | Tres Piezas aprobadas y entregadas: presentación, Tarkor y sonido de marca | hecho (2026-12-24) |
-| GVMG-29 | Cerrar la versión: retro, revisión y PR a `main`, con la confirmación de la persona | pendiente |
+| GVMG-29 | Cerrar la versión: retro, revisión y PR a `main`, con la confirmación de la persona | hecho (2026-12-24) |
 
 ## `0.2.0` «Comprobador»
 

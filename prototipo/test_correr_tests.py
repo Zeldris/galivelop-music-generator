@@ -1,7 +1,11 @@
 import contextlib
 import io
 import os
+import signal
+import subprocess
+import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -10,6 +14,13 @@ import correr_tests
 
 GOOD = "import unittest\nclass A(unittest.TestCase):\n    def test_a(self): pass\n    @unittest.skip('x')\n    def test_b(self): pass\n"
 BAD = "import unittest\nclass B(unittest.TestCase):\n    def test_c(self): self.fail('motivo de prueba')\n"
+
+# Muere en verde sin correr nada, y lo que imprime parece el resumen de unittest.
+SILENT = ("import os, unittest\nclass C(unittest.TestCase):\n    def test_d(self):\n"
+          "        print('Ran 9 tests in 0s', flush=True)\n        os._exit(0)\n")
+# Deja su pid en un archivo con su nombre y se queda esperando.
+WAITS = ("import os, pathlib, time, unittest\nclass D(unittest.TestCase):\n    def test_e(self):\n"
+         "        pathlib.Path(__file__).with_suffix('.pid').write_text(str(os.getpid()))\n        time.sleep(60)\n")
 
 
 class Runner(unittest.TestCase):
@@ -33,12 +44,30 @@ class Runner(unittest.TestCase):
         self.assertIn("fallan: test_cuatro_malo", text)
         self.assertIn("motivo de prueba", text)
 
-    def test_tests_that_did_not_run_are_a_failure(self):
-        silent = {"name": "test_cinco", "code": 0, "text": "", "seconds": 0, "ran": 0, "skipped": 0}
-        with mock.patch.object(correr_tests, "run", return_value=silent):
-            code, text = self.launch({"test_cinco_bueno.py": GOOD})
+    def test_a_module_that_runs_nothing_is_a_failure(self):
+        code, text = self.launch({"test_cinco_mudo.py": SILENT, "test_seis_bueno.py": GOOD})
         self.assertEqual(code, 1)
-        self.assertIn("faltan 2 tests por correr", text)
+        self.assertIn("FALLA test_cinco_mudo: 0 de 1 tests", text)
+        self.assertIn("2 de 3 tests", text)
+        self.assertRegex(text, r"(?m)^fallan: test_cinco_mudo$")
+
+    def test_cutting_the_suite_stops_what_runs_and_what_waits(self):
+        for sent, code in ((signal.SIGINT, -signal.SIGINT), (signal.SIGTERM, 143)):
+            with self.subTest(sent=sent.name), tempfile.TemporaryDirectory() as tmp:
+                for name in ("test_a", "test_b"):
+                    (Path(tmp) / f"{name}.py").write_text(WAITS)
+                suite = subprocess.Popen([sys.executable, correr_tests.__file__, tmp, "--a-la-vez", "1"],
+                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                self.addCleanup(suite.kill)
+                mark, limit = Path(tmp) / "test_a.pid", time.monotonic() + 30
+                while not (mark.exists() and mark.read_text()) and time.monotonic() < limit:
+                    time.sleep(0.05)
+                child = int(mark.read_text())
+                suite.send_signal(sent)
+                self.assertEqual(suite.wait(20), code)
+                self.assertFalse((Path(tmp) / "test_b.pid").exists(), "ha arrancado el que esperaba")
+                with self.assertRaises(ProcessLookupError):
+                    os.kill(child, 0)
 
     def test_an_empty_folder_is_a_failure(self):
         code, text = self.launch({})
