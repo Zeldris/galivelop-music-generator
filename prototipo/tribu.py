@@ -8,6 +8,7 @@ No es una entrega ni una elección: la Dirección la elige la persona tras la Es
 en 4 y las balanzas torcidas, en 5. `--salida` va fuera del repo. Instrumentos, sala y mezcla de las notas: `sonido.py`; plan: `docs/tasks/P-ghffwg.md`.
 """
 import argparse
+import contextlib
 import hashlib
 import json
 import random
@@ -37,7 +38,19 @@ INSTRUMENTS = {
     "contrabajo con arco": {"banco": "vsco2", "carpeta": "Strings/Solo Contrabass/SusVib", "patron": r"_(?P<nota>[A-G]#?\d)_v(?P<capa>\d)_rr1\.wav$",
                             "lejos": 2, "capas": ["1", "3"], "octava": 12, "ataque": 40, "caida": 0.5, "corte": 40, "eq": [("bajos", 90, -2.0, 0.7)]},
 }
-sonido.INSTRUMENTS.update(INSTRUMENTS)
+
+
+@contextlib.contextmanager
+def own_instruments():
+    """Los de aquí, en la tabla de `sonido.py` solo mientras se usan: dejarlos puestos cambia lo que ese módulo comprueba para sus extractos."""
+    before = dict(sonido.INSTRUMENTS)
+    sonido.INSTRUMENTS.update(INSTRUMENTS)
+    try:
+        yield
+    finally:
+        sonido.INSTRUMENTS.clear()
+        sonido.INSTRUMENTS.update(before)
+
 
 GIANT = "vsco2/VSCO 1 Percussion/drums/other/ethnic/giant"
 # Tambor: carpeta, principio del nombre, capas de suave a fuerte (cada una, sus tomas), dB y paso bajo en Hz (quita el chasquido, no el golpe).
@@ -206,7 +219,8 @@ def problems(base):
         voices = voices_of(piece)
         for voice, instrument, *_ in piece["partes"]:
             reach.setdefault(instrument, set()).update(n for n, _, _ in voices[voice])
-    found = sonido.missing(base, works=[], reach=reach, any_layer=True)
+    with own_instruments():
+        found = sonido.missing(base, works=[], reach=reach, any_layer=True)
     return found + [f"faltan golpes de «{d}», capa {'/'.join(DRUMS[d][2][i])}: {Path(base) / 'bancos' / DRUMS[d][0]}"
                     for d in DRUMS for i, layer in enumerate(takes(base, d)) if not layer]
 
@@ -390,7 +404,8 @@ def main(argv=None):
     parser.add_argument("--rehacer", action="store_true", help="sustituye las muestras que ya haya en --salida")
     args = parser.parse_args(argv)
     if args.orden == "dentro":
-        inside(args.base, args.trabajo)
+        with own_instruments():
+            inside(args.base, args.trabajo)
         return 0
     if args.orden == "comprobar":
         check_music()

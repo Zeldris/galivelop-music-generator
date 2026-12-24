@@ -71,6 +71,16 @@ class Playing(unittest.TestCase):
 
 
 class Takes(unittest.TestCase):
+    def test_the_shared_table_of_instruments_is_left_as_it_was(self):
+        before = dict(sonido.INSTRUMENTS)
+        self.assertNotIn("tuba", before)
+        with self.assertRaises(RuntimeError), tribu.own_instruments():
+            self.assertIn("tuba", sonido.INSTRUMENTS)
+            raise RuntimeError
+        self.assertEqual(sonido.INSTRUMENTS, before)
+        tribu.problems("/no/existe")
+        self.assertEqual(sonido.INSTRUMENTS, before)
+
     def test_layers_take_only_their_files_and_what_is_missing_is_said(self):
         with tempfile.TemporaryDirectory() as base:
             folder = Path(base) / "bancos" / tribu.DRUMS["mano"][0] / "hand"
