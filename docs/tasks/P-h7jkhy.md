@@ -86,14 +86,12 @@ La persona eligió **`voz-4`** (Q-21: «nos quedamos con voz-4»). No dijo el vo
 - La música va subiendo: -21,6 LUFS al entrar, -18,9 antes de la marca y -17,9 después. Suena unos 3 dB más a la izquierda, como `voz-4`.
 - **Falta:** revisar `a9b864c` y `00ebf86` (código nuevo, leído por la sesión pero sin revisión aparte; mirar `MIN_RISE`, bajado de 2,5 a 1,0 dB); fusionar en la rama de trabajo; la inglesa.
 
-## Lo que está en marcha (2026-12-24, 10:35): empieza por aquí tras un `/clear`
+## Estado (2026-12-24, 11:10): entregada, nada en marcha
 
 1. **La inglesa: hecha y comprobada aparte del script** (`e529346`), en `escuchas/presentacion/entera-en/`; aprobada por la persona (Q-24, 2026-12-24: «perfecto»). 77,1 s, -20,0 LUFS, pico -4,5; con la voz, -14,0 y -1,5; entra en 5,34;
    voz sin desfase; imagen igual al borrador `56087bc89386`. WAV `edbfdf69bf25`; la española, `7701855534a7`.
-2. **La revisión** de `3d035f3`, `a9b864c` y `00ebf86`: acabada, nada grave; los arreglos los hace el mismo `gw-worker` tras la inglesa, sin cambiar el audio (commit con `Findings: 7`): la entrada se comprueba
-   después de borrar lo de antes, las marcas del arpegio pasan con cualquier nota, faltan tests de `make`, `dentro` esquiva la puerta, `read_order` no mira `id` ni `idioma`, `check_mix` sin máximo, y
-   textos de compases a mano.
-3. **Después:** leer los arreglos, comprobar que las dos piezas siguen idénticas y fusionar `agent/GVMG-5-voz` en `feat/GVMG-4-primera-toma`.
+2. **La revisión** de `3d035f3`, `a9b864c` y `00ebf86`: cerrada en `8199358`, con las dos piezas idénticas y las 240 pruebas en verde.
+3. **Fusionada:** `agent/GVMG-5-voz` entra en `feat/GVMG-4-primera-toma` por avance directo.
 4. **Entregada (2026-12-24, 10:56):** `gvsd deliver` con `123a012` y la ficha `encargos/P-h7jkhy.entrega.json`; las piezas `es` y `en` van como `--without` porque el audio no entra en git (Q-23), con rutas, huellas,
    15 LU, do mayor y crédito en el hilo. La cierra el Origen; no mover ni rehacer `entera-es/` ni `entera-en/` hasta entonces.
 
