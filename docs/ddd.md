@@ -134,3 +134,11 @@ Ninguna. El repo es público, con licencia MIT.
 - **D-9** (persona, 2026-12-22): la 1.0.0 es la final estable y tiene el recorrido completo de la música; los efectos van después.
 - **D-10** (persona, 2026-12-22): el PR #1 es la 0.0.0 y va directo a `main`, antes de crear `version/0.1.0`.
 - **D-11** (persona, 2026-12-22): el audio de una Pieza se entrega en una release de GitHub (WAV y MP3); en git queda la Ficha, con el enlace y la huella.
+- **D-12** (persona, 2026-12-24, Q-32): la 1.0.0 sirve a todos los proyectos Galivelop y a más: se apunta lo más alto posible.
+- **D-13** (persona, 2026-12-24, Q-33): los sonidos entran antes de la 1.0.0, salvo los que hace una voz, que son de `galivelop-voice-generator`. Cambia D-4 y
+  la parte de D-9 que los dejaba para después.
+- **D-14** (persona, 2026-12-24, Q-34): la voz cantada y su entonación las da `galivelop-voice-generator`; este repo es el estudio que la mejora, la ajusta y la monta.
+- **D-15** (persona, 2026-12-24, Q-36): tres validaciones como mínimo: determinista, agéntica y humana. La determinista es la más importante y la que más se trabaja.
+- **D-16** (persona, 2026-12-24, Q-37): no hay motor fijo; se queda el que dé mejor resultado, en calidad y en coherencia.
+- **D-17** (persona, 2026-12-24, Q-39 y Q-40): presupuesto 0. Bancos, modelos y herramientas, gratuitos y que como máximo pidan citarlos en los créditos.
+- **D-18** (persona, 2026-12-24, Q-41): la 0.1.0 se cierra con `P-h7jkhy`, `P-ghffwg` y `P-afnkdj`; `P-nqezbg` pasa a la versión del lo-fi.
