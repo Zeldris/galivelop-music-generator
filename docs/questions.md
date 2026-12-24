@@ -173,3 +173,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí: un motivo de tres o cuatro notas que funcione solo, sin depender del ambiente; cuesta poco si se decide antes de componerlo
 - Answer: b: una melodía distinta según el tipo de vídeo; esta es la del taller
 - Answered: 2026-12-24
+
+## Q-20
+- Refs: GVMG-5
+- Status: open
+- Asked: 2026-12-24
+- Question: Música de la presentación (P-h7jkhy): tras escuchar voz-1, voz-2 y voz-3, ¿cuál es la dirección, y qué hay que cambiarle?
+- Recommendation: Escucharlas con cascos y en la tele antes de decidir; vale también «ninguna», diciendo qué falla

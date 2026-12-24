@@ -59,7 +59,7 @@ Mismo sonido que `sonido-4` (instrumentos grabados), sin limitador. No se añade
 
 Al cerrar la sesión, el primer encargo seguía en marcha y el segundo ya había acabado:
 
-- **En marcha:** `voz-1..3` en la rama `agent/GVMG-5-voz` (`gw-worker`, sin subir). Salen en `~/.local/share/galivelop-audio/escuchas/presentacion/`.
+- **`voz-1..3` hechas y medidas** (rama `agent/GVMG-5-voz`, `44d48cc`), en `~/.local/share/galivelop-audio/escuchas/presentacion/`; esperan la Escucha (Q-20). El código está en revisión (`gw-reviewer`); luego se fusiona.
 - **Arreglos de `arreglos.py` y `sonido.py`: revisados y fusionados** (2026-12-24, `4ae0e06`). `muestra-5..7` de `P-ghffwg` esperan su Escucha en `~/.local/share/galivelop-audio/escuchas/direcciones/`.
 - **Notas de Codax: conseguidas** (`~/.local/share/galivelop-audio/muestreado/obra/CodaxCantigaI.json`, por sílabas). Final en sol, sin alteraciones, de fa4 a re5; la minúscula es nota de adorno:
   - Verso 1: G4 A4 · C5 · B4 C5 D5 C5 · C5 B4 A4 · C5 · B4 C5 D5 C5 B4 A4 B4 a4 · A4 G4
