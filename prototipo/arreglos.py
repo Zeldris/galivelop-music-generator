@@ -179,7 +179,7 @@ PIECES = {
         "anclas": ((0, 0.0), (64, 21.2), (128, 42.4)), "marcas": (64,),
         "forma": ((0, 1.0), (60, 1.0), (64, 0.9), (66, 1.0), (122, 1.0), (128, 0.82)),
         "fuerza": ((0, 70), (16, 78), (28, 70), (32, 74), (48, 82), (62, 68), (64, 70), (80, 80), (96, 84), (112, 70), (124, 80), (128, 68)),
-        "partes": (("derecha", "arpa", 0, -0.15), ("doble", "piano", -8, 0.2), ("izquierda", "arpa", -4, 0.1), ("bajo", "contrabajo pizz.", -3, 0.05)),
+        "partes": (("derecha", "arpa", 0, -0.15), ("doble", "piano", -12, 0.2), ("izquierda", "arpa", -4, 0.1), ("bajo", "contrabajo pizz.", -3, 0.05)),
         "peso": {"derecha": 4, "doble": 0, "izquierda": -6, "bajo": -3},
     },
     "muestra-7": {
@@ -378,8 +378,9 @@ def make(base, out, video):
         wav, mp3, mp4 = (out / f"{name}.{kind}" for kind in ("wav", "mp3", "mp4"))
         ffmpeg("-i", work / f"{name}.f32.wav", "-af", f"volume={gains[name]:.3f}dB:precision=double", "-ar", sonido.RATE, "-c:a", "pcm_s24le", wav)
         ffmpeg("-i", wav, "-c:a", "libmp3lame", "-b:a", "320k", mp3)
-        # La imagen se copia tal cual; el sonido del vídeo no entra.
-        ffmpeg("-i", video, "-i", wav, "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-t", LENGTH, mp4)
+        # La imagen se vuelve a codificar para cortarla en el fotograma justo (copiada, sobran o faltan); el sonido del vídeo no entra.
+        ffmpeg("-i", video, "-i", wav, "-map", "0:v:0", "-map", "1:a:0", "-c:v", "libx264", "-crf", 18, "-pix_fmt", "yuv420p", "-c:a", "aac",
+               "-b:a", "256k", "-t", LENGTH, mp4)
         seconds, final = sonido.seconds_of(wav), sonido.loudness(wav)
         sonido.check_length(seconds, name)
         if final["pico"] > sonido.PEAK or abs(final["lufs"] - target) > 0.3:
