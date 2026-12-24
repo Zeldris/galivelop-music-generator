@@ -1,0 +1,13 @@
+{
+  "nombre": "P-ghffwg-sonido-sa3-3",
+  "tipo": "muestra",
+  "semillas": [
+    1,
+    2
+  ],
+  "peticion": {
+    "prompt": "TrackType: Music, VocalType: Instrumental, Genre: Chamber Music, Genre: Contemporary Classical, Format: Trio, Instruments: Marimba, Clarinet, Cello. A dry-witted, nimble chamber trio with the mood of an old workshop full of careful mechanisms: dark wood, old gold, patience and a small mystery. The marimba, played with soft mallets, sets an interlocking off-beat pattern that keeps changing; the clarinet, in its low warm register, leads with a sidelong tune, and the cello alternates plucked notes with short bowed answers. The three parts interlock, swap roles and vary each phrase. Natural live recording in a small wooden chamber hall, clean and detailed, rounded smooth treble, tight controlled low end, wide natural dynamics. 100 BPM",
+    "duration": 30,
+    "steps": 8
+  }
+}

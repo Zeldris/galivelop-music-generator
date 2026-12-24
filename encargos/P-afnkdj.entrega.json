@@ -1,0 +1,115 @@
+{
+  "id": "P-afnkdj",
+  "fecha": "2026-12-24",
+  "que_es": "Entrega por la carpeta local del equipo: el audio no se publica en este repo (misma decisión que Q-23). Las tres piezas, aprobadas por la persona (Q-25 y Q-26).",
+  "obra": "Motivo propio (sol, do, si, mi), compuesto para este encargo; los cierres lo resuelven en do",
+  "tonalidad": "do mayor",
+  "limitador": "no hay",
+  "creditos": null,
+  "instrumentos": {
+    "vsco2": {
+      "nombre": "VSCO 2 Community Edition",
+      "url": "https://github.com/sgossner/VSCO-2-CE",
+      "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+      "licencia": "CC0 1.0"
+    },
+    "vcsl": {
+      "nombre": "Versilian Community Sample Library",
+      "url": "https://github.com/sgossner/VCSL",
+      "commit": "c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+      "licencia": "CC0 1.0"
+    }
+  },
+  "fondo": {
+    "olas": {
+      "archivo": "aporee_45977_52245.wav",
+      "sha256": "ed0aedbeafa3437e64b11134bf47c3de4283ce9cc67becc52a0b6c087c81381e",
+      "que": "Waves at Praia de Seaia (Malpica, A Coruña)",
+      "autor": "Nicolas Germain",
+      "url": "https://archive.org/details/aporee_45977_52245",
+      "licencia": "Public Domain Mark 1.0"
+    },
+    "gaviota": {
+      "archivo": "aporee_53971_61695.mp3",
+      "sha256": "a36c6c5ad3e7c584e9d53610454a6c4006301d210030e44c0bfcb9e189bf8e44",
+      "que": "Gulls, 2am King St (Aldeburgh, Reino Unido)",
+      "autor": "david.j.pitt",
+      "url": "https://archive.org/details/aporee_53971_61695",
+      "licencia": "Public Domain Mark 1.0"
+    }
+  },
+  "piezas": {
+    "entrada-1": {
+      "mezcla": {
+        "archivo": "~/.local/share/galivelop-audio/escuchas/marca/entrada-1.wav",
+        "sha256": "cc900aafe5b2fa208e1d2ba4aaffc47b249386ec8accf3ac2a22ba4d2acd6a05"
+      },
+      "motivo": {
+        "archivo": "~/.local/share/galivelop-audio/escuchas/marca/entrada-1-motivo.wav",
+        "sha256": "a55765cc72b2c538f02b1a8fbc2072470e5d115b7a06875612f55a4eb6798064"
+      },
+      "fondo": {
+        "archivo": "~/.local/share/galivelop-audio/escuchas/marca/entrada-1-fondo.wav",
+        "sha256": "5c11934dad1f61f4e8c4d640420d9c29d23a385c5d0881f3bd66ece3ad40c4bc"
+      },
+      "segundos": 3.2,
+      "formato": {
+        "codec": "pcm_s24le",
+        "hz": 48000,
+        "canales": 2
+      },
+      "lufs": -18.0,
+      "pico_dbtp": -4.2,
+      "apoyo_s": 1.72,
+      "ola_s": 2.75
+    },
+    "cierre-6": {
+      "mezcla": {
+        "archivo": "~/.local/share/galivelop-audio/escuchas/marca/cierre/cierre-6.wav",
+        "sha256": "41684b6116a76abb59954863d3951a5d41b6664a56f49e8284ba36603246107f"
+      },
+      "motivo": {
+        "archivo": "~/.local/share/galivelop-audio/escuchas/marca/cierre/cierre-6-motivo.wav",
+        "sha256": "c9b535975878cc9841cbb4c8e6cc0976d21d415c410df0045851cc78768107fa"
+      },
+      "fondo": {
+        "archivo": "~/.local/share/galivelop-audio/escuchas/marca/cierre/cierre-6-fondo.wav",
+        "sha256": "939ce9b179123ca84f3f3b18b2cd80e99eacb354654f0b2a3f9b480067bf572c"
+      },
+      "segundos": 6.0,
+      "formato": {
+        "codec": "pcm_s24le",
+        "hz": 48000,
+        "canales": 2
+      },
+      "lufs": -20.5,
+      "pico_dbtp": -5.7,
+      "apoyo_s": 3.9,
+      "ola_s": 0.5
+    },
+    "cierre-8": {
+      "mezcla": {
+        "archivo": "~/.local/share/galivelop-audio/escuchas/marca/cierre/cierre-8.wav",
+        "sha256": "1616bad186c19eff1fe9e2f3dc8a1661816d6a58e4f1e2e5cc47cc1e0531832e"
+      },
+      "motivo": {
+        "archivo": "~/.local/share/galivelop-audio/escuchas/marca/cierre/cierre-8-motivo.wav",
+        "sha256": "07e948d6b05e935cdc62dd1931e785427d0483b207db86db249f82679d06943f"
+      },
+      "fondo": {
+        "archivo": "~/.local/share/galivelop-audio/escuchas/marca/cierre/cierre-8-fondo.wav",
+        "sha256": "0b5e94bce80f7a81aaceed1425a554d73ab6cb07286b149e504b1c18acf207e6"
+      },
+      "segundos": 8.0,
+      "formato": {
+        "codec": "pcm_s24le",
+        "hz": 48000,
+        "canales": 2
+      },
+      "lufs": -20.0,
+      "pico_dbtp": -3.3,
+      "apoyo_s": 4.1,
+      "ola_s": null
+    }
+  }
+}

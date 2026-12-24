@@ -26,6 +26,10 @@ con lo necesario para volver a generarlo.
 | **Ficha** | Lo que acompaña a cada Toma: motor, licencia, petición, semilla y medidas |
 | **Biblioteca** | Las Piezas ya aprobadas. Se mira antes de generar |
 | **Motivo** | Melodía corta común a los vídeos de la marca |
+| **Dirección** | La hoja de un Encargo (`encargos/<id>.direccion.json`): vídeo mirado, qué tiene que hacer sentir la música, vetos y quién los pidió, Muestras y elección |
+| **Muestra** | Un audio de 45 s o menos que prueba una Dirección posible. No pide hoja ni admite `audio_codes` |
+| **Puerta** | Control que niega generar la pieza entera mientras la Dirección no esté elegida por la persona |
+| **Registro de Escuchas** | `docs/records/escuchas.jsonl`: lo elegido, aprobado y rechazado, con `palabras` (cita literal) o `resumen` (si no lo es), la fuente y el caso al que se aplica |
 
 ## 3. Recorrido
 
@@ -43,27 +47,47 @@ Encargo → buscar en la Biblioteca → Tomas → Medidas → Escucha → Pieza 
 Medidas de partida, las de `prototipo/tomas.py`: −14 LUFS (±1), pico de −1 dBTP (margen de 0,2), 48 kHz estéreo, sin huecos de silencio antes del
 final y duración pedida ±3 s.
 
+### Dirección musical (Q-10, `prototipo/direccion.py`)
+
+Se obliga el proceso, no el gusto: ningún script mira ni lista géneros, instrumentos, tempo, armonía ni medio.
+
+- La Puerta pide una hoja válida, tres Muestras o más con direcciones distintas, al menos una fuera de lo conocido y una elección de la persona que
+  conste en el Registro de Escuchas. La aplican `tomas.py` y `ghffwg.mjs`. Para una Muestra, el encargo lleva `"tipo": "muestra"`.
+- La pieza entera nace de la Muestra elegida: su encargo o plan lleva en `muestra` el id de esa Muestra. Sin él, o con otro, no se genera. El plan
+  `encargos/P-ghffwg.plan.json` es el vals rechazado, no nace de ninguna y queda negado.
+- En la hoja, cada Muestra lleva `ficha` (la de `tomas.py`; absoluta, con `~` o desde la carpeta de la hoja), que tiene que existir y ser de 45 s o
+  menos. Si no está en la máquina, `huella` sola: el sha256 del WAV. Dos Muestras no pueden ser el mismo audio.
+- La elección solo la apunta `direccion.py elegir`, con las palabras literales de la persona. Manda la última Muestra elegida del
+  Registro: la hoja tiene que coincidir con ella en muestra, palabras y fecha, y un rechazo posterior de esa Muestra cierra la Puerta.
+- El Registro es uno, el de este repo; solo crece (`direccion.py escucha`) y se lee antes de proponer (`direccion.py consultar`). Un rechazo vale para su caso, no como veto.
+- Los avisos (ritmo plano, compases iguales, voces dobladas) no bloquean; se aceptan con un motivo en `avisos_aceptados` del plan.
+- Excepción: `encargos/D-lofi.json`, decidido antes de la Puerta, mientras no cambie. `lofi.mjs`, `prueba.mjs` y
+  `prueba2.mjs` son historia y no la aplican.
+
 ## 5. Alcance
 
-- **Dentro:** música instrumental para vídeos y proyectos Galivelop, su control de calidad, su Biblioteca y su entrega.
-- **Fuera:** montar el vídeo y publicar (el repo que pide); la voz (`galivelop-voice-generator`).
-- **Sin decidir:** efectos y onomatopeyas (pregunta 1).
+- **Dentro:** toda clase de música y de sonido (las 30 familias de `docs/roadmap.md`), su control de calidad, su Biblioteca y su entrega; y el estudio de voz: mejorar, ajustar y montar la que da
+  `galivelop-voice-generator` (D-13, D-14).
+- **Fuera:** montar el vídeo y publicar (el repo que pide); generar la voz, hablada o cantada (`galivelop-voice-generator`).
+- Las onomatopeyas habladas son de `galivelop-voice-generator` y los sonidos de fauna CC0 se quedan donde están.
 
 ## 6. Relación con otros repos
 
 - `galivelop-social-manage`: primer cliente. Pide la música de sus vídeos y recibe la Pieza.
+- `galivelop-video-generator`: cliente (decidido por la persona el 2026-12-22). Hace y monta los vídeos; puede pedir música. Los archivos de `P-nqezbg` van a
+  `video-generator` (`gvsd notify video-generator`, con las rutas) y se avisa en el hilo a `social-manage`, que la pidió.
 - `galivelop-voice-generator`: tiene avisos de saturación y silencios, y escucha A/B en su web. Su plan reclama los efectos de fauna y deja fuera el
   audio generativo «hasta verificar su licencia».
 - `galivelop-runtime`: cola y candado de GPU para los generadores.
-- `gvsd`: Peticiones y Entregas. Este repo aún no está dado de alta.
+- `gvsd`: Peticiones y Entregas. Dado de alta y activo en este repo.
 
 ## 7. Lo que se ha traído
 
 | Ruta | Qué es | Estado |
 |---|---|---|
-| `prototipo/tomas.py` | Genera Tomas, iguala el volumen, mide y escribe la Ficha | Escrito, **nunca ejecutado de principio a fin** |
-| `encargos/D-lofi.json` | Primer Encargo: lo-fi, 74 BPM, 60 s | Sin generar |
-| `motor/` | Cómo está montado ACE-Step en esta máquina y cómo rehacerlo | Compilado; aún no ha generado ningún audio |
+| `prototipo/tomas.py` | Genera Tomas, iguala el volumen, mide y escribe la Ficha | Ejecutado con el Motor real el 2026-12-22 |
+| `encargos/D-lofi.json` | Primer Encargo: lo-fi, 74 BPM, 60 s | Medidas en `docs/tasks/P-nqezbg.md` |
+| `motor/` | Cómo está montado ACE-Step en esta máquina y cómo rehacerlo | Genera en la GPU de la Deck (`Vulkan0`) |
 | `prototipo/lofi.mjs`, `muestras.mjs`, `synth.mjs` | El método anterior, por código. `synth.mjs` es copia de la skill `gw-media-video` | Funcionan; se guardan como referencia y por el Motivo |
 | `referencias/C3-lo-fi-74-limpia.mp3` | La mejor versión hasta ahora según la persona: **la que hay que superar** | — |
 | `docs/research/audio-sistema.md` | Repos y modelos mirados, con licencia y descartes | Solo lectura de documentación |
@@ -87,20 +111,41 @@ reverberación y la saturación de cinta, y le sonó bastante peor.
 
 ## 9. Riesgos
 
-- Sin medir: calidad, tiempo y memoria en la Deck (14 GB compartidos con la GPU).
+- Memoria justa en la Deck (14 GB compartidos con la GPU): la primera Toma dejó 2,6 GB disponibles y casi llenó el swap. La calidad, sin Escucha.
 - La licencia MIT de los pesos no impide que YouTube reclame una pieza: se sube antes en privado y se mira.
 - ACE-Step pide declarar el uso de IA y comprobar que lo generado es original.
 - El Motivo se pierde si el Motor inventa la melodía. ACE-Step admite un audio de partida (versión o retoque): sin probar.
 
 ## 10. Preguntas abiertas
 
-1. ¿Los efectos y las onomatopeyas van aquí, en `galivelop-voice-generator` o en otro repo? La persona los pidió dentro del mismo sistema de calidad.
-2. ¿Repo público, como los de imagen y voz, y con qué licencia?
-3. ¿La Biblioteca guarda el audio en git o solo la Ficha, con el audio aparte?
-4. ¿Se mantiene el Motivo común entre vídeos?
+Ninguna. El repo es público, con licencia MIT.
 
 ## Decisiones
 
 - **D-1** (persona, 2026-12-22): la generación de música vive en su propio repo y se comunica con los demás por `gvsd`.
 - **D-2** (persona, 2026-12-22): se prueba ACE-Step 1.5 en local con tres Tomas lo-fi.
 - **D-3** (persona, 2026-12-22): el estilo del vídeo de apertura es lo-fi a 74 BPM; la C3 es la mejor versión hasta ahora.
+- **D-4** (persona, 2026-12-22): música y efectos van aquí; las onomatopeyas habladas, en `galivelop-voice-generator`; la fauna CC0, donde está.
+- **D-5** (persona, 2026-12-22): la Biblioteca guarda en git solo la Ficha; el audio va aparte.
+- **D-6** (persona, 2026-12-22): el Motivo común se mantiene, sin exigirlo en el vídeo de apertura mientras ACE-Step no esté probado con él.
+- **D-7** (persona, 2026-12-22): el roadmap se divide en versiones, una rama por versión menor (`version/0.1.0`); de la 0.0.0 a la última 0.x son beta.
+- **D-8** (persona, 2026-12-22): rama de trabajo → PR → rama de versión → PR → `main`. El agente fusiona en la rama de versión con el CI en verde y
+  el código revisado; a `main`, solo con la confirmación de la persona.
+- **D-9** (persona, 2026-12-22): la 1.0.0 es la final estable y tiene el recorrido completo de la música; los efectos van después.
+- **D-10** (persona, 2026-12-22): el PR #1 es la 0.0.0 y va directo a `main`, antes de crear `version/0.1.0`.
+- **D-11** (persona, 2026-12-22): el audio de una Pieza se entrega en una release de GitHub (WAV y MP3); en git queda la Ficha, con el enlace y la huella.
+- **D-12** (persona, 2026-12-24, Q-32): la 1.0.0 sirve a todos los proyectos Galivelop y a más: se apunta lo más alto posible.
+- **D-13** (persona, 2026-12-24, Q-33): los sonidos entran antes de la 1.0.0, salvo los que hace una voz, que son de `galivelop-voice-generator`. Cambia D-4 y
+  la parte de D-9 que los dejaba para después.
+- **D-14** (persona, 2026-12-24, Q-34): la voz cantada y su entonación las da `galivelop-voice-generator`; este repo es el estudio que la mejora, la ajusta y la monta.
+- **D-15** (persona, 2026-12-24, Q-36): tres validaciones como mínimo: determinista, agéntica y humana. La determinista es la más importante y la que más se trabaja.
+- **D-16** (persona, 2026-12-24, Q-37): no hay motor fijo; se queda el que dé mejor resultado, en calidad y en coherencia.
+- **D-17** (persona, 2026-12-24, Q-39 y Q-40): presupuesto 0. Bancos, modelos y herramientas, gratuitos y que como máximo pidan citarlos en los créditos.
+- **D-18** (persona, 2026-12-24, Q-41): la 0.1.0 se cierra con `P-h7jkhy`, `P-ghffwg` y `P-afnkdj`; `P-nqezbg` pasa a la versión del lo-fi.
+- **D-19** (persona, 2026-12-24, Q-42 y Q-43): catálogo de 30 familias (las 28 propuestas, más sonidos guturales y música de fantasía; los tambores van con la percusión épica).
+  Se intentan todas y la persona valora cada una; no hay un mínimo.
+- **D-20** (persona, 2026-12-24, Q-44 y Q-45): la determinista bloquea lo técnico y la coherencia que se pueda medir; la agéntica rechaza o avisa, y nunca aprueba.
+- **D-21** (persona, 2026-12-24, Q-46): la validación humana es la aprobación de una persona, sin más requisitos.
+- **D-22** (persona, 2026-12-24, Q-47 y Q-48): la vía de cada familia sale de un torneo; el estudio de voz es trabajo conjunto con `galivelop-voice-generator`.
+- **D-23** (persona, 2026-12-24, Q-49 y Q-50): escuchas, trabajo y pesos de ACE-Step, en la SD; tope de 20 GB en el disco interno. La herramienta se llama `gvmg`.
+- **D-24** (persona, 2026-12-24): aprobado el roadmap de `docs/roadmap.md` hasta la 1.0.0, y su fusión en `version/0.1.0`.

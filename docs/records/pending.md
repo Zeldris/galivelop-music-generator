@@ -4,7 +4,36 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 
 ## Pendiente
 
-- DDD, pregunta 1: ¿efectos y onomatopeyas van aquí, en galivelop-voice-generator o en otro repo?
-- DDD, pregunta 3: ¿la Biblioteca guarda el audio en git o solo la Ficha? El MP3 de referencia C3 está fuera de git.
-- DDD, pregunta 4: ¿se mantiene el Motivo común entre vídeos?
-- Sin tests: check solo comprueba sintaxis. Falta relatedTests y ci-local.py --validate en check (avisos de doctor).
+- Stable Audio 3: licencia leída el 2026-12-24 (gratis hasta 1 M USD al año, con registro para uso comercial). Falta comprobar que su lista `/core-models` incluye la 3.0 (GVMG-7).
+- Los scripts de `prototipo/` no comprueban si la SD está montada; sin ella, `escuchas`, `trabajo` y `models` fallan por el enlace roto (GVMG-38).
+- Imagen de podman: el `Containerfile` parte de `archlinux:latest`, así que no se puede rehacer igual. Guardar un `podman save` o la lista de paquetes (GVMG-24).
+- Lista de nombres privados (`.claude/gw.local.json`, no se sube): creada el 2026-12-22 solo con el usuario del correo; si hay más nombres (clientes, personas, proyectos), los pone la persona.
+- `prototipo/tomas.py`: con SIGTERM o al cerrar la terminal no se quita el contenedor; solo lo corta `--timeout` (1500 s).
+- `prototipo/tomas.py`: podman y el Motor solo se prueban con un doble; el CI no tiene GPU ni modelos. La primera Toma (GVMG-4) salió bien con el Motor real; falta decidir cómo dejar una prueba de humo.
+- `prototipo/tomas.py`: una Toma ya hecha se salta aunque hayan cambiado los modelos, el Motor o la imagen (solo se compara la petición).
+- `prototipo/tomas.py`: un corte entre las sustituciones finales deja audio sin Ficha; la siguiente pasada lo rehace, y en ese estado un encargo cambiado no para.
+- CI: `Install` (`apt-get` de `ffmpeg`) se quedó parado casi 10 minutos el 2026-12-22 en el PR #2; repetido, pasó. Si vuelve a pasar, plazo y reintentos en `ciInstall`.
+- Flujo (para Galivelop-workflow): `agent-signatures.py` lee la ruta de `--body-file` con el `;` pegado y rechaza la orden; mientras, `gh pr create` va sin nada detrás.
+- `prototipo/lofi.mjs`: ningún test lo ejecuta tras mover sus instrumentos a `instrumentos.mjs`.
+- `.claude/gw.json`: el patrón `related` de `.mjs` solo lanza `node --check` de `lofi`, `muestras` y `synth`; faltan `prueba`, `prueba2` e `instrumentos`.
+- `prototipo/prueba.mjs`: en la Ficha de las pruebas, el `.strip()` de `tomas.output()` come el espacio inicial de la primera línea de `git status --porcelain`.
+- GVMG-5: en las versiones para voz, sin melodía continua ni el realce de 2,4 kHz de `finishBase`, y con un recorte ancho de 2-4 dB entre 1 y 5 kHz (comprometido con voice-generator en `P-b6ap4x`, 2026-12-23).
+- `prototipo/tomas.py`: el masterizado no llega a -14 LUFS con material percutivo o de cuerda pulsada y descarta Tomas solo por volumen (las 3 de la muestra E de `P-ghffwg` y 2 de la A, 2026-12-23).
+- `prototipo/tomas.py`: el Motor entrega cerca de 1 s menos de lo pedido (42,4 s daba 41,2); las muestras piden 45 s y se recortan.
+- `prototipo/sonido.py`: el uso dice `--referencias <carpeta>` y pide archivos; un MP3 pasa el filtro y rompe al final. `MAX_S` repite `direccion.MAX_SAMPLE_S`. Si falla un extracto, quedan audios nuevos junto al `fuentes.json` anterior. (GVMG-82)
+- `prototipo/sonido.py` y `prototipo/sa3.py`: sfizz, ffmpeg, podman y `sa3-generate` solo se prueban con dobles; falta una prueba de humo. (GVMG-82)
+- `motor/muestreado.md`: licencias y versiones sin fecha de comprobación; no explica de dónde sale `gvrun`; la imagen parte de `ubuntu:22.04` con apt sin fijar.
+- `motor/sa3.md`: «Compilar» no crea `image-sa3` ni su `Containerfile`, ni enlaza la imagen base de `motor/README.md`.
+- `prototipo/sa3.py`: su ficha no lleva `final.segundos` ni `huellas_audio.wav`, así que la puerta la rechaza (las muestras SA3 van solo con `huella`); `environment()` corre antes de tomar el candado.
+- `prototipo/sonido.py`: `hacer` borra entera la carpeta `muestreado/trabajo/`, también lo que otros scripts tengan dentro; que use `trabajo/sonido`. (GVMG-82)
+- `prototipo/sonido.py`: en el arpa, fa sostenido 4 y sol 4 alternan unos 5 dB entre tomas a la misma fuerza; se nota en `muestra-6` y `muestra-7` (`voz.py` lo compensa por su cuenta). (GVMG-82)
+- `prototipo/marca.py` (revisión del 2026-12-24, leves): `check_audio` no mira códec, Hz ni canales, y ninguna prueba fija los valores del encargo (3,2, 6 y 8 s; -1 dBTP); `check_motifs` no comprueba `antes` (que
+  empiece antes del apoyo y no deje un bajo que no sea do); `--video` más corto que la forma no avisa; `--sobre` con dos vídeos del mismo nombre deja uno, y con `entrada` no hace nada.
+- `prototipo/test_marca.py`: la parte de numpy (`background`, `fades`, `inside`) y `on_picture` no se ejecutan en ninguna prueba; ningún cierre prueba los tiempos desordenados.
+- `motor/muestreado.md`, «El sonido de marca»: las descargas no crean `~/.local/share/galivelop-audio/ambiente`; si el `cd` falla, caen en la carpeta actual (`mkdir -p` y `&&`).
+- `prototipo/presentacion.py`: si `make` falla al sustituir los movimientos, quedan mezclados viejos y nuevos y sin ficha; `marca.swap` ya lo resuelve para el sonido de marca.
+- `prototipo/tarkor.py` (revisión del 2026-12-24, observaciones): `lejos_de_un_golpe` prueba poco (su ventana cubre el 55 % del tiempo hasta 42,65 s) y si sale algo no para; el ataque de una marca se busca en una
+  ventana y, lejos de toda marca, 140 de 716 puntos de `pieza-1` encuentran otro ataque cerca: una marca sin golpe podría pasar por uno vecino.
+- `prototipo/tribu.py` (observaciones): `comprobar` exige el piano Salamander sin usarlo; `cola_desde_44_1_db` siempre da -180.
+- Flujo (para Galivelop-workflow): `doctor.py` avisa de que ninguna orden de `check` corre los tests de `prototipo/`; solo reconoce `unittest` y `pytest`, no `prototipo/correr_tests.py`. Es un aviso falso; `doctorTestDirsIgnore` lo callaría, pero también si un día se quita el script del check.
+- `prototipo/correr_tests.py`: al cortar la suite, no sale hasta que acaban los nietos (ffmpeg) que heredan sus tuberías; con uno colgado no saldría.

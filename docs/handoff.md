@@ -8,19 +8,23 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `gw/init` |
-| **Fase / tarea** | Instalación de Galivelop-workflow v0.11.0; después, revisión del DDD |
-| **Último punto estable** | Base del repo en `main` (`5224397`): DDD, investigación, encargo, motor y prototipos |
-| **Siguiente paso** | Fusionar `gw/init` y revisar `docs/ddd.md` con una investigación de mejoras y de encaje con los repos hermanos |
-| **Check** | `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`: verde (solo sintaxis; no hay tests) |
+| **Rama** | `chore/GVMG-29-cierre-0.1.0`, desde `origin/version/0.1.0` con el PR #4 fusionado (2026-12-24) |
+| **Fase / tarea** | GVMG-29, cierre de la 0.1.0: retro aprobada y aplicada (2026-12-24, `docs/records/retro-2026-12-24-0.1.0.md`) |
+| **Último punto estable** | 0.0.0 en `main` (PR #1, `e6bea2d`); Piezas y roadmap en `version/0.1.0` (PR #4, `1092e3b`) |
+| **Siguiente paso** | `correr_tests.py` revisado dos veces y arreglado, marca de revisión puesta. Quedan el PR de esta rama a `version/0.1.0` y el PR a `main` (la persona lo confirmó el 2026-12-24, con el CI en verde). Después, 0.2.0 «Comprobador». `P-ghffwg` (Tarkor) **entregada**, sin cerrar: no rehacer nada hasta que la persona diga si la toma sirve. `escuchas`, `trabajo` y `models` de `~/.local/share/galivelop-audio` pasan a `/run/media/deck/SD128/galivelop/galivelop-music-generator/`, con un enlace en la ruta antigua: sin la SD montada no se leen. Sin `gvrun` en la máquina, vaciar `checkWrapper` en `.claude/gw.json`. CPU pesada: `gvrun hold cpu --app gvmg -- <orden>`. Presupuesto de compactaciones: 2 |
+| **Check** | `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`, `python3 prototipo/correr_tests.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde |
 
 ## Para la próxima publicación
 
-El workflow (PR de `gw/init`).
+0.1.0: la primera Pieza y el roadmap por versiones.
 
 ## Hecho (5 últimas)
 
-1. 2026-12-22 — Instalado el workflow y creado el repo público.
+1. 2026-12-24 — Roadmap hasta la 1.0.0 aprobado (Q-32 a Q-50, D-12 a D-24); 5,2 GB de este repo, en la SD.
+2. 2026-12-24 — GVMG-5: música de Tarkor (`P-ghffwg`): `pieza-1` aprobada (Q-30) y con su volumen aceptado (Q-31); código en `prototipo/tarkor.py`.
+3. 2026-12-24 — GVMG-5: cierres de 6 s y 8 s del sonido de marca (`P-afnkdj`) sobre `entrada-1`; aprobados (Q-26).
+4. 2026-12-23 — GVMG-5: revisión de bloque de `prototipo/`; arreglados los 2 hallazgos medios, los 3 leves en pendientes.
+5. 2026-12-23 — GVMG-5: prueba de las escenas 5 a 7 del guion aprobado, en el estilo de la B, con y sin golpe; pasa las medidas, sin Escucha.
 
 ## Pendiente
 
@@ -29,6 +33,6 @@ Lo pendiente está en [`docs/records/pending.md`](records/pending.md); se añade
 ## Comprobar el estado
 
 - Últimos commits: `git fetch origin <rama> && git log --oneline -5 origin/<rama>`.
-- El check: `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`.
+- El check: `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`, `python3 prototipo/correr_tests.py`, `python3 .claude/gw/scripts/ci-local.py --validate`.
 - Flujo bien montado: `python3 .claude/gw/scripts/doctor.py`.
 - Estado de la bitácora tal como lo recibe una sesión nueva: `python3 .claude/gw/scripts/recover.py --state`.

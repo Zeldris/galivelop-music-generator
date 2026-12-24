@@ -1,0 +1,454 @@
+# Questions
+
+Questions for the user, one entry each; `python3 .claude/gw/scripts/questions.py` reads and rewrites this
+file (format: header of scripts/questions.py). Answer by number: `questions.py answer "5. a, 6. ok"`.
+
+## Q-1
+- Refs: P-nqezbg
+- Status: answered
+- Asked: 2026-12-22
+- Question: ¿Aceptas P-nqezbg, la música del vídeo de apertura (lo-fi, 74 BPM, 60 s)?
+- Recommendation: Aceptar.
+- Answer: sí, aceptar
+- Answered: 2026-12-22
+
+## Q-2
+- Refs: P-nqezbg
+- Status: answered
+- Asked: 2026-12-22
+- Question: DDD 1: ¿dónde van efectos y onomatopeyas?
+- Recommendation: Música y efectos aquí, onomatopeyas habladas en galivelop-voice-generator, fauna CC0 donde está.
+- Answer: ok
+- Answered: 2026-12-22
+
+## Q-3
+- Refs: P-nqezbg
+- Status: answered
+- Asked: 2026-12-22
+- Question: DDD 3: ¿la Biblioteca guarda el audio en git o solo la Ficha?
+- Recommendation: Solo la Ficha; el audio aparte (repo público).
+- Answer: ok
+- Answered: 2026-12-22
+
+## Q-4
+- Refs: P-nqezbg
+- Status: answered
+- Asked: 2026-12-22
+- Question: DDD 4: ¿se mantiene el Motivo común entre vídeos?
+- Recommendation: Sí, pero sin exigirlo en este vídeo: con ACE-Step aún no está probado.
+- Answer: sí
+- Answered: 2026-12-22
+
+## Q-5
+- Refs: GVMG-8
+- Status: answered
+- Asked: 2026-12-22
+- Question: gvsd entrega archivos desde un commit, y D-5 deja el audio fuera de git: ¿cómo se entrega el audio?
+- Recommendation: Publicación (release) de GitHub con el WAV y el MP3; en git, la Ficha con el enlace y la huella.
+- Answer: ok
+- Answered: 2026-12-22
+
+## Q-6
+- Refs: GVMG-1
+- Status: answered
+- Asked: 2026-12-22
+- Question: ¿Vale el reparto de tareas por versiones de docs/roadmap.md?
+- Recommendation: Sí.
+- Answer: sí
+- Answered: 2026-12-22
+
+## Q-7
+- Refs: P-ghffwg
+- Status: answered
+- Asked: 2026-12-23
+- Question: ¿Aceptas P-ghffwg (video-generator): música sin voz de 70,4 s para las escenas 5 a 7 de Tarkor, en el vals de la B y sin golpes?
+- Recommendation: Aceptar, con prioridad baja: es la misma pieza B alargada a 70,4 s por código, detrás de la música de presentación del canal
+- Answer: ok
+- Answered: 2026-12-23
+
+## Q-8
+- Refs: P-nqezbg
+- Status: answered
+- Asked: 2026-12-23
+- Question: ¿Ajusto ya la prueba B sin golpes a la voz definitiva de las escenas 5 a 7 (43,7 s)?
+- Recommendation: Sí, ya: hay voz definitiva y la música de presentación del canal aún no tiene encargo
+- Answer: si
+- Answered: 2026-12-23
+
+## Q-9
+- Refs: GVMG-5
+- Status: answered
+- Asked: 2026-12-23
+- Question: ¿Convertimos la investigación del compositor/productor en un rol (plan musical antes de generar, comprobación por script y preguntas al cliente)?
+- Recommendation: Sí, y en pequeño: primero el plan musical en JSON con su comprobador, estrenado con P-ghffwg; la skill del rol, después de una Escucha que lo confirme
+- Answer: Sí, en pequeño: plan musical en JSON con su comprobador, estrenado con P-ghffwg; la skill del rol, después de una Escucha que lo confirme
+- Answered: 2026-12-23
+
+## Q-10
+- Refs: GVMG-5
+- Status: answered
+- Asked: 2026-12-23
+- Question: ¿Montamos así la forma de decidir la música (ficha de dirección, puerta, avisos y registro de Escuchas)?
+- Recommendation: Sí: puerta que bloquea la pieza entera sin dirección elegida, avisos que se saltan con un motivo y registro de Escuchas por caso; gusto y medio, libres
+- Answer: Sí, según la recomendación
+- Answered: 2026-12-23
+
+## Q-11
+- Refs: GVMG-5
+- Status: answered
+- Asked: 2026-12-23
+- Question: ¿Genero muestras de cuatro direcciones para P-ghffwg (taller del artesano, investigación muy seria, crónica solemne y una libre con percusión de taller, que se salta el veto de la petición)?
+- Recommendation: Sí, las cuatro, con ACE-Step, sobre el tramo de 0 a 42,4 s del vídeo y al mismo volumen
+- Answer: Sí, las cuatro, según la recomendación
+- Answered: 2026-12-23
+
+## Q-12
+- Refs: GVMG-5
+- Status: answered
+- Asked: 2026-12-23
+- Question: ¿Poner checkWrapper en .claude/gw.json para que el check y el pre-push pidan turno de CPU con gvrun (aviso A-d92qvf)?
+- Recommendation: Sí
+- Answer: sí
+- Answered: 2026-12-23
+
+## Q-13
+- Refs: GVMG-5
+- Status: answered
+- Asked: 2026-12-23
+- Question: ¿Entregar P-b6ap4x a voice-generator, que la cierra en cuanto la entreguemos?
+- Recommendation: Sí
+- Answer: si
+- Answered: 2026-12-23
+
+## Q-14
+- Refs: GVMG-5
+- Status: answered
+- Asked: 2026-12-23
+- Question: ¿Probar en P-ghffwg tres pistas hechas por personas, de la Biblioteca de audio de YouTube (las baja la persona desde su cuenta), montadas sobre el vídeo?
+- Recommendation: Sí, en paralelo a lo local: es lo que más probablemente suene bien en 70 s
+- Answer: ok a la recomendación nueva: no por ahora; la Biblioteca de audio de YouTube queda de reserva si no convence ninguna de las tres muestras de Q-16
+- Answered: 2026-12-24
+
+## Q-15
+- Refs: GVMG-5
+- Status: answered
+- Asked: 2026-12-23
+- Question: ¿Probar el modelo Stable Audio 3 Medium en la Deck (registro gratuito en Stability y unos 2,4 GB más el codificador de texto)?
+- Recommendation: Sí, si la persona quiere música propia; la cuenta la crea la persona
+- Answer: si, prueba stable
+- Answered: 2026-12-23
+
+## Q-16
+- Refs: GVMG-5
+- Status: answered
+- Asked: 2026-12-23
+- Question: ¿Preparar para P-ghffwg tres muestras de dirección sobre el vídeo, con el sonido de sonido-4 y a partir de obras de dominio público arregladas?
+- Recommendation: Sí: lo que ha gustado lo compuso Dowland; el vals nuestro se rechazó
+- Answer: ok
+- Answered: 2026-12-23
+
+## Q-17
+- Refs: GVMG-5
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Se acepta la petición P-h7jkhy de galivelop-video-generator (dos pistas de unos 76 s, una por idioma, bajo una voz)?
+- Recommendation: Sí, pero después de elegir la dirección de P-ghffwg: se aprovecha el sonido ya aprobado; primero una propuesta en español y, con el sí, la inglesa
+- Answer: sí, y con prioridad: «si la hay, dale prioridad a eso» (2026-12-24)
+- Answered: 2026-12-24
+
+## Q-18
+- Refs: GVMG-5
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Se acepta la petición P-afnkdj de galivelop-video-generator (sonido de marca: una entrada de 3,2 s y un cierre de 6 s)?
+- Recommendation: Sí, detrás de la elección de dirección de P-h7jkhy: conviven en el mismo vídeo y la tonalidad del motivo sale de la música elegida. Dos o tres candidatas de la entrada; el cierre, sobre la elegida
+- Answer: sí
+- Answered: 2026-12-24
+
+## Q-19
+- Refs: GVMG-5
+- Status: answered
+- Asked: 2026-12-24
+- Question: Si se acepta P-afnkdj, ¿el motivo de tres o cuatro notas debe servir también para los demás tipos de vídeo, cambiando solo el ambiente?
+- Recommendation: Sí: un motivo de tres o cuatro notas que funcione solo, sin depender del ambiente; cuesta poco si se decide antes de componerlo
+- Answer: b: una melodía distinta según el tipo de vídeo; esta es la del taller
+- Answered: 2026-12-24
+
+## Q-20
+- Refs: GVMG-5
+- Status: answered
+- Asked: 2026-12-24
+- Question: Música de la presentación (P-h7jkhy): tras escuchar voz-1, voz-2 y voz-3, ¿cuál es la dirección, y qué hay que cambiarle?
+- Recommendation: Escucharlas con cascos y en la tele antes de decidir; vale también «ninguna», diciendo qué falla
+- Answer: voz-2: «son todas un poco tristes pero la que mas me gusta es la 2 pero le subiria un poco el volumen cuando lo mezclas con la voz»
+- Answered: 2026-12-24
+
+## Q-21
+- Refs: GVMG-5
+- Status: answered
+- Asked: 2026-12-24
+- Question: Música de la presentación (P-h7jkhy): ¿voz-2 o voz-4 (la luminosa), y con qué volumen bajo la voz, 15 (un poco más alta) o 12 (bastante más alta)?
+- Recommendation: La luminosa (voz-4) si te quita la tristeza sin distraer; el volumen, 15, y subir a 12 solo si en la tele se entienden todas las palabras
+- Answer: voz-4: «nos quedamos con voz-4» (volumen sin decir: se sigue con 15, el recomendado)
+- Answered: 2026-12-24
+
+## Q-22
+- Refs: GVMG-5
+- Status: answered
+- Asked: 2026-12-24
+- Question: Pieza entera en español de P-h7jkhy (entera-es, voz-4 a 15 LU bajo la voz): ¿la das por buena?
+- Recommendation: Darla por buena si la voz se entiende en la tele y no se hace larga; con el sí, se toca la inglesa
+- Answer: sí: «perfecto!»
+- Answered: 2026-12-24
+
+## Q-23
+- Refs: GVMG-5
+- Status: answered
+- Asked: 2026-12-24
+- Question: Entrega de los dos audios de P-h7jkhy al generador de vídeos: ¿a) por la carpeta de este equipo, con sus huellas y sin publicarlos, o b) subidos al repositorio, que es público?
+- Recommendation: a: nada se publica y se puede volver a tocar igual con el código
+- Answer: a: «si la a»
+- Answered: 2026-12-24
+
+## Q-24
+- Refs: GVMG-5
+- Status: answered
+- Asked: 2026-12-24
+- Question: Pieza entera en inglés de P-h7jkhy (entera-en): ¿la das por buena?
+- Recommendation: Darla por buena si la voz inglesa se entiende igual de bien; con el sí, se entregan las dos
+- Answer: sí: «perfecto»
+- Answered: 2026-12-24
+
+## Q-25
+- Refs: GVMG-5
+- Status: answered
+- Asked: 2026-12-24
+- Question: Entrada del sonido de marca (P-afnkdj): ¿entrada-1 (arpa, sube y se abre), entrada-2 (piano, va y vuelve) o entrada-3 (arpa celta, baja y se posa), y qué hay que cambiarle?
+- Recommendation: La que se reconozca sin mirar la pantalla; vale también «ninguna», diciendo qué falla. Con cascos y en la tele
+- Answer: entrada-1: «me quedo con entrada 1», con su mar de Malpica (pidió el de aporee_44997_51127 y lo retiró)
+- Answered: 2026-12-24
+
+## Q-26
+- Refs: GVMG-5
+- Status: answered
+- Asked: 2026-12-24
+- Question: Cierre del sonido de marca (P-afnkdj): ¿valen cierre-6 y cierre-8 (este, sobre el final de la presentación en español y en inglés), y qué hay que cambiarles?
+- Recommendation: Darlos por buenos si se reconoce el motivo de la entrada y el final suena a cerrado; si no, decir cuál y qué falla. Con cascos y en la tele
+- Answer: sí: «perfecto»
+- Answered: 2026-12-24
+
+## Q-27
+- Refs: P-ghffwg
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Hago muestra-8 para Tarkor, una tribu de orcos armoniosa con tambores graves, aunque la petición pedía no llevar golpes?
+- Recommendation: Sí: levantar el veto de tambores solo para esta muestra y hacerla primero sin voces; las voces, si gusta el camino
+- Answer: sí, y si se te ocurre algo mejor hazme una propuesta
+- Answered: 2026-12-24
+
+## Q-28
+- Refs: P-ghffwg
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Cuál gusta más para Tarkor, muestra-8 (la tribu) o muestra-9 (la tribu en espejo), y qué se cambia?
+- Recommendation: Escucharlas con cascos y en la tele
+- Answer: muestra-9: «nos quedamos con la 9»
+- Answered: 2026-12-24
+
+## Q-29
+- Refs: P-ghffwg
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Se descartan muestra-5, 6 y 7 (Bach, Rameau y Schumann)?
+- Recommendation: Sí, si la tribu convence
+- Answer: sí: «y si, descarta las otras» (muestra-5, 6 y 7; con la 9 elegida, también la 8)
+- Answered: 2026-12-24
+
+## Q-30
+- Refs: P-ghffwg
+- Status: answered
+- Asked: 2026-12-24
+- Question: Escucha de la pieza entera de Tarkor (70,4 s, ~/.local/share/galivelop-audio/escuchas/tarkor-pieza/pieza-1.mp4): ¿la apruebas para entregarla a galivelop-video-generator, o qué cambio?
+- Recommendation: Escucharla primero sobre el vídeo (pieza-1.mp4), con cascos y en la tele; lo nuevo empieza en 44,8 s. Si algo no encaja, basta con el segundo y qué molesta
+- Answer: sí: «si, se escucha genial»
+- Answered: 2026-12-24
+
+## Q-31
+- Refs: P-ghffwg
+- Status: answered
+- Asked: 2026-12-24
+- Question: La toma aprobada de Tarkor mide -15,2 LUFS y el margen llega a -15,0: ¿a) entregarla tal cual, como excepción, o b) subirla entera hasta que entre en el margen y que la vuelvas a escuchar?
+- Recommendation: a
+- Answer: a: «si, pero vamos a cambiar el video aunque pueda que sirva la toma como ejemplo te aviso pero tu mandale eso»
+- Answered: 2026-12-24
+
+## Q-32
+- Refs: roadmap-1.0
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Para quién genera la 1.0.0: a) todos los proyectos Galivelop, juegos y apps incluidos, b) solo vídeos, o c) además una herramienta que cualquiera pueda instalar?
+- Recommendation: a
+- Answer: todo lo de los repos y más, hay que apuntar lo más alto posible
+- Answered: 2026-12-24
+
+## Q-33
+- Refs: roadmap-1.0
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Entran los sonidos antes de la 1.0.0 (ambientes, efectos, interfaz y sonidos de marca), cambiando lo decidido en D-4 y D-9?
+- Recommendation: Sí
+- Answer: sí, siempre que no sea un sonido que genera una voz; eso sería del generador de voces, todo lo demás aquí
+- Answered: 2026-12-24
+
+## Q-34
+- Refs: roadmap-1.0
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Música cantada?
+- Recommendation: Fuera la voz con letra hasta después de la 1.0.0; los coros sin letra, solo como prueba y sin prometerlos: no hay banco libre que convenza (docs/research/bancos-instrumentos.md)
+- Answer: cantar es del generador de voces coordinándose contigo: la voz y la entonación las da él, y tú eres el estudio que lo mejora, ajusta y monta
+- Answered: 2026-12-24
+
+## Q-35
+- Refs: roadmap-1.0
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Qué familias tiene la 1.0.0 y en qué orden? Música: 1 cámara y acústica, 2 percusión épica y tribal, 3 folk y fantasía medieval, 4 ambient, 5 lo-fi y chill, 6 orquestal de cine, 7 electrónica, synthwave y chiptune, 8 jazz y banda. Sonido: 9 ambientes, 10 efectos, 11 interfaz, 12 marca y cortinillas
+- Recommendation: Las 12 familias, con este orden en la música: 1 cámara y acústica, 2 percusión épica y tribal, 3 ambient, 4 lo-fi y chill, 5 electrónica, synthwave y chiptune, 6 jazz y banda, 7 folk y fantasía medieval, 8 orquestal de cine (cambiado el 2026-12-24 por la investigación de bancos: falta cuerda y metal con legato, guitarra acústica y folclore antiguo libres)
+- Answer: todo, e intenta buscar más, cuanto más completa mejor: hip-hop, clásica, rock, etc.
+- Answered: 2026-12-24
+
+## Q-36
+- Refs: roadmap-1.0
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Cuándo una familia tiene «calidad muy alta»?
+- Recommendation: Dos piezas distintas aprobadas por familia, en cascos y en la tele, comparadas a ciegas con una grabación profesional de licencia libre
+- Answer: como con las voces, tres validaciones mínimas: la determinista, la agéntica y la humana; la determinista es la que más hay que trabajar y la más importante
+- Answered: 2026-12-24
+
+## Q-37
+- Refs: roadmap-1.0
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Qué motor manda?
+- Recommendation: Instrumentos grabados y código como vía principal; los modelos, donde eso no llega, y cada modelo nuevo se admite solo si gana en una Escucha a ciegas
+- Answer: lo tenemos que ir valorando: el que nos dé mejores resultados, no solo calidad sino también coherencia y todo
+- Answered: 2026-12-24
+
+## Q-38
+- Refs: roadmap-1.0
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Cuánto disco puede usar este repo y se borran los pesos de ACE-Step?
+- Recommendation: Tope de 20 GB para este repo y borrar los pesos de ACE-Step (4,1 GB, se pueden volver a bajar)
+- Answer: hay que hacer limpieza en la Steam Deck o valorar usar la SD para los contenidos generados, y notificarlo por gvsd a todos los repos
+- Answered: 2026-12-24
+
+## Q-39
+- Refs: roadmap-1.0
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Qué licencias se admiten en bancos y modelos?
+- Recommendation: CC0, dominio público, CC BY con crédito y la licencia comunitaria de Stability; nunca lo no comercial, lo que no declara licencia ni Sonniss, que prohíbe entregar sus sonidos como efectos
+- Answer: gratuitas que como máximo impliquen citarlas en los créditos
+- Answered: 2026-12-24
+
+## Q-40
+- Refs: roadmap-1.0
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Hay presupuesto para instrumentos de pago, como Pianoteq (139 a 399 euros)?
+- Recommendation: 0 euros hasta la 1.0.0; si una familia no convence con lo libre, se propone una compra concreta
+- Answer: el presupuesto es 0, hay que hacerlo de forma gratuita
+- Answered: 2026-12-24
+
+## Q-41
+- Refs: roadmap-1.0
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Se cierra la 0.1.0 con lo entregado (P-h7jkhy, P-ghffwg y P-afnkdj) aunque siga abierta la música lo-fi de apertura, P-nqezbg?
+- Recommendation: Sí: cerrarla con las tres piezas ya entregadas y pasar P-nqezbg a la versión del lo-fi
+- Answer: okey
+- Answered: 2026-12-24
+
+## Q-42
+- Refs: roadmap-1.0
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Vale el catálogo ampliado de 28 familias (21 de música y 7 de sonido) y sus oleadas? Música: O1 cámara y acústica, clásica, percusión épica, ambient, lo-fi; O2 hip-hop y trap, house y techno, drum and bass, synthwave, chiptune; O3 rock, metal, funk y soul, jazz y blues, pop, latina y reggae; O4 folk y medieval, músicas del mundo, orquestal de cine, terror y tensión, comedia e infantil. Sonido: ambientes, efectos, foley, interfaz, marca, magia y ciencia ficción, criaturas sin voz
+- Recommendation: Sí, las 28, en cuatro oleadas
+- Answer: ok, e incluiría también el tema de tambores, sonidos guturales y fantasía, por el tema de Tarkor
+- Answered: 2026-12-24
+
+## Q-43
+- Refs: roadmap-1.0
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Qué pide la 1.0.0 si alguna familia no llega con medios gratuitos?
+- Recommendation: Las 28 intentadas y 22 admitidas como mínimo; las demás salen marcadas beta, con lo que falla escrito
+- Answer: se intenta y se valora
+- Answered: 2026-12-24
+
+## Q-44
+- Refs: roadmap-1.0
+- Status: answered
+- Asked: 2026-12-24
+- Question: Validación determinista: ¿bloquea lo técnico (volumen, clics, cortes, bucle, licencia, huellas) y también la coherencia medible (tonalidad, tempo, motivo, repetición, marcas, sitio para la voz)?
+- Recommendation: Sí: bloquea solo fallos objetivos, con umbrales por familia, y cada rechazo de la persona se convierte en comprobación si se puede medir
+- Answer: sí
+- Answered: 2026-12-24
+
+## Q-45
+- Refs: roadmap-1.0
+- Status: answered
+- Asked: 2026-12-24
+- Question: Validación agéntica: ¿un agente de contexto limpio, que no hizo la pieza y no puede oírla, juzga partitura, medidas, espectrogramas y modelos de escucha locales contra la Dirección?
+- Recommendation: Sí: puede rechazar o avisar, nunca aprobar, y se calibra con las Escuchas ya apuntadas
+- Answer: sí
+- Answered: 2026-12-24
+
+## Q-46
+- Refs: roadmap-1.0
+- Status: answered
+- Asked: 2026-12-24
+- Question: Validación humana: ¿qué pide admitir una familia?
+- Recommendation: Dos piezas distintas aprobadas por familia, en cascos y en la tele, a ciegas contra una grabación profesional de licencia libre
+- Answer: la aprobación de un humano, sin más
+- Answered: 2026-12-24
+
+## Q-47
+- Refs: roadmap-1.0
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Se elige motor con un torneo por familia, en lugar de uno fijo?
+- Recommendation: Sí: el mismo encargo por cada vía posible (código e instrumentos grabados, síntesis, modelo, mezcla de vías); gana la que mejor pase las tres validaciones, y eso queda como Receta de la familia
+- Answer: sí
+- Answered: 2026-12-24
+
+## Q-48
+- Refs: roadmap-1.0
+- Status: answered
+- Asked: 2026-12-24
+- Question: Estudio de voz: ¿voice-generator entrega la voz limpia y los tiempos, y este repo hace la guía (melodía y tempo), la mejora, la monta y entrega la mezcla y las pistas sueltas?
+- Recommendation: Sí: primero voz hablada, en una versión temprana; la cantada, en una versión propia que depende de que voice-generator sepa cantar
+- Answer: voice-generator + music-generator
+- Answered: 2026-12-24
+
+## Q-49
+- Refs: roadmap-1.0
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Se aplica así el reparto entre disco y SD en este repo?
+- Recommendation: Sí: a la SD las escuchas, el trabajo y los pesos de ACE-Step (se mueven, no se borran); bancos y modelos en uso, en el disco interno con tope de 20 GB
+- Answer: ok
+- Answered: 2026-12-24
+
+## Q-50
+- Refs: roadmap-1.0
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿La herramienta estable es una orden gmusic, como gimg y gvoice, con página local de Escucha?
+- Recommendation: Sí: orden gmusic en Python, sobre gvrun, y una página local para escuchar y comparar
+- Answer: no es gmusic, es gvmg, y es gvig; pero sí, como dices
+- Answered: 2026-12-24

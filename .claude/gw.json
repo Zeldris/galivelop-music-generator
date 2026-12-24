@@ -67,9 +67,11 @@
   "setup": [],
   "check": [
     "node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs",
-    "python3 -c \"import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())\""
+    "python3 -c \"import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())\"",
+    "python3 prototipo/correr_tests.py",
+    "python3 .claude/gw/scripts/ci-local.py --validate"
   ],
-  "checkWrapper": "",
+  "checkWrapper": "gvrun hold cpu --app gvmg --",
   "checkLockWait": 0,
   "checkReuseMark": true,
   "branchCheck": "related",
@@ -271,7 +273,7 @@
   "requireRetro": false,
   "agentSignatures": false,
   "commitFormat": "free",
-  "commitRefs": false,
+  "commitRefs": true,
   "commitNext": true,
   "commitTypes": [
     "feat",
@@ -291,7 +293,7 @@
   "agentModelNames": [],
   "agentModelShapes": [],
   "agentSignaturePatterns": [],
-  "refsSources": [],
+  "refsSources": ["docs/roadmap.md"],
   "keepLegacyPaths": false,
   "recordsDir": "docs/records",
   "proposalsDir": "docs/proposals",
@@ -326,6 +328,7 @@
   ],
   "ciKeepSteps": true,
   "ciOnPush": true,
+  "ciInstall": ["sudo apt-get update", "sudo apt-get install -y ffmpeg python3-numpy python3-scipy"],
   "ciFailedLines": 40,
   "legacyNames": true,
   "legacyNamesSkip": [
@@ -342,7 +345,9 @@
     "^encargos/[^/]+\\.json$"
   ],
   "roadmap": false,
-  "roadmapFiles": [],
+  "roadmapFiles": [
+    {"path": "docs/roadmap.md", "done": "hecho", "open": ["pendiente", "en curso"]}
+  ],
   "selector": {
     "cases": []
   },
@@ -355,7 +360,10 @@
   "scoutDir": ".claude/gw/scout",
   "scoutMaxAgeDays": 30,
   "relatedTests": {
-    "fast": [],
+    "fast": [
+      {"command": "python3 prototipo/correr_tests.py", "paths": "^(prototipo/.*\\.py|motor/SHA256SUMS)$"},
+      {"command": "node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs", "paths": "^prototipo/.*\\.mjs$"}
+    ],
     "slow": []
   },
   "changeSize": {

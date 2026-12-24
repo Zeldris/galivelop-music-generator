@@ -1,0 +1,35 @@
+{
+  "id": "P-h7jkhy",
+  "fecha": "2026-12-24",
+  "que_es": "Entrega por la carpeta local del equipo: el audio no se publica en este repo (Q-23). Las dos piezas, aprobadas por la persona (Q-22 y Q-24).",
+  "obra": "Preludio en do mayor, BWV 846, de Johann Sebastian Bach (dominio público); compases 1-3, 1-11, 15-19, 1-4 y 35",
+  "tonalidad": "do mayor",
+  "margen_lu_bajo_la_voz": 15,
+  "creditos": "Salamander Grand Piano, Alexander Holm, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), modificado: ecualizado y mezclado",
+  "piezas": {
+    "es": {
+      "archivo": "~/.local/share/galivelop-audio/escuchas/presentacion/entera-es/entera-es.wav",
+      "sha256": "7701855534a7681e06344e455287c2f4d28b2266b0ef0063c2e6f0aa1c4c8086",
+      "segundos": 76.2,
+      "formato": {
+        "codec": "pcm_s24le",
+        "hz": 48000,
+        "canales": 2
+      },
+      "lufs": -20.0,
+      "pico_dbtp": -4.0
+    },
+    "en": {
+      "archivo": "~/.local/share/galivelop-audio/escuchas/presentacion/entera-en/entera-en.wav",
+      "sha256": "edbfdf69bf258a3e79ebee48357901380aea6a68070facfe3d7e77c54066e027",
+      "segundos": 77.1,
+      "formato": {
+        "codec": "pcm_s24le",
+        "hz": 48000,
+        "canales": 2
+      },
+      "lufs": -20.0,
+      "pico_dbtp": -4.5
+    }
+  }
+}

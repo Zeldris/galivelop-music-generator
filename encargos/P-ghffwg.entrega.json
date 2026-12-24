@@ -1,0 +1,79 @@
+{
+  "id": "P-ghffwg",
+  "fecha": "2026-12-24",
+  "que_es": "Entrega por la carpeta local del equipo: el audio no se publica en este repo (misma decisión que Q-23). Pieza aprobada por la persona (Q-30).",
+  "obra": "Música propia del taller; nace de muestra-9 (la tribu en espejo), elegida por la persona (Q-28)",
+  "tonalidad": "re menor",
+  "cambios_sobre_la_peticion": [
+    "Lleva golpes de tambor, también en «detrás»: la persona cambió el vals por la tribu; sin batería ni efectos",
+    "Volumen: -15,2 LUFS y no -14 (margen de ±1). La persona aceptó la excepción (Q-31): subirla obliga a frenar más la punta de los golpes o a otra Escucha",
+    "En «detrás» (42,4) suena el último golpe y su cola se apaga sola dentro del silencio: silencio digital desde 44,2"
+  ],
+  "limitador": "solo la punta de los golpes: 3,58 dB como máximo, 0,65 s en total",
+  "creditos": null,
+  "instrumentos": {
+    "vsco2": {
+      "nombre": "VSCO 2 Community Edition",
+      "url": "https://github.com/sgossner/VSCO-2-CE",
+      "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+      "licencia": "CC0 1.0"
+    },
+    "vcsl": {
+      "nombre": "Versilian Community Sample Library",
+      "url": "https://github.com/sgossner/VCSL",
+      "commit": "c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+      "licencia": "CC0 1.0"
+    }
+  },
+  "codigo": "prototipo/tarkor.py",
+  "marcas_usadas_s": {
+    "idea": 0,
+    "balanza1": 9.9,
+    "balanza2": 15.8,
+    "balanza3": 18.7,
+    "juntas": 21.2,
+    "reescribe": 28.2,
+    "moneda": 37.8,
+    "detras": 42.4,
+    "pregunta": 44.8,
+    "pausa": 58.8,
+    "cita": 59.9,
+    "resolucion": 63.6,
+    "cierre": 67.0
+  },
+  "desvio_maximo_del_ataque_s": 0.008,
+  "silencios_s": [
+    [
+      42.4,
+      44.8
+    ],
+    [
+      58.8,
+      59.9
+    ]
+  ],
+  "piezas": {
+    "pieza-1": {
+      "mezcla": {
+        "archivo": "~/.local/share/galivelop-audio/escuchas/tarkor-pieza/pieza-1.wav",
+        "sha256": "1435bcc5cb95e4e7d0e53f04c396b38ff640f5e62bfccc21c9ab3c0c222ac001"
+      },
+      "ficha": {
+        "archivo": "~/.local/share/galivelop-audio/escuchas/tarkor-pieza/ficha.json"
+      },
+      "sobre_el_video": {
+        "archivo": "~/.local/share/galivelop-audio/escuchas/tarkor-pieza/pieza-1.mp4",
+        "sha256": "7714d960700147f4b20070fb9119118a4052429af9dde0468ad4819a9ba4ccf9"
+      },
+      "segundos": 70.4,
+      "formato": {
+        "codec": "pcm_s24le",
+        "hz": 48000,
+        "canales": 2
+      },
+      "lufs": -15.2,
+      "pico_dbtp": -1.2
+    }
+  },
+  "aviso": "El vídeo va a cambiar (lo ha dicho la persona): esta toma puede quedar solo como ejemplo, y lo confirmará más adelante"
+}
