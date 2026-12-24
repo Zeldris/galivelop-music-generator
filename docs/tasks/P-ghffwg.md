@@ -80,3 +80,17 @@ Palabras de la persona: «de todos el que mejor se ecucha creo que es  sonido-4 
 - **Qué no decide:** la música. La obra era de Dowland, no nuestra; no hay dirección elegida y la puerta sigue cerrada. La oyó con cascos y en la tele (respuesta del 2026-12-23: «los dos»).
 - **Siguiente (Q-16, aprobada el 2026-12-23):** tres muestras de dirección distintas de verdad, de 45 s como mucho, sobre el vídeo y con ese sonido, a partir de obras de dominio público arregladas (partitura y edición libres, con su fuente). Direcciones: `docs/research/direccion-musical.md`.
 - **Flash** funciona, pero ya no hace falta para decidir. Rama `agent/GVMG-5-flash` (`c2efcb4`), sin revisar ni fusionar; medidas en su `motor/flash.md`: unos 285-295 s por cada 30 s de audio, GPU hasta 8,4 GB y RAM disponible hasta 435 MB. Dos tomas de 28 s que nadie ha oído, en `flash-sin-escuchar/` junto a los demás audios. Sin probar: partir de una partitura ABC. Pesos, código e imagen, borrados el 2026-12-23 con permiso de la persona; para volver a montarlo, los pasos y huellas de `motor/flash.md` en esa rama.
+
+## Tres muestras de dirección (Q-16): el plan (2026-12-24)
+
+Las tres van sobre el mismo tramo del vídeo, de 0 a 44,8 s: el final nominal de la música es 42,4 s («DETRÁS.») y la cola se apaga antes de 44,8. Mismo volumen, sin limitador, sin batería, golpes ni efectos. Instrumentos de `sonido-4`. No se añaden notas: se elige el pasaje, quién toca cada voz, la octava del contrabajo y el tempo.
+
+| Id | Dirección | Obra | Cómo encaja con el vídeo |
+|---|---|---|---|
+| `muestra-5` | El espejo (fuera de lo conocido): dos voces que son la misma línea, una leída del final al principio | Bach, canon cancrizante de la «Ofrenda musical», BWV 1079 (1747), entero: 18 compases de 2/2 | El centro del palíndromo cae en 21,2 s, con las tres balanzas juntas. Piano y arpa en espejo; el contrabajo dobla el tema en blancas una octava abajo |
+| `muestra-6` | Danza antigua, viva y de cuerda pulsada | Rameau, «Les Sauvages» (1728), compases 1-32 | 16 compases en sol menor hasta 21,2 s; ahí pasa a si bemol mayor y cierra en 42,4 s. Manda el arpa |
+| `muestra-7` | Cálida y cercana | Schumann, «Von fremden Ländern und Menschen», op. 15 n.º 1 (1838), sin repeticiones | El tema vuelve en 28,2 s, con la petición reescrita, y cierra en 42,4 s. Manda el piano |
+
+- **Fuentes.** Rameau: Mutopia-2013/02/21-407, dominio público, sobre Durand 1895 (`https://www.mutopiaproject.org/ftp/RameauJP/sauvages/`; MIDI `2e68b87d…`). Schumann: Mutopia-2006/01/01-354, dominio público, sobre «Leichte Stücke», 1900 (`https://www.mutopiaproject.org/ftp/SchumannR/O15/SchumannOp15No01/`; MIDI `e58e708a…`). Bach: notas copiadas a mano de la página 8 de `https://archive.org/details/imslp-opfer-bwv-1079-bach-johann-sebastian` (PDF `bc9053ce…`); esa edición moderna no declara licencia, así que solo se toman las notas de Bach, no la página. Comprobado: la segunda voz de la partitura es la primera al revés, nota por nota.
+- **Descartadas:** el saltarello de Galilei (el bajo repite lo mismo 32 compases) y «Fine Knacks for Ladies» de Dowland (sin edición libre a mano).
+- Ninguna abre la puerta sin la Escucha y la elección de la persona.

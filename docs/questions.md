@@ -122,10 +122,12 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-14
 - Refs: GVMG-5
-- Status: open
+- Status: answered
 - Asked: 2026-12-23
 - Question: ¿Probar en P-ghffwg tres pistas hechas por personas, de la Biblioteca de audio de YouTube (las baja la persona desde su cuenta), montadas sobre el vídeo?
 - Recommendation: Sí, en paralelo a lo local: es lo que más probablemente suene bien en 70 s
+- Answer: ok a la recomendación nueva: no por ahora; la Biblioteca de audio de YouTube queda de reserva si no convence ninguna de las tres muestras de Q-16
+- Answered: 2026-12-24
 
 ## Q-15
 - Refs: GVMG-5
