@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `feat/GVMG-4-primera-toma` (sale de `version/0.1.0`) → PR → `version/0.1.0` |
-| **Fase / tarea** | Versión 0.1.0 «Primera Pieza» (`docs/roadmap.md`): `P-nqezbg` (`docs/tasks/P-nqezbg.md`) |
+| **Rama** | `feat/GVMG-4-primera-toma` → PR #3 → `version/0.1.0`. La siguiente tarea va en una rama nueva, `docs/roadmap-1.0`, desde `origin/version/0.1.0` con el PR #3 ya fusionado |
+| **Fase / tarea** | Sesión de diseño del roadmap de la 0.0.0 a la 1.0.0 (`docs/tasks/roadmap-1.0.md`) |
 | **Último punto estable** | 0.0.0 en `main` (PR #1, `e6bea2d`); Ficha reproducible y roadmap en `version/0.1.0` (PR #2, `71fa16c`) |
-| **Siguiente paso** | `P-ghffwg` (Tarkor) **se entrega** con `pieza-1` tal cual (Q-31: a); el vídeo va a cambiar y la persona dirá si la toma sirve: no rehacer nada hasta entonces. Toca, en este orden: PR de la rama a `version/0.1.0`; después, tras un `/clear` y en **Opus con esfuerzo alto**, la sesión de diseño del **roadmap de la 0.0.0 a la 1.0.0** que pidió la persona (`docs/tasks/roadmap-1.0.md`). Sin `gvrun` en la máquina, vaciar `checkWrapper` en `.claude/gw.json`. CPU pesada: `gvrun hold cpu --app gvmg -- <orden>`. Presupuesto de compactaciones: 2 |
+| **Siguiente paso** | Comprobar que el PR #3 está fusionado (`gh pr view 3`); si no, fusionarlo con el CI en verde. Después, en **Opus con esfuerzo alto**, la sesión de diseño del **roadmap** que pidió la persona: `docs/tasks/roadmap-1.0.md`, con la skill `grilling`. `P-ghffwg` (Tarkor) está **entregada** (`ecbe425`); el vídeo va a cambiar y la persona dirá si la toma sirve: no rehacer nada hasta entonces. Sin `gvrun` en la máquina, vaciar `checkWrapper` en `.claude/gw.json`. CPU pesada: `gvrun hold cpu --app gvmg -- <orden>`. Presupuesto de compactaciones: 2 |
 | **Check** | `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`, `python3 -m unittest discover -s prototipo`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde |
 
 ## Para la próxima publicación
