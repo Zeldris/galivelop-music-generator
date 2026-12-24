@@ -59,10 +59,8 @@ Mismo sonido que `sonido-4` (instrumentos grabados), sin limitador. No se añade
 
 Al cerrar la sesión, el primer encargo seguía en marcha y el segundo ya había acabado:
 
-- **En marcha desde las 09:20:** `voz-1..3` en la rama `agent/GVMG-5-voz` (`gw-worker`, sin subir) y la revisión de los arreglos, ya con commit (`aae2a03`).
-- **Arreglos de `arreglos.py`** (`gw-worker`, `sonnet medium`): worktree `.claude/worktrees/agent-a4ecb1242d2ca0895`, rama `agent/GVMG-5-direcciones`, sin subir. Partía de `6e12ecc`;
-  si hay un commit `fix(GVMG-5)` encima, acabó. Si no, `git status` y `git diff` allí. Los 9 puntos: `.git/review-GVMG-5-direcciones.md` (solo en este equipo).
-  Después: comprobar las medidas, revisión corta del arreglo, `merge-branch.sh`, y apuntar `muestra-5..7` con sus huellas en `encargos/P-ghffwg.direccion.json`.
+- **En marcha:** `voz-1..3` en la rama `agent/GVMG-5-voz` (`gw-worker`, sin subir). Salen en `~/.local/share/galivelop-audio/escuchas/presentacion/`.
+- **Arreglos de `arreglos.py` y `sonido.py`: revisados y fusionados** (2026-12-24, `4ae0e06`). `muestra-5..7` de `P-ghffwg` esperan su Escucha en `~/.local/share/galivelop-audio/escuchas/direcciones/`.
 - **Notas de Codax: conseguidas** (`~/.local/share/galivelop-audio/muestreado/obra/CodaxCantigaI.json`, por sílabas). Final en sol, sin alteraciones, de fa4 a re5; la minúscula es nota de adorno:
   - Verso 1: G4 A4 · C5 · B4 C5 D5 C5 · C5 B4 A4 · C5 · B4 C5 D5 C5 B4 A4 B4 a4 · A4 G4
   - Verso 2: A4 · C5 · B4 C5 D5 C5 · C5 B4 A4 · C5 · B4 C5 D5 C5 · D5 C5 B4 A4 B4 a4 · A4 G4
