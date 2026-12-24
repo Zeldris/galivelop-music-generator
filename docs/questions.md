@@ -146,3 +146,30 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí: lo que ha gustado lo compuso Dowland; el vals nuestro se rechazó
 - Answer: ok
 - Answered: 2026-12-23
+
+## Q-17
+- Refs: GVMG-5
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Se acepta la petición P-h7jkhy de galivelop-video-generator (dos pistas de unos 76 s, una por idioma, bajo una voz)?
+- Recommendation: Sí, pero después de elegir la dirección de P-ghffwg: se aprovecha el sonido ya aprobado; primero una propuesta en español y, con el sí, la inglesa
+- Answer: sí, y con prioridad: «si la hay, dale prioridad a eso» (2026-12-24)
+- Answered: 2026-12-24
+
+## Q-18
+- Refs: GVMG-5
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Se acepta la petición P-afnkdj de galivelop-video-generator (sonido de marca: una entrada de 3,2 s y un cierre de 6 s)?
+- Recommendation: Sí, detrás de la elección de dirección de P-h7jkhy: conviven en el mismo vídeo y la tonalidad del motivo sale de la música elegida. Dos o tres candidatas de la entrada; el cierre, sobre la elegida
+- Answer: sí
+- Answered: 2026-12-24
+
+## Q-19
+- Refs: GVMG-5
+- Status: answered
+- Asked: 2026-12-24
+- Question: Si se acepta P-afnkdj, ¿el motivo de tres o cuatro notas debe servir también para los demás tipos de vídeo, cambiando solo el ambiente?
+- Recommendation: Sí: un motivo de tres o cuatro notas que funcione solo, sin depender del ambiente; cuesta poco si se decide antes de componerlo
+- Answer: b: una melodía distinta según el tipo de vídeo; esta es la del taller
+- Answered: 2026-12-24
