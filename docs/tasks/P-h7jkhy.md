@@ -94,7 +94,8 @@ La persona eligió **`voz-4`** (Q-21: «nos quedamos con voz-4»). No dijo el vo
    después de borrar lo de antes, las marcas del arpegio pasan con cualquier nota, faltan tests de `make`, `dentro` esquiva la puerta, `read_order` no mira `id` ni `idioma`, `check_mix` sin máximo, y
    textos de compases a mano.
 3. **Después:** leer los arreglos, comprobar que las dos piezas siguen idénticas y fusionar `agent/GVMG-5-voz` en `feat/GVMG-4-primera-toma`.
-4. **Entrega (Q-23: a):** por la carpeta de este equipo, con las huellas y sin publicar el audio, cuando la persona apruebe la inglesa. Al Origen: la música va a 15 LU bajo la voz (su montaje pone 18) y en do mayor.
+4. **Entregada (2026-12-24, 10:56):** `gvsd deliver` con `123a012` y la ficha `encargos/P-h7jkhy.entrega.json`; las piezas `es` y `en` van como `--without` porque el audio no entra en git (Q-23), con rutas, huellas,
+   15 LU, do mayor y crédito en el hilo. La cierra el Origen; no mover ni rehacer `entera-es/` ni `entera-en/` hasta entonces.
 
 ## Cómo retomarlo tras un `/clear` (2026-12-24)
 
