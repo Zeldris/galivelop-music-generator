@@ -221,7 +221,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-25
 - Refs: GVMG-5
-- Status: open
+- Status: answered
 - Asked: 2026-12-24
 - Question: Entrada del sonido de marca (P-afnkdj): ¿entrada-1 (arpa, sube y se abre), entrada-2 (piano, va y vuelve) o entrada-3 (arpa celta, baja y se posa), y qué hay que cambiarle?
 - Recommendation: La que se reconozca sin mirar la pantalla; vale también «ninguna», diciendo qué falla. Con cascos y en la tele
+- Answer: entrada-1: «me quedo con entrada 1», con su mar de Malpica (pidió el de aporee_44997_51127 y lo retiró)
+- Answered: 2026-12-24
