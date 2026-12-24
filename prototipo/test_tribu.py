@@ -1,11 +1,22 @@
+import contextlib
 import copy
+import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-import sonido
-import tribu
+sys.path.insert(0, str(Path(__file__).resolve().parent))     # para correrlo también desde la raíz
+import arreglos  # noqa: E402
+import sonido  # noqa: E402
+import tribu  # noqa: E402
+
+try:
+    import numpy
+    from scipy.io import wavfile
+except ImportError:
+    numpy = None
 
 
 class Music(unittest.TestCase):
@@ -28,22 +39,38 @@ class Music(unittest.TestCase):
         with mock.patch.object(tribu, "BARS", tribu.BARS[:-1]), self.assertRaisesRegex(ValueError, "no encajan"):
             tribu.check_music()
 
-    def test_the_tilted_scales_go_in_five_and_the_straight_ones_in_four(self):
+    def test_the_first_two_tilted_scales_go_in_five_and_the_third_and_the_straight_ones_in_four(self):
         self.assertEqual([b for a, b in tribu.BARS if 16 <= a < 31], [5, 5, 5])
+        self.assertEqual(dict(tribu.BARS)[31], 4)                      # la 3.ª balanza, en 4 a propósito: así se eligió
         self.assertEqual({b for a, b in tribu.BARS if a >= 47}, {4})
+
+    def test_the_marks_are_those_of_the_commission(self):
+        order = json.loads((Path(__file__).resolve().parent.parent / "encargos/P-ghffwg.json").read_text())["marcas"]
+        names = ("idea", "balanza1", "balanza2", "balanza3", "juntas", "reescribe", "moneda", "detras")
+        self.assertEqual([s for _, s in tribu.ANCHORS], [order[n] for n in names])
 
     def test_the_answer_is_the_call_backwards(self):
         self.assertEqual([n for n, *_ in tribu.ANSWER], [n for n, *_ in reversed(tribu.CALL)])
         self.assertEqual([d for *_, d in tribu.ANSWER], [d for *_, d in reversed(tribu.CALL)])
 
-    def test_the_straight_mirror_bar_reads_the_same_from_both_sides(self):
-        hits = {(b, p > 0) for _, _, b, p in tribu.mirror_drums(8, 4) if p}
-        self.assertEqual({(b - 8, right) for b, right in hits}, {(4 - (b - 8), not right) for b, right in hits})
+    def test_the_straight_mirror_bars_read_the_same_from_both_sides(self):
+        for at in (8, *(a for a, _ in tribu.BARS if a >= 47 and a != 63)):
+            hits = {(b - at, p > 0) for _, _, b, p in tribu.mirror_drums(at, 4) if p}
+            with self.subTest(at=at):
+                self.assertTrue(hits)
+                self.assertEqual(hits, {(4 - b, not right) for b, right in hits})
 
-    def test_a_tilted_bar_has_one_hit_too_many_on_the_right(self):
-        extra = [(b, p) for _, _, b, p in tribu.mirror_drums(16, 5) if b - 16 >= 4]
-        self.assertEqual(len(extra), 1)
-        self.assertGreater(extra[0][1], 0)
+    def test_each_bar_in_five_has_one_hit_too_many_on_the_right(self):
+        for at in (16, 21, 26):
+            extra = [p for _, _, b, p in tribu.mirror_drums(at, 5) if b - at >= 4]
+            with self.subTest(at=at):
+                self.assertEqual(len(extra), 1)
+                self.assertGreater(extra[0], 0)
+
+    def test_with_the_coin_all_the_weight_goes_to_the_right(self):
+        sides = [p for _, _, _, p in tribu.mirror_drums(63, 4) if p]
+        self.assertTrue(sides)
+        self.assertTrue(all(p > 0 for p in sides))
 
 
 class Playing(unittest.TestCase):
@@ -130,6 +157,78 @@ class Folder(unittest.TestCase):
         (new / "muestra-9.wav").write_text("nueva")
         tribu.swap(new, self.out)
         self.assertEqual([p.name for p in self.out.parent.rglob("*")], ["tribu", "muestra-9.wav"])
+
+
+class Make(unittest.TestCase):
+    """`make` de verdad, con podman, ffmpeg y los medidores simulados."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.out = self.root / "tribu"
+        (self.root / "base").mkdir()
+
+    def run_make(self, seconds=tribu.LENGTH, level=None, during=lambda: None, redo=False):
+        self.renders = 0
+
+        def podman(order, **_):
+            self.renders += 1
+            (Path(order[order.index("--trabajo") + 1]) / "medidas.json").write_text(json.dumps({"dudosas": [], "muestras": {n: {} for n in tribu.PIECES}}))
+            during()
+        with mock.patch.object(tribu, "problems", return_value=[]), mock.patch.object(tribu.subprocess, "run", podman), \
+                mock.patch.object(arreglos, "check_video", Path), mock.patch.object(arreglos, "ffmpeg", lambda *a: Path(a[-1]).write_text("audio")), \
+                mock.patch.object(sonido, "check_outside_repo"), mock.patch.object(sonido, "seconds_of", return_value=seconds), \
+                mock.patch.object(sonido, "loudness", return_value=level or {"lufs": -20.0, "pico": -6.0, "lra": 1.0}), contextlib.redirect_stdout(None):
+            return tribu.make(self.root / "base", self.out, self.root / "video.mp4", redo)
+
+    def test_it_leaves_the_samples_and_their_card(self):
+        self.run_make()
+        self.assertEqual(sorted(p.name for p in self.out.iterdir()), sorted(["fuentes.json", *(f"{n}.{k}" for n in tribu.PIECES for k in ("wav", "mp3", "mp4"))]))
+
+    def test_another_length_leaves_nothing(self):
+        for seconds in (30.0, 45.0):
+            with self.subTest(seconds), self.assertRaisesRegex(SystemExit, "tiene que durar"):
+                self.run_make(seconds=seconds)
+            self.assertFalse(self.out.exists())
+
+    def test_loudness_or_peak_out_of_range_leave_nothing(self):
+        # Las dos lecturas (antes y después de la ganancia) dan lo mismo: con -26 LUFS el objetivo sigue en -20.
+        for level, why in (({"lufs": -26.0, "pico": -12.0, "lra": 1.0}, "'lufs': -26.0"), ({"lufs": -20.0, "pico": -1.0, "lra": 1.0}, "'pico': -1.0")):
+            with self.subTest(why), self.assertRaisesRegex(SystemExit, why):
+                self.run_make(level=level)
+            self.assertFalse(self.out.exists())
+
+    def test_what_arrives_during_the_render_is_not_deleted(self):
+        self.out.mkdir()
+        with self.assertRaisesRegex(SystemExit, "ajeno.txt"):
+            self.run_make(during=lambda: (self.out / "ajeno.txt").write_text("mío"))
+        self.assertEqual((self.out / "ajeno.txt").read_text(), "mío")
+        self.assertEqual(sorted(p.name for p in self.root.rglob("*") if p.is_file()), ["ajeno.txt"])
+
+    def test_what_is_left_of_a_cut_attempt_stops_before_the_render(self):
+        old = self.root / ".tribu-vieja"
+        old.mkdir()
+        with self.assertRaisesRegex(SystemExit, "intento anterior"):
+            self.run_make()
+        self.assertEqual(self.renders, 0)
+        self.assertTrue(old.exists())
+
+
+@unittest.skipUnless(numpy, "sin numpy: estas pruebas se corren dentro de la imagen (motor/muestreado.md)")
+class Drums(unittest.TestCase):
+    def test_a_hit_sounds_on_its_mark(self):
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            takes = base / "bancos" / tribu.DRUMS["maza"][0]
+            takes.mkdir(parents=True)
+            t = numpy.arange(sonido.RATE) / sonido.RATE
+            hit = 0.5 * numpy.sin(2 * numpy.pi * 130 * t) * numpy.exp(-6 * t)
+            wavfile.write(takes / "EthnicLargeMallet_hit_f_1.wav", sonido.RATE, hit.astype(numpy.float32))
+            bus = tribu.drum_bus(base, [("maza", 100, 16, 0.0)], numpy.zeros((10, 2)), -12, {})
+        level = numpy.abs(bus).max(1)
+        first = int(numpy.argmax(level > 0.1 * level.max())) / sonido.RATE
+        self.assertAlmostEqual(first, 9.9, delta=0.02)
 
 
 if __name__ == "__main__":
