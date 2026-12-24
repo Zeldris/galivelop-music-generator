@@ -32,6 +32,12 @@ Se rechaza cualquier otro hueco de 0,5 s o más.
 - Los tiempos, las marcas y las huellas no cambian.
 - Delante y detrás irán otros dos sonidos, que no alargan esta pista: son la petición `P-afnkdj` (Q-18, aceptada). La tonalidad tiene que casar con la de esta música.
 
+## Mensaje del Origen (2026-12-24, 08:20 UTC)
+
+- Los dos borradores se han actualizado en las mismas rutas y llevan delante 3,2 s mudos: 79,4 s (es) y 80,3 s (en). **La pista y sus marcas no cambian**; en el archivo, todo va 3,2 s más tarde.
+  El tramo de las muestras (31,2 a 76,2 s) es ahora de 34,4 a 79,4 s del archivo.
+- Los últimos 8 s, sin voz, tienen imagen nueva que se apaga: la música se apaga con ella.
+
 ## Tres muestras de dirección: el plan (2026-12-24)
 
 Las tres cubren el mismo tramo del borrador en español, de 31,2 a 76,2 s (45 s): voz, la marca en que se abre (59,52), el final de la voz (68,14) y la cola.
@@ -53,6 +59,7 @@ Mismo sonido que `sonido-4` (instrumentos grabados), sin limitador. No se añade
 
 Al cerrar la sesión, el primer encargo seguía en marcha y el segundo ya había acabado:
 
+- **En marcha desde las 09:20:** `voz-1..3` en la rama `agent/GVMG-5-voz` (`gw-worker`, sin subir) y la revisión de los arreglos, ya con commit (`aae2a03`).
 - **Arreglos de `arreglos.py`** (`gw-worker`, `sonnet medium`): worktree `.claude/worktrees/agent-a4ecb1242d2ca0895`, rama `agent/GVMG-5-direcciones`, sin subir. Partía de `6e12ecc`;
   si hay un commit `fix(GVMG-5)` encima, acabó. Si no, `git status` y `git diff` allí. Los 9 puntos: `.git/review-GVMG-5-direcciones.md` (solo en este equipo).
   Después: comprobar las medidas, revisión corta del arreglo, `merge-branch.sh`, y apuntar `muestra-5..7` con sus huellas en `encargos/P-ghffwg.direccion.json`.
