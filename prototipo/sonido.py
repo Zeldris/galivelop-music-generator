@@ -364,7 +364,7 @@ def load(path):
 def measure_sample(path, root, width=None):
     """Desafinación (cents), nivel de los primeros 0,4 s y dónde empieza.
 
-    Con `width`, el nivel es el de la toma en estéreo tal como la estrecha la mezcla (M² + (width·S)²), no sumada a mono: una toma muy ancha se
+    Con `width`, el nivel y el pico son el de la toma en estéreo tal como la estrecha la mezcla (M² + (width·S)²), no sumada a mono: una toma muy ancha se
     cancela en mono y el nivelado la subiría de más."""
     import numpy as np
     rate, x = load(path)
@@ -374,9 +374,9 @@ def measure_sample(path, root, width=None):
     offset = max(0, start - int(0.002 * rate))
     body = mono[start:start + int(0.4 * rate)]
     if width is not None:
-        wide = x[start:start + int(0.4 * rate)]
+        wide_all, wide = x, x[start:start + int(0.4 * rate)]
         body = np.hypot((wide[:, 0] + wide[:, -1]) / 2, (wide[:, 0] - wide[:, -1]) / 2 * width)
-        top = np.abs(x).max()
+        top = (np.abs(wide_all[:, 0] + wide_all[:, -1]) / 2 + np.abs(wide_all[:, 0] - wide_all[:, -1]) / 2 * width).max()      # máx |M ± width·S|
     part = mono[start + int(0.04 * rate):start + int(0.64 * rate)]
     size = 2 ** 19
     spectrum = np.abs(np.fft.rfft(part * np.hanning(len(part)), size))
@@ -449,7 +449,8 @@ def mix_parts(base, work, name, parts, notes_of, hall, room_db, length, facts, u
     `low`: las voces graves, que quedan casi en el centro. `length`: segundos, con un fundido final de `tail_s`.
 
     `measure_width`: ver `width` en `measure_sample`. `pad`: si las notas acaban antes de `length`, se rellena con silencio (la sala sigue sonando) para
-    que el fundido caiga donde se dice y no sobre el final de la mezcla."""
+    que el fundido caiga donde se dice y no sobre el final de la mezcla; y cada parte se toca hasta que se apaga su última nota, no hasta que se
+    suelta. `facts` no mezcla niveles medidos con anchos distintos."""
     import numpy as np
     from scipy.signal import butter, fftconvolve, sosfilt
     mix = None
@@ -460,13 +461,15 @@ def mix_parts(base, work, name, parts, notes_of, hall, room_db, length, facts, u
         layers = range(len(INSTRUMENTS[instrument]["capas"]))
         for root, _, path in {s for k in keys for la in layers for s in choose(found, k, la, INSTRUMENTS[instrument]["lejos"])}:
             if str(path) not in facts:
-                facts[str(path)] = measure_sample(path, root, measure_width)
+                facts[str(path)] = {**measure_sample(path, root, measure_width), "width": measure_width}
+            elif facts[str(path)].get("width") != measure_width:
+                raise ValueError(f"la toma ya está medida con otro ancho ({facts[str(path)].get('width')}) y ahora se pide {measure_width}: {path}")
             used.setdefault(instrument, set()).add(str(path.relative_to(base / "bancos")))
         stem = work / f"{name}-{n}"
         stem.with_suffix(".sfz").write_text(sfz(instrument, found, facts, keys, work))
         stem.with_suffix(".mid").write_bytes(write_midi(notes))
         subprocess.run(["sfizz_render", "--sfz", f"{stem}.sfz", "--midi", f"{stem}.mid", "--wav", f"{stem}.wav", "-s", str(RATE), "-q", "10",
-                        "-p", "128", "--use-eot"], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                        "-p", "128", *([] if pad else ["--use-eot"])], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         _, x = load(f"{stem}.wav")
         if np.abs(x).max() < 1e-4:
             raise SystemExit(f"«{instrument}» ({voice}) no suena en {name}")

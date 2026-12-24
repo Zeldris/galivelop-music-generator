@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 import sys
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -208,7 +209,7 @@ except ImportError:
     numpy = None
 
 
-@unittest.skipUnless(numpy, "sin numpy: estas dos pruebas se corren dentro de la imagen (motor/muestreado.md)")
+@unittest.skipUnless(numpy, "sin numpy: estas pruebas se corren dentro de la imagen (motor/muestreado.md)")
 class Audio(unittest.TestCase):
     def test_a_wide_take_is_levelled_by_what_is_heard_not_by_its_mono_sum(self):
         t = numpy.arange(48000) / 48000
@@ -219,6 +220,35 @@ class Audio(unittest.TestCase):
         expected = 10 * numpy.log10(numpy.mean(tone[:19200] ** 2) * (0.2 ** 2 + (0.8 * 0.6) ** 2))
         self.assertAlmostEqual(heard["rms"], expected, delta=0.1)
         self.assertGreater(heard["rms"] - mono["rms"], 8)
+        peak = 20 * numpy.log10(numpy.abs(tone).max() * (0.2 + 0.8 * 0.6))        # máx |M ± 0,6·S|, no el de los canales sin estrechar
+        self.assertAlmostEqual(heard["cresta"], peak - expected, delta=0.1)
+
+    def test_a_take_measured_with_another_width_is_refused(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(sonido, "samples", return_value=[(60, 0, Path(folder, "bancos/a"))]):
+            facts = {str(Path(folder, "bancos/a")): {"width": None}}
+            with self.assertRaisesRegex(ValueError, "medida con otro ancho"):
+                sonido.mix_parts(Path(folder), Path(folder), "p", (("v", "piano", 0, 0.0),), [[(60, 60, 0.0, 1.0)]], None, -16, 2.0, facts, {}, {},
+                                 measure_width=0.6)
+
+    @unittest.skipUnless(shutil.which("sfizz_render"), "sin sfizz_render: solo dentro de la imagen")
+    def test_with_padding_a_part_sounds_until_its_release_ends(self):
+        from scipy.io import wavfile
+        with tempfile.TemporaryDirectory() as folder:
+            take = Path(folder, "bancos", "do.wav")
+            take.parent.mkdir()
+            tone = numpy.sin(2 * numpy.pi * 261.63 * numpy.arange(3 * sonido.RATE) / sonido.RATE) * 0.2
+            wavfile.write(take, sonido.RATE, numpy.stack([tone, tone], 1).astype(numpy.float32))
+            hall = numpy.zeros((10, 2))
+            hall[0] = 1
+            with mock.patch.object(sonido, "samples", return_value=[(60, 0, take)]), \
+                    mock.patch.object(sonido, "measure_sample", return_value={"cents": 0, "rms": -17.0, "cresta": 13.0, "offset": 0}):
+                mix = sonido.mix_parts(Path(folder), Path(folder), "p", (("v", "piano", 0, 0.0),), [[(60, 80, 0.0, 1.0)]], hall, -16, 3.0, {}, {},
+                                       {}, tail_s=0.5, pad=True)
+        sounding = numpy.abs(mix).max(1)
+        last = numpy.nonzero(sounding > 1e-5)[0][-1]
+        self.assertGreater(last / sonido.RATE, 1.1)                                # sigue tras soltar la nota
+        self.assertLess(sounding[last - 47:last + 1].max(), 0.01 * sounding.max())  # y acaba sin salto
+
 
     def test_with_padding_the_fade_ends_where_it_says(self):
         short = numpy.ones((sonido.RATE, 2)) * 0.1         # las notas acaban al segundo y se piden dos
