@@ -281,3 +281,174 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a
 - Answer: a: «si, pero vamos a cambiar el video aunque pueda que sirva la toma como ejemplo te aviso pero tu mandale eso»
 - Answered: 2026-12-24
+
+## Q-32
+- Refs: roadmap-1.0
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Para quién genera la 1.0.0: a) todos los proyectos Galivelop, juegos y apps incluidos, b) solo vídeos, o c) además una herramienta que cualquiera pueda instalar?
+- Recommendation: a
+- Answer: todo lo de los repos y más, hay que apuntar lo más alto posible
+- Answered: 2026-12-24
+
+## Q-33
+- Refs: roadmap-1.0
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Entran los sonidos antes de la 1.0.0 (ambientes, efectos, interfaz y sonidos de marca), cambiando lo decidido en D-4 y D-9?
+- Recommendation: Sí
+- Answer: sí, siempre que no sea un sonido que genera una voz; eso sería del generador de voces, todo lo demás aquí
+- Answered: 2026-12-24
+
+## Q-34
+- Refs: roadmap-1.0
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Música cantada?
+- Recommendation: Fuera la voz con letra hasta después de la 1.0.0; los coros sin letra, solo como prueba y sin prometerlos: no hay banco libre que convenza (docs/research/bancos-instrumentos.md)
+- Answer: cantar es del generador de voces coordinándose contigo: la voz y la entonación las da él, y tú eres el estudio que lo mejora, ajusta y monta
+- Answered: 2026-12-24
+
+## Q-35
+- Refs: roadmap-1.0
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Qué familias tiene la 1.0.0 y en qué orden? Música: 1 cámara y acústica, 2 percusión épica y tribal, 3 folk y fantasía medieval, 4 ambient, 5 lo-fi y chill, 6 orquestal de cine, 7 electrónica, synthwave y chiptune, 8 jazz y banda. Sonido: 9 ambientes, 10 efectos, 11 interfaz, 12 marca y cortinillas
+- Recommendation: Las 12 familias, con este orden en la música: 1 cámara y acústica, 2 percusión épica y tribal, 3 ambient, 4 lo-fi y chill, 5 electrónica, synthwave y chiptune, 6 jazz y banda, 7 folk y fantasía medieval, 8 orquestal de cine (cambiado el 2026-12-24 por la investigación de bancos: falta cuerda y metal con legato, guitarra acústica y folclore antiguo libres)
+- Answer: todo, e intenta buscar más, cuanto más completa mejor: hip-hop, clásica, rock, etc.
+- Answered: 2026-12-24
+
+## Q-36
+- Refs: roadmap-1.0
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Cuándo una familia tiene «calidad muy alta»?
+- Recommendation: Dos piezas distintas aprobadas por familia, en cascos y en la tele, comparadas a ciegas con una grabación profesional de licencia libre
+- Answer: como con las voces, tres validaciones mínimas: la determinista, la agéntica y la humana; la determinista es la que más hay que trabajar y la más importante
+- Answered: 2026-12-24
+
+## Q-37
+- Refs: roadmap-1.0
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Qué motor manda?
+- Recommendation: Instrumentos grabados y código como vía principal; los modelos, donde eso no llega, y cada modelo nuevo se admite solo si gana en una Escucha a ciegas
+- Answer: lo tenemos que ir valorando: el que nos dé mejores resultados, no solo calidad sino también coherencia y todo
+- Answered: 2026-12-24
+
+## Q-38
+- Refs: roadmap-1.0
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Cuánto disco puede usar este repo y se borran los pesos de ACE-Step?
+- Recommendation: Tope de 20 GB para este repo y borrar los pesos de ACE-Step (4,1 GB, se pueden volver a bajar)
+- Answer: hay que hacer limpieza en la Steam Deck o valorar usar la SD para los contenidos generados, y notificarlo por gvsd a todos los repos
+- Answered: 2026-12-24
+
+## Q-39
+- Refs: roadmap-1.0
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Qué licencias se admiten en bancos y modelos?
+- Recommendation: CC0, dominio público, CC BY con crédito y la licencia comunitaria de Stability; nunca lo no comercial, lo que no declara licencia ni Sonniss, que prohíbe entregar sus sonidos como efectos
+- Answer: gratuitas que como máximo impliquen citarlas en los créditos
+- Answered: 2026-12-24
+
+## Q-40
+- Refs: roadmap-1.0
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Hay presupuesto para instrumentos de pago, como Pianoteq (139 a 399 euros)?
+- Recommendation: 0 euros hasta la 1.0.0; si una familia no convence con lo libre, se propone una compra concreta
+- Answer: el presupuesto es 0, hay que hacerlo de forma gratuita
+- Answered: 2026-12-24
+
+## Q-41
+- Refs: roadmap-1.0
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Se cierra la 0.1.0 con lo entregado (P-h7jkhy, P-ghffwg y P-afnkdj) aunque siga abierta la música lo-fi de apertura, P-nqezbg?
+- Recommendation: Sí: cerrarla con las tres piezas ya entregadas y pasar P-nqezbg a la versión del lo-fi
+- Answer: okey
+- Answered: 2026-12-24
+
+## Q-42
+- Refs: roadmap-1.0
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Vale el catálogo ampliado de 28 familias (21 de música y 7 de sonido) y sus oleadas? Música: O1 cámara y acústica, clásica, percusión épica, ambient, lo-fi; O2 hip-hop y trap, house y techno, drum and bass, synthwave, chiptune; O3 rock, metal, funk y soul, jazz y blues, pop, latina y reggae; O4 folk y medieval, músicas del mundo, orquestal de cine, terror y tensión, comedia e infantil. Sonido: ambientes, efectos, foley, interfaz, marca, magia y ciencia ficción, criaturas sin voz
+- Recommendation: Sí, las 28, en cuatro oleadas
+- Answer: ok, e incluiría también el tema de tambores, sonidos guturales y fantasía, por el tema de Tarkor
+- Answered: 2026-12-24
+
+## Q-43
+- Refs: roadmap-1.0
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Qué pide la 1.0.0 si alguna familia no llega con medios gratuitos?
+- Recommendation: Las 28 intentadas y 22 admitidas como mínimo; las demás salen marcadas beta, con lo que falla escrito
+- Answer: se intenta y se valora
+- Answered: 2026-12-24
+
+## Q-44
+- Refs: roadmap-1.0
+- Status: answered
+- Asked: 2026-12-24
+- Question: Validación determinista: ¿bloquea lo técnico (volumen, clics, cortes, bucle, licencia, huellas) y también la coherencia medible (tonalidad, tempo, motivo, repetición, marcas, sitio para la voz)?
+- Recommendation: Sí: bloquea solo fallos objetivos, con umbrales por familia, y cada rechazo de la persona se convierte en comprobación si se puede medir
+- Answer: sí
+- Answered: 2026-12-24
+
+## Q-45
+- Refs: roadmap-1.0
+- Status: answered
+- Asked: 2026-12-24
+- Question: Validación agéntica: ¿un agente de contexto limpio, que no hizo la pieza y no puede oírla, juzga partitura, medidas, espectrogramas y modelos de escucha locales contra la Dirección?
+- Recommendation: Sí: puede rechazar o avisar, nunca aprobar, y se calibra con las Escuchas ya apuntadas
+- Answer: sí
+- Answered: 2026-12-24
+
+## Q-46
+- Refs: roadmap-1.0
+- Status: answered
+- Asked: 2026-12-24
+- Question: Validación humana: ¿qué pide admitir una familia?
+- Recommendation: Dos piezas distintas aprobadas por familia, en cascos y en la tele, a ciegas contra una grabación profesional de licencia libre
+- Answer: la aprobación de un humano, sin más
+- Answered: 2026-12-24
+
+## Q-47
+- Refs: roadmap-1.0
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Se elige motor con un torneo por familia, en lugar de uno fijo?
+- Recommendation: Sí: el mismo encargo por cada vía posible (código e instrumentos grabados, síntesis, modelo, mezcla de vías); gana la que mejor pase las tres validaciones, y eso queda como Receta de la familia
+- Answer: sí
+- Answered: 2026-12-24
+
+## Q-48
+- Refs: roadmap-1.0
+- Status: answered
+- Asked: 2026-12-24
+- Question: Estudio de voz: ¿voice-generator entrega la voz limpia y los tiempos, y este repo hace la guía (melodía y tempo), la mejora, la monta y entrega la mezcla y las pistas sueltas?
+- Recommendation: Sí: primero voz hablada, en una versión temprana; la cantada, en una versión propia que depende de que voice-generator sepa cantar
+- Answer: voice-generator + music-generator
+- Answered: 2026-12-24
+
+## Q-49
+- Refs: roadmap-1.0
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Se aplica así el reparto entre disco y SD en este repo?
+- Recommendation: Sí: a la SD las escuchas, el trabajo y los pesos de ACE-Step (se mueven, no se borran); bancos y modelos en uso, en el disco interno con tope de 20 GB
+- Answer: ok
+- Answered: 2026-12-24
+
+## Q-50
+- Refs: roadmap-1.0
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿La herramienta estable es una orden gmusic, como gimg y gvoice, con página local de Escucha?
+- Recommendation: Sí: orden gmusic en Python, sobre gvrun, y una página local para escuchar y comparar
+- Answer: no es gmusic, es gvmg, y es gvig; pero sí, como dices
+- Answered: 2026-12-24

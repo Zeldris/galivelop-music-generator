@@ -66,10 +66,10 @@ Se obliga el proceso, no el gusto: ningún script mira ni lista géneros, instru
 
 ## 5. Alcance
 
-- **Dentro:** música instrumental para vídeos y proyectos Galivelop, su control de calidad, su Biblioteca y su entrega.
-- **Fuera:** montar el vídeo y publicar (el repo que pide); la voz (`galivelop-voice-generator`).
-- **Dentro, más adelante:** efectos (D-4). Antes de generarlos hay que confirmar la licencia del modelo. Las onomatopeyas habladas son de
-  `galivelop-voice-generator` y los sonidos de fauna CC0 se quedan donde están.
+- **Dentro:** toda clase de música y de sonido (las 30 familias de `docs/roadmap.md`), su control de calidad, su Biblioteca y su entrega; y el estudio de voz: mejorar, ajustar y montar la que da
+  `galivelop-voice-generator` (D-13, D-14).
+- **Fuera:** montar el vídeo y publicar (el repo que pide); generar la voz, hablada o cantada (`galivelop-voice-generator`).
+- Las onomatopeyas habladas son de `galivelop-voice-generator` y los sonidos de fauna CC0 se quedan donde están.
 
 ## 6. Relación con otros repos
 
@@ -134,3 +134,18 @@ Ninguna. El repo es público, con licencia MIT.
 - **D-9** (persona, 2026-12-22): la 1.0.0 es la final estable y tiene el recorrido completo de la música; los efectos van después.
 - **D-10** (persona, 2026-12-22): el PR #1 es la 0.0.0 y va directo a `main`, antes de crear `version/0.1.0`.
 - **D-11** (persona, 2026-12-22): el audio de una Pieza se entrega en una release de GitHub (WAV y MP3); en git queda la Ficha, con el enlace y la huella.
+- **D-12** (persona, 2026-12-24, Q-32): la 1.0.0 sirve a todos los proyectos Galivelop y a más: se apunta lo más alto posible.
+- **D-13** (persona, 2026-12-24, Q-33): los sonidos entran antes de la 1.0.0, salvo los que hace una voz, que son de `galivelop-voice-generator`. Cambia D-4 y
+  la parte de D-9 que los dejaba para después.
+- **D-14** (persona, 2026-12-24, Q-34): la voz cantada y su entonación las da `galivelop-voice-generator`; este repo es el estudio que la mejora, la ajusta y la monta.
+- **D-15** (persona, 2026-12-24, Q-36): tres validaciones como mínimo: determinista, agéntica y humana. La determinista es la más importante y la que más se trabaja.
+- **D-16** (persona, 2026-12-24, Q-37): no hay motor fijo; se queda el que dé mejor resultado, en calidad y en coherencia.
+- **D-17** (persona, 2026-12-24, Q-39 y Q-40): presupuesto 0. Bancos, modelos y herramientas, gratuitos y que como máximo pidan citarlos en los créditos.
+- **D-18** (persona, 2026-12-24, Q-41): la 0.1.0 se cierra con `P-h7jkhy`, `P-ghffwg` y `P-afnkdj`; `P-nqezbg` pasa a la versión del lo-fi.
+- **D-19** (persona, 2026-12-24, Q-42 y Q-43): catálogo de 30 familias (las 28 propuestas, más sonidos guturales y música de fantasía; los tambores van con la percusión épica).
+  Se intentan todas y la persona valora cada una; no hay un mínimo.
+- **D-20** (persona, 2026-12-24, Q-44 y Q-45): la determinista bloquea lo técnico y la coherencia que se pueda medir; la agéntica rechaza o avisa, y nunca aprueba.
+- **D-21** (persona, 2026-12-24, Q-46): la validación humana es la aprobación de una persona, sin más requisitos.
+- **D-22** (persona, 2026-12-24, Q-47 y Q-48): la vía de cada familia sale de un torneo; el estudio de voz es trabajo conjunto con `galivelop-voice-generator`.
+- **D-23** (persona, 2026-12-24, Q-49 y Q-50): escuchas, trabajo y pesos de ACE-Step, en la SD; tope de 20 GB en el disco interno. La herramienta se llama `gvmg`.
+- **D-24** (persona, 2026-12-24): aprobado el roadmap de `docs/roadmap.md` hasta la 1.0.0, y su fusión en `version/0.1.0`.

@@ -1,6 +1,6 @@
 # Sesión de diseño: roadmap de la 0.0.0 a la 1.0.0
 
-**Estado:** pedida por la persona (2026-12-24), sin empezar. Sesión en Opus con esfuerzo alto, tras un `/clear`.
+**Estado:** hecho (2026-12-24). Rondas 1 y 2 respondidas (Q-32 a Q-50, en `docs/questions.md`); la persona aprobó `docs/roadmap.md`.
 
 ## Lo que pide la persona, con sus palabras
 
@@ -28,3 +28,13 @@ alcance: todo tipo de música y **también sonidos**, que hoy están «Después 
 5. Qué significa «calidad muy alta» en cada tipo: la decide la Escucha, no las medidas.
 
 **Hecho cuando** la persona aprueba el `docs/roadmap.md` nuevo, con un «Hecho cuando» por versión.
+
+## Avisos del disco y la SD (Q-38)
+
+Enviados por `gvsd` el 2026-12-24 a 28 repos; `verinews` no, porque es de otra persona.
+
+`A-fcxj18` (runtime), `A-mhp406` (ade), `A-ssn9ch` (ade-private), `A-9pjrgb` (anime-generator), `A-f92f8h` (client-catcher), `A-8txzjq` (client-
+center), `A-axt7yz` (developer), `A-k5pwy1` (evaluator), `A-cyjgrq` (forge), `A-k5b02z` (galivelop), `A-s6vdmr` (gart), `A-d9y490` (gw), `A-zexba4`
+(image-generator), `A-vhtcy3` (instalador-wmf-tarkor), `A-fv8xbs` (marketplace), `A-28xf3y` (model-creator), `A-7pd5xd` (models), `A-bvn694` (notes),
+`A-hmsntx` (portal-galivelop), `A-37dcwp` (profile), `A-j4c118` (shared-dealer), `A-gcbzpd` (social), `A-4j878f` (terminal), `A-ft2drk` (video-
+generator), `A-kwtswf` (voice-generator), `A-wm705g` (watch), `A-xdbmz8` (world-maker-fantasy), `A-7jy5bn` (worlds).
