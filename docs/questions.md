@@ -149,7 +149,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-17
 - Refs: GVMG-5
-- Status: open
+- Status: answered
 - Asked: 2026-12-24
 - Question: ¿Se acepta la petición P-h7jkhy de galivelop-video-generator (dos pistas de unos 76 s, una por idioma, bajo una voz)?
 - Recommendation: Sí, pero después de elegir la dirección de P-ghffwg: se aprovecha el sonido ya aprobado; primero una propuesta en español y, con el sí, la inglesa
+- Answer: sí, y con prioridad: «si la hay, dale prioridad a eso» (2026-12-24)
+- Answered: 2026-12-24
