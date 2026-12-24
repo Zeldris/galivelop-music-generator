@@ -31,3 +31,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - `prototipo/test_marca.py`: la parte de numpy (`background`, `fades`, `inside`) y `on_picture` no se ejecutan en ninguna prueba; ningún cierre prueba los tiempos desordenados.
 - `motor/muestreado.md`, «El sonido de marca»: las descargas no crean `~/.local/share/galivelop-audio/ambiente`; si el `cd` falla, caen en la carpeta actual (`mkdir -p` y `&&`).
 - `prototipo/presentacion.py`: si `make` falla al sustituir los movimientos, quedan mezclados viejos y nuevos y sin ficha; `marca.swap` ya lo resuelve para el sonido de marca.
+- `prototipo/tarkor.py` (revisión del 2026-12-24, observaciones): `lejos_de_un_golpe` prueba poco (su ventana cubre el 55 % del tiempo hasta 42,65 s) y si sale algo no para; el ataque de una marca se busca en una
+  ventana y, lejos de toda marca, 140 de 716 puntos de `pieza-1` encuentran otro ataque cerca: una marca sin golpe podría pasar por uno vecino.
+- `prototipo/tribu.py` (observaciones): `comprobar` exige el piano Salamander sin usarlo; `cola_desde_44_1_db` siempre da -180.
