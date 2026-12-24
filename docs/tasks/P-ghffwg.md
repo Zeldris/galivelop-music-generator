@@ -99,7 +99,7 @@ Las tres van sobre el mismo tramo del vídeo, de 0 a 44,8 s: el final nominal de
 
 Sus palabras: «al ser algo de tarkor...creo que le va mas musica tipo rol...es decir....mas algo gutural tipo tribu con tambores...como una tribu de orcos? no se si me explico...pero armonioso...es una sugerencia».
 
-- **Estado:** aceptada («si, y si se te ocurre algo mejor hazme una propuesta», Q-27, 2026-12-24). Hechas `muestra-8`, lo que pidió, y `muestra-9`, la propuesta del taller. **Las dos, sin Escucha.** No descarta `muestra-5..7`, también sin Escucha.
+- **Estado:** aceptada («si, y si se te ocurre algo mejor hazme una propuesta», Q-27, 2026-12-24). Hechas `muestra-8`, lo que pidió, y `muestra-9`, la propuesta del taller. **Elegida `muestra-9`** (Q-28); las demás, descartadas (Q-29).
 - **Vetos** de la petición: la persona levanta el de golpes solo para estas dos muestras; siguen los de batería y efectos. Apuntado en la hoja de dirección.
 - **Material grabado que ya está en los bancos:** tambor grande de mano, maza y baquetas, tambor de tronco, tuba, trombones, chelos y contrabajo con arco (VSCO 2); bombos, tambor de marco y didgeridoo (VCSL).
 - **Voces:** ninguna en los tres bancos. Un coro grave pide otra fuente con licencia comprobada, o voces grabadas por la persona.
@@ -111,3 +111,24 @@ Sus palabras: «al ser algo de tarkor...creo que le va mas musica tipo rol...es 
 
 - Música propia del taller, en re menor, a unas 100 negras por minuto. Código: `prototipo/tribu.py`; audio, fuera de git, en `~/.local/share/galivelop-audio/escuchas/tarkor-tribu/`.
 - **Medido, no oído (2026-12-24):** -20 LUFS como las otras; pico -4,3 dBTP o menos; los ataques, a 6 ms o menos de cada marca; sumadas a mono pierden menos de 1 dB; todas las notas largas del canto se distinguen en la mezcla. No dice si gustan.
+
+## Pieza entera desde `muestra-9` (2026-12-24): el plan
+
+La persona: «nos quedamos con la 9» y «y si, descarta las otras». La muestra cubre de 0 a 44,8 s; la Petición pide 70,4. Encargo: `encargos/P-ghffwg.json` (el
+`P-ghffwg.plan.json` es el del vals rechazado). La pieza entera necesita su propia Escucha antes de entregarla.
+
+- **De 0 a 44,8 s, `muestra-9` tal cual**: las mismas notas, golpes, tomas y mezcla; solo puede cambiar el volumen. No se vuelve a componer lo elegido.
+- **De 44,8 a 70,4 s, una segunda parte** con su reloj, su fundido y los mismos instrumentos, sala y posiciones (chelos a la izquierda, trombones a la derecha).
+  Pulsos de la segunda parte y su segundo: 0 = 44,8; 24 = 58,8; 26 = 59,9; 32 = 63,6; 38 = 67,0. Notas: (nota MIDI, pulso, duración).
+
+| Tramo | Qué suena |
+|---|---|
+| 44,8 a 58,8, la pregunta | Casi nada. Chelos: (50,0,2) (53,2,1) (55,3,1) (57,4,3), la llamada sin su última nota. Trombones: (58,8,2) (57,10,1) (53,11,1) (55,12,3). Chelos: (52,16,2) (55,18,1) (57,19,3), que se queda preguntando en la. Contrabajo, la fundamental: Dm 0-8, Bb 8-12, Gm 12-16, A5 16-22. Mano muy suave en los tiempos 0 y 1,5 de cada compás de 4 hasta el 20; tronco en el 3, uno a la izquierda y otro a la derecha. Sin tuba ni coro |
+| 58,8 a 59,9, la pausa | Nada empieza; lo anterior ya se ha apagado (todo se suelta en el pulso 22) |
+| 59,9 a 63,6, la cita | Chelos solos, suaves: (50,26,2) (53,28,1) (55,29,1) (57,30,2). Sin tambores ni bajo |
+| 63,6 a 67,0, el motivo entero | Los dos bandos a la vez por primera vez. Chelos: (62,32,2) (65,34,1) (67,35,1) (69,36,1) (72,37,1). Trombones, lo mismo leído del final al principio: (62,32,2) (60,34,1) (57,35,1) (55,36,1) (53,37,1). Dm 32-36, C 36-38; tuba, contrabajo y coro. Golpes que se leen igual en los dos sentidos: maza y bombo en 32, tronco izquierda en 33, mano en 34 y 36, tronco derecha en 37 |
+| 67,0 a 70,4, el cierre | Pulso 38: chelos en re (74), trombones en re (50), acorde D5, maza y bombo. Se apaga solo, en silencio antes de 70,4 |
+
+- **Nivel entre partes:** el motivo entero suena como el tramo de 28,2 a 37,8; la pregunta, unos 8 dB por debajo; la cita, unos 10.
+- **Volumen:** la Petición pide -14 LUFS (±1) y -1 dBTP; la muestra está a -20 con el pico a -4,3 o menos, así que sin tocar los picos no llega. Se empieza por
+  -15 LUFS y se frena solo la punta de los golpes, con el freno medido y apuntado en la ficha: la persona ya rechazó un sonido apretado por el limitador.

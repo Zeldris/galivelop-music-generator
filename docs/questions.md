@@ -248,14 +248,18 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-28
 - Refs: P-ghffwg
-- Status: open
+- Status: answered
 - Asked: 2026-12-24
 - Question: ¿Cuál gusta más para Tarkor, muestra-8 (la tribu) o muestra-9 (la tribu en espejo), y qué se cambia?
 - Recommendation: Escucharlas con cascos y en la tele
+- Answer: muestra-9: «nos quedamos con la 9»
+- Answered: 2026-12-24
 
 ## Q-29
 - Refs: P-ghffwg
-- Status: open
+- Status: answered
 - Asked: 2026-12-24
 - Question: ¿Se descartan muestra-5, 6 y 7 (Bach, Rameau y Schumann)?
 - Recommendation: Sí, si la tribu convence
+- Answer: sí: «y si, descarta las otras» (muestra-5, 6 y 7; con la 9 elegida, también la 8)
+- Answered: 2026-12-24
