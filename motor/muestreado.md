@@ -153,10 +153,10 @@ eso responden las notas. Cada toma se nivela por lo que suena tras el filtro: en
 
 1,6 GB en la carpeta (casi todo, los bancos y su historial de git) y 1,02 GB la imagen, a 2026-12-23.
 
-## La pieza entera en español (`presentacion.py`)
+## La pieza entera (`presentacion.py`)
 
-`voz-4`, la elegida, a lo largo de los 76,2 s: mismos instrumentos, sala, partes y pesos; las duraciones, marcas y margen, en `encargos/P-h7jkhy.json`.
-Antes de tocar pasa la puerta de `direccion.py`. No está aprobada hasta que la persona la escuche.
+`voz-4`, la elegida, a lo largo de todo el vídeo (76,2 s en español, 77,1 en inglés; `--idioma en`, sin él `es`): mismos instrumentos, sala, partes y pesos; las duraciones, marcas y margen, en `encargos/P-h7jkhy.json`.
+Antes de tocar pasa la puerta de `direccion.py`. Cada idioma, hasta que la persona lo escuche, sin aprobar; el español lo está (2026-12-24).
 
 ```
 python3 prototipo/presentacion.py comprobar
@@ -164,7 +164,7 @@ gvrun hold cpu --app gvmg -- python3 prototipo/presentacion.py hacer --salida <c
 ```
 
 - Compases 1-3, 1-11 y 15-19 hasta la marca, 1-4 desde ella y el 35 de acorde final; no se añaden notas.
-- Para que la marca suba 1 LU, la ganancia de la mezcla sube despacio entre 58,02 y 61,02 s; los dB van en `fuentes.json`.
+- Para que la marca suba 1 LU, la ganancia de la mezcla sube despacio desde 1,5 s antes y durante 3 s; los dB van en `fuentes.json`.
 - Antes de la entrada se borra el arranque del filtro (unos -57 dB al principio del archivo): ahí no hay notas.
 - Se para si fallan la duración, el formato, el volumen, el pico, el silencio inicial, las marcas, la que no sube, los huecos, la subida o la
   distancia a la voz. En la marca del fin de la voz el ataque es flojo (1,5 dB): en un arpegio seguido, el audio solo no distingue una nota de la

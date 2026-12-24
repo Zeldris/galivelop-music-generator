@@ -572,13 +572,13 @@ def noted_samples(out):
     return samples
 
 
-def check_video(video):
+def check_video(video, expected=VIDEO_S):
     video = Path(video).resolve()
     if not video.is_file():
         raise SystemExit(f"falta el vídeo: {video}")
     seconds = sonido.seconds_of(video)
-    if abs(seconds - VIDEO_S) > 0.05:
-        raise SystemExit(f"el borrador dura {seconds:.2f} s y se esperaban {VIDEO_S}: ha cambiado. Mira cuánto lleva delante y corrige LEAD y VIDEO_S: {video}")
+    if abs(seconds - expected) > 0.05:
+        raise SystemExit(f"el borrador dura {seconds:.2f} s y se esperaban {expected}: ha cambiado. Mira cuánto lleva delante y corrige LEAD y VIDEO_S: {video}")
     return video
 
 

@@ -62,22 +62,58 @@ class Music(unittest.TestCase):
     def test_the_notes_fall_on_the_marks_and_the_last_chord_keeps_ringing(self):
         played = presentacion.perform(self.voices())
         begins = [b for notes in played.values() for _, _, b, _ in notes]
-        for at in (presentacion.ENTRY, presentacion.OPEN, presentacion.FREE):
+        for at in [presentacion.LANGUAGES["es"][k] for k in ("entry", "open", "free")]:
             self.assertLess(min(abs(b - at) for b in begins), 0.001)
-        self.assertEqual(min(begins), presentacion.ENTRY)
-        self.assertEqual({stop for *_, stop in played["final"]}, {presentacion.LENGTH + 0.5})
+        self.assertEqual(min(begins), 4.72)
+        self.assertEqual({stop for *_, stop in played["final"]}, {76.2 + 0.5})
 
     def test_steady_tempo_of_about_83(self):
         beats = [t["negras_por_minuto"] for t in presentacion.tempo()[:-1]]
         self.assertTrue(all(80 <= b <= 86 for b in beats), beats)
 
     def test_it_grows_at_the_start_and_is_flat_where_it_must_not_rise(self):
-        clock = arreglos.tempo_clock(presentacion.PIECE["anclas"], presentacion.PIECE["forma"])
-        level = [(clock(b), sonido.curve(presentacion.PIECE["fuerza"], b)) for b in range(0, 30)]
+        piece = presentacion.piece_of("es")
+        clock = arreglos.tempo_clock(piece["anclas"], piece["forma"])
+        level = [(clock(b), sonido.curve(piece["fuerza"], b)) for b in range(0, 30)]
         self.assertLess(level[0][1], level[8][1])
         self.assertLessEqual(max(abs(x - y) for (_, x), (_, y) in zip(level, level[1:])), 1.3)          # sin escalón
-        around = [v for t, v in level if -1 < t - presentacion.FLAT < 4]
+        around = [v for t, v in level if -1 < t - presentacion.LANGUAGES["es"]["flat"] < 4]
         self.assertLessEqual(max(around) - min(around), 2)
+
+
+class English(unittest.TestCase):
+    changed = Order.changed
+
+    def test_its_times(self):
+        piece = presentacion.piece_of("en")
+        self.assertEqual(piece["anclas"], ((0, 5.34), (76, 60.18), (88, 69.05), (92, 72.21), (96, 77.1)))
+        self.assertEqual(presentacion.piece_of("es")["anclas"], ((0, 4.72), (76, 59.52), (88, 68.14), (92, 71.3), (96, 76.2)))
+        self.assertEqual({k: v for k, v in piece.items() if k != "anclas"}, {k: v for k, v in presentacion.piece_of("es").items() if k != "anclas"})
+        self.assertEqual((presentacion.video_seconds("es"), presentacion.video_seconds("en")), (79.4, 80.3))
+
+    def test_the_real_order_passes_the_gate(self):
+        self.assertEqual(presentacion.read_order(lang="en")["muestra"], "voz-4")
+
+    def test_the_gate_refuses_it_too(self):
+        with self.assertRaisesRegex(SystemExit, "la elegida es «voz-4»"):
+            presentacion.read_order(self.changed(muestra="voz-2"), "en")
+
+    def test_the_gate_is_asked_with_its_length(self):
+        with mock.patch.object(direccion, "refusal", return_value="la puerta dice no") as gate:
+            with self.assertRaisesRegex(SystemExit, "la puerta dice no"):
+                presentacion.make("base", "salida", "video.mp4", lang="en")
+        self.assertEqual(gate.call_args.args[2], 77.1)
+
+    def test_other_marks_in_its_data_stop(self):
+        other = json.loads(presentacion.ENCARGO.read_text())["otros_idiomas"]
+        other["en"]["marcas"]["se_abre"] = 59.52
+        with self.assertRaisesRegex(SystemExit, "este script toca"):
+            presentacion.read_order(self.changed(otros_idiomas=other), "en")
+
+    def test_the_spanish_video_is_not_the_english_one(self):
+        with tempfile.NamedTemporaryFile(suffix=".mp4") as film, mock.patch.object(sonido, "seconds_of", return_value=79.4):
+            with self.assertRaisesRegex(SystemExit, "dura 79.40 s y se esperaban 80.3"):
+                presentacion.make("base", "salida", film.name, lang="en")
 
 
 class Audio(unittest.TestCase):
@@ -114,7 +150,7 @@ class Audio(unittest.TestCase):
     def test_the_gain_rises_until_the_mark_does_and_no_more(self):
         heard = []
 
-        def rise(path, work):
+        def rise(path, work, lang):
             heard.append(path)
             return -0.7 if len(heard) == 1 else 1.0
         with mock.patch.object(presentacion, "rise_at_mark", rise), mock.patch.object(arreglos, "ffmpeg") as ffmpeg:
