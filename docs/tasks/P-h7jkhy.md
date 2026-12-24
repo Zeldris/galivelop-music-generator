@@ -20,8 +20,25 @@ Se rechaza cualquier otro hueco de 0,5 s o más.
 
 ## Pasos
 
-1. [ ] Mirar el vídeo y escribir la hoja de dirección, con lo que tiene que hacer sentir la música y los vetos.
+1. [ ] (vídeo mirado el 2026-12-24) Mirar el vídeo y escribir la hoja de dirección, con lo que tiene que hacer sentir la música y los vetos.
 2. [ ] Tres muestras de dirección de 45 s como mucho, con la voz encima, en español (la Puerta pide tres).
 3. [ ] Escucha y elección de la persona, con cascos y en la tele.
 4. [ ] La pieza entera en español, su Escucha y, con el sí, la inglesa.
 5. [ ] Entrega con `gvsd deliver`: los dos WAV y sus huellas. El audio aún no entra en git (repo público): decidir antes cómo se entrega.
+
+## Tres muestras de dirección: el plan (2026-12-24)
+
+Las tres cubren el mismo tramo del borrador en español, de 31,2 a 76,2 s (45 s): voz, la marca en que se abre (59,52), el final de la voz (68,14) y la cola.
+Cada una se da en dos versiones, con la voz encima (la música 18 LU por debajo, y sube cuando la voz calla, como mezcla el vídeo) y la música sola.
+Mismo sonido que `sonido-4` (instrumentos grabados), sin limitador. No se añaden notas; los cortes se dicen aquí.
+
+| Id | Dirección | Obra | Cómo encaja |
+|---|---|---|---|
+| `voz-1` | La canción del mar de aquí (fuera de lo conocido): una melodía gallega de hace casi 800 años, desnuda y sin compás marcado | Martin Codax, «Ondas do mar de Vigo», cantiga I (s. XIII) | Bajo la voz, notas sueltas y graves de arpa y contrabajo; la melodía se reconoce al callar la voz. **Falta confirmar las notas** con dos fuentes |
+| `voz-2` | Agua que no para: movimiento continuo y suave, sin melodía | Bach, preludio en do mayor, BWV 846, compases 24-35 | Ocho compases sobre un sol grave; el paso a do (compás 32) cae en 59,52, y el acorde final, hacia 71 s. Manda el arpa |
+| `voz-3` | Aire quieto: acordes sueltos con mucho hueco y una ironía suave | Satie, «Gymnopédie n.º 3» (1888), compases 39-52 y 59 | Unos 2,83 s por compás; la llegada a do (compás 49) cae en 59,52; del 52 se salta al acorde final (59), hacia 70,8 s. Manda el piano |
+
+- **Fuentes:** Bach, Mutopia-2011/09/12-5, dominio público, edición de origen sin declarar (`https://www.mutopiaproject.org/ftp/BachJS/BWV846/wtk1-prelude1/`; MIDI `874e07d0…`).
+  Satie, Mutopia-2012/12/23-39, dominio público, sobre Dover (`https://www.mutopiaproject.org/ftp/SatieE/gymnopedie_3/`; MIDI `fd1dceff…`).
+- **Lo malo de cada una, dicho antes de oírlas:** Bach y Satie son muy conocidas y se han usado mucho debajo de voces; Codax es la menos vista y la más nuestra, pero también la más arriesgada.
+- **Depende de** `agent/GVMG-5-direcciones`: el nivelado del piano se está arreglando ahí y estas muestras usan el mismo código.
