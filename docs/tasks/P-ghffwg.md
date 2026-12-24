@@ -132,3 +132,5 @@ La persona: «nos quedamos con la 9» y «y si, descarta las otras». La muestra
 - **Nivel entre partes:** el motivo entero suena como el tramo de 28,2 a 37,8; la pregunta, unos 8 dB por debajo; la cita, unos 10.
 - **Volumen:** la Petición pide -14 LUFS (±1) y -1 dBTP; la muestra está a -20 con el pico a -4,3 o menos, así que sin tocar los picos no llega. Se empieza por
   -15 LUFS y se frena solo la punta de los golpes, con el freno medido y apuntado en la ficha: la persona ya rechazó un sonido apretado por el limitador.
+
+**Aprobada (2026-12-24, Q-30):** `pieza-1`, «si, se escucha genial». Mide -15,16 LUFS: 0,16 fuera del margen de ±1 sobre los -14 pedidos; se entrega así, porque es la toma aprobada, y se dice al Origen. Ficha: `encargos/P-ghffwg.entrega.json`.
