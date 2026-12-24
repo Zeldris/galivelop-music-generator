@@ -245,3 +245,17 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí: levantar el veto de tambores solo para esta muestra y hacerla primero sin voces; las voces, si gusta el camino
 - Answer: sí, y si se te ocurre algo mejor hazme una propuesta
 - Answered: 2026-12-24
+
+## Q-28
+- Refs: P-ghffwg
+- Status: open
+- Asked: 2026-12-24
+- Question: ¿Cuál gusta más para Tarkor, muestra-8 (la tribu) o muestra-9 (la tribu en espejo), y qué se cambia?
+- Recommendation: Escucharlas con cascos y en la tele
+
+## Q-29
+- Refs: P-ghffwg
+- Status: open
+- Asked: 2026-12-24
+- Question: ¿Se descartan muestra-5, 6 y 7 (Bach, Rameau y Schumann)?
+- Recommendation: Sí, si la tribu convence

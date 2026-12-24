@@ -393,3 +393,4 @@
 {"agent":"gw-worker","branch":"feat/GVMG-4-primera-toma","cacheRead":253597,"cacheWrite":55263,"date":"2026-12-24","input":10,"model":"claude-sonnet-5-6","output":15897,"recorded":"2026-12-24T12:17:52Z","refs":[],"session":"1cf7fc67"}
 {"agent":"main","branch":"feat/GVMG-4-primera-toma","cacheRead":821692,"cacheWrite":95921,"date":"2026-12-24","input":16,"model":"claude-opus-5-6","output":7770,"recorded":"2026-12-24T12:17:52Z","refs":[],"session":"1cf7fc67"}
 {"agent":"main","branch":"feat/GVMG-4-primera-toma","cacheRead":96543,"cacheWrite":652,"date":"2026-12-24","input":2,"model":"claude-opus-5-6","output":132,"recorded":"2026-12-24T12:17:58Z","refs":[],"session":"1cf7fc67"}
+{"agent":"main","branch":"feat/GVMG-4-primera-toma","cacheRead":2038274,"cacheWrite":208844,"date":"2026-12-24","input":34,"model":"claude-opus-5-6","output":49747,"recorded":"2026-12-24T12:38:51Z","refs":[],"session":"1cf7fc67"}
