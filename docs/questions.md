@@ -191,3 +191,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: La luminosa (voz-4) si te quita la tristeza sin distraer; el volumen, 15, y subir a 12 solo si en la tele se entienden todas las palabras
 - Answer: voz-4: «nos quedamos con voz-4» (volumen sin decir: se sigue con 15, el recomendado)
 - Answered: 2026-12-24
+
+## Q-22
+- Refs: GVMG-5
+- Status: open
+- Asked: 2026-12-24
+- Question: Pieza entera en español de P-h7jkhy (entera-es, voz-4 a 15 LU bajo la voz): ¿la das por buena?
+- Recommendation: Darla por buena si la voz se entiende en la tele y no se hace larga; con el sí, se toca la inglesa

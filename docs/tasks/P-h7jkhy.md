@@ -78,6 +78,14 @@ La persona eligió **`voz-4`** (Q-21: «nos quedamos con voz-4»). No dijo el vo
 - La hoja lleva `voz-4` y su `eleccion` antes de tocar la pieza entera: es la puerta de `direccion.py`.
 - Al entregar, decir al Origen el margen elegido, porque el volumen lo pone su montaje, y la tonalidad (do mayor) para `P-afnkdj`.
 
+## La pieza entera en español: hecha, a la espera de la Escucha (Q-22, 2026-12-24)
+
+- Audios en `~/.local/share/galivelop-audio/escuchas/presentacion/entera-es/`; código en `agent/GVMG-5-voz` (`prototipo/presentacion.py`, `encargos/P-h7jkhy.json`). El borrador usado ya trae el enlace al
+  final (`5f232d0c3ebf`).
+- Medido aparte del script: 76,2 s, -20,0 LUFS, pico -4,0 dBTP; con la voz, -14,1 LUFS y pico -1,5; voz sin desfase, sin huecos; imagen igual al borrador (SSIM 0,999). Entra en 4,72 y se abre en 59,53.
+- La música va subiendo: -21,6 LUFS al entrar, -18,9 antes de la marca y -17,9 después. Suena unos 3 dB más a la izquierda, como `voz-4`.
+- **Falta:** la Escucha; revisar `a9b864c` y `00ebf86` (código nuevo, leído por la sesión pero sin revisión aparte; mirar `MIN_RISE`, bajado de 2,5 a 1,0 dB); fusionar en la rama de trabajo; la inglesa.
+
 ## Cómo retomarlo tras un `/clear` (2026-12-24)
 
 Al cerrar la sesión, el primer encargo seguía en marcha y el segundo ya había acabado:
