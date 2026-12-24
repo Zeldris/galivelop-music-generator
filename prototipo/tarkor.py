@@ -69,14 +69,16 @@ HIT_FADE = 0.05                         # s de fundido al final de cada golpe de
 
 # --- El volumen ----------------------------------------------------------------------------------------------------------------------------------
 TARGETS = (-15.0, -16.0, -17.0, -18.0)  # LUFS: se baja uno cada vez que haya que frenar más de MAX_BRAKE_DB
-MAX_BRAKE_DB, PEAK = 4.0, -1.0
+MAX_BRAKE_DB = 4.0
 CEILING = -1.2                          # dBTP a los que frena: el margen es la diferencia entre medidores
-LOOK_S, RELEASE_S = 0.005, 0.05         # el freno empieza 5 ms antes de la punta y la suelta en unos 50 ms
+LOOK_S, RELEASE_S = 0.005, 0.05         # máximo móvil y suavizado de ±LOOK_S: el freno empieza unos 10 ms antes de la punta; suelta en unos 50 ms
 BRAKING_DB = 0.1                        # por debajo no se cuenta como freno
 
 QUIET_DB = -50                          # nivel al acabar cada silencio, respecto a la mezcla
 SAME_DB = -130                          # lo más que puede quedar al restar la muestra elegida de la primera parte, respecto a 0 dBFS
-MIN_RISE_DB = 2.0                       # menos no es un ataque; en la pausa, donde no empieza nada, sale 0,8
+# Un ataque: la energía de `ATTACK_BAND` sube `MIN_RISE_DB` o más entre los `ATTACK_S` de antes y los de después.
+ATTACK_BAND, ATTACK_S, MIN_RISE_DB = (40, 200), 0.08, 9.0
+PAST_MARGIN_S = 0.1                     # se busca hasta este tanto más allá de `margen_s`: así un ataque que llega tarde se ve
 
 
 def read_order(path=ENCARGO):
@@ -229,18 +231,37 @@ def inside(base, work, chosen):
     base, work = Path(base), Path(work)
     order = json.loads((work / "encargo.json").read_text())
     tribu.inside(base, work, {SAMPLE: tribu.PIECES[SAMPLE]})
+    first_report = json.loads((work / "medidas.json").read_text())      # se pisa abajo: sus tomas también son de la pieza
     _, first = sonido.load(work / f"{SAMPLE}.f32.wav")
     _, approved = sonido.load(chosen)
     marks, facts = order["marcas"], {}
-    report = {"muestras": {}, "partes_sueltas": {}, "referencia": tribu.middle_level(cut(first, marks["reescribe"], marks["moneda"])),
-              "igual_que_la_muestra": difference(first, approved)}
+    report = {"muestras": {SAMPLE: first_report["muestras"][SAMPLE]["muestras"]}, "partes_sueltas": {}, "referencia": tribu.middle_level(cut(first, marks["reescribe"], marks["moneda"])),
+              "igual_que_la_muestra_antes_del_freno": difference(first, approved)}
     second = second_part(base, work, order, facts, report)
     mix = np.concatenate([first, second])
     mix *= 0.5 / np.abs(mix).max()
     wavfile.write(work / "entera.f32.wav", sonido.RATE, mix.astype(np.float32))
-    report["dudosas"] = sorted(str(Path(p).relative_to(base / "bancos")) for p, f in facts.items() if f["dudosa"])
+    report["dudosas"] = sorted({*first_report["dudosas"], *(str(Path(p).relative_to(base / "bancos")) for p, f in facts.items() if f["dudosa"])})
     report["muestras"] = {k: {i: sorted(s) for i, s in v.items()} for k, v in report["muestras"].items()}
     (work / "medidas.json").write_text(json.dumps(report, ensure_ascii=False, indent=1))
+
+
+def attacks(mono, marks, window):
+    """{marca: (segundo, dB)} del ataque más fuerte a `window` s o menos de cada marca. Ver `ATTACK_BAND`."""
+    import numpy as np
+    from scipy.signal import butter, sosfiltfilt
+    size, hop = round(ATTACK_S * sonido.RATE), sonido.RATE // 1000
+    lead = round(window * sonido.RATE) + size                 # la primera marca está en 0: con silencio delante se mide como las demás
+    low = sosfiltfilt(butter(2, ATTACK_BAND, "band", fs=sonido.RATE, output="sos"), np.pad(mono, lead))
+    power = np.concatenate([[0.0], np.cumsum(low ** 2)])
+    found = {}
+    for name, second in marks.items():
+        at = lead + round(second * sonido.RATE)
+        i = np.arange(at - round(window * sonido.RATE), at + round(window * sonido.RATE) + 1, hop)
+        rise = (power[i + size] - power[i] + 1e-12) / (power[i] - power[i - size] + 1e-12)
+        best = int(rise.argmax())
+        found[name] = (float((i[best] - lead) / sonido.RATE), float(10 * np.log10(rise[best])))
+    return found
 
 
 def reduction(x, ceiling_db=CEILING):
@@ -283,13 +304,12 @@ def brake(work, gain):
     x = x * 10 ** (-down / 20)[:, None]
     wavfile.write(work / "frenada.f32.wav", sonido.RATE, x.astype(np.float32))
     marks, end, mono, whole = order["marcas"], order["duracion_s"], x.mean(1), rms_db(x)
-    led = np.concatenate([np.zeros(round(0.5 * sonido.RATE)), mono])      # la primera marca está en 0: con silencio delante se mide como las demás
-    heard = {name: voz.onset(cut(led, s, s + 1), 0.5, window=0.12) for name, s in marks.items()}
+    heard = attacks(mono, marks, order["margen_s"] + PAST_MARGIN_S)
     names = sorted(marks, key=marks.get)
     reference = tribu.middle_level(cut(x, marks["reescribe"], marks["moneda"]))
     report = {"freno": braked_spans(down, starts(order)[1]),
               # En «pausa» no empieza nada: ahí cuenta `al_empezar_db` del silencio, no el ataque.
-              "marcas": {name: {"s_pedido": marks[name], "s_medido": round(marks[name] + heard[name][0] - 0.5, 3), "subida_db": round(heard[name][1], 1)}
+              "marcas": {name: {"s_pedido": marks[name], "s_medido": round(heard[name][0], 3), "subida_db": round(heard[name][1], 1)}
                          for name in names},
               "silencios": [{"desde_s": q["desde_s"], "hasta_s": q["hasta_s"], "al_empezar_db": round(rms_db(cut(x, q["desde_s"], q["desde_s"] + 0.1)) - whole, 1),
                              "ultimos_0_6_s_db": round(rms_db(cut(x, q["hasta_s"] - 0.6, q["hasta_s"])) - whole, 1),
@@ -314,6 +334,7 @@ def in_image(base, work, chosen, *order):
 def master(work, run):
     """(LUFS pedidos, medidas) de la mezcla frenada: al volumen más alto de TARGETS que no pide frenar más de MAX_BRAKE_DB. `run(gain)` la hace."""
     raw, tried = sonido.loudness(work / "entera.f32.wav")["lufs"], {}
+    missed = {}
     for target in TARGETS:
         gain = target - raw
         for _ in range(4):
@@ -326,6 +347,10 @@ def master(work, run):
             if abs(now - target) <= 0.1:
                 return target, {**found, "ganancia_antes_del_freno_db": round(gain, 2), "freno_maximo_por_volumen_db": tried}
             gain += target - now
+        else:
+            missed[str(target)] = now
+    if missed:
+        raise SystemExit(f"tras 4 vueltas de volumen no se llega a lo pedido (medido por volumen pedido: {missed}; freno máximo: {tried})")
     raise SystemExit(f"ni a {TARGETS[-1]} LUFS basta con frenar {MAX_BRAKE_DB} dB (máximo por volumen: {tried})")
 
 
@@ -336,8 +361,24 @@ def format_of(path):
     return {"codec": stream["codec_name"], "hz": int(stream["sample_rate"]), "canales": stream["channels"], "muestras_por_canal": int(stream["duration_ts"])}
 
 
+def volume_exception(lufs, asked):
+    """{} si `lufs` cumple la Petición; si no, la excepción escrita en el encargo que lo acepta, como campo de la ficha. Sin ella, para."""
+    wanted, slack = asked["lufs"], asked["tolerancia_lufs"]
+    if round(abs(lufs - wanted), 3) <= slack:
+        return {}
+    said = f"{NAME}: sale a {lufs} LUFS y la Petición pide {wanted} ±{slack}"
+    accepted = asked.get("lufs_aceptado")
+    if accepted is None:
+        raise SystemExit(f"{said}; no hay excepción (`medidas.lufs_aceptado`) en el encargo")
+    if not isinstance(accepted, dict) or not isinstance(accepted.get("lufs"), (int, float)) or not accepted.get("fuente"):
+        raise SystemExit(f"{said}; `medidas.lufs_aceptado` tiene que ser {{\"lufs\": número, \"fuente\": texto}} y es {accepted!r}")
+    if round(abs(lufs - accepted["lufs"]), 3) > 0.1:
+        raise SystemExit(f"{said}; la excepción solo acepta {accepted['lufs']} ±0,1 ({accepted['fuente']})")
+    return {"excepcion_de_volumen": {"medido": lufs, "pedido": {"lufs": wanted, "tolerancia_lufs": slack}, "aceptado": accepted["lufs"], "fuente": accepted["fuente"]}}
+
+
 def check_audio(found, order):
-    """Para el script con el primer fallo de lo medido."""
+    """Para el script con el primer fallo de lo medido. Devuelve lo que la ficha tiene que decir además."""
     def stop(why):
         raise SystemExit(f"{NAME}: {why}")
     asked = {"codec": "pcm_s24le", "hz": order["medidas"]["hz"], "canales": order["medidas"]["canales"],
@@ -346,10 +387,12 @@ def check_audio(found, order):
         stop(f"el formato o la duración es {found['formato']} y tiene que ser {asked}")
     if abs(found["lufs"] - found["lufs_pedidos"]) > 0.3:
         stop(f"sale a {found['lufs']} LUFS y tienen que ser {found['lufs_pedidos']} ±0,3")
-    if found["pico"] > PEAK:
-        stop(f"el pico es {found['pico']} dBTP y el máximo son {PEAK}")
-    if found["igual_que_la_muestra"]["residuo_db"] > SAME_DB:
-        stop(f"la primera parte no es la muestra elegida: quedan {found['igual_que_la_muestra']['residuo_db']} dB y el máximo son {SAME_DB}")
+    extra = volume_exception(found["lufs"], order["medidas"])
+    if found["pico"] > order["medidas"]["pico_dbtp"]:
+        stop(f"el pico es {found['pico']} dBTP y el máximo son {order['medidas']['pico_dbtp']}")
+    same = found["igual_que_la_muestra_antes_del_freno"]["residuo_db"]
+    if same > SAME_DB:
+        stop(f"la primera parte no es la muestra elegida: quedan {same} dB y el máximo son {SAME_DB}")
     for name, mark in found["marcas"].items():
         if name == "pausa":                                     # aquí no empieza nada: lo que se pide es que ya esté callado
             continue
@@ -366,12 +409,13 @@ def check_audio(found, order):
         level = found["nivel_por_tramo_db"][block["tramo"][0]]
         if abs(level - block["nivel_db"]) > LEVEL_SLACK:
             stop(f"el tramo «{block['tramo'][0]}» suena a {level} dB y el plan pide {block['nivel_db']}")
+    return extra
 
 
 def check_folder(out, redo=False):
     """La carpeta se sustituye entera: solo puede tener lo que hace este script, y con algo dentro hace falta `redo`."""
     out = Path(out).resolve()
-    old = out.with_name(f".{out.name}-vieja")                   # la aparta `tribu.swap`
+    old = tribu.old_copy(out)                                   # la aparta `tribu.swap`
     if old.exists():
         raise SystemExit(f"quedó una copia de un intento anterior en {old}: mírala antes de seguir")
     if not out.exists():
@@ -428,13 +472,13 @@ def make(base, out, video, chosen=CHOSEN, encargo=ENCARGO, redo=False):
         wav, mp3, mp4 = (new / f for f in FILES[:3])
         arreglos.ffmpeg("-i", work / "frenada.f32.wav", "-c:a", "pcm_s24le", wav)
         measured = {"segundos": sonido.seconds_of(wav), "formato": format_of(wav), "lufs_pedidos": target, **sonido.loudness(wav),
-                    "igual_que_la_muestra": report["igual_que_la_muestra"], **final}
-        check_audio(measured, order)
+                    "igual_que_la_muestra_antes_del_freno": report["igual_que_la_muestra_antes_del_freno"], **final}
+        measured.update(check_audio(measured, order))
         arreglos.ffmpeg("-i", wav, "-c:a", "libmp3lame", "-b:a", "320k", mp3)
         arreglos.ffmpeg("-i", video, "-i", wav, "-map", "0:v:0", "-map", "1:a:0", "-c:v", "libx264", "-preset", "veryfast", "-crf", 17, "-pix_fmt", "yuv420p",
                         "-c:a", "aac", "-b:a", "256k", "-t", length, "-movflags", "+faststart", mp4)
         card = {"pieza": NAME, "encargo": ID, "nace_de": order["muestra"],
-                "que_es": "La pieza entera. No está aprobada: nadie la ha oído todavía y las cifras son hechos, no calidad.",
+                "que_es": "La pieza entera. Esta ficha no dice si está aprobada: eso vive en docs/records/escuchas.jsonl. Las cifras son hechos, no calidad.",
                 "musica": "propia del taller", **measured,
                 "render_repetido": {"iguales": True, "sha256_antes_del_freno": prints[0]},
                 "espejo": {"chelos": [n for n, *_ in MOTIF], "trombones": [n for n, *_ in BACKWARDS],
@@ -445,7 +489,7 @@ def make(base, out, video, chosen=CHOSEN, encargo=ENCARGO, redo=False):
                 "partes": [dict(zip(("voz", "instrumento", "db", "posicion"), p)) for p in tribu.PIECES[SAMPLE]["partes"]],
                 "cadena": {"interprete": "sfizz_render 1.2.3", "semilla": sonido.SEED, "sala_db": tribu.PIECES[SAMPLE]["sala"], "golpes_redondeados": tribu.ROUND,
                            "fundido_de_cada_golpe_s": f"{HIT_FADE}, solo en la segunda parte",
-                           "freno": {"techo_dbtp": CEILING, "anticipacion_s": LOOK_S, "suelta_s": RELEASE_S, "maximo_permitido_db": MAX_BRAKE_DB}},
+                           "freno": {"techo_dbtp": CEILING, "anticipacion_s": 2 * LOOK_S, "suelta_s": RELEASE_S, "maximo_permitido_db": MAX_BRAKE_DB}},
                 "bancos": {k: sonido.BANKS[k] for k in ("vsco2", "vcsl")}, "afinacion_corregida_solo_25_cents": report["dudosas"], "muestras": report["muestras"],
                 "video": {"archivo": video.name, "sha256": sha(video), "sonido_del_video": "quitado"},
                 "sha256": {SAMPLE: sha(chosen), **{p.name: sha(p) for p in (wav, mp3, mp4)}}}
@@ -487,8 +531,9 @@ def main(argv=None):
     if not args.salida or not args.video:
         parser.error("hacer necesita --salida y --video")
     card = make(args.base, args.salida, args.video, args.muestra, redo=args.rehacer)
-    print(json.dumps({k: card[k] for k in ("formato", "lufs_pedidos", "lufs", "pico", "lra", "igual_que_la_muestra", "freno", "marcas", "silencios",
-                                            "ultimos_0_1_s_db", "nivel_por_tramo_db", "perdida_en_mono_db", "bandas")}, ensure_ascii=False))
+    said = ("formato", "lufs_pedidos", "lufs", "excepcion_de_volumen", "pico", "lra", "igual_que_la_muestra_antes_del_freno", "freno", "marcas", "silencios",
+            "ultimos_0_1_s_db", "nivel_por_tramo_db", "perdida_en_mono_db", "bandas")
+    print(json.dumps({k: card[k] for k in said if k in card}, ensure_ascii=False))
     return 0
 
 

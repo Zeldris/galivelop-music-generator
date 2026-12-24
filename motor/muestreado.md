@@ -226,11 +226,16 @@ silencios y duración: `encargos/P-ghffwg.json`. Antes de tocar pasa la puerta d
 
 ```bash
 python3 prototipo/tarkor.py comprobar
+podman run --rm --network none -v "$PWD":/repo:ro localhost/galivelop-muestreado:1 python3 -B -m unittest discover -s /repo/prototipo -p test_tarkor.py -k Signal
 gvrun hold cpu --app gvmg -- python3 prototipo/tarkor.py hacer --salida <carpeta de fuera del repo> --video <mp4> [--rehacer]
 ```
 
 - **Se compara con el WAV elegido** (`--muestra`, con la huella de la hoja de dirección): salvo una ganancia constante, tiene que quedar en -130 dB o menos.
-- **Un freno de picos**, solo en esta pieza: empieza 5 ms antes de la punta y suelta en unos 50 ms. Prueba a -15 LUFS y baja de uno en uno si en algún punto
+- **Un freno de picos**, solo en esta pieza: empieza unos 10 ms antes de la punta y suelta en unos 50 ms. Prueba a -15 LUFS y baja de uno en uno si en algún punto
   hay que frenar más de 4 dB. Cuánto, cuándo y durante cuánto frena va en `ficha.json`.
 - Toca la pieza dos veces y se para si no sale lo mismo, o si fallan la duración, el volumen, el pico, las marcas, los silencios o el nivel de un tramo.
+- **El volumen y el pico son los del encargo** (`medidas`). Fuera de `lufs` ± `tolerancia_lufs` se para, salvo que la persona lo haya aceptado y el encargo lo
+  diga: `"lufs_aceptado": {"lufs": <medido>, "fuente": "<pregunta>"}`; solo vale lo medido a 0,1 o menos de ese número, y la ficha lo apunta en
+  `excepcion_de_volumen`.
+- **Una marca tiene su ataque** si entre 40 y 200 Hz la energía sube 9 dB o más (80 ms antes y después) a `margen_s` o menos de su segundo.
 - La carpeta de `--salida` se sustituye entera: con otras cosas dentro se niega, también si aparecen mientras toca.
