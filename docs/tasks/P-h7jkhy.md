@@ -38,6 +38,12 @@ Se rechaza cualquier otro hueco de 0,5 s o más.
   El tramo de las muestras (31,2 a 76,2 s) es ahora de 34,4 a 79,4 s del archivo.
 - Los últimos 8 s, sin voz, tienen imagen nueva que se apaga: la música se apaga con ella.
 
+## Mensaje del Origen (2026-12-24, 09:03 UTC)
+
+- Cambia la imagen de los últimos 8 s (`P-gh7ncq`). **Duraciones, marcas y huellas, iguales: la pista no cambia.** Contado desde 68,14: el momento va del 1,6 al 4,5 (69,7 a 72,6 s) y se apaga entre
+  el 7,3 y el 7,9 (75,4 a 76,0 s). El acorde final de la pieza cae hacia 71,3, dentro de ese tramo, y se queda sonando.
+- Los borradores nuevos irán en las mismas rutas: al avisar, rehacer la mezcla `-con-voz` sobre ellos.
+
 ## Tres muestras de dirección: el plan (2026-12-24)
 
 Las tres cubren el mismo tramo del borrador en español, de 31,2 a 76,2 s (45 s): voz, la marca en que se abre (59,52), el final de la voz (68,14) y la cola.
