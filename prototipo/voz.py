@@ -34,7 +34,7 @@ LUFS, PEAK = -20.0, -1.0              # fijos: hecha sola o con las otras, una m
 SLACK = 0.2                           # s: margen de cada marca en los eventos, y del final de la voz
 NEAR = 0.1                            # s a cada lado en que se busca el ataque de una marca: menos de medio paso del arpegio de Bach
 AUDIO_SLACK = 0.06                    # s: margen de la marca en el audio; tiene que ser menor que NEAR (en voz-1..3 se aparta 0,041 como mucho)
-MIN_RISE = 1.0                        # dB que sube la energía en un ataque: de 1,4 (voz-4, arpegio seguido) a 12,3 en las muestras; sin ataque, 0
+MIN_RISE = 1.0                        # dB que sube la energía en un ataque: de 1,4 (voz-4) a 12,3 en las muestras. No prueba qué nota es: un acorde sostenido, sin ataque nuevo, llega a 11,5
 GAP_S, GAP_DB = 0.5, 36               # hueco: medio segundo a 36 dB por debajo del volumen de la pista (lo que mira el montaje del vídeo)
 BAND = (300, 3000)                    # Hz: la zona de la voz
 SEED = sonido.SEED
@@ -44,6 +44,7 @@ VOICE = -16                           # LUFS de la voz antes de la ganancia fina
 PAUSE, MARGIN = 6, 18                 # LU de la música bajo la voz cuando nadie habla, y mientras se habla
 BRIDGE = 1.5                          # s: una pausa más corta no trae la música de vuelta
 MARGINS = (PAUSE, 40)                 # entre qué valores se puede pedir otro margen que `MARGIN`
+MARGIN_OVER = 2                       # LU de más que puede quedar la música bajo la voz; lo medido, de 0,3 de menos a 0 (voz-1..4 y las piezas)
 DOWN, HOLD, UP = 0.3, 0.5, 0.5        # s: baja antes de la voz; espera y vuelve a subir después
 MASTER, CEILING = -14, -1.5           # LUFS del vídeo y techo del limitador
 
@@ -542,7 +543,7 @@ def check_mix(name, mixed, together, margin):
         raise SystemExit(f"{name}: con la voz sale a {together['lufs']} LUFS y tenían que ser {MASTER} ±1")
     if together["pico"] > PEAK:
         raise SystemExit(f"{name}: con la voz el pico es {together['pico']} dBTP y el máximo son {PEAK}")
-    if mixed["lu_de_la_voz_a_la_musica"] < margin - 1:
+    if not margin - 1 <= mixed["lu_de_la_voz_a_la_musica"] <= margin + MARGIN_OVER:
         raise SystemExit(f"{name}: la música queda a {mixed['lu_de_la_voz_a_la_musica']} LU de la voz y se pedían {margin}")
 
 

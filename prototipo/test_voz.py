@@ -191,6 +191,9 @@ class Mix(unittest.TestCase):
 
     def test_a_mix_out_of_bounds_is_refused(self):
         voz.check_mix("voz-1", {"lu_de_la_voz_a_la_musica": 11.0}, {"lufs": -15.0, "pico": -1.0}, 12)
+        voz.check_mix("voz-1", {"lu_de_la_voz_a_la_musica": 14.0}, {"lufs": -14.0, "pico": -1.5}, 12)
+        with self.assertRaisesRegex(SystemExit, "a 14.1 LU de la voz"):
+            voz.check_mix("voz-1", {"lu_de_la_voz_a_la_musica": 14.1}, {"lufs": -14.0, "pico": -1.5}, 12)
         for distance, lufs, peak, why in ((12, -15.1, -1.5, "LUFS"), (12, -12.9, -1.5, "LUFS"), (12, -14, -0.9, "el pico"), (10.9, -14, -1.5, "LU de la voz")):
             with self.assertRaisesRegex(SystemExit, why):
                 voz.check_mix("voz-1", {"lu_de_la_voz_a_la_musica": distance}, {"lufs": lufs, "pico": peak}, 12)

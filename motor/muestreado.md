@@ -146,8 +146,8 @@ muestra (`con_voz.margen_lu`).
 `LEAD` son los segundos que el borrador lleva delante y `VIDEO_S`, lo que dura. Si el borrador cambia de duración o la voz no acaba donde se
 espera, el script se para: se miran esos dos datos antes de seguir. También se para con un hueco de 0,5 s o una parte cortada en seco; con una
 marca a más de 0,2 s en las notas, sin un ataque claro en el audio o con él a más de 0,06 s; y si la mezcla con la voz no queda en -14 ±1 LUFS, pasa
-de -1 dBTP o deja la música a más de 1 LU por encima de lo pedido. En un arpegio seguido el audio no distingue la nota de la marca de su vecina: de
-eso responden las notas. Cada toma se nivela por lo que suena tras el filtro: en el arpa, dos tomas de la misma nota se separaban 5 dB.
+de -1 dBTP o deja la música a más de 1 LU por encima de lo pedido o 2 por debajo. En un arpegio seguido el audio pasa con cualquier nota, y en las
+notas de las muestras vale una que caiga a menos de 0,03 s: que sea la escrita no lo comprueba ninguna de las dos. Cada toma se nivela por lo que suena tras el filtro: en el arpa, dos tomas de la misma nota se separaban 5 dB.
 
 ## Disco
 
@@ -165,7 +165,9 @@ gvrun hold cpu --app gvmg -- python3 prototipo/presentacion.py hacer --salida <c
 
 - Compases 1-3, 1-11 y 15-19 hasta la marca, 1-4 desde ella y el 35 de acorde final; no se añaden notas.
 - Para que la marca suba 1 LU, la ganancia de la mezcla sube despacio desde 1,5 s antes y durante 3 s; los dB van en `fuentes.json`.
-- Antes de la entrada se borra el arranque del filtro (unos -57 dB al principio del archivo): ahí no hay notas.
+- Antes de la entrada se borra el arranque del filtro (unos -57 dB al principio del archivo): ahí no hay notas. Si había más de -50 dB, se para.
+- `hacer` sobre una carpeta con la pieza ya hecha se para; para sustituirla, `--rehacer`.
 - Se para si fallan la duración, el formato, el volumen, el pico, el silencio inicial, las marcas, la que no sube, los huecos, la subida o la
-  distancia a la voz. En la marca del fin de la voz el ataque es flojo (1,5 dB): en un arpegio seguido, el audio solo no distingue una nota de la
-  de al lado, y por eso la busca a 0,07 s.
+  distancia a la voz (de 1 LU de menos a 2 de más).
+- La entrada viene del silencio y el audio la sitúa (0,06 s). En las marcas de dentro del arpegio, los eventos dicen que la nota de las negras 76 y
+  88 cae donde se pide; el audio solo, que hay un ataque ahí, sin decir de qué nota.
