@@ -5,7 +5,7 @@
   python3 tribu.py hacer --salida <carpeta> --video <mp4> [--base <carpeta>] [--rehacer]
 
 No es una entrega ni una elección: la Dirección la elige la persona tras la Escucha. La música es propia del taller. El compás sigue al vídeo: lo recto va
-en 4 y las balanzas torcidas, en 5. `--salida` va fuera del repo. Instrumentos, sala y mezcla de las notas: `sonido.py`; plan: `docs/tasks/P-ghffwg.md`.
+en 4 y las dos primeras balanzas torcidas, en 5 (la tercera, en el pulso 31, va en 4 a propósito). `--salida` va fuera del repo. Instrumentos, sala y mezcla de las notas: `sonido.py`; plan: `docs/tasks/P-ghffwg.md`.
 """
 import argparse
 import contextlib
@@ -124,8 +124,8 @@ PIECES = {
         "partes": (("canto", "chelos", 0, -0.15), ("coro", "trombones", -7, 0.2), ("ronco", "tuba", -5, 0.05), ("suelo", "contrabajo con arco", -3, -0.05)),
     },
     "muestra-9": {
-        "que": "La tribu en espejo: dos bandos, chelos a la izquierda y trombones a la derecha; cada respuesta es la llamada leída al revés y, con cada balanza "
-               "torcida, un golpe se sale de sitio",
+        "que": "La tribu en espejo: dos bandos, chelos a la izquierda y trombones a la derecha; cada respuesta es la llamada leída al revés y, con las dos "
+               "primeras balanzas, un golpe se sale de sitio",
         "acordes": ((0, "Dm"), (4, "F"), (12, "Dm"), (25, "A5"), (26, "Gm"), (31, "C"), (35, "Bb"), (39, "C"), (43, "A5"), (47, "Dm"), (51, "F"), (59, "Dm"), (63, "Gm"),
                     (67, "C"), (END, "D5")),
         "canto": CALL + [(50, 16, 1), (53, 17, 1), (57, 18, 3), (55, 26, 1), (58, 27, 1), (62, 28, 3), (60, 31, 1), (62, 32, 1), (64, 33, 2), (65, 35, 3), (62, 38, 1), (60, 39, 2),
@@ -326,6 +326,9 @@ def inside(base, work, pieces=None):
 def check_folder(out, redo=False):
     """La carpeta se sustituye entera: solo puede tener lo que hace este script, y con algo dentro hace falta `redo`."""
     out = Path(out)
+    old = old_copy(out.resolve())
+    if old.exists():
+        raise SystemExit(f"quedó una copia de un intento anterior en {old}: mírala antes de seguir")
     if not out.exists():
         return
     ours = {"fuentes.json"} | {f"{name}.{kind}" for name in PIECES for kind in ("wav", "mp3", "mp4")}
@@ -336,9 +339,14 @@ def check_folder(out, redo=False):
         raise SystemExit(f"en {out} ya hay muestras: para sustituirlas, --rehacer")
 
 
+def old_copy(out):
+    """Donde `swap` aparta la carpeta de antes."""
+    return out.with_name(f".{out.name}-vieja")
+
+
 def swap(new, out):
     """Pone la carpeta `new` en el sitio de `out`; si falla, vuelve la de antes."""
-    old = out.with_name(f".{out.name}-vieja")
+    old = old_copy(out)
     if old.exists():
         raise SystemExit(f"quedó una copia de un intento anterior en {old}: mírala antes de seguir")
     if out.exists():
@@ -390,7 +398,8 @@ def make(base, out, video, redo=False):
             arreglos.ffmpeg("-i", wav, "-c:a", "libmp3lame", "-b:a", "320k", mp3)
             on_picture(video, wav, mp4)
             seconds, final = sonido.seconds_of(wav), sonido.loudness(wav)
-            sonido.check_length(seconds, name)
+            if abs(seconds - LENGTH) > 0.01:
+                raise SystemExit(f"{name} dura {seconds:.2f} s y tiene que durar {LENGTH}")
             if final["pico"] > sonido.PEAK or abs(final["lufs"] - target) > 0.3:
                 raise SystemExit(f"{name}: {final} fuera de {target:.1f} LUFS ±0,3 y {sonido.PEAK} dBTP")
             card["muestras"][name] = {"que": piece["que"], "partes": [dict(zip(("voz", "instrumento", "db", "posicion"), p)) for p in piece["partes"]],
@@ -398,6 +407,7 @@ def make(base, out, video, redo=False):
         (new / "fuentes.json").write_text(json.dumps(card, ensure_ascii=False, indent=1) + "\n")
         (new / ".imagen.mp4").unlink()
         new.chmod(0o755)
+        check_folder(out, redo)        # otra vez: en lo que dura el render puede haber llegado algo ajeno
         swap(new, out)
         return card
     finally:

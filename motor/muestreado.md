@@ -34,8 +34,8 @@ Construir necesita red; tocar no: `sonido.py` corre la imagen con `--network non
 
 | Banco (`bancos/…`) | Commit | Licencia | Qué se bajó |
 |---|---|---|---|
-| `vsco2`: https://github.com/sgossner/VSCO-2-CE | `440300901dfe9275fd84e0b7763af1f8443ae62e` | CC0 1.0 | contrabajo, chelos, violas, violines y violín solo, en pizzicato |
-| `vcsl`: https://github.com/sgossner/VCSL | `c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e` | CC0 1.0 | arpa de concierto, arpa celta, strumstick con dedo, marimba, salterio pulsado |
+| `vsco2`: https://github.com/sgossner/VSCO-2-CE | `440300901dfe9275fd84e0b7763af1f8443ae62e` | CC0 1.0 | contrabajo, chelos, violas, violines y violín solo, en pizzicato; chelos y contrabajo con arco, tuba, trombón tenor, tambor grande étnico y tronco (*log drum*) |
+| `vcsl`: https://github.com/sgossner/VCSL | `c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e` | CC0 1.0 | arpa de concierto, arpa celta, strumstick con dedo, marimba, salterio pulsado, tambor de marco y bombo |
 | `salamander`: https://github.com/sfzinstruments/SalamanderGrandPiano | `3382bf9496bba2486f5ab0de55a264d1dfc38404` | **CC BY 3.0** | octavas 1 a 6, capas de fuerza 2 a 12 |
 
 **Crédito obligatorio si se publica algo con el piano:** «Salamander Grand Piano, Alexander Holm, CC BY 3.0
@@ -151,7 +151,8 @@ notas de las muestras vale una que caiga a menos de 0,03 s: que sea la escrita n
 
 ## Disco
 
-1,6 GB en la carpeta (casi todo, los bancos y su historial de git) y 1,02 GB la imagen, a 2026-12-23.
+2,2 GB en la carpeta (1,9 GB los bancos y su historial de git; `trabajo/`, que se puede borrar, 0,26 GB) y 1,02 GB la imagen, a 2026-12-24 (`du -sh` y
+`podman images`).
 
 ## La pieza entera (`presentacion.py`)
 
@@ -178,6 +179,7 @@ Las muestras 8 y 9 de `P-ghffwg`: música propia sobre el vídeo. Las notas pasa
 
 ```bash
 python3 prototipo/tribu.py comprobar
+podman run --rm --network none -v "$PWD":/repo:ro localhost/galivelop-muestreado:1 python3 -B -m unittest discover -s /repo/prototipo -p test_tribu.py -k Drums
 gvrun hold cpu --app gvmg -- python3 prototipo/tribu.py hacer --salida <carpeta> --video <mp4> [--rehacer]
 ```
 

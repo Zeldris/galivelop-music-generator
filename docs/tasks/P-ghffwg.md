@@ -107,10 +107,10 @@ Sus palabras: «al ser algo de tarkor...creo que le va mas musica tipo rol...es 
 | Id | Dirección | Cómo encaja con el vídeo |
 |---|---|---|
 | `muestra-8` | La tribu alrededor de la hoguera: maza y mano, tuba y contrabajo roncos, trombones en coro; cantan los chelos | Empiezan solos los tambores y el bajo; las balanzas torcidas (9,9 a 18,7 s) van en compás de 5, que cojea; golpe y hueco con las tres juntas (21,2); todo vuelve recto, en 4, en 28,2; último golpe en «DETRÁS.» |
-| `muestra-9` | La tribu en espejo (fuera de lo conocido): chelos a la izquierda y trombones a la derecha | La respuesta es la llamada leída del final al principio y el ritmo se lee igual en los dos sentidos; con cada balanza torcida sobra un golpe a la derecha; en 37,8, con la moneda, todo el peso cae a la derecha; acaban juntos en «DETRÁS.» |
+| `muestra-9` | La tribu en espejo (fuera de lo conocido): chelos a la izquierda y trombones a la derecha | La respuesta es la llamada leída del final al principio y el ritmo se lee igual en los dos sentidos; con las dos primeras balanzas torcidas sobra un golpe a la derecha (la tercera va en 4 a propósito); en 37,8, con la moneda, todo el peso cae a la derecha; acaban juntos en «DETRÁS.» |
 
 - Música propia del taller, en re menor, a unas 100 negras por minuto. Código: `prototipo/tribu.py`; audio, fuera de git, en `~/.local/share/galivelop-audio/escuchas/tarkor-tribu/`.
-- **Medido, no oído (2026-12-24):** -20 LUFS como las otras; pico -4,3 dBTP o menos; los ataques, a 6 ms o menos de cada marca; sumadas a mono pierden menos de 1 dB; todas las notas largas del canto se distinguen en la mezcla. No dice si gustan.
+- **Medido, no oído (2026-12-24):** -20 LUFS como las otras; pico -4,3 dBTP o menos; los ataques, a 8 ms o menos de cada marca en `muestra-8` y a 6 ms o menos en `muestra-9`; sumadas a mono pierden menos de 1 dB; todas las notas largas del canto se distinguen en la mezcla. No dice si gustan.
 
 ## Pieza entera desde `muestra-9` (2026-12-24): el plan
 
@@ -132,3 +132,5 @@ La persona: «nos quedamos con la 9» y «y si, descarta las otras». La muestra
 - **Nivel entre partes:** el motivo entero suena como el tramo de 28,2 a 37,8; la pregunta, unos 8 dB por debajo; la cita, unos 10.
 - **Volumen:** la Petición pide -14 LUFS (±1) y -1 dBTP; la muestra está a -20 con el pico a -4,3 o menos, así que sin tocar los picos no llega. Se empieza por
   -15 LUFS y se frena solo la punta de los golpes, con el freno medido y apuntado en la ficha: la persona ya rechazó un sonido apretado por el limitador.
+
+**Aprobada (2026-12-24, Q-30):** `pieza-1`, «si, se escucha genial». Mide -15,16 LUFS: 0,16 fuera del margen de ±1 sobre los -14 pedidos; se entrega así, porque es la toma aprobada, y se dice al Origen. Ficha: `encargos/P-ghffwg.entrega.json`.
