@@ -464,3 +464,5 @@
 {"agent":"main","branch":"docs/roadmap-1.0","cacheRead":986403,"cacheWrite":10138,"date":"2026-12-24","input":18,"model":"claude-opus-5-6","output":4896,"recorded":"2026-12-24T17:00:27Z","refs":[],"session":"adedaae9"}
 {"agent":"main","branch":"docs/roadmap-1.0","cacheRead":291922,"cacheWrite":1200,"date":"2026-12-24","input":6,"model":"claude-opus-5-6","output":147,"recorded":"2026-12-24T17:02:11Z","refs":[],"session":"adedaae9"}
 {"agent":"main","branch":"docs/roadmap-1.0","cacheRead":442193,"cacheWrite":1778,"date":"2026-12-24","input":8,"model":"claude-opus-5-6","output":1024,"recorded":"2026-12-24T17:03:32Z","refs":[],"session":"adedaae9"}
+{"agent":"main","branch":"chore/GVMG-29-cierre-0.1.0","cacheRead":1445293,"cacheWrite":114976,"date":"2026-12-24","input":36,"model":"claude-opus-5-6","output":20807,"recorded":"2026-12-24T17:25:14Z","refs":[],"session":"79c6b05c"}
+{"agent":"main","branch":"chore/GVMG-29-cierre-0.1.0","cacheRead":136573,"cacheWrite":2755,"date":"2026-12-24","input":2,"model":"claude-opus-5-6","output":1145,"recorded":"2026-12-24T17:25:16Z","refs":[],"session":"79c6b05c"}

@@ -15,6 +15,8 @@ las crea una vez; desde entonces son del proyecto.
 ## Costes conocidos
 
 <!-- Lo que se ha visto que cuesta mucho en este proyecto (archivos grandes leídos enteros, salidas largas...). -->
+- Los scripts de `prototipo/`, leídos enteros en la sesión principal: `sonido.py` 13 veces (25k tokens), `marca.py` 15 (22k), `voz.py` 12 (18k) en la
+  0.1.0. Se busca la función con `grep -n "def "` y se lee ese tramo, o los lee un `gw-worker`.
 
 ## Ajustes en vigor
 
@@ -23,3 +25,5 @@ las crea una vez; desde entonces son del proyecto.
 ## Referencias medidas
 
 <!-- Cifras medidas con las que comparar: fecha, sesión, contexto medio, llamadas, total. -->
+- 0.1.0 (2026-12-22 a 2026-12-24), 13 sesiones: sesión principal, 857 llamadas, 113k de contexto medio, 96,8 M de entrada y 20 compactaciones;
+  subagentes, unos 74 M más.
