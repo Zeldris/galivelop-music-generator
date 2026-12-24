@@ -30,7 +30,7 @@ Se rechaza cualquier otro hueco de 0,5 s o más.
 
 - El encargo es la guía, no un límite: si al ver el vídeo va mejor otra música, se propone. Se pueden entregar varias candidatas; elige la persona de oído.
 - Los tiempos, las marcas y las huellas no cambian.
-- Delante y detrás irán otros dos sonidos, que no alargan esta pista: son la petición `P-afnkdj` (Q-18, sin decidir). La tonalidad tiene que casar con la de esta música.
+- Delante y detrás irán otros dos sonidos, que no alargan esta pista: son la petición `P-afnkdj` (Q-18, aceptada). La tonalidad tiene que casar con la de esta música.
 
 ## Tres muestras de dirección: el plan (2026-12-24)
 

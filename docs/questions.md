@@ -158,10 +158,12 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-18
 - Refs: GVMG-5
-- Status: open
+- Status: answered
 - Asked: 2026-12-24
 - Question: ¿Se acepta la petición P-afnkdj de galivelop-video-generator (sonido de marca: una entrada de 3,2 s y un cierre de 6 s)?
 - Recommendation: Sí, detrás de la elección de dirección de P-h7jkhy: conviven en el mismo vídeo y la tonalidad del motivo sale de la música elegida. Dos o tres candidatas de la entrada; el cierre, sobre la elegida
+- Answer: sí
+- Answered: 2026-12-24
 
 ## Q-19
 - Refs: GVMG-5
