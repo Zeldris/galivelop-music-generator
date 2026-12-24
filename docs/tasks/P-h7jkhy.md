@@ -59,7 +59,12 @@ Mismo sonido que `sonido-4` (instrumentos grabados), sin limitador. No se añade
 
 Al cerrar la sesión, el primer encargo seguía en marcha y el segundo ya había acabado:
 
-- **`voz-1..3` hechas y medidas** (rama `agent/GVMG-5-voz`, `44d48cc`), en `~/.local/share/galivelop-audio/escuchas/presentacion/`; esperan la Escucha (Q-20). El código está en revisión (`gw-reviewer`); luego se fusiona.
+- **La persona eligió `voz-2`** (Q-20, 2026-12-24): «son todas un poco tristes pero la que mas me gusta es la 2 pero le subiria un poco el volumen cuando lo mezclas con la voz».
+  - Volumen: `voz-2` con la música a 15 y a 12 LU bajo la voz (era 18), en `escuchas/presentacion/volumen/`. Falta que elija una; el volumen final lo pone el montaje, así que se le dice al Origen.
+  - Tristeza: en marcha `voz-4`, el mismo preludio por sus compases claros (7-11, 15-19, 1-4 y 35), en `escuchas/presentacion/luminosa/`. Su código aún no está en git: es una copia de `voz.py` en el
+    scratchpad de la sesión (`volumen/voz.py`). Falta comprobarla, darla a escuchar y, si gusta, llevarla a la rama.
+  - `eleccion` de la hoja sigue sin escribir: se hace con `direccion.py elegir` tras fusionar, con las palabras de la persona.
+- **Código de `agent/GVMG-5-voz`** (`44d48cc`, subida): revisado, nada grave; un `gw-worker` hace los arreglos en su worktree. Luego, leer el diff y fusionar.
 - **Arreglos de `arreglos.py` y `sonido.py`: revisados y fusionados** (2026-12-24, `4ae0e06`). `muestra-5..7` de `P-ghffwg` esperan su Escucha en `~/.local/share/galivelop-audio/escuchas/direcciones/`.
 - **Notas de Codax: conseguidas** (`~/.local/share/galivelop-audio/muestreado/obra/CodaxCantigaI.json`, por sílabas). Final en sol, sin alteraciones, de fa4 a re5; la minúscula es nota de adorno:
   - Verso 1: G4 A4 · C5 · B4 C5 D5 C5 · C5 B4 A4 · C5 · B4 C5 D5 C5 B4 A4 B4 a4 · A4 G4

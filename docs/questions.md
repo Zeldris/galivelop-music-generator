@@ -176,7 +176,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-20
 - Refs: GVMG-5
-- Status: open
+- Status: answered
 - Asked: 2026-12-24
 - Question: Música de la presentación (P-h7jkhy): tras escuchar voz-1, voz-2 y voz-3, ¿cuál es la dirección, y qué hay que cambiarle?
 - Recommendation: Escucharlas con cascos y en la tele antes de decidir; vale también «ninguna», diciendo qué falla
+- Answer: voz-2: «son todas un poco tristes pero la que mas me gusta es la 2 pero le subiria un poco el volumen cuando lo mezclas con la voz»
+- Answered: 2026-12-24
