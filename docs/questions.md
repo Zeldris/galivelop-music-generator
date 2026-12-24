@@ -301,14 +301,14 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Status: open
 - Asked: 2026-12-24
 - Question: ¿Música cantada?
-- Recommendation: Fuera la voz con letra hasta después de la 1.0.0; dentro los coros sin letra
+- Recommendation: Fuera la voz con letra hasta después de la 1.0.0; los coros sin letra, solo como prueba y sin prometerlos: no hay banco libre que convenza (docs/research/bancos-instrumentos.md)
 
 ## Q-35
 - Refs: roadmap-1.0
 - Status: open
 - Asked: 2026-12-24
 - Question: ¿Qué familias tiene la 1.0.0 y en qué orden? Música: 1 cámara y acústica, 2 percusión épica y tribal, 3 folk y fantasía medieval, 4 ambient, 5 lo-fi y chill, 6 orquestal de cine, 7 electrónica, synthwave y chiptune, 8 jazz y banda. Sonido: 9 ambientes, 10 efectos, 11 interfaz, 12 marca y cortinillas
-- Recommendation: Las 12 familias, en el orden de la lista
+- Recommendation: Las 12 familias, con este orden en la música: 1 cámara y acústica, 2 percusión épica y tribal, 3 ambient, 4 lo-fi y chill, 5 electrónica, synthwave y chiptune, 6 jazz y banda, 7 folk y fantasía medieval, 8 orquestal de cine (cambiado el 2026-12-24 por la investigación de bancos: falta cuerda y metal con legato, guitarra acústica y folclore antiguo libres)
 
 ## Q-36
 - Refs: roadmap-1.0
@@ -336,7 +336,7 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Status: open
 - Asked: 2026-12-24
 - Question: ¿Qué licencias se admiten en bancos y modelos?
-- Recommendation: CC0, dominio público, CC BY con crédito y la licencia comunitaria de Stability; nunca lo no comercial ni lo que no declara licencia
+- Recommendation: CC0, dominio público, CC BY con crédito y la licencia comunitaria de Stability; nunca lo no comercial, lo que no declara licencia ni Sonniss, que prohíbe entregar sus sonidos como efectos
 
 ## Q-40
 - Refs: roadmap-1.0
