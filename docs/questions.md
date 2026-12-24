@@ -263,3 +263,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí, si la tribu convence
 - Answer: sí: «y si, descarta las otras» (muestra-5, 6 y 7; con la 9 elegida, también la 8)
 - Answered: 2026-12-24
+
+## Q-30
+- Refs: P-ghffwg
+- Status: open
+- Asked: 2026-12-24
+- Question: Escucha de la pieza entera de Tarkor (70,4 s, ~/.local/share/galivelop-audio/escuchas/tarkor-pieza/pieza-1.mp4): ¿la apruebas para entregarla a galivelop-video-generator, o qué cambio?
+- Recommendation: Escucharla primero sobre el vídeo (pieza-1.mp4), con cascos y en la tele; lo nuevo empieza en 44,8 s. Si algo no encaja, basta con el segundo y qué molesta
