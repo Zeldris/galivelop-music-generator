@@ -174,7 +174,8 @@ gvrun hold cpu --app gvmg -- python3 prototipo/presentacion.py hacer --salida <c
 
 ## El sonido de marca (`marca.py`)
 
-Para `P-afnkdj` (`docs/tasks/P-afnkdj.md`): candidatas de la entrada, un motivo propio de cuatro notas en do mayor sobre un fondo grabado, el mismo en todas.
+Para `P-afnkdj` (`docs/tasks/P-afnkdj.md`): un motivo propio de cuatro notas en do mayor sobre un fondo grabado. Tres candidatas de la entrada, con el mismo
+fondo, y el cierre de la elegida (`entrada-1`) en 6 s y en 8 s. Los tiempos y niveles de cada forma están en `FORMS`; las notas, en `MOTIFS`.
 El fondo va en `~/.local/share/galivelop-audio/ambiente`, fuera de git. Las dos fichas declaran Public Domain Mark 1.0, puesta por quien la subió; `marca.py` comprueba la huella:
 
 | Archivo | Grabación | Autor | sha256 |
@@ -190,8 +191,13 @@ curl -fLo aporee_53971_61695.mp3 https://archive.org/download/aporee_53971_61695
 
 ```bash
 python3 prototipo/marca.py comprobar
-gvrun hold cpu --app gvmg -- python3 prototipo/marca.py hacer --salida <carpeta> [--video <muestra muda.mp4>]
+gvrun hold cpu --app gvmg -- python3 prototipo/marca.py hacer entrada --salida <carpeta> [--video <muestra muda.mp4>]
+gvrun hold cpu --app gvmg -- python3 prototipo/marca.py hacer cierre --salida <otra carpeta> [--video <muestra muda.mp4>] [--sobre <vídeo con su sonido.mp4> ...]
 ```
 
-Medio minuto. Escribe, por candidata, la mezcla (3,2 s exactos, 48 kHz, 24 bits, -18 LUFS, sin limitador), `-motivo.wav` y `-fondo.wav`, que sumados dan la
-mezcla, y con `--video` el MP4; `fuentes.json` lleva notas, medidas, huellas y fuentes. Quien publique algo con el piano pone la frase de `creditos`.
+Medio minuto cada una. Escribe, por pieza, la mezcla (duración exacta, 48 kHz, 24 bits, sin limitador), `-motivo.wav` y `-fondo.wav`, que sumados dan la
+mezcla, y con `--video` el MP4 de las que van sobre la muestra; `fuentes.json` lleva notas, medidas, huellas y fuentes. Con `--sobre`, el cierre de 8 s se suma
+al final de cada vídeo (los últimos 16 s). Quien publique algo con el piano pone la frase de `creditos`; `entrada-1` y los cierres no lo llevan.
+
+La entrada va a -18 LUFS y los cierres a -20,5 (6 s) y -20 (8 s): son más largos y con más tramos callados, y a -18 las mismas notas sonaban más fuertes
+que en la entrada.

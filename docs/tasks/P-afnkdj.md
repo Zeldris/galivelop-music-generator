@@ -21,8 +21,12 @@ Texto completo, con la muestra y los tiempos: `gvsd show P-afnkdj`. **No ha sali
 5. [ ] El cierre sobre `entrada-1` (arpa y contrabajo; sol4, do5, si4, mi5), en do mayor, y su Escucha. Es el mismo motivo, más largo y resuelto en do. Mismas fuentes de mar y gaviota.
    - **6 s:** la ola baja en 0-0,8; de día, con gaviotas, hasta 2,6; apoyo hacia el 3,9; se apaga en 5,3-5,9.
    - **8 s:** sin ola al principio; apoyo en el 4,1; se apaga en 7,3-7,9. Se prueba sobre el final de `entera-es` y `entera-en` (`escuchas/presentacion/`).
-   - `marca.py` tiene la duración, el apoyo, la ola y el fundido como constantes de la entrada: pasarlos a datos de cada pieza sin que cambie el audio de `entrada-1`
-     (sha256 `cc900aaf…6a05`).
+   - **Hechos** `cierre-6` y `cierre-8` en `~/.local/share/galivelop-audio/escuchas/marca/cierre/` (`marca.py hacer cierre`): las cuatro notas de la entrada, más lentas, y re y do.
+     Apoyo en 3,9 y 4,1. Van a -20,5 y -20 LUFS y no a los -18 de la entrada: a -18 las mismas notas sonaban más fuertes que en ella. Pico de -5,7 y -3,3 dBTP.
+   - Prueba sobre los últimos 16 s de `entera-es` y `entera-en`: pico de -0,8 y -1,9 dBTP (sin el cierre, -1,5 y -1,9). Quien haga la mezcla final en español
+     tiene que bajarla un poco si pide -1 dBTP.
+   - Los tiempos ya son datos de cada forma (`FORMS`); el audio de `entrada-1` no ha cambiado (sha256 `cc900aaf…6a05`).
+   - **Falta su Escucha** (Q-26). Después, revisar `marca.py` y `test_marca.py`.
 6. [ ] Entrega con `gvsd deliver`: decidir antes cómo, porque el audio aún no entra en git.
 
 ## Mensaje del Origen (2026-12-24, 09:03 UTC)
