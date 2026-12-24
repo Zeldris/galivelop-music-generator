@@ -56,3 +56,228 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí.
 - Answer: sí
 - Answered: 2026-12-22
+
+## Q-7
+- Refs: P-ghffwg
+- Status: answered
+- Asked: 2026-12-23
+- Question: ¿Aceptas P-ghffwg (video-generator): música sin voz de 70,4 s para las escenas 5 a 7 de Tarkor, en el vals de la B y sin golpes?
+- Recommendation: Aceptar, con prioridad baja: es la misma pieza B alargada a 70,4 s por código, detrás de la música de presentación del canal
+- Answer: ok
+- Answered: 2026-12-23
+
+## Q-8
+- Refs: P-nqezbg
+- Status: answered
+- Asked: 2026-12-23
+- Question: ¿Ajusto ya la prueba B sin golpes a la voz definitiva de las escenas 5 a 7 (43,7 s)?
+- Recommendation: Sí, ya: hay voz definitiva y la música de presentación del canal aún no tiene encargo
+- Answer: si
+- Answered: 2026-12-23
+
+## Q-9
+- Refs: GVMG-5
+- Status: answered
+- Asked: 2026-12-23
+- Question: ¿Convertimos la investigación del compositor/productor en un rol (plan musical antes de generar, comprobación por script y preguntas al cliente)?
+- Recommendation: Sí, y en pequeño: primero el plan musical en JSON con su comprobador, estrenado con P-ghffwg; la skill del rol, después de una Escucha que lo confirme
+- Answer: Sí, en pequeño: plan musical en JSON con su comprobador, estrenado con P-ghffwg; la skill del rol, después de una Escucha que lo confirme
+- Answered: 2026-12-23
+
+## Q-10
+- Refs: GVMG-5
+- Status: answered
+- Asked: 2026-12-23
+- Question: ¿Montamos así la forma de decidir la música (ficha de dirección, puerta, avisos y registro de Escuchas)?
+- Recommendation: Sí: puerta que bloquea la pieza entera sin dirección elegida, avisos que se saltan con un motivo y registro de Escuchas por caso; gusto y medio, libres
+- Answer: Sí, según la recomendación
+- Answered: 2026-12-23
+
+## Q-11
+- Refs: GVMG-5
+- Status: answered
+- Asked: 2026-12-23
+- Question: ¿Genero muestras de cuatro direcciones para P-ghffwg (taller del artesano, investigación muy seria, crónica solemne y una libre con percusión de taller, que se salta el veto de la petición)?
+- Recommendation: Sí, las cuatro, con ACE-Step, sobre el tramo de 0 a 42,4 s del vídeo y al mismo volumen
+- Answer: Sí, las cuatro, según la recomendación
+- Answered: 2026-12-23
+
+## Q-12
+- Refs: GVMG-5
+- Status: answered
+- Asked: 2026-12-23
+- Question: ¿Poner checkWrapper en .claude/gw.json para que el check y el pre-push pidan turno de CPU con gvrun (aviso A-d92qvf)?
+- Recommendation: Sí
+- Answer: sí
+- Answered: 2026-12-23
+
+## Q-13
+- Refs: GVMG-5
+- Status: answered
+- Asked: 2026-12-23
+- Question: ¿Entregar P-b6ap4x a voice-generator, que la cierra en cuanto la entreguemos?
+- Recommendation: Sí
+- Answer: si
+- Answered: 2026-12-23
+
+## Q-14
+- Refs: GVMG-5
+- Status: answered
+- Asked: 2026-12-23
+- Question: ¿Probar en P-ghffwg tres pistas hechas por personas, de la Biblioteca de audio de YouTube (las baja la persona desde su cuenta), montadas sobre el vídeo?
+- Recommendation: Sí, en paralelo a lo local: es lo que más probablemente suene bien en 70 s
+- Answer: ok a la recomendación nueva: no por ahora; la Biblioteca de audio de YouTube queda de reserva si no convence ninguna de las tres muestras de Q-16
+- Answered: 2026-12-24
+
+## Q-15
+- Refs: GVMG-5
+- Status: answered
+- Asked: 2026-12-23
+- Question: ¿Probar el modelo Stable Audio 3 Medium en la Deck (registro gratuito en Stability y unos 2,4 GB más el codificador de texto)?
+- Recommendation: Sí, si la persona quiere música propia; la cuenta la crea la persona
+- Answer: si, prueba stable
+- Answered: 2026-12-23
+
+## Q-16
+- Refs: GVMG-5
+- Status: answered
+- Asked: 2026-12-23
+- Question: ¿Preparar para P-ghffwg tres muestras de dirección sobre el vídeo, con el sonido de sonido-4 y a partir de obras de dominio público arregladas?
+- Recommendation: Sí: lo que ha gustado lo compuso Dowland; el vals nuestro se rechazó
+- Answer: ok
+- Answered: 2026-12-23
+
+## Q-17
+- Refs: GVMG-5
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Se acepta la petición P-h7jkhy de galivelop-video-generator (dos pistas de unos 76 s, una por idioma, bajo una voz)?
+- Recommendation: Sí, pero después de elegir la dirección de P-ghffwg: se aprovecha el sonido ya aprobado; primero una propuesta en español y, con el sí, la inglesa
+- Answer: sí, y con prioridad: «si la hay, dale prioridad a eso» (2026-12-24)
+- Answered: 2026-12-24
+
+## Q-18
+- Refs: GVMG-5
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Se acepta la petición P-afnkdj de galivelop-video-generator (sonido de marca: una entrada de 3,2 s y un cierre de 6 s)?
+- Recommendation: Sí, detrás de la elección de dirección de P-h7jkhy: conviven en el mismo vídeo y la tonalidad del motivo sale de la música elegida. Dos o tres candidatas de la entrada; el cierre, sobre la elegida
+- Answer: sí
+- Answered: 2026-12-24
+
+## Q-19
+- Refs: GVMG-5
+- Status: answered
+- Asked: 2026-12-24
+- Question: Si se acepta P-afnkdj, ¿el motivo de tres o cuatro notas debe servir también para los demás tipos de vídeo, cambiando solo el ambiente?
+- Recommendation: Sí: un motivo de tres o cuatro notas que funcione solo, sin depender del ambiente; cuesta poco si se decide antes de componerlo
+- Answer: b: una melodía distinta según el tipo de vídeo; esta es la del taller
+- Answered: 2026-12-24
+
+## Q-20
+- Refs: GVMG-5
+- Status: answered
+- Asked: 2026-12-24
+- Question: Música de la presentación (P-h7jkhy): tras escuchar voz-1, voz-2 y voz-3, ¿cuál es la dirección, y qué hay que cambiarle?
+- Recommendation: Escucharlas con cascos y en la tele antes de decidir; vale también «ninguna», diciendo qué falla
+- Answer: voz-2: «son todas un poco tristes pero la que mas me gusta es la 2 pero le subiria un poco el volumen cuando lo mezclas con la voz»
+- Answered: 2026-12-24
+
+## Q-21
+- Refs: GVMG-5
+- Status: answered
+- Asked: 2026-12-24
+- Question: Música de la presentación (P-h7jkhy): ¿voz-2 o voz-4 (la luminosa), y con qué volumen bajo la voz, 15 (un poco más alta) o 12 (bastante más alta)?
+- Recommendation: La luminosa (voz-4) si te quita la tristeza sin distraer; el volumen, 15, y subir a 12 solo si en la tele se entienden todas las palabras
+- Answer: voz-4: «nos quedamos con voz-4» (volumen sin decir: se sigue con 15, el recomendado)
+- Answered: 2026-12-24
+
+## Q-22
+- Refs: GVMG-5
+- Status: answered
+- Asked: 2026-12-24
+- Question: Pieza entera en español de P-h7jkhy (entera-es, voz-4 a 15 LU bajo la voz): ¿la das por buena?
+- Recommendation: Darla por buena si la voz se entiende en la tele y no se hace larga; con el sí, se toca la inglesa
+- Answer: sí: «perfecto!»
+- Answered: 2026-12-24
+
+## Q-23
+- Refs: GVMG-5
+- Status: answered
+- Asked: 2026-12-24
+- Question: Entrega de los dos audios de P-h7jkhy al generador de vídeos: ¿a) por la carpeta de este equipo, con sus huellas y sin publicarlos, o b) subidos al repositorio, que es público?
+- Recommendation: a: nada se publica y se puede volver a tocar igual con el código
+- Answer: a: «si la a»
+- Answered: 2026-12-24
+
+## Q-24
+- Refs: GVMG-5
+- Status: answered
+- Asked: 2026-12-24
+- Question: Pieza entera en inglés de P-h7jkhy (entera-en): ¿la das por buena?
+- Recommendation: Darla por buena si la voz inglesa se entiende igual de bien; con el sí, se entregan las dos
+- Answer: sí: «perfecto»
+- Answered: 2026-12-24
+
+## Q-25
+- Refs: GVMG-5
+- Status: answered
+- Asked: 2026-12-24
+- Question: Entrada del sonido de marca (P-afnkdj): ¿entrada-1 (arpa, sube y se abre), entrada-2 (piano, va y vuelve) o entrada-3 (arpa celta, baja y se posa), y qué hay que cambiarle?
+- Recommendation: La que se reconozca sin mirar la pantalla; vale también «ninguna», diciendo qué falla. Con cascos y en la tele
+- Answer: entrada-1: «me quedo con entrada 1», con su mar de Malpica (pidió el de aporee_44997_51127 y lo retiró)
+- Answered: 2026-12-24
+
+## Q-26
+- Refs: GVMG-5
+- Status: answered
+- Asked: 2026-12-24
+- Question: Cierre del sonido de marca (P-afnkdj): ¿valen cierre-6 y cierre-8 (este, sobre el final de la presentación en español y en inglés), y qué hay que cambiarles?
+- Recommendation: Darlos por buenos si se reconoce el motivo de la entrada y el final suena a cerrado; si no, decir cuál y qué falla. Con cascos y en la tele
+- Answer: sí: «perfecto»
+- Answered: 2026-12-24
+
+## Q-27
+- Refs: P-ghffwg
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Hago muestra-8 para Tarkor, una tribu de orcos armoniosa con tambores graves, aunque la petición pedía no llevar golpes?
+- Recommendation: Sí: levantar el veto de tambores solo para esta muestra y hacerla primero sin voces; las voces, si gusta el camino
+- Answer: sí, y si se te ocurre algo mejor hazme una propuesta
+- Answered: 2026-12-24
+
+## Q-28
+- Refs: P-ghffwg
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Cuál gusta más para Tarkor, muestra-8 (la tribu) o muestra-9 (la tribu en espejo), y qué se cambia?
+- Recommendation: Escucharlas con cascos y en la tele
+- Answer: muestra-9: «nos quedamos con la 9»
+- Answered: 2026-12-24
+
+## Q-29
+- Refs: P-ghffwg
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Se descartan muestra-5, 6 y 7 (Bach, Rameau y Schumann)?
+- Recommendation: Sí, si la tribu convence
+- Answer: sí: «y si, descarta las otras» (muestra-5, 6 y 7; con la 9 elegida, también la 8)
+- Answered: 2026-12-24
+
+## Q-30
+- Refs: P-ghffwg
+- Status: answered
+- Asked: 2026-12-24
+- Question: Escucha de la pieza entera de Tarkor (70,4 s, ~/.local/share/galivelop-audio/escuchas/tarkor-pieza/pieza-1.mp4): ¿la apruebas para entregarla a galivelop-video-generator, o qué cambio?
+- Recommendation: Escucharla primero sobre el vídeo (pieza-1.mp4), con cascos y en la tele; lo nuevo empieza en 44,8 s. Si algo no encaja, basta con el segundo y qué molesta
+- Answer: sí: «si, se escucha genial»
+- Answered: 2026-12-24
+
+## Q-31
+- Refs: P-ghffwg
+- Status: answered
+- Asked: 2026-12-24
+- Question: La toma aprobada de Tarkor mide -15,2 LUFS y el margen llega a -15,0: ¿a) entregarla tal cual, como excepción, o b) subirla entera hasta que entre en el margen y que la vuelvas a escuchar?
+- Recommendation: a
+- Answer: a: «si, pero vamos a cambiar el video aunque pueda que sirva la toma como ejemplo te aviso pero tu mandale eso»
+- Answered: 2026-12-24

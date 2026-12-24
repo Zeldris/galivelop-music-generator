@@ -1,0 +1,18 @@
+{
+  "nombre": "P-ghffwg-muestra-A",
+  "tipo": "muestra",
+  "peticion": {
+    "lm_model": "acestep-5Hz-lm-0.6B-Q8_0.gguf",
+    "synth_model": "acestep-v15-turbo-Q8_0.gguf",
+    "caption": "Early music chamber duo in D dorian: a plucked lute leads with a short plain phrase, low lute strings walk the bass, a viola da gamba holds a bowed drone underneath. Confident adult playing by two seasoned players, steady unhurried compound pulse with weight on the downbeats, two or three voices only, lots of space. Dry close wood-panelled room, warm dark tone, natural string noise, restrained and matter-of-fact, no drums, no synths, instrumental, no vocals",
+    "lyrics": "[Instrumental]",
+    "bpm": 84,
+    "duration": 45,
+    "timesignature": "6",
+    "inference_steps": 8,
+    "guidance_scale": 1.0,
+    "shift": 3.0,
+    "output_format": "wav24",
+    "keyscale": "D minor"
+  }
+}

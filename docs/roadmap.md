@@ -22,7 +22,7 @@
 |---|---|---|
 | GVMG-2 | Ficha reproducible en `prototipo/tomas.py`, con test (`docs/tasks/P-nqezbg.md`, paso 1) | hecho (2026-12-22) |
 | GVMG-3 | El test corre en el check y en el CI | hecho (2026-12-22) |
-| GVMG-4 | Primera Toma (semilla 1): tiempo y memoria en la Deck | pendiente |
+| GVMG-4 | Primera Toma (semilla 1): tiempo y memoria en la Deck | hecho (2026-12-22) |
 | GVMG-5 | Tomas 2 y 3, y Escucha de la persona frente a la C3 | pendiente |
 | GVMG-6 | Si ninguna supera a la C3: segunda ronda con el modelo de lenguaje 1.7B; si tampoco, plan B con instrumentos grabados | pendiente |
 | GVMG-7 | Licencia de los cuatro modelos comprobada en su fuente y escrita en la Ficha | pendiente |
@@ -39,6 +39,7 @@
 | GVMG-11 | Comparar 0.6B con 1.7B y turbo con SFT, una variable cada vez, con las mismas semillas | pendiente |
 | GVMG-12 | Receta: parámetros probados por estilo, límite de rondas y paso al plan B | pendiente |
 | GVMG-13 | Veredicto de la Escucha: elegida o rechazada, y por qué | pendiente |
+| GVMG-28 | Comprobador único del audio terminado, aparte del código que lo toca: recibe archivo y Encargo y dice «vale» o qué falla y en qué segundo (formato, duración, volumen, pico, huecos, marcas, colas, distancia y desfase con la voz, imagen intacta, huellas y borrador vigente). Ninguna Entrega sale sin pasarlo; usa los umbrales de GVMG-10 (pedido por la persona, 2026-12-24) | pendiente |
 
 ## `0.3.0` «Biblioteca»
 

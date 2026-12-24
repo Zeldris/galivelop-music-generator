@@ -1,0 +1,44 @@
+{
+  "id": "P-ghffwg",
+  "muestra": "muestra-9",
+  "duracion_s": 70.4,
+  "margen_s": 0.3,
+  "marcas": {
+    "idea": 0,
+    "balanza1": 9.9,
+    "balanza2": 15.8,
+    "balanza3": 18.7,
+    "juntas": 21.2,
+    "reescribe": 28.2,
+    "moneda": 37.8,
+    "detras": 42.4,
+    "pregunta": 44.8,
+    "pausa": 58.8,
+    "cita": 59.9,
+    "resolucion": 63.6,
+    "cierre": 67.0
+  },
+  "silencios": [
+    {
+      "desde_s": 42.4,
+      "hasta_s": 44.8,
+      "entrada": "cola"
+    },
+    {
+      "desde_s": 58.8,
+      "hasta_s": 59.9,
+      "entrada": "cola"
+    }
+  ],
+  "medidas": {
+    "lufs": -14,
+    "tolerancia_lufs": 1,
+    "pico_dbtp": -1,
+    "hz": 48000,
+    "canales": 2,
+    "lufs_aceptado": {
+      "lufs": -15.2,
+      "fuente": "Q-31"
+    }
+  }
+}

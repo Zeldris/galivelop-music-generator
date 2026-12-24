@@ -1,0 +1,13 @@
+{
+  "nombre": "P-ghffwg-sonido-sa3-1",
+  "tipo": "muestra",
+  "semillas": [
+    1,
+    2
+  ],
+  "peticion": {
+    "prompt": "TrackType: Music, VocalType: Instrumental, Genre: Acoustic, Genre: Chamber Folk, Instruments: Classical Guitar, Mandola, Double Bass. A wry, unhurried acoustic trio with the mood of an old workshop in the evening: dark wood, old gold, a small mystery and a dry sense of humour. A nylon-string classical guitar leads with a crooked, memorable tune and leaves gaps; the mandola answers in those gaps with short off-beat phrases, and a plucked double bass walks underneath, sometimes arriving early, sometimes holding back. Each phrase varies the rhythm of the previous one, and the players listen and react to each other. Natural live studio recording, close microphones in a small wood-panelled room, clean and detailed, rounded smooth treble, tight controlled low end, wide natural dynamics. 96 BPM",
+    "duration": 30,
+    "steps": 8
+  }
+}

@@ -7,11 +7,29 @@ Petición de `galivelop-social-manage` (SM-127), aceptada por la persona el 2026
 Lo-fi instrumental, 74 BPM, unos 60 s, final cerrado; el carácter de `referencias/C3-lo-fi-74-limpia.mp3` con mejor audio; sin voz, vinilo, soplo ni
 eco marcado. WAV 48 kHz 24 bits y MP3, en torno a -14 LUFS sin saturar. Con modelo, licencia y semilla.
 
+## Cambio del 2026-12-22 (guion, borrador 2, sin aprobar)
+
+Manda sobre «Qué se pide»; texto completo en `gvsd show P-nqezbg`.
+
+- Unos 2 min (los fija la locución), con final cerrado. Habrá voz: la música acompaña y deja hueco; la persona aún comparará con y sin voz.
+- Carácter de la C3/C4 sin bucle; 74 BPM es punto de partida. Sin crujido, soplo ni eco marcado.
+- Primero la prueba, escenas 8 a 10 (unos 30 s): dos propuestas distintas, y además la pista sin golpes.
+- Los archivos van a `galivelop-video-generator`, avisando en el hilo.
+
+## Guion aprobado el 2026-12-23
+
+Sustituye al borrador 2 (y con él a las escenas 8 a 10 de la primera prueba). Texto en el hilo (`gvsd show P-nqezbg`); la escena 4 se corrigió después.
+
+- Primero, solo la prueba de las escenas 5, 6 y 7, en español, para comparar con voz y sin ella. Unos 35 s hasta tener la locución.
+- Música lo justo bajo la voz, con una versión que se sostenga sin ella. El motivo no suena entero hasta la escena 10.
+- Unos 2 min y medio en total; el resto, cuando la persona vea la prueba.
+- Escena 4 sin golpes. El golpe de la escena 7 sigue en el guion; si suena mal, se mandan las dos versiones y elige la persona (`social-manage`, 2026-12-23).
+
 ## Pasos
 
 1. [x] Ficha reproducible en `prototipo/tomas.py`, antes de la primera Toma.
-2. [ ] Toma con la semilla 1: tiempo y memoria en la Deck.
-3. [ ] Tomas 2 y 3.
+2. [x] Toma con la semilla 1: tiempo y memoria en la Deck.
+3. [x] Tomas 2 y 3.
 4. [ ] Escucha de la persona frente a la C3 (antes, comprobar que los cascos no están en modo llamada).
 5. [ ] Entrega por `gvsd deliver`, con commit, rutas, medidas y licencia.
 
@@ -20,3 +38,68 @@ eco marcado. WAV 48 kHz 24 bits y MP3, en torno a -14 LUFS sin saturar. Con mode
 La Ficha lleva lo necesario para volver a generar la Toma y para saber si salió igual: huella de cada modelo, commit de acestep.cpp, imagen de podman,
 petición con su semilla, petición que sale de `ace-lm`, filtro de masterizado, versión de ffmpeg y huella de los audios. Lleva la licencia del motor y
 de los pesos, y una copia queda junto al audio.
+
+## Resultados
+
+Encargo `encargos/D-lofi.json`, 2026-12-22. Todo el cálculo en `Vulkan0`.
+
+| Semilla | Resultado | `ace-lm` | `ace-synth` | LUFS / pico / LRA |
+|---|---|---|---|---|
+| 1 | Descartada: acaba en 53,4 s y sigue en silencio hasta 60 | 78,9 s | 152,9 s | −14,2 / −1,5 / 20,4 |
+| 2 | Pasa las medidas; pendiente de Escucha. Suena hasta 57,5 s de 59,8 | 31,5 s | 58,7 s | −14,3 / −1,5 / 5,3 |
+| 3 | Descartada: acaba en 47,4 s y sigue en silencio hasta 60 | 26,8 s | 52,2 s | −14,6 / −1,5 / 2,9 |
+
+- **Tiempo:** 4 min 34 s la Toma 1, con las huellas de los modelos y el masterizado.
+- **Memoria de la Toma 1:** la disponible bajó de 5,1 a 2,6 GB y el swap subió de 4,2 a 7,6 GB de 8,2, con otros tres contenedores en marcha. La GPU llegó a
+  4,2 GB de memoria compartida (GTT) y 1,1 GB propia. Cabe, pero justo.
+- **La Toma 1 por dentro:** entrada unos 20 dB por debajo del cuerpo durante 8 s, y apagado desde el segundo 44. De ahí el LRA de 20 (la C3, 7,3).
+- **Tomas 2 y 3:** 3 min 27 s las dos. La memoria disponible bajó de 10,3 a 5,1 GB, el swap casi no se movió (de 3,9 a 4,0 GB) y la GTT llegó a 4,2 GB.
+- **La Toma 2 por dentro:** el nivel sube unos 3 dB desde el segundo 36.
+- **Dónde están:** las descartadas, en `descartadas/` dentro de la carpeta de salida.
+
+### Prueba, escenas 8 a 10 (2026-12-23)
+
+Por código: `node prototipo/prueba.mjs <carpeta>`, 32 s. Audios y Ficha en `~/Desktop/images-social/galivelop/youtube/musica/prueba-8-10/`. Escuchada: ver
+abajo.
+
+| Pista | LUFS / pico / LRA | Cómo es |
+|---|---|---|
+| A | −14,3 / −1,4 / 9,3 | Grupo lo-fi con batería, 74 BPM: un latido que se aprieta; golpe grave con acorde en la moneda |
+| A-sin-golpes | −14,6 / −1,5 / 9,5 | La misma, sin los golpes |
+| B | −14,2 / −1,5 / 6,6 | Vals sin batería, 92 BPM: arpegio que se acelera y sube; la moneda tintinea y rebota; caja de música |
+| B-sin-golpes | −14,6 / −1,5 / 6,9 | La misma, sin los golpes |
+
+- **Tiempos:** todos en la tabla `MARCAS` de `prueba.mjs`, estimados hasta tener la locución. Los golpes caen en 10,3 s («Fuera») y 19,0 s («una moneda»),
+  con 5 ms de retraso del limitador. En los dos sitios la música sin golpes también se para.
+- **Con y sin golpes** llevan la misma ganancia: en la moneda, la música vuelve en 19,0 s aunque el golpe se mueva en el montaje.
+- **El motivo** solo suena entero desde el segundo 23; antes hay notas sueltas.
+
+**Escucha (2026-12-23), prueba 8-10:** a la persona le parece que las versiones sin golpes se oyen mejor. Elige la B; la que mejor le suena es sin golpes. La A queda descartada.
+
+### Prueba, escenas 5 a 7 (2026-12-23)
+
+Por código, en el estilo de la B: `node prototipo/prueba2.mjs <carpeta>`, 35 s. Audios y Ficha en
+`~/Desktop/images-social/galivelop/youtube/musica/prueba-5-7/`. Escuchada: ver abajo.
+
+| Pista | LUFS / pico / LRA | Cómo es |
+|---|---|---|
+| B-5-7-sin-golpes | −14,2 / −1,7 / 4,4 | Vals recto que cojea con las tres balanzas, sube y se corta; búsqueda tranquila, pausa y cierre suave |
+| B-5-7 | −14,0 / −1,5 / 4,1 | La misma, con un golpe suave en la cita |
+
+- **Tiempos:** en la tabla `MARCAS` de `prueba2.mjs`, estimados. Balanzas en 7,2, 9,6 y 10,8 s; corte al ver la moneda en 19,1; pausa en 27,6; cita en 28,4.
+- **Cortes:** los instrumentos callan en 30 ms y queda la cola natural de la sala, unos 20 dB por debajo en el corte y 27 en la pausa; se apaga antes de que vuelva la música.
+- **El motivo** se queda siempre en la cuarta nota; las notas de la melodía están en la Ficha y un test lo comprueba.
+
+**Escucha (2026-12-23), prueba 5-7:** la persona prefiere la versión sin golpes (`B-5-7-sin-golpes`).
+
+### Escenas 5 a 7 ajustadas a la voz definitiva (2026-12-23)
+
+`node prototipo/prueba2.mjs <carpeta>`, 46,5 s (la voz, 43,7). Audios y Ficha en `~/Desktop/images-social/galivelop/youtube/musica/prueba-5-7-voz/`.
+
+| Pista | LUFS / pico / LRA |
+|---|---|
+| B-5-7-sin-golpes | −14,2 / −1,5 / 5,0 |
+| B-5-7 | −14,0 / −1,5 / 4,4 |
+
+- Marca nueva `mancha` (13,0 s): la música queda en el aire hasta la escena 6. Corte en 25,7; el colchón vuelve a los 26,6 (0,9 s después); escena 7 en 27,6.
+**Escucha (2026-12-23):** la persona da por buena `B-5-7-sin-golpes`. Avisados los repos con la ruta.

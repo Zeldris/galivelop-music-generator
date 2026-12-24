@@ -26,6 +26,10 @@ con lo necesario para volver a generarlo.
 | **Ficha** | Lo que acompaña a cada Toma: motor, licencia, petición, semilla y medidas |
 | **Biblioteca** | Las Piezas ya aprobadas. Se mira antes de generar |
 | **Motivo** | Melodía corta común a los vídeos de la marca |
+| **Dirección** | La hoja de un Encargo (`encargos/<id>.direccion.json`): vídeo mirado, qué tiene que hacer sentir la música, vetos y quién los pidió, Muestras y elección |
+| **Muestra** | Un audio de 45 s o menos que prueba una Dirección posible. No pide hoja ni admite `audio_codes` |
+| **Puerta** | Control que niega generar la pieza entera mientras la Dirección no esté elegida por la persona |
+| **Registro de Escuchas** | `docs/records/escuchas.jsonl`: lo elegido, aprobado y rechazado, con `palabras` (cita literal) o `resumen` (si no lo es), la fuente y el caso al que se aplica |
 
 ## 3. Recorrido
 
@@ -43,6 +47,23 @@ Encargo → buscar en la Biblioteca → Tomas → Medidas → Escucha → Pieza 
 Medidas de partida, las de `prototipo/tomas.py`: −14 LUFS (±1), pico de −1 dBTP (margen de 0,2), 48 kHz estéreo, sin huecos de silencio antes del
 final y duración pedida ±3 s.
 
+### Dirección musical (Q-10, `prototipo/direccion.py`)
+
+Se obliga el proceso, no el gusto: ningún script mira ni lista géneros, instrumentos, tempo, armonía ni medio.
+
+- La Puerta pide una hoja válida, tres Muestras o más con direcciones distintas, al menos una fuera de lo conocido y una elección de la persona que
+  conste en el Registro de Escuchas. La aplican `tomas.py` y `ghffwg.mjs`. Para una Muestra, el encargo lleva `"tipo": "muestra"`.
+- La pieza entera nace de la Muestra elegida: su encargo o plan lleva en `muestra` el id de esa Muestra. Sin él, o con otro, no se genera. El plan
+  `encargos/P-ghffwg.plan.json` es el vals rechazado, no nace de ninguna y queda negado.
+- En la hoja, cada Muestra lleva `ficha` (la de `tomas.py`; absoluta, con `~` o desde la carpeta de la hoja), que tiene que existir y ser de 45 s o
+  menos. Si no está en la máquina, `huella` sola: el sha256 del WAV. Dos Muestras no pueden ser el mismo audio.
+- La elección solo la apunta `direccion.py elegir`, con las palabras literales de la persona. Manda la última Muestra elegida del
+  Registro: la hoja tiene que coincidir con ella en muestra, palabras y fecha, y un rechazo posterior de esa Muestra cierra la Puerta.
+- El Registro es uno, el de este repo; solo crece (`direccion.py escucha`) y se lee antes de proponer (`direccion.py consultar`). Un rechazo vale para su caso, no como veto.
+- Los avisos (ritmo plano, compases iguales, voces dobladas) no bloquean; se aceptan con un motivo en `avisos_aceptados` del plan.
+- Excepción: `encargos/D-lofi.json`, decidido antes de la Puerta, mientras no cambie. `lofi.mjs`, `prueba.mjs` y
+  `prueba2.mjs` son historia y no la aplican.
+
 ## 5. Alcance
 
 - **Dentro:** música instrumental para vídeos y proyectos Galivelop, su control de calidad, su Biblioteca y su entrega.
@@ -53,6 +74,8 @@ final y duración pedida ±3 s.
 ## 6. Relación con otros repos
 
 - `galivelop-social-manage`: primer cliente. Pide la música de sus vídeos y recibe la Pieza.
+- `galivelop-video-generator`: cliente (decidido por la persona el 2026-12-22). Hace y monta los vídeos; puede pedir música. Los archivos de `P-nqezbg` van a
+  `video-generator` (`gvsd notify video-generator`, con las rutas) y se avisa en el hilo a `social-manage`, que la pidió.
 - `galivelop-voice-generator`: tiene avisos de saturación y silencios, y escucha A/B en su web. Su plan reclama los efectos de fauna y deja fuera el
   audio generativo «hasta verificar su licencia».
 - `galivelop-runtime`: cola y candado de GPU para los generadores.
@@ -62,9 +85,9 @@ final y duración pedida ±3 s.
 
 | Ruta | Qué es | Estado |
 |---|---|---|
-| `prototipo/tomas.py` | Genera Tomas, iguala el volumen, mide y escribe la Ficha | Escrito, **nunca ejecutado de principio a fin** |
-| `encargos/D-lofi.json` | Primer Encargo: lo-fi, 74 BPM, 60 s | Sin generar |
-| `motor/` | Cómo está montado ACE-Step en esta máquina y cómo rehacerlo | Compilado; aún no ha generado ningún audio |
+| `prototipo/tomas.py` | Genera Tomas, iguala el volumen, mide y escribe la Ficha | Ejecutado con el Motor real el 2026-12-22 |
+| `encargos/D-lofi.json` | Primer Encargo: lo-fi, 74 BPM, 60 s | Medidas en `docs/tasks/P-nqezbg.md` |
+| `motor/` | Cómo está montado ACE-Step en esta máquina y cómo rehacerlo | Genera en la GPU de la Deck (`Vulkan0`) |
 | `prototipo/lofi.mjs`, `muestras.mjs`, `synth.mjs` | El método anterior, por código. `synth.mjs` es copia de la skill `gw-media-video` | Funcionan; se guardan como referencia y por el Motivo |
 | `referencias/C3-lo-fi-74-limpia.mp3` | La mejor versión hasta ahora según la persona: **la que hay que superar** | — |
 | `docs/research/audio-sistema.md` | Repos y modelos mirados, con licencia y descartes | Solo lectura de documentación |
@@ -88,7 +111,7 @@ reverberación y la saturación de cinta, y le sonó bastante peor.
 
 ## 9. Riesgos
 
-- Sin medir: calidad, tiempo y memoria en la Deck (14 GB compartidos con la GPU).
+- Memoria justa en la Deck (14 GB compartidos con la GPU): la primera Toma dejó 2,6 GB disponibles y casi llenó el swap. La calidad, sin Escucha.
 - La licencia MIT de los pesos no impide que YouTube reclame una pieza: se sube antes en privado y se mira.
 - ACE-Step pide declarar el uso de IA y comprobar que lo generado es original.
 - El Motivo se pierde si el Motor inventa la melodía. ACE-Step admite un audio de partida (versión o retoque): sin probar.

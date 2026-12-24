@@ -1,0 +1,424 @@
+"""Pruebas de la puerta de Dirección, el registro de Escuchas y los avisos (direccion.py); sin audio."""
+import contextlib
+import copy
+import io
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import unicodedata
+import unittest
+from pathlib import Path
+from unittest import mock
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import direccion  # noqa: E402
+
+LOG = Path("docs/records/escuchas.jsonl")
+SHEET = {
+    "id": "X", "video": {"ruta": "v.mp4", "visto": "2026-12-23"}, "funcion": "que pese", "vetos": [],
+    "muestras": [
+        {"id": "a", "direccion": "Una.", "fuera_de_lo_conocido": False, "ficha": "a.json"},
+        {"id": "b", "direccion": "Otra", "fuera_de_lo_conocido": False, "huella": "b" * 64},
+        {"id": "c", "direccion": "La rara: señal y ñu", "fuera_de_lo_conocido": True, "ficha": "c.json"},
+    ],
+    "eleccion": {"muestra": "c", "fecha": "2026-12-23", "palabras": "esta"},
+}
+
+
+def card(digest, seconds=30):
+    """Lo que la puerta mira de una Ficha de tomas.py."""
+    return {"huellas_audio": {"original": "0" * 64, "wav": digest * 64}, "final": {"segundos": seconds}}
+
+
+def heard(verdict="elegida", sample="c", encargo="X"):
+    return {"fecha": "2026-12-23", "encargo": encargo, "muestra": sample, "veredicto": verdict, "palabras": "esta", "ambito": "este vídeo"}
+
+
+def make_project(folder, sheet=SHEET, entries=(heard(),), name="X"):
+    """Una carpeta como el repo: encargos/<id>.json, su hoja, las fichas y el registro. Devuelve el archivo del encargo."""
+    root = Path(folder)
+    order = root / "encargos" / f"{name}.json"
+    order.parent.mkdir(parents=True, exist_ok=True)
+    order.write_text('{"muestra": "c"}')
+    for sample in "ac":
+        (order.parent / f"{sample}.json").write_text(json.dumps(card(sample)))
+    if sheet is not None:
+        (order.parent / f"{name}.direccion.json").write_text(sheet if isinstance(sheet, str) else json.dumps(sheet), encoding="utf-8")
+    for entry in entries:
+        direccion.append_listening(root / LOG, entry)
+    return order
+
+
+def as_repo(folder):
+    """La carpeta hace de repo: de ella salen el registro y las hojas."""
+    return mock.patch.multiple(direccion, ROOT=Path(folder), LOG=Path(folder) / LOG)
+
+
+class Temporary(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        repo = as_repo(self.root)
+        repo.start()
+        self.addCleanup(repo.stop)
+
+    def run_cli(self, *args):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = direccion.main([str(a) for a in args])
+        return code, out.getvalue() + err.getvalue()
+
+
+class Gate(Temporary):
+    def message(self, change=lambda s: None, entries=(heard(),), seconds=60, kind=None):
+        sheet = copy.deepcopy(SHEET)
+        change(sheet)
+        with tempfile.TemporaryDirectory() as folder, as_repo(folder):
+            return direccion.refusal(make_project(folder, sheet, entries), "X", seconds, kind)
+
+    def refused(self, reason, *args, **kwargs):
+        message = self.message(*args, **kwargs)
+        self.assertIsNotNone(message)
+        self.assertIn(reason, message)
+
+    def test_complete_sheet_passes(self):
+        self.assertIsNone(self.message())
+
+    def test_missing_sheet_says_where_and_how(self):
+        message = direccion.refusal(make_project(self.root, None, ()), "X", 60)
+        self.assertIn("X.direccion.json", message)
+        self.assertIn("no existe la hoja", message)
+
+    def test_unreadable_sheet(self):
+        for content, reason in (("", "no se puede leer"), ("{", "no se puede leer"), ("[]", "no es un objeto"), ("null", "no es un objeto")):
+            with self.subTest(content), tempfile.TemporaryDirectory() as folder, as_repo(folder):
+                self.assertIn(reason, direccion.refusal(make_project(folder, content, ()), "X", 60))
+
+    def test_every_field(self):
+        for change, reason in (
+            (lambda s: s.update(id="Y"), "`id` tiene que ser «X»"),
+            (lambda s: s.update(video=None), "di por qué en `sin_video`"),
+            (lambda s: s["video"].pop("visto"), "`video` lleva"),
+            (lambda s: s["video"].update(visto="ayer"), "`video` lleva"),
+            (lambda s: s["video"].update(visto="2026-13-01"), "`video` lleva"),
+            (lambda s: s.update(funcion="  "), "falta `funcion`"),
+            (lambda s: s.update(vetos=[{"que": "batería"}]), "`vetos`"),
+            (lambda s: s.pop("vetos"), "`vetos`"),
+            (lambda s: s.update(muestras=None), "`muestras` tiene que ser una lista"),
+            (lambda s: s["muestras"].append("d"), "la muestra 4"),
+            (lambda s: s["muestras"][0].pop("ficha"), "la muestra 1"),
+            (lambda s: s["muestras"][0].update(direccion=7), "la muestra 1"),
+            (lambda s: s["muestras"][1].update(id="a"), "mismo `id`"),
+        ):
+            with self.subTest(reason):
+                self.refused(reason, change)
+
+    def test_no_video_with_a_reason_passes(self):
+        self.assertIsNone(self.message(lambda s: s.update(video=None, sin_video="es un pódcast")))
+
+    def test_three_different_directions(self):
+        self.refused("hay 2", lambda s: s["muestras"].pop(0))
+        self.refused("hay 0", lambda s: s.update(muestras=[]))
+
+    def test_the_same_direction_written_twice_counts_once(self):
+        for copy_of_first in ("una", "  UNA ", "Una!", "U\u200bna", "\ufeffÚna"):
+            with self.subTest(copy_of_first):
+                self.refused("hay 2", lambda s: s["muestras"][1].update(direccion=copy_of_first))
+        accented = lambda s: (s["muestras"][0].update(direccion="Canción"),
+                              s["muestras"][1].update(direccion=unicodedata.normalize("NFD", "canción")))
+        self.refused("hay 2", accented)
+        self.refused("hay 2", lambda s: (s["muestras"][0].update(direccion="Canción"), s["muestras"][1].update(direccion="Cancion")))
+        self.refused("la muestra 1 lleva", lambda s: s["muestras"][0].update(direccion="\u200b"))
+
+    def test_one_outside_the_known(self):
+        self.refused("fuera de lo conocido", lambda s: s["muestras"][2].update(fuera_de_lo_conocido=False))
+        self.refused("fuera de lo conocido", lambda s: s["muestras"][2].update(fuera_de_lo_conocido="true"))
+
+    def test_the_choice(self):
+        self.refused("falta la `eleccion`", lambda s: s.update(eleccion=None))
+        self.refused("`eleccion` lleva", lambda s: s["eleccion"].update(palabras=""))
+        self.refused("«z», no está", lambda s: s["eleccion"].update(muestra="z"))
+
+    def test_choice_without_a_listening(self):
+        for entries in ((), (heard(encargo="Y"),), (heard("rechazada", "a"),), (heard("aprobada"),)):
+            with self.subTest(entries=entries):
+                self.refused("no tiene la elección de «c»", entries=entries)
+
+    def test_the_last_chosen_sample_is_the_one_of_the_sheet(self):
+        self.refused("la última elegida del registro de Escuchas es «b» y la hoja dice «c»", entries=(heard(), heard(sample="b")))
+        self.assertIsNone(self.message(entries=(heard(sample="b"), heard(), heard("rechazada", "b"))))
+        # Elegir entre las Tomas de la pieza entera no cambia de Dirección.
+        whole = {key: value for key, value in heard().items() if key != "muestra"}
+        self.assertIsNone(self.message(entries=(heard(), dict(whole, pieza="X-2"))))
+
+    def test_the_sheet_repeats_the_words_and_the_date_of_the_log(self):
+        self.refused("no coincide con el registro de Escuchas (palabras)", lambda s: s["eleccion"].update(palabras="otra cosa"))
+        self.refused("no coincide con el registro de Escuchas (fecha)", lambda s: s["eleccion"].update(fecha="2026-12-22"))
+
+    def test_the_order_comes_from_the_chosen_sample(self):
+        for content, reason in (("{}", "no nace de ninguna Muestra"), ('{"muestra": " "}', "no nace de ninguna Muestra"), ("[]", "no nace de ninguna"),
+                                ('{"muestra": "a"}', "nace de la muestra «a» y la elegida es «c»"), ("{", "no se puede leer")):
+            with self.subTest(content):
+                order = make_project(self.root)
+                order.write_text(content)
+                self.assertIn(reason, direccion.refusal(order, "X", 60) or "PASA")
+
+    def test_one_log_wherever_the_order_is(self):
+        # Con una copia del código y sin sustituir nada: el registro es el del repo en el que está direccion.py.
+        order = make_project(self.root / "encargos" / "tarkor", dict(SHEET, eleccion=None), ())
+        script = self.root / "prototipo" / "direccion.py"
+        script.parent.mkdir()
+        shutil.copy(HERE / "direccion.py", script)
+        def run(*args):
+            done = subprocess.run([sys.executable, str(script), *map(str, args)], capture_output=True, text=True)
+            return done.returncode, done.stderr
+        said = ("--muestra", "c", "--palabras", "esta", "--ambito", "este vídeo")
+        gate = ("puerta", order, "--id", "X", "--segundos", 60)
+        self.assertEqual(run("elegir", order.with_name("X.direccion.json"), *said), (0, ""))
+        self.assertEqual([path.relative_to(self.root) for path in self.root.rglob("escuchas.jsonl")], [LOG])
+        self.assertEqual(run(*gate), (0, ""))
+        self.assertEqual(run("escucha", "--encargo", "X", "--veredicto", "rechazada", *said), (0, ""))
+        code, text = run(*gate)
+        self.assertEqual(code, 3)
+        self.assertIn("es «rechazada»", text)
+
+    def test_the_audio_of_each_sample(self):
+        first = lambda **fields: lambda s: s["muestras"][0].update(fields)
+        for change, reason in (
+            (first(ficha="no.json"), "la muestra 1: no existe la ficha"),
+            (first(ficha="no.json", huella="a" * 64), "deja solo `huella`"),
+            (first(ficha="X.json"), "no lleva `final.segundos`"),
+            (first(ficha=None, huella="abc"), "la muestra 1: `huella` no es el sha256"),
+            (first(huella="d" * 64), "la muestra 1: `huella` no es la del WAV"),
+            (first(ficha="c.json"), "el mismo audio"),
+            (first(ficha=None, huella="C" * 64), "el mismo audio"),
+        ):
+            with self.subTest(reason):
+                self.refused(reason, change)
+        self.assertIsNone(self.message(first(ficha=None, huella="a" * 64)))
+        order = make_project(self.root)
+        for seconds, passes in ((45, True), (45.1, False), ("30", False)):
+            (order.parent / "a.json").write_text(json.dumps(card("a", seconds)))
+            message = direccion.refusal(order, "X", 60)
+            self.assertEqual(message is None, passes, message)
+            self.assertIn("" if passes else "una muestra dura 45 s o menos", message or "")
+
+    def test_the_last_verdict_counts(self):
+        self.assertIsNone(self.message(entries=(heard("rechazada"), heard())))
+        self.assertIsNone(self.message(entries=(heard(), heard("rechazada"), heard("aprobada"))))
+        self.refused("es «rechazada»", entries=(heard(), heard("rechazada")))
+
+    def test_broken_log_line_closes_the_gate(self):
+        order = make_project(self.root)
+        with open(direccion.LOG, "a") as log:
+            log.write('\n{"fecha": \n')
+        self.assertIn("línea 3: no es JSON", direccion.refusal(order, "X", 60))
+        direccion.LOG.write_text('{"fecha": "2026-12-23"}\n')
+        self.assertIn("línea 1: falta `encargo`", direccion.refusal(order, "X", 60))
+        direccion.LOG.write_bytes(b"\xff\n")
+        self.assertIn("no es UTF-8", direccion.refusal(order, "X", 60))
+
+    def test_short_sample_needs_no_sheet(self):
+        order = make_project(self.root, None, ())
+        for seconds in (1, 45):
+            self.assertIsNone(direccion.refusal(order, "X", seconds, "muestra"))
+        for seconds, kind in ((45.1, "muestra"), (30, None), (30, "pieza"), (0, "muestra"), (float("nan"), "muestra"),
+                              ("30", "muestra"), (True, "muestra")):
+            with self.subTest(seconds=seconds, kind=kind):
+                self.assertIsNotNone(direccion.refusal(order, "X", seconds, kind))
+
+    def test_earlier_order_only_while_unchanged(self):
+        order = HERE.parent / "encargos" / "D-lofi.json"
+        self.assertIsNone(direccion.refusal(order, "D-lofi", 60))
+        changed = self.root / "D-lofi.json"
+        changed.write_text(order.read_text().replace("74", "80"))
+        self.assertIn("no existe la hoja", direccion.refusal(changed, "D-lofi", 60))
+
+    def test_the_sheet_of_the_pending_request_is_well_formed(self):
+        # Hoy le faltan muestras y elección; lo demás tiene que estar bien ahora y cuando las tenga.
+        message = direccion.refusal(HERE.parent / "encargos" / "P-ghffwg.plan.json", "P-ghffwg", 70.4)
+        # El plan es el vals rechazado: no nace de ninguna Muestra y no se genera nunca, se elija lo que se elija.
+        self.assertIn("no nace de ninguna Muestra", message)
+        for wrong in ("no existe la hoja", "no se puede leer", "`id`", "`video`", "`funcion`", "`vetos`", "la muestra "):
+            self.assertNotIn(wrong, message)
+
+    def test_cli_gate(self):
+        order = make_project(self.root)
+        self.assertEqual(self.run_cli("puerta", order, "--id", "X", "--segundos", 60), (0, ""))
+        code, text = self.run_cli("puerta", order, "--id", "Y", "--segundos", 60)
+        self.assertEqual(code, 3)
+        self.assertIn("No se genera la pieza entera de Y", text)
+
+
+class Log(Temporary):
+    def listen(self, *extra):
+        return self.run_cli("escucha", "--encargo", "X", "--veredicto", "rechazada",
+                            "--ambito", "el vídeo de la balanza", "--fecha", "2026-12-23", *extra)
+
+    def test_append_only_and_unicode(self):
+        make_project(self.root, entries=())
+        log = direccion.LOG
+        self.assertEqual(self.listen("--pieza", "vals", "--palabras", "suena a niño «aprendiendo»")[0], 0)
+        first = log.read_bytes()
+        log.write_bytes(first.rstrip(b"\n"))
+        self.assertEqual(self.listen("--muestra", "a", "--palabras", "no 🙂")[0], 0)
+        self.assertTrue(log.read_bytes().startswith(first))
+        self.assertIn("niño".encode(), first)
+        self.assertEqual([e["palabras"] for e in direccion.read_log(log)], ["suena a niño «aprendiendo»", "no 🙂"])
+
+    def test_refused_entries_write_nothing(self):
+        for extra in (("--palabras", "no"), ("--palabras", " ", "--pieza", "p"), ("--palabras", "no", "--pieza", "p", "--muestra", "a")):
+            with self.subTest(extra):
+                self.assertEqual(self.listen(*extra)[0], 1)
+                self.assertFalse(direccion.LOG.exists())
+
+    def test_a_sample_that_is_not_in_the_sheet(self):
+        self.assertIn("no hay hoja X.direccion.json", self.listen("--muestra", "c", "--palabras", "no")[1])
+        make_project(self.root, entries=())
+        for sample in ("C", "c ", ""):
+            with self.subTest(sample):
+                code, text = self.listen("--muestra", sample, "--palabras", "no")
+                self.assertEqual(code, 1)
+                self.assertIn(f"«{sample}» no está en las `muestras`", text)
+        self.assertFalse(direccion.LOG.exists())
+
+    def test_a_summary_is_not_a_quote(self):
+        self.assertEqual(self.listen("--pieza", "vals", "--resumen", "no le convence", "--fuente", "docs/x.md")[0], 0)
+        entry = direccion.read_log(direccion.LOG)[0]
+        self.assertEqual((entry["resumen"], entry["fuente"], "palabras" in entry), ("no le convence", "docs/x.md", False))
+        text = self.run_cli("consultar")[1]
+        self.assertIn("resumen: no le convence\n    caso: el vídeo de la balanza\n    fuente: docs/x.md\n", text)
+        self.assertNotIn("«", text)
+        summary = {key: value for key, value in heard().items() if key != "palabras"}
+        with self.assertRaisesRegex(ValueError, "`palabras` literales"):
+            direccion.append_listening(direccion.LOG, dict(summary, resumen="le gusta la c"))
+
+    def test_nothing_is_added_after_a_broken_line(self):
+        log = direccion.LOG
+        log.parent.mkdir(parents=True)
+        log.write_text("roto\n")
+        code, text = self.listen("--pieza", "p", "--palabras", "no")
+        self.assertEqual(code, 1)
+        self.assertIn("línea 1", text)
+        self.assertEqual(log.read_text(), "roto\n")
+
+    def test_consult_filters(self):
+        log = direccion.LOG
+        self.assertEqual(self.run_cli("consultar"), (0, ""))
+        direccion.append_listening(log, heard("rechazada", "a"))
+        direccion.append_listening(log, heard("elegida", "b", "Y"))
+        every = self.run_cli("consultar")[1]
+        self.assertIn("caso: este vídeo", every)
+        self.assertIn("Y  b  elegida", every)
+        for args in (("--encargo", "X"), ("--veredicto", "rechazada"), ("--texto", "  A  RECHAZADA")):
+            with self.subTest(args):
+                text = self.run_cli("consultar", *args)[1]
+                self.assertIn("X  a  rechazada", text)
+                self.assertNotIn("elegida", text)
+
+    def test_the_seeded_log_reads(self):
+        entries = direccion.read_log(HERE.parent / LOG)
+        # Son resúmenes de docs/tasks, no citas de la persona.
+        self.assertEqual([e["encargo"] for e in entries if "palabras" in e and "no cita literal" in e.get("fuente", "")], [])
+        self.assertEqual([e["veredicto"] for e in entries if e["encargo"] == "P-ghffwg"][:1], ["rechazada"])
+
+    def test_choose_writes_the_persons_words(self):
+        order = make_project(self.root, dict(SHEET, eleccion=None), ())
+        sheet = order.with_name("X.direccion.json")
+        choose = ("elegir", sheet, "--ambito", "este vídeo", "--fecha", "2026-12-23")
+        self.assertEqual(self.run_cli(*choose, "--muestra", "c", "--palabras", "esta, «la rara»")[0], 0)
+        self.assertEqual(json.loads(sheet.read_text())["eleccion"], {"muestra": "c", "fecha": "2026-12-23", "palabras": "esta, «la rara»"})
+        self.assertIsNone(direccion.refusal(order, "X", 60))
+        # Un corte entre el registro y la hoja, al cambiar de elección, deja la puerta cerrada.
+        with mock.patch.object(direccion.os, "replace", side_effect=OSError("corte")):
+            self.assertIn("corte", self.run_cli(*choose, "--muestra", "b", "--palabras", "mejor esta")[1])
+        self.assertIn("es «b» y la hoja dice «c»", direccion.refusal(order, "X", 60) or "PASA")
+
+    def test_choose_refuses_without_writing(self):
+        order = make_project(self.root, dict(SHEET, eleccion=None), ())
+        sheet = order.with_name("X.direccion.json")
+        before = sheet.read_bytes()
+        for sample, words in (("z", "esta"), ("c", "  ")):
+            with self.subTest(sample):
+                self.assertEqual(self.run_cli("elegir", sheet, "--muestra", sample, "--palabras", words, "--ambito", "x")[0], 1)
+                self.assertEqual(sheet.read_bytes(), before)
+                self.assertFalse(direccion.LOG.exists())
+        with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+            direccion.main(["elegir", str(sheet), "--muestra", "c", "--ambito", "x"])
+
+
+# Cuatro pulsos por compás de 2 s.
+GRID = [2.0 * k for k in range(9)]
+VARIED = [[t, 60 + i % 5] for i, t in enumerate([0, 0.5, 1.5, 2, 3.2, 3.5, 4.5, 6, 6.4, 7.5, 9, 9.3])]
+
+
+class WarningsCli(Temporary):
+    def test_reads_the_card_and_the_reasons_of_the_plan(self):
+        ficha, plan = self.root / "ficha.json", self.root / "plan.json"
+        ficha.write_text(json.dumps({"propuestas": {"p": {"notas": {"caja": [[0.5 * i, 60 + i] for i in range(16)]}}}}))
+        plan.write_text("{}")
+        self.assertIn("aviso ritmo_plano (no bloquea): «caja»", self.run_cli("avisos", ficha, "--plan", plan)[1])
+        plan.write_text(json.dumps({"avisos_aceptados": {"ritmo_plano": "es un reloj"}}))
+        code, text = self.run_cli("avisos", ficha, "--plan", plan)
+        self.assertEqual(code, 0)
+        self.assertIn("sin avisos", text)
+
+    def test_a_card_without_notes_is_not_a_clean_one(self):
+        ficha, plan = self.root / "ficha.json", self.root / "plan.json"
+        plan.write_text("{}")
+        for content in (card("a"), {"propuestas": {"p": {"notas": {"caja": []}}}}):
+            ficha.write_text(json.dumps(content))
+            code, text = self.run_cli("avisos", ficha, "--plan", plan)
+            self.assertEqual(code, 0)
+            self.assertIn("no hay notas que mirar", text)
+            self.assertNotIn("sin avisos", text)
+
+
+class Warnings(unittest.TestCase):
+    def test_nothing_to_judge(self):
+        for voices in ({}, {"v": []}, {"v": [[0, 60], [1, 60], [2, 60]]}, {"v": VARIED}):
+            self.assertEqual(direccion.warnings(voices, GRID), {}, voices)
+
+    def test_flat_rhythm(self):
+        flat = {"v": [[0.5 * i, 60 + i] for i in range(16)]}
+        self.assertEqual(list(direccion.warnings(flat, GRID)), ["ritmo_plano"])
+        self.assertEqual(list(direccion.warnings(flat)), ["ritmo_plano"])
+
+    def test_tempo_change_is_not_a_change_of_rhythm(self):
+        grid = [0, 2, 4, 7, 10]
+        onsets = [a + k * (b - a) / 4 for a, b in zip(grid, grid[1:]) for k in range(4)]
+        self.assertIn("ritmo_plano", direccion.warnings({"v": [[t, 60 + i] for i, t in enumerate(onsets)]}, grid))
+
+    def test_identical_bars(self):
+        def bars(n):
+            return {"v": [[2 * k + t, m] for k in range(n) for t, m in ((0, 60), (0.3, 64), (1.4, 67))]}
+        self.assertEqual(list(direccion.warnings(bars(5), GRID)), ["compases_repetidos"])
+        self.assertEqual(direccion.warnings(bars(4), GRID), {})
+
+    def test_two_voices_doubled(self):
+        octave = {"a": VARIED, "b": [[t + 0.01, m - 12] for t, m in VARIED]}
+        self.assertEqual(list(direccion.warnings(octave, GRID)), ["voces_dobladas"])
+        fifth = {"a": VARIED, "b": [[t, m - 7] for t, m in VARIED]}
+        self.assertEqual(direccion.warnings(fifth, GRID), {})
+        short = {"a": VARIED + [[40.0 + 0.7 * i * i, 50] for i in range(8)], "b": [[t, m - 12] for t, m in VARIED]}
+        self.assertNotIn("voces_dobladas", direccion.warnings(short, GRID))
+
+    def test_silenced_only_with_a_reason(self):
+        flat = {"v": [[0.5 * i, 60 + i] for i in range(16)]}
+        self.assertEqual(direccion.warnings(flat, GRID, {"ritmo_plano": "es un reloj"}), {})
+        for accepted in ({"ritmo_plano": ""}, {"ritmo_plano": "  "}, {"ritmo_plano": True}, {"otro": "x"}, ["ritmo_plano"], None):
+            self.assertIn("ritmo_plano", direccion.warnings(flat, GRID, accepted), accepted)
+
+    def test_bars_from_a_plan(self):
+        plan = {"plan": {"tramos": [{"desde_s": 0, "hasta_s": 4, "compases": 2}, {"desde_s": 4, "hasta_s": 10, "compases": 2}]}}
+        self.assertEqual(direccion.bar_grid(plan), [0, 2, 4, 7, 10])
+        for broken in ({}, {"plan": {"tramos": []}}, {"plan": {"tramos": [{"compases": 0, "desde_s": 0, "hasta_s": 1}]}}):
+            self.assertEqual(direccion.bar_grid(broken), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

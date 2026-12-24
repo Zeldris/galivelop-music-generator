@@ -3,10 +3,11 @@
 
   python3 tomas.py <encargo.json> <carpeta de salida> [semilla ...]
 
-El encargo lleva `nombre` y `peticion` (el JSON de acestep.cpp). Cada toma deja su WAV, su MP3 y su ficha: lo necesario para repetirla
+El encargo lleva `nombre` y `peticion` (el JSON de acestep.cpp). Salvo una muestra (`"tipo": "muestra"`, 45 s o menos), pide su hoja de Dirección y
+llevar en `muestra` el id de la elegida (`direccion.py`). Cada toma deja su WAV, su MP3 y su ficha: lo necesario para repetirla
 (modelos, motor, peticiones, semillas, dispositivo y masterizado), sus licencias, las huellas de los audios y las medidas. Una toma sin
 su WAV o su ficha se rehace, y lo que hubiera no se toca hasta tener la nueva; si solo le falta el MP3, se saca del WAV, siempre que este
-siga siendo el de la ficha. Si el encargo ha cambiado desde la ficha (la de salida o su copia de trabajo), se para.
+siga siendo el de la ficha. Las que no pasan las medidas van a `descartadas/`, dentro de la carpeta de salida: no se ofrecen. Si el encargo ha cambiado desde la ficha (la de salida o su copia de trabajo), se para.
 Las medidas no dicen si la música gusta: eso lo decide quien escucha.
 """
 import fcntl
@@ -19,6 +20,8 @@ import sys
 import time
 import uuid
 from pathlib import Path
+
+import direccion
 
 BASE = Path.home() / ".local/share/galivelop-audio"
 LOCK = Path.home() / ".local/state/galivelop/gpu.lock"
@@ -162,8 +165,16 @@ def write_atomic(path, text):
 def main(argv):
     order = json.loads(Path(argv[0]).read_text())
     out = Path(argv[1]).expanduser()
+    rejected = out / "descartadas"
     seeds = [int(x) for x in argv[2:]] or [1, 2, 3]
     seconds = order["peticion"]["duration"]
+    # Con códigos, el Motor saca de ellos la duración, no de `duration`: una muestra podría salir entera.
+    if order.get("tipo") == "muestra" and order["peticion"].get("audio_codes"):
+        sys.exit("Una muestra no puede llevar `audio_codes` en `peticion`: el Motor sacaría de ellos la duración, no de `duration`")
+    # Antes de crear nada, coger la GPU o escribir audio: sin Dirección elegida por la persona solo se generan muestras.
+    refused = direccion.refusal(argv[0], Path(argv[0]).stem, seconds, order.get("tipo"))
+    if refused:
+        sys.exit(refused)
     work = BASE / "trabajo" / order["nombre"]
     work.mkdir(parents=True, exist_ok=True)
     out.mkdir(parents=True, exist_ok=True)
@@ -173,12 +184,14 @@ def main(argv):
         setup = environment()
         for seed in seeds:
             name = f"{order['nombre']}-{seed}"
-            wav, mp3, card_path = (out / f"{name}.{suffix}" for suffix in ("wav", "mp3", "ficha.json"))
+            files = [f"{name}.{suffix}" for suffix in ("wav", "mp3", "ficha.json")]
+            folder = rejected if (rejected / files[2]).exists() else out
+            wav, mp3, card_path = (folder / file for file in files)
             # `seed` solo fija el DiT; sin `lm_seed`, ace-lm se inventa una y los códigos cambian. Sin wav24, el motor da MP3.
             request = {"lm_seed": seed, **order["peticion"], "seed": seed, "output_format": "wav24"}
             saved = work / f"{name}.ficha.json"
             # La carpeta de trabajo es la misma para todas las de salida: otra carpeta no salvaría lo que hay en ella.
-            for path in (card_path, saved):
+            for path in (out / files[2], rejected / files[2], saved):
                 if path.exists() and json.loads(path.read_text())["peticion"] != request:
                     sys.exit(f"{path} es de otra petición: el encargo ha cambiado. Usa otro `nombre`")
             new_wav, new_mp3 = (out / f"{name}.nuevo.{suffix}" for suffix in ("wav", "mp3"))
@@ -217,11 +230,18 @@ def main(argv):
                     "backends": used, "segundos_de_calculo": times, "original": raw, "final": final, "descartada_por": bad}
             text = json.dumps(card, ensure_ascii=False, indent=2)
             # Se quitan las Fichas antes de sustituir el audio, y las nuevas van las últimas: un corte no deja ninguna junto a otro audio.
-            card_path.unlink(missing_ok=True)
+            target, other = (rejected, out) if bad else (out, rejected)
+            target.mkdir(exist_ok=True)
+            wav, mp3, card_path = (target / file for file in files)
+            for path in (out / files[2], rejected / files[2]):
+                path.unlink(missing_ok=True)
             saved.unlink(missing_ok=True)
-            for new, target in ((asked, work / f"{name}-.json"), (planned, work / f"{name}-0.json"),
+            for new, place in ((asked, work / f"{name}-.json"), (planned, work / f"{name}-0.json"),
                                 (source, work / f"{name}-00.wav"), (new_wav, wav), (new_mp3, mp3)):
-                os.replace(new, target)
+                os.replace(new, place)
+            # Lo que un corte dejó de esta Toma en la otra carpeta ya no es suyo.
+            for file in files[:2]:
+                (other / file).unlink(missing_ok=True)
             write_atomic(saved, text)
             write_atomic(card_path, text)
             print(f"{name}: {'DESCARTADA: ' + '; '.join(bad) if bad else 'pasa las medidas'} | {times} | {final}", flush=True)

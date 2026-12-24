@@ -1,0 +1,18 @@
+{
+  "nombre": "P-ghffwg-muestra-E",
+  "tipo": "muestra",
+  "peticion": {
+    "lm_model": "acestep-5Hz-lm-0.6B-Q8_0.gguf",
+    "synth_model": "acestep-v15-turbo-Q8_0.gguf",
+    "caption": "Dry groovy craftsman workshop percussion in E minor: wooden blocks, mallet taps on a workbench, muted metal hits on a small anvil and wrenches, a wood rasp as shaker, played by hand with a relaxed tight pocket; a low plucked baritone guitar plays a short repeating riff as the only pitched instrument. Close-miked dry room, punchy natural transients, earthy, understated and focused, no drum machine, no synths, no orchestra, instrumental, no vocals",
+    "lyrics": "[Instrumental]",
+    "bpm": 92,
+    "duration": 45,
+    "timesignature": "4",
+    "inference_steps": 8,
+    "guidance_scale": 1.0,
+    "shift": 3.0,
+    "output_format": "wav24",
+    "keyscale": "E minor"
+  }
+}

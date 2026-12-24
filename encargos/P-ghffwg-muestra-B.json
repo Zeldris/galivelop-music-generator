@@ -1,0 +1,18 @@
+{
+  "nombre": "P-ghffwg-muestra-B",
+  "tipo": "muestra",
+  "peticion": {
+    "lm_model": "acestep-5Hz-lm-0.6B-Q8_0.gguf",
+    "synth_model": "acestep-v15-turbo-Q8_0.gguf",
+    "caption": "Sparse serious chamber investigation in C minor with a few chromatic steps: solo bass clarinet states short questioning phrases, double bass pizzicato slow and deliberate, dry plucked strings place rare quiet chords. Precise professional players, slow straight pulse, long rests between phrases, low register, dry close studio room, dark woody timbre, deadpan and grave, very restrained, no drum kit, no synths, instrumental, no vocals",
+    "lyrics": "[Instrumental]",
+    "bpm": 76,
+    "duration": 45,
+    "timesignature": "4",
+    "inference_steps": 8,
+    "guidance_scale": 1.0,
+    "shift": 3.0,
+    "output_format": "wav24",
+    "keyscale": "C minor"
+  }
+}

@@ -71,7 +71,7 @@
     "python3 -m unittest discover -s prototipo",
     "python3 .claude/gw/scripts/ci-local.py --validate"
   ],
-  "checkWrapper": "",
+  "checkWrapper": "gvrun hold cpu --app gvmg --",
   "checkLockWait": 0,
   "checkReuseMark": true,
   "branchCheck": "related",

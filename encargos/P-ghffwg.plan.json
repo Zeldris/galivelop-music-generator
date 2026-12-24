@@ -1,0 +1,42 @@
+{
+  "id": "P-ghffwg",
+  "version_marcas": "1",
+  "duracion_s": 70.4,
+  "margen_s": 0.3,
+  "marcas": [
+    {"id": "idea", "segundo": 0, "intencion": "la idea de la balanza: frase y espejo", "tipo": "inicio", "exacta": false},
+    {"id": "balanza1", "segundo": 9.9, "intencion": "primera balanza, torcida: una nota fuera de sitio", "tipo": "giro", "exacta": false},
+    {"id": "balanza2", "segundo": 15.8, "intencion": "segunda balanza: otra nota fuera de sitio", "tipo": "giro", "exacta": false},
+    {"id": "balanza3", "segundo": 18.7, "intencion": "tercera balanza: otra", "tipo": "giro", "exacta": false},
+    {"id": "juntas", "segundo": 21.2, "intencion": "las tres juntas, con su mancha de oro: se recoge, sin resolver", "tipo": "suspension", "exacta": false},
+    {"id": "reescribe", "segundo": 28.2, "intencion": "se reescribe el pedido: el motivo vuelve limpio", "tipo": "vuelta", "exacta": false},
+    {"id": "moneda", "segundo": 37.8, "intencion": "balanza con moneda enorme: se va quedando solo el arpegio", "tipo": "retirada", "exacta": false},
+    {"id": "detras", "segundo": 42.4, "intencion": "«detrás.»: deja de tocar", "tipo": "silencio", "exacta": false},
+    {"id": "pregunta", "segundo": 44.8, "intencion": "«¿Y de dónde había sacado la moneda?»: arpegio suelto, muy poco", "tipo": "suelto", "exacta": false},
+    {"id": "pausa", "segundo": 58.8, "intencion": "pausa", "tipo": "silencio", "exacta": false},
+    {"id": "cita", "segundo": 59.9, "intencion": "la cita: caja de música sola, suave", "tipo": "cita", "exacta": false},
+    {"id": "resolucion", "segundo": 63.6, "intencion": "el motivo entero, resuelto", "tipo": "resolucion", "exacta": false},
+    {"id": "cierre", "segundo": 67, "intencion": "cierra; la cola se apaga", "tipo": "cierre", "exacta": false}
+  ],
+  "silencios": [
+    {"desde_s": 42.4, "hasta_s": 44.8, "entrada": "cola"},
+    {"desde_s": 58.8, "hasta_s": 59.9, "entrada": "cola"}
+  ],
+  "voz": [],
+  "caracter": {"estilo": "vals lento y limpio", "instrumentos": ["arpegio", "caja de música"], "prohibido": ["batería", "golpes", "efectos"]},
+  "medidas": {"lufs": -14, "tolerancia_lufs": 1, "pico_dbtp": -1, "hz": 48000, "canales": 2, "cola_db": -50},
+  "plan": {
+    "compas": "3/4",
+    "bpm_base": 92,
+    "tonalidad": "Do mayor",
+    "semilla": 6302,
+    "motivo": {"notas": ["mi", "sol", "la", "sol", "do"], "resuelto_en": "resolucion"},
+    "tramos": [
+      {"desde_s": 0, "hasta_s": 9.9, "compases": 5, "bpm": 90.9, "funcion": "frase y espejo", "capas": ["arpegio", "caja", "bajo", "colchón"]},
+      {"desde_s": 9.9, "hasta_s": 21.2, "compases": 6, "bpm": 95.6, "funcion": "tres notas fuera de sitio", "capas": ["arpegio", "caja", "bajo", "colchón"]},
+      {"desde_s": 21.2, "hasta_s": 37.8, "compases": 8, "bpm": 86.7, "funcion": "suspensión y vuelta del motivo", "capas": ["arpegio", "caja", "bajo", "colchón"]},
+      {"desde_s": 37.8, "hasta_s": 58.8, "compases": 11, "bpm": 94.3, "funcion": "solo el arpegio, silencio y arpegio suelto", "capas": ["arpegio"]},
+      {"desde_s": 58.8, "hasta_s": 70.4, "compases": 6, "bpm": 93.1, "funcion": "silencio, cita, motivo resuelto y cierre", "capas": ["caja", "arpegio", "bajo", "colchón"]}
+    ]
+  }
+}
