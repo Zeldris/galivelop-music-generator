@@ -6,7 +6,7 @@
   "tonalidad": "re menor",
   "cambios_sobre_la_peticion": [
     "Lleva golpes de tambor, también en «detrás»: la persona cambió el vals por la tribu; sin batería ni efectos",
-    "Volumen: -15,2 LUFS y no -14. Subirla obliga a frenar más la punta de los golpes, y la persona aprobó esta toma tal cual",
+    "Volumen: -15,2 LUFS y no -14 (margen de ±1). La persona aceptó la excepción (Q-31): subirla obliga a frenar más la punta de los golpes o a otra Escucha",
     "En «detrás» (42,4) suena el último golpe y su cola se apaga sola dentro del silencio: silencio digital desde 44,2"
   ],
   "limitador": "solo la punta de los golpes: 3,58 dB como máximo, 0,65 s en total",
@@ -74,5 +74,6 @@
       "lufs": -15.2,
       "pico_dbtp": -1.2
     }
-  }
+  },
+  "aviso": "El vídeo va a cambiar (lo ha dicho la persona): esta toma puede quedar solo como ejemplo, y lo confirmará más adelante"
 }

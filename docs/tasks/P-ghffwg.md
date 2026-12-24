@@ -134,3 +134,7 @@ La persona: «nos quedamos con la 9» y «y si, descarta las otras». La muestra
   -15 LUFS y se frena solo la punta de los golpes, con el freno medido y apuntado en la ficha: la persona ya rechazó un sonido apretado por el limitador.
 
 **Aprobada (2026-12-24, Q-30):** `pieza-1`, «si, se escucha genial». Mide -15,16 LUFS: 0,16 fuera del margen de ±1 sobre los -14 pedidos; se entrega así, porque es la toma aprobada, y se dice al Origen. Ficha: `encargos/P-ghffwg.entrega.json`.
+
+**Entrega (2026-12-24).** Q-31: la persona acepta entregarla con -15,2 LUFS, 0,2 por debajo del margen (`medidas.lufs_aceptado`
+en `encargos/P-ghffwg.json`). Avisa de que el vídeo va a cambiar: la toma puede quedar solo como ejemplo, y lo dirá más
+adelante; hasta entonces no se rehace nada. El golpe final va con fuerza 97 y no 102, para no frenar más la punta.

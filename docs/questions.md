@@ -275,7 +275,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-31
 - Refs: P-ghffwg
-- Status: open
+- Status: answered
 - Asked: 2026-12-24
 - Question: La toma aprobada de Tarkor mide -15,2 LUFS y el margen llega a -15,0: ¿a) entregarla tal cual, como excepción, o b) subirla entera hasta que entre en el margen y que la vuelvas a escuchar?
 - Recommendation: a
+- Answer: a: «si, pero vamos a cambiar el video aunque pueda que sirva la toma como ejemplo te aviso pero tu mandale eso»
+- Answered: 2026-12-24

@@ -35,6 +35,10 @@
     "tolerancia_lufs": 1,
     "pico_dbtp": -1,
     "hz": 48000,
-    "canales": 2
+    "canales": 2,
+    "lufs_aceptado": {
+      "lufs": -15.2,
+      "fuente": "Q-31"
+    }
   }
 }
