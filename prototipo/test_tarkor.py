@@ -166,8 +166,8 @@ class Make(unittest.TestCase):
         self.film.write_bytes(b"video")
 
     def final(self, brake=2.0):
-        return {"freno": {"maximo_db": brake}, "marcas": {n: {"s_pedido": s, "s_medido": s, "subida_db": 9.0} for n, s in ORDER["marcas"].items()},
-                "silencios": [{"desde_s": q["desde_s"], "al_acabar_db": -90.0} for q in ORDER["silencios"]], "ultimos_0_1_s_db": -120.0,
+        return {"freno": {"maximo_db": brake}, "marcas": {n: {"s_pedido": s, "s_medido": s, "subida_db": 0.8 if n == "pausa" else 9.0} for n, s in ORDER["marcas"].items()},
+                "silencios": [{"desde_s": q["desde_s"], "al_empezar_db": -90.0 if q["desde_s"] > 50 else 9.0, "al_acabar_db": -90.0} for q in ORDER["silencios"]], "ultimos_0_1_s_db": -120.0,
                 "nivel_por_tramo_db": {"pregunta": -8.0, "cita": -10.0, "resolucion": 0.0}, "perdida_en_mono_db": 1.0}
 
     def run_make(self, redo=False, during=lambda: None, samples=3379200, lufs=None, peak=-1.2, brake=lambda gain: 2.0, same=-140.0, final=None, renders=None):
@@ -224,13 +224,19 @@ class Make(unittest.TestCase):
         def late(f): f["marcas"]["cita"]["s_medido"] = 60.3
         def flat(f): f["marcas"]["cita"]["subida_db"] = 1.0
         def loud(f): f["silencios"][1]["al_acabar_db"] = -40.0
+        def late_pause(f): f["silencios"][1]["al_empezar_db"] = -40.0
         def ringing(f): f["ultimos_0_1_s_db"] = -30.0
         def level(f): f["nivel_por_tramo_db"]["pregunta"] = -4.0
-        for change, why in ((late, "marca «cita»"), (flat, "marca «cita»"), (loud, "el silencio de 58.8 s acaba"), (ringing, "no se ha apagado"), (level, "tramo «pregunta»")):
+        for change, why in ((late, "marca «cita»"), (flat, "marca «cita»"), (loud, "el silencio de 58.8 s acaba"), (late_pause, "aún suena algo"), (ringing, "no se ha apagado"), (level, "tramo «pregunta»")):
             final = self.final()
             change(final)
             with self.subTest(change.__name__):
                 self.refused(why, final=final)
+
+    def test_something_starting_in_a_silence_stops_before_rendering(self):
+        with mock.patch.object(tarkor, "starts", return_value=([59.0], [])), self.assertRaisesRegex(SystemExit, "empieza algo"):
+            self.run_make()
+        self.assertFalse((self.root / "base/trabajo").exists())
 
     def test_too_much_brake_lowers_the_volume_instead_of_forcing(self):
         card = self.run_make(brake=lambda gain: gain - 0.5)          # a -15 (5 dB más) pide 4,5

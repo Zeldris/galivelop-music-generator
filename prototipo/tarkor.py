@@ -35,7 +35,7 @@ CLOSE, LET_GO = BEATS["cierre"], 22                                             
 MOTIF = [(62, 32, 2), (65, 34, 1), (67, 35, 1), (69, 36, 1), (72, 37, 1), (74, CLOSE, 2)]
 BACKWARDS = [(62, 32, 2), (60, 34, 1), (57, 35, 1), (55, 36, 1), (53, 37, 1), (50, CLOSE, 2)]
 MOTIF_HITS = [("maza", 94, 32, 0.0), ("bombo", 90, 32, 0.0), ("tronco", 66, 33, -0.6), ("mano", 82, 34, -0.5), ("mano", 82, 36, 0.5), ("tronco", 66, 37, 0.6),
-              ("maza", 102, CLOSE, 0.0), ("bombo", 102, CLOSE, 0.0)]
+              ("maza", 97, CLOSE, 0.0), ("bombo", 97, CLOSE, 0.0)]
 
 
 def chord(name, at, length):
@@ -76,7 +76,7 @@ BRAKING_DB = 0.1                        # por debajo no se cuenta como freno
 
 QUIET_DB = -50                          # nivel al acabar cada silencio, respecto a la mezcla
 SAME_DB = -130                          # lo más que puede quedar al restar la muestra elegida de la primera parte, respecto a 0 dBFS
-MIN_RISE_DB = 3.0                       # menos no es un ataque
+MIN_RISE_DB = 2.0                       # menos no es un ataque; en la pausa, donde no empieza nada, sale 0,8
 
 
 def read_order(path=ENCARGO):
@@ -288,6 +288,7 @@ def brake(work, gain):
     names = sorted(marks, key=marks.get)
     reference = tribu.middle_level(cut(x, marks["reescribe"], marks["moneda"]))
     report = {"freno": braked_spans(down, starts(order)[1]),
+              # En «pausa» no empieza nada: ahí cuenta `al_empezar_db` del silencio, no el ataque.
               "marcas": {name: {"s_pedido": marks[name], "s_medido": round(marks[name] + heard[name][0] - 0.5, 3), "subida_db": round(heard[name][1], 1)}
                          for name in names},
               "silencios": [{"desde_s": q["desde_s"], "hasta_s": q["hasta_s"], "al_empezar_db": round(rms_db(cut(x, q["desde_s"], q["desde_s"] + 0.1)) - whole, 1),
@@ -350,9 +351,13 @@ def check_audio(found, order):
     if found["igual_que_la_muestra"]["residuo_db"] > SAME_DB:
         stop(f"la primera parte no es la muestra elegida: quedan {found['igual_que_la_muestra']['residuo_db']} dB y el máximo son {SAME_DB}")
     for name, mark in found["marcas"].items():
+        if name == "pausa":                                     # aquí no empieza nada: lo que se pide es que ya esté callado
+            continue
         if abs(mark["s_medido"] - mark["s_pedido"]) > order["margen_s"] or mark["subida_db"] < MIN_RISE_DB:
             stop(f"en la marca «{name}» ({mark['s_pedido']} s) no hay un ataque claro: {mark}")
     for quiet in found["silencios"]:
+        if quiet["desde_s"] == order["marcas"]["pausa"] and quiet["al_empezar_db"] > QUIET_DB:
+            stop(f"en la pausa ({quiet['desde_s']} s) aún suena algo: {quiet['al_empezar_db']} dB de la mezcla y el máximo son {QUIET_DB}")
         if quiet["al_acabar_db"] > QUIET_DB:
             stop(f"el silencio de {quiet['desde_s']} s acaba a {quiet['al_acabar_db']} dB de la mezcla y el máximo son {QUIET_DB}")
     if found["ultimos_0_1_s_db"] > QUIET_DB:

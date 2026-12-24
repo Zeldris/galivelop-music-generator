@@ -216,3 +216,19 @@ tocar lo demás. Quien publique algo con el piano pone la frase de `creditos`; `
 
 La entrada va a -18 LUFS y los cierres a -20,5 (6 s) y -20 (8 s): son más largos y con más tramos callados, y a -18 las mismas notas sonaban más fuertes
 que en la entrada.
+
+## La pieza entera de Tarkor (`tarkor.py`)
+
+`P-ghffwg` entera, 70,4 s: `muestra-9` sin cambiar nada hasta 44,8 s y una segunda parte con su reloj. Partitura y porqué: `docs/tasks/P-ghffwg.md`; marcas,
+silencios y duración: `encargos/P-ghffwg.json`. Antes de tocar pasa la puerta de `direccion.py`. Sin aprobar hasta que la persona la escuche.
+
+```bash
+python3 prototipo/tarkor.py comprobar
+gvrun hold cpu --app gvmg -- python3 prototipo/tarkor.py hacer --salida <carpeta de fuera del repo> --video <mp4> [--rehacer]
+```
+
+- **Se compara con el WAV elegido** (`--muestra`, con la huella de la hoja de dirección): salvo una ganancia constante, tiene que quedar en -130 dB o menos.
+- **Un freno de picos**, solo en esta pieza: empieza 5 ms antes de la punta y suelta en unos 50 ms. Prueba a -15 LUFS y baja de uno en uno si en algún punto
+  hay que frenar más de 4 dB. Cuánto, cuándo y durante cuánto frena va en `ficha.json`.
+- Toca la pieza dos veces y se para si no sale lo mismo, o si fallan la duración, el volumen, el pico, las marcas, los silencios o el nivel de un tramo.
+- La carpeta de `--salida` se sustituye entera: con otras cosas dentro se niega, también si aparecen mientras toca.
