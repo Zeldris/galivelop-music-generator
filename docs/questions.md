@@ -239,7 +239,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-27
 - Refs: P-ghffwg
-- Status: open
+- Status: answered
 - Asked: 2026-12-24
 - Question: ¿Hago muestra-8 para Tarkor, una tribu de orcos armoniosa con tambores graves, aunque la petición pedía no llevar golpes?
 - Recommendation: Sí: levantar el veto de tambores solo para esta muestra y hacerla primero sin voces; las voces, si gusta el camino
+- Answer: sí, y si se te ocurre algo mejor hazme una propuesta
+- Answered: 2026-12-24

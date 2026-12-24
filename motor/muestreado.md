@@ -46,10 +46,10 @@ Clon parcial, solo con las carpetas necesarias:
 ```bash
 mkdir -p ~/.local/share/galivelop-audio/muestreado/bancos && cd ~/.local/share/galivelop-audio/muestreado/bancos
 git clone --filter=blob:none --no-checkout https://github.com/sgossner/VSCO-2-CE vsco2
-git -C vsco2 sparse-checkout set --no-cone /LICENSE /README.md /Readme.txt '/Strings/Solo Contrabass/Pizz/' '/Strings/Cello Section/pizzT/' '/Strings/Viola Section/pizz/' '/Strings/Violin Section/Pizz/' '/Strings/Solo Violin/Pizz/'
+git -C vsco2 sparse-checkout set --no-cone /LICENSE /README.md /Readme.txt '/Strings/Solo Contrabass/Pizz/' '/Strings/Cello Section/pizzT/' '/Strings/Viola Section/pizz/' '/Strings/Violin Section/Pizz/' '/Strings/Solo Violin/Pizz/' '/Strings/Cello Section/susvib/' '/Strings/Solo Contrabass/SusVib/' '/Brass/Tuba/sus/' '/Brass/Tenor Trombone/sus/' '/VSCO 1 Percussion/drums/other/ethnic/giant/' '/VSCO 1 Percussion/varWood/log_drum/'
 git -C vsco2 checkout 440300901dfe9275fd84e0b7763af1f8443ae62e
 git clone --filter=blob:none --no-checkout https://github.com/sgossner/VCSL vcsl
-git -C vcsl sparse-checkout set --no-cone /LICENSE /README.md '/Chordophones/Composite Chordophones/Concert Harp/' '/Chordophones/Composite Chordophones/Folk Harp/' '/Chordophones/Composite Chordophones/Strumstick/Finger/' '/Idiophones/Struck Idiophones/Marimba/' '/Chordophones/Zithers/Psaltery, Bowed and Plucked/Pluck/'
+git -C vcsl sparse-checkout set --no-cone /LICENSE /README.md '/Chordophones/Composite Chordophones/Concert Harp/' '/Chordophones/Composite Chordophones/Folk Harp/' '/Chordophones/Composite Chordophones/Strumstick/Finger/' '/Idiophones/Struck Idiophones/Marimba/' '/Chordophones/Zithers/Psaltery, Bowed and Plucked/Pluck/' '/Membranophones/Struck Membranophones/Frame Drum/' '/Membranophones/Struck Membranophones/Bass Drum 2/'
 git -C vcsl checkout c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e
 git clone --filter=blob:none --no-checkout https://github.com/sfzinstruments/SalamanderGrandPiano salamander
 git -C salamander sparse-checkout set --no-cone /LICENSE /README.md '/Salamander Grand Piano V3.sfz' '/Samples/*[ACF#D]*[1-6]v[2-9].flac' '/Samples/*[1-6]v1[0-2].flac'
@@ -171,6 +171,20 @@ gvrun hold cpu --app gvmg -- python3 prototipo/presentacion.py hacer --salida <c
   distancia a la voz (de 1 LU de menos a 2 de más).
 - La entrada viene del silencio y el audio la sitúa (0,06 s). En las marcas de dentro del arpegio, los eventos dicen que la nota de las negras 76 y
   88 cae donde se pide; el audio solo, que hay un ataque ahí, sin decir de qué nota.
+
+## La tribu, con tambores graves (`tribu.py`)
+
+Las muestras 8 y 9 de `P-ghffwg`: música propia sobre el vídeo. Las notas pasan por `sonido.py`; los tambores se colocan uno a uno, con tomas que se alternan.
+
+```bash
+python3 prototipo/tribu.py comprobar
+gvrun hold cpu --app gvmg -- python3 prototipo/tribu.py hacer --salida <carpeta> --video <mp4> [--rehacer]
+```
+
+- **La carpeta de `--salida` se sustituye entera**: con otras cosas dentro se niega, y si ya hay muestras pide `--rehacer`.
+- **Cada golpe se redondea** (`ROUND`). Sin eso, los picos del tambor dejaban la mezcla en -27 LUFS; los armónicos que añade son parte de lo que se oye en la tele.
+- El tambor grande suena en 66 y 131 Hz, dentro de lo que da un altavoz de tele; el bombo, en 43 Hz, casi solo en cascos: refuerza, nunca lleva el ritmo solo.
+- Los yunques de VCSL se midieron y se descartaron: casi toda su energía está entre 1 y 10 kHz.
 
 ## El sonido de marca (`marca.py`)
 

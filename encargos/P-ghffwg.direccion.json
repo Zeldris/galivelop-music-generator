@@ -7,7 +7,7 @@
   "funcion": "PROPUESTA sin confirmar por la persona: acompañar un pequeño misterio con humor seco, sobre madera oscura y oro viejo, sin épica de tráiler.",
   "vetos": [
     {"que": "batería", "origen": "petición de galivelop-video-generator (gvsd show P-ghffwg, 2026-12-23)"},
-    {"que": "golpes, tampoco en «detrás» ni en la cita", "origen": "petición de galivelop-video-generator (gvsd show P-ghffwg, 2026-12-23)"},
+    {"que": "golpes, tampoco en «detrás» ni en la cita", "origen": "petición de galivelop-video-generator (gvsd show P-ghffwg, 2026-12-23)", "levantado": "por la persona, solo para muestra-8 y muestra-9 (Q-27, 2026-12-24)"},
     {"que": "efectos", "origen": "petición de galivelop-video-generator (gvsd show P-ghffwg, 2026-12-23)"}
   ],
   "muestras": [
@@ -17,7 +17,9 @@
     {"id": "muestra-4", "direccion": "Taller del artesano: laúd y cuerda frotada, aire antiguo", "fuera_de_lo_conocido": false, "huella": "7fb7dcc0cb47258ed2bb4de0e7cf2c2814f0df09eee64329013fc570cbad3208"},
     {"id": "muestra-5", "direccion": "El espejo: canon cancrizante de Bach (BWV 1079), dos voces que son la misma línea leída en los dos sentidos; piano, arpa y contrabajo grabados", "fuera_de_lo_conocido": true, "huella": "6e6e19c0d718bed56dadb255ee8ccb5efd1102929be915be0cea5e9d14182fc7"},
     {"id": "muestra-6", "direccion": "Danza antigua de cuerda pulsada: «Les Sauvages», de Rameau; manda el arpa", "fuera_de_lo_conocido": false, "huella": "20b40a66694e657e616ef8c2679c856b8ba609e170ee354fc8f62cc5fb4eff4f"},
-    {"id": "muestra-7", "direccion": "Cálida y cercana: Schumann, op. 15 n.º 1; manda el piano", "fuera_de_lo_conocido": false, "huella": "4db95c29050a7fcabb07191549a18d3b3aa29b332070feb3ece096343441dea6"}
+    {"id": "muestra-7", "direccion": "Cálida y cercana: Schumann, op. 15 n.º 1; manda el piano", "fuera_de_lo_conocido": false, "huella": "4db95c29050a7fcabb07191549a18d3b3aa29b332070feb3ece096343441dea6"},
+    {"id": "muestra-8", "direccion": "La tribu: tambores graves de mano y maza, tuba y contrabajo roncos, trombones en coro y chelos que cantan", "fuera_de_lo_conocido": false, "huella": "c5af4e168b03aa97a4865e7c2aad7f07c8be5c12eda175d7b2893eda5a69ea56"},
+    {"id": "muestra-9", "direccion": "La tribu en espejo: dos bandos que se contestan leyendo la llamada al revés; con cada balanza torcida, un golpe se sale de sitio", "fuera_de_lo_conocido": true, "huella": "07289c6d6c057b9554a0c05788b7725534c03ab181a9676d53f941c12ae17756"}
   ],
   "eleccion": null
 }

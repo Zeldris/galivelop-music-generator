@@ -99,7 +99,15 @@ Las tres van sobre el mismo tramo del vídeo, de 0 a 44,8 s: el final nominal de
 
 Sus palabras: «al ser algo de tarkor...creo que le va mas musica tipo rol...es decir....mas algo gutural tipo tribu con tambores...como una tribu de orcos? no se si me explico...pero armonioso...es una sugerencia».
 
-- **Estado:** propuesta de `muestra-8` pendiente de su respuesta (Q-27). No descarta `muestra-5..7`, que siguen sin Escucha.
-- **Choca con los vetos** de la petición (sin batería, golpes ni efectos). Solo la persona los levanta; si lo hace, se apunta en la hoja de dirección y se avisa al Origen.
+- **Estado:** aceptada («si, y si se te ocurre algo mejor hazme una propuesta», Q-27, 2026-12-24). Hechas `muestra-8`, lo que pidió, y `muestra-9`, la propuesta del taller. **Las dos, sin Escucha.** No descarta `muestra-5..7`, también sin Escucha.
+- **Vetos** de la petición: la persona levanta el de golpes solo para estas dos muestras; siguen los de batería y efectos. Apuntado en la hoja de dirección.
 - **Material grabado que ya está en los bancos:** tambor grande de mano, maza y baquetas, tambor de tronco, tuba, trombones, chelos y contrabajo con arco (VSCO 2); bombos, tambor de marco y didgeridoo (VCSL).
 - **Voces:** ninguna en los tres bancos. Un coro grave pide otra fuente con licencia comprobada, o voces grabadas por la persona.
+
+| Id | Dirección | Cómo encaja con el vídeo |
+|---|---|---|
+| `muestra-8` | La tribu alrededor de la hoguera: maza y mano, tuba y contrabajo roncos, trombones en coro; cantan los chelos | Empiezan solos los tambores y el bajo; las balanzas torcidas (9,9 a 18,7 s) van en compás de 5, que cojea; golpe y hueco con las tres juntas (21,2); todo vuelve recto, en 4, en 28,2; último golpe en «DETRÁS.» |
+| `muestra-9` | La tribu en espejo (fuera de lo conocido): chelos a la izquierda y trombones a la derecha | La respuesta es la llamada leída del final al principio y el ritmo se lee igual en los dos sentidos; con cada balanza torcida sobra un golpe a la derecha; en 37,8, con la moneda, todo el peso cae a la derecha; acaban juntos en «DETRÁS.» |
+
+- Música propia del taller, en re menor, a unas 100 negras por minuto. Código: `prototipo/tribu.py`; audio, fuera de git, en `~/.local/share/galivelop-audio/escuchas/tarkor-tribu/`.
+- **Medido, no oído (2026-12-24):** -20 LUFS como las otras; pico -4,3 dBTP o menos; los ataques, a 6 ms o menos de cada marca; sumadas a mono pierden menos de 1 dB; todas las notas largas del canto se distinguen en la mezcla. No dice si gustan.
