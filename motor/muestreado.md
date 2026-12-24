@@ -108,7 +108,7 @@ gvrun hold cpu --app gvmg -- python3 prototipo/arreglos.py hacer --salida <carpe
 `--video` es el vídeo montado sobre el que se escuchan (44,8 s o más; se usa su imagen, no su sonido). `--salida` va fuera del repo. Escribe
 `muestra-5..7` en WAV, MP3 y MP4 y `fuentes.json`, todas a -20 LUFS y sin limitador; si algo falla, en la carpeta queda lo que había.
 
-Las pruebas de `test_sonido.py` que miden audio necesitan numpy y scipy; sin ellos salen saltadas. Se corren en la imagen:
+Las pruebas de `test_sonido.py` que miden audio necesitan numpy y scipy (el CI los instala); sin ellos salen saltadas. Se corren en la imagen:
 
 ```bash
 podman run --rm --network none -v "$PWD":/repo:ro localhost/galivelop-muestreado:1 python3 -B -m unittest discover -s /repo/prototipo -p test_sonido.py -k Audio

@@ -8,11 +8,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `docs/roadmap-1.0`, desde `origin/version/0.1.0` con el PR #3 fusionado (2026-12-24, CI en verde) |
-| **Fase / tarea** | Roadmap hasta la 1.0.0 aprobado por la persona (2026-12-24, D-24); se fusiona en `version/0.1.0` por PR |
-| **Último punto estable** | 0.0.0 en `main` (PR #1, `e6bea2d`); Ficha reproducible y roadmap en `version/0.1.0` (PR #2, `71fa16c`) |
-| **Siguiente paso** | Cerrar la 0.1.0 (GVMG-29): con `docs/roadmap-1.0` ya fusionada, revisión de código que falte frente a `origin/main`, `gw-opt-tokens`, retro presentada a la persona, marca de revisión y PR de `version/0.1.0` a `main`, solo con su confirmación. Después, 0.2.0 «Comprobador». `P-ghffwg` (Tarkor) **entregada**, sin cerrar: no rehacer nada hasta que la persona diga si la toma sirve. `escuchas`, `trabajo` y `models` de `~/.local/share/galivelop-audio` pasan a `/run/media/deck/SD128/galivelop/galivelop-music-generator/`, con un enlace en la ruta antigua: sin la SD montada no se leen. Sin `gvrun` en la máquina, vaciar `checkWrapper` en `.claude/gw.json`. CPU pesada: `gvrun hold cpu --app gvmg -- <orden>`. Presupuesto de compactaciones: 2 |
-| **Check** | `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`, `python3 -m unittest discover -s prototipo`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde |
+| **Rama** | `chore/GVMG-29-cierre-0.1.0`, desde `origin/version/0.1.0` con el PR #4 fusionado (2026-12-24) |
+| **Fase / tarea** | GVMG-29, cierre de la 0.1.0: retro aprobada y aplicada (2026-12-24, `docs/records/retro-2026-12-24-0.1.0.md`) |
+| **Último punto estable** | 0.0.0 en `main` (PR #1, `e6bea2d`); Piezas y roadmap en `version/0.1.0` (PR #4, `1092e3b`) |
+| **Siguiente paso** | `correr_tests.py` revisado dos veces y arreglado, marca de revisión puesta. Quedan el PR de esta rama a `version/0.1.0` y el PR a `main` (la persona lo confirmó el 2026-12-24, con el CI en verde). Después, 0.2.0 «Comprobador». `P-ghffwg` (Tarkor) **entregada**, sin cerrar: no rehacer nada hasta que la persona diga si la toma sirve. `escuchas`, `trabajo` y `models` de `~/.local/share/galivelop-audio` pasan a `/run/media/deck/SD128/galivelop/galivelop-music-generator/`, con un enlace en la ruta antigua: sin la SD montada no se leen. Sin `gvrun` en la máquina, vaciar `checkWrapper` en `.claude/gw.json`. CPU pesada: `gvrun hold cpu --app gvmg -- <orden>`. Presupuesto de compactaciones: 2 |
+| **Check** | `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`, `python3 prototipo/correr_tests.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde |
 
 ## Para la próxima publicación
 
@@ -33,6 +33,6 @@ Lo pendiente está en [`docs/records/pending.md`](records/pending.md); se añade
 ## Comprobar el estado
 
 - Últimos commits: `git fetch origin <rama> && git log --oneline -5 origin/<rama>`.
-- El check: `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`, `python3 -m unittest discover -s prototipo`, `python3 .claude/gw/scripts/ci-local.py --validate`.
+- El check: `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`, `python3 prototipo/correr_tests.py`, `python3 .claude/gw/scripts/ci-local.py --validate`.
 - Flujo bien montado: `python3 .claude/gw/scripts/doctor.py`.
 - Estado de la bitácora tal como lo recibe una sesión nueva: `python3 .claude/gw/scripts/recover.py --state`.

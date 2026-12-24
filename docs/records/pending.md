@@ -20,13 +20,13 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVMG-5: en las versiones para voz, sin melodía continua ni el realce de 2,4 kHz de `finishBase`, y con un recorte ancho de 2-4 dB entre 1 y 5 kHz (comprometido con voice-generator en `P-b6ap4x`, 2026-12-23).
 - `prototipo/tomas.py`: el masterizado no llega a -14 LUFS con material percutivo o de cuerda pulsada y descarta Tomas solo por volumen (las 3 de la muestra E de `P-ghffwg` y 2 de la A, 2026-12-23).
 - `prototipo/tomas.py`: el Motor entrega cerca de 1 s menos de lo pedido (42,4 s daba 41,2); las muestras piden 45 s y se recortan.
-- `prototipo/sonido.py`: el uso dice `--referencias <carpeta>` y pide archivos; un MP3 pasa el filtro y rompe al final. `MAX_S` repite `direccion.MAX_SAMPLE_S`. Si falla un extracto, quedan audios nuevos junto al `fuentes.json` anterior.
-- `prototipo/sonido.py` y `prototipo/sa3.py`: sfizz, ffmpeg, podman y `sa3-generate` solo se prueban con dobles; falta una prueba de humo.
+- `prototipo/sonido.py`: el uso dice `--referencias <carpeta>` y pide archivos; un MP3 pasa el filtro y rompe al final. `MAX_S` repite `direccion.MAX_SAMPLE_S`. Si falla un extracto, quedan audios nuevos junto al `fuentes.json` anterior. (GVMG-82)
+- `prototipo/sonido.py` y `prototipo/sa3.py`: sfizz, ffmpeg, podman y `sa3-generate` solo se prueban con dobles; falta una prueba de humo. (GVMG-82)
 - `motor/muestreado.md`: licencias y versiones sin fecha de comprobación; no explica de dónde sale `gvrun`; la imagen parte de `ubuntu:22.04` con apt sin fijar.
 - `motor/sa3.md`: «Compilar» no crea `image-sa3` ni su `Containerfile`, ni enlaza la imagen base de `motor/README.md`.
 - `prototipo/sa3.py`: su ficha no lleva `final.segundos` ni `huellas_audio.wav`, así que la puerta la rechaza (las muestras SA3 van solo con `huella`); `environment()` corre antes de tomar el candado.
-- `prototipo/sonido.py`: `hacer` borra entera la carpeta `muestreado/trabajo/`, también lo que otros scripts tengan dentro; que use `trabajo/sonido`.
-- `prototipo/sonido.py`: en el arpa, fa sostenido 4 y sol 4 alternan unos 5 dB entre tomas a la misma fuerza; se nota en `muestra-6` y `muestra-7` (`voz.py` lo compensa por su cuenta).
+- `prototipo/sonido.py`: `hacer` borra entera la carpeta `muestreado/trabajo/`, también lo que otros scripts tengan dentro; que use `trabajo/sonido`. (GVMG-82)
+- `prototipo/sonido.py`: en el arpa, fa sostenido 4 y sol 4 alternan unos 5 dB entre tomas a la misma fuerza; se nota en `muestra-6` y `muestra-7` (`voz.py` lo compensa por su cuenta). (GVMG-82)
 - `prototipo/marca.py` (revisión del 2026-12-24, leves): `check_audio` no mira códec, Hz ni canales, y ninguna prueba fija los valores del encargo (3,2, 6 y 8 s; -1 dBTP); `check_motifs` no comprueba `antes` (que
   empiece antes del apoyo y no deje un bajo que no sea do); `--video` más corto que la forma no avisa; `--sobre` con dos vídeos del mismo nombre deja uno, y con `entrada` no hace nada.
 - `prototipo/test_marca.py`: la parte de numpy (`background`, `fades`, `inside`) y `on_picture` no se ejecutan en ninguna prueba; ningún cierre prueba los tiempos desordenados.
@@ -35,3 +35,5 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - `prototipo/tarkor.py` (revisión del 2026-12-24, observaciones): `lejos_de_un_golpe` prueba poco (su ventana cubre el 55 % del tiempo hasta 42,65 s) y si sale algo no para; el ataque de una marca se busca en una
   ventana y, lejos de toda marca, 140 de 716 puntos de `pieza-1` encuentran otro ataque cerca: una marca sin golpe podría pasar por uno vecino.
 - `prototipo/tribu.py` (observaciones): `comprobar` exige el piano Salamander sin usarlo; `cola_desde_44_1_db` siempre da -180.
+- Flujo (para Galivelop-workflow): `doctor.py` avisa de que ninguna orden de `check` corre los tests de `prototipo/`; solo reconoce `unittest` y `pytest`, no `prototipo/correr_tests.py`. Es un aviso falso; `doctorTestDirsIgnore` lo callaría, pero también si un día se quita el script del check.
+- `prototipo/correr_tests.py`: al cortar la suite, no sale hasta que acaban los nietos (ffmpeg) que heredan sus tuberías; con uno colgado no saldría.

@@ -68,7 +68,7 @@
   "check": [
     "node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs",
     "python3 -c \"import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())\"",
-    "python3 -m unittest discover -s prototipo",
+    "python3 prototipo/correr_tests.py",
     "python3 .claude/gw/scripts/ci-local.py --validate"
   ],
   "checkWrapper": "gvrun hold cpu --app gvmg --",
@@ -273,7 +273,7 @@
   "requireRetro": false,
   "agentSignatures": false,
   "commitFormat": "free",
-  "commitRefs": false,
+  "commitRefs": true,
   "commitNext": true,
   "commitTypes": [
     "feat",
@@ -293,7 +293,7 @@
   "agentModelNames": [],
   "agentModelShapes": [],
   "agentSignaturePatterns": [],
-  "refsSources": [],
+  "refsSources": ["docs/roadmap.md"],
   "keepLegacyPaths": false,
   "recordsDir": "docs/records",
   "proposalsDir": "docs/proposals",
@@ -328,7 +328,7 @@
   ],
   "ciKeepSteps": true,
   "ciOnPush": true,
-  "ciInstall": ["sudo apt-get update", "sudo apt-get install -y ffmpeg"],
+  "ciInstall": ["sudo apt-get update", "sudo apt-get install -y ffmpeg python3-numpy python3-scipy"],
   "ciFailedLines": 40,
   "legacyNames": true,
   "legacyNamesSkip": [
@@ -361,7 +361,7 @@
   "scoutMaxAgeDays": 30,
   "relatedTests": {
     "fast": [
-      {"command": "python3 -m unittest discover -s prototipo", "paths": "^(prototipo/.*\\.py|motor/SHA256SUMS)$"},
+      {"command": "python3 prototipo/correr_tests.py", "paths": "^(prototipo/.*\\.py|motor/SHA256SUMS)$"},
       {"command": "node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs", "paths": "^prototipo/.*\\.mjs$"}
     ],
     "slow": []
