@@ -88,6 +88,33 @@ class Cut(unittest.TestCase):
         self.assertLessEqual(max(a + d for notes in voices.values() for _, a, d in notes), 48)
 
 
+class Bright(unittest.TestCase):
+    """Con una «obra» inventada: en cada compás, un bajo, una tenida y el arpegio, y la nota dice de qué compás sale."""
+
+    def voices(self):
+        low, high = [], []
+        for bar in range(35):
+            start = bar * 4
+            low += [(48 + bar, start, 2), (100, start + 0.25, 1.75)]
+            high.append((bar + 1, start + 0.5, 0.25))
+        with mock.patch.object(arreglos, "quarters", return_value=[low, high]), mock.patch.object(sonido, "read_midi"):
+            return voz.bright_voices(b"")[0]
+
+    def test_the_chosen_bars_in_their_order(self):
+        voices = self.voices()
+        bars = [*range(7, 12), *range(15, 20), *range(1, 5)]
+        self.assertEqual([n for n, _, _ in voices["agua"]], bars)
+        self.assertEqual([n for n, a, _ in voices["final"] if a == 56.5], [35])
+        self.assertEqual(max(a for _, a, _ in voices["agua"]), 52.5)
+
+    def test_the_double_bass_takes_the_lowest_note_down_to_d3(self):
+        bass = self.voices()["contrabajo"]
+        self.assertEqual([a for _, a, _ in bass], list(range(0, 56, 4)))
+        for (note, at, _), bar in zip(bass, [*range(7, 12), *range(15, 20), *range(1, 5)]):
+            written = 48 + bar - 1
+            self.assertEqual((note % 12, note <= 50, note > 38 or note == written), (written % 12, True, True), at)
+
+
 class Perform(unittest.TestCase):
     def played(self, **changes):
         # La forma de voz-3 con notas inventadas.
@@ -140,7 +167,7 @@ class Mix(unittest.TestCase):
         good = {"s_previsto": 28.32, "s_en_los_eventos": 28.32, "s_medido_en_el_audio": 28.36, "subida_db": 3.1}
         voz.check_marks("voz-1", {"se_abre": good})
         for bad, why in (({"s_medido_en_el_audio": 28.4}, "s_medido_en_el_audio da 28.4"), ({"s_en_los_eventos": None}, "s_en_los_eventos da None"),
-                         ({"s_en_los_eventos": 28.6}, "s_en_los_eventos da 28.6"), ({"subida_db": 2.0}, "no tiene un ataque claro")):
+                         ({"s_en_los_eventos": 28.6}, "s_en_los_eventos da 28.6"), ({"subida_db": 0.8}, "no tiene un ataque claro")):
             with self.assertRaisesRegex(SystemExit, f"voz-1: .*«se_abre».*{why}"):
                 voz.check_marks("voz-1", {"se_abre": {**good, **bad}})
 
@@ -293,7 +320,7 @@ class Make(unittest.TestCase):
             self.assertEqual({p.name: p.read_bytes() for p in out.iterdir()}, before)
 
     def test_the_card_of_another_script_is_refused_before_rendering(self):
-        for other in ('{"muestras": {"muestra-5": {}}}', '{"extractos": {}}', '{"muestras": {"voz-4": {}}}', "no es JSON"):
+        for other in ('{"muestras": {"muestra-5": {}}}', '{"extractos": {}}', '{"muestras": {"voz-9": {}}}', "no es JSON"):
             with self.subTest(other), tempfile.TemporaryDirectory() as folder:
                 out = Path(folder) / "sale"
                 out.mkdir()

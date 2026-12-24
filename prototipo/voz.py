@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tres muestras de dirección de P-h7jkhy (GVMG-5, Q-17): música para ir debajo de una voz.
+"""Muestras de dirección de P-h7jkhy (GVMG-5, Q-17 y Q-21): música para ir debajo de una voz. `voz-4` es `voz-2` por compases más claros.
 
   python3 voz.py comprobar [--muestra voz-1] [--base <carpeta>]
   python3 voz.py hacer --salida <carpeta> --video <mp4> [--muestra voz-1] [--margen 18] [--base <carpeta>]
@@ -34,7 +34,7 @@ LUFS, PEAK = -20.0, -1.0              # fijos: hecha sola o con las otras, una m
 SLACK = 0.2                           # s: margen de cada marca en los eventos, y del final de la voz
 NEAR = 0.1                            # s a cada lado en que se busca el ataque de una marca: menos de medio paso del arpegio de Bach
 AUDIO_SLACK = 0.06                    # s: margen de la marca en el audio; tiene que ser menor que NEAR (en voz-1..3 se aparta 0,041 como mucho)
-MIN_RISE = 2.5                        # dB que sube la energía en un ataque claro: en voz-1..3, de 3,1 a 12,3; en un sonido seguido, 0
+MIN_RISE = 1.0                        # dB que sube la energía en un ataque: de 1,4 (voz-4, arpegio seguido) a 12,3 en las muestras; sin ataque, 0
 GAP_S, GAP_DB = 0.5, 36               # hueco: medio segundo a 36 dB por debajo del volumen de la pista (lo que mira el montaje del vídeo)
 BAND = (300, 3000)                    # Hz: la zona de la voz
 SEED = sonido.SEED
@@ -68,6 +68,10 @@ WORKS = {
               "edicion": "Mutopia-2012/12/23-39, sobre Dover", "licencia": "dominio público",
               "url": "https://www.mutopiaproject.org/ftp/SatieE/gymnopedie_3/", "archivo": "obra/Gymnopedie3.mid",
               "sha256": "fd1dceff4da08e997b083acc5b571bebe980bc89421b75b052dbb93ecf06ca23"},
+    "voz-4": {"obra": "Preludio en do mayor, BWV 846, compases 7-11, 15-19, 1-4 y 35", "autor": "Johann Sebastian Bach (1685-1750)", "tonalidad": "do mayor",
+              "edicion": "Mutopia-2011/09/12-5, edición de origen sin declarar", "licencia": "dominio público",
+              "url": "https://www.mutopiaproject.org/ftp/BachJS/BWV846/wtk1-prelude1/", "archivo": "obra/BachBWV846Preludio.mid",
+              "sha256": "874e07d0479542971bfceaf420d6117da8d602d89d26eea4610e7dd1ef58bf26"},
 }
 
 
@@ -152,6 +156,25 @@ def bach_voices(data):
         "notas_que_no_suenan": "ninguna", "cambios_de_octava": "ninguno; el contrabajo dobla a su altura la nota más grave al empezar cada compás, salvo en el último"}
 
 
+def bright_voices(data):
+    left, right = cut(sonido.read_midi(data), [(7, 11), (15, 19), (1, 4), (35, 35)], 4)
+    bass = [x for x in left if abs(x[1] % 2) < 1e-6]
+    held = [x for x in left if abs(x[1] % 2 - 0.25) < 1e-6]
+    if len(bass) + len(held) != len(left):
+        raise ValueError("la mano izquierda de Bach no es un bajo y una voz tenida")
+    double = []
+    for bar in range(0, 56, 4):
+        n, at, d = min(x for x in bass if abs(x[1] - bar) < 1e-6)
+        while n > 50:
+            n -= 12
+        double.append((n, at, d))
+    before = lambda notes: [x for x in notes if x[1] < 56 - 1e-6]  # noqa: E731
+    final = [x for x in right + held + bass if x[1] >= 56 - 1e-6]
+    return {"agua": before(right), "tenida": before(held), "bajo": before(bass), "contrabajo": double, "final": final}, {
+        "notas_que_no_suenan": "ninguna de los compases elegidos; se salta del 11 al 15, del 19 al 1 y del 4 al 35",
+        "cambios_de_octava": "el contrabajo dobla la nota más grave de cada compás, bajada a re3 o menos"}
+
+
 def satie_voices(data):
     top, low = cut(sonido.read_midi(data), [(39, 52), (59, 60)], 3)
     last, mark = 14 * 3 - 1e-6, 10 * 3 - 1e-6
@@ -209,6 +232,17 @@ PIECES = {
                    ("bajo_arpa", "arpa velada", -5, -0.2), ("contrabajo", "contrabajo pizz.", -6, 0.1), ("final", "piano velado", -5, 0.0)),
         "peso": {"melodia": 2, "acordes": -4, "bajo": 4, "bajo_arpa": -2, "contrabajo": -2, "final": 0},
         "suelta": {"melodia": 0.15, "acordes": 0.25, "bajo": 0.25, "bajo_arpa": 0.3, "contrabajo": 0.2, "final": 0.3},
+    },
+    "voz-4": {
+        "que": "Agua que no para, luminosa: el mismo preludio por sus compases más claros, algo más ligero",
+        "voces": bright_voices, "compas": 4, "sala": -15, "rueda": 0.09, "final": 56,
+        "anclas": ((0, 0.0), (40, OPEN), (52, FREE), (56, 40.1), (60, LENGTH)),
+        "forma": ((0, 1.0), (39, 1.0), (40, 0.96), (41, 1.0), (51, 0.98), (54, 0.95), (56, 0.75), (60, 0.75)),
+        "fuerza": ((0, 46), (16, 50), (20, 48), (32, 50), (39.5, 48), (40, 72), (48, 74), (52, 74), (55, 58), (56, 44), (60, 44)),
+        "partes": (("agua", "arpa velada", 0, -0.15), ("tenida", "piano velado", -5, 0.15), ("bajo", "arpa velada", -1, 0.05),
+                   ("contrabajo", "contrabajo pizz.", -7, 0.05), ("final", "arpa velada", -2, -0.05)),
+        "peso": {"agua": -4, "tenida": 0, "bajo": 4, "contrabajo": -2, "final": 0},
+        "suelta": {"agua": 0.45, "tenida": 0.15, "bajo": 0.3, "contrabajo": 0.2, "final": 0.3},
     },
 }
 
@@ -570,7 +604,7 @@ def make(base, out, video, names, margin=MARGIN):
         arreglos.ffmpeg("-ss", FROM + LEAD, "-i", film, "-map", "0:v:0", "-t", LENGTH, "-c:v", "libx264", "-preset", "fast", "-crf", 20, "-pix_fmt", "yuv420p", picture)
         card_path = out / "fuentes.json"
         card = {"creditos": arreglos.CREDIT,
-                "que_es": "Tres muestras de dirección. No son entregas y nadie las ha oído todavía: las cifras son hechos, no calidad.",
+                "que_es": "Muestras de dirección. No son entregas y nadie las ha oído todavía: las cifras son hechos, no calidad.",
                 "cadena": {"interprete": "sfizz_render 1.2.3", "semilla": SEED, "limitador_de_la_musica": "no hay", "objetivo_lufs": LUFS, "fundido_s": [LENGTH - FADE_S, LENGTH],
                            "por_instrumento": {n: {k: sonido.INSTRUMENTS[n][k] for k in ("banco", "corte", "eq", "ataque", "caida")} for n in SPAN},
                            "con_voz": f"como la mezcla el vídeo: voz a {VOICE} LUFS, música por debajo los LU de `con_voz.margen_lu` de cada muestra ({MARGIN} por defecto) "
@@ -618,7 +652,7 @@ def make(base, out, video, names, margin=MARGIN):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("orden", choices=("comprobar", "hacer", "dentro"))
-    parser.add_argument("--muestra", nargs="+", choices=tuple(PIECES), default=list(PIECES), help="solo estas; sin ella, las tres")
+    parser.add_argument("--muestra", nargs="+", choices=tuple(PIECES), default=list(PIECES), help="solo estas; sin ella, todas")
     parser.add_argument("--base", default=str(sonido.BASE))
     parser.add_argument("--salida")
     parser.add_argument("--video")

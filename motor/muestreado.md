@@ -114,9 +114,9 @@ Las pruebas de `test_sonido.py` que miden audio necesitan numpy y scipy; sin ell
 podman run --rm --network none -v "$PWD":/repo:ro localhost/galivelop-muestreado:1 python3 -B -m unittest discover -s /repo/prototipo -p test_sonido.py -k Audio
 ```
 
-## Las tres muestras que van debajo de una voz (`prototipo/voz.py`)
+## Las muestras que van debajo de una voz (`prototipo/voz.py`)
 
-Para `P-h7jkhy` (`docs/tasks/P-h7jkhy.md`). Mismos bancos e imagen, y tres obras: las notas de la cantiga de Codax van escritas en el script
+Para `P-h7jkhy` (`docs/tasks/P-h7jkhy.md`). Mismos bancos e imagen; `voz-4` es el preludio de Bach por sus compases claros. Las obras: las notas de la cantiga de Codax van escritas en el script
 (`CODAX`; el ritmo es nuestro y sale de una regla que cuenta `codax_voices`) y las otras dos son MIDI de Mutopia (dominio público):
 
 | Archivo en `obra/` | sha256 |
@@ -135,7 +135,7 @@ python3 prototipo/voz.py comprobar
 gvrun hold cpu --app gvmg -- python3 prototipo/voz.py hacer --salida <carpeta> --video <borrador.mp4>
 ```
 
-Unos 3 minutos las tres; `--muestra voz-1` hace solo esa, al mismo volumen, y conserva lo apuntado de las otras. `--salida` va fuera del repo, y
+Alrededor de un minuto por muestra; `--muestra voz-1` hace solo esa, al mismo volumen, y conserva lo apuntado de las otras. `--salida` va fuera del repo, y
 se niega si en ella hay un `fuentes.json` de otro script.
 Escribe, por muestra, WAV y MP3 (la música sola, -20 LUFS, sin limitador), `-con-voz.mp4` (mezclada como la mezcla el vídeo: la música por debajo
 de la voz, y sube al callar) y `-sola.mp4`, además de `fuentes.json` con las marcas y los niveles medidos y la huella del borrador usado.
