@@ -52,6 +52,8 @@ class Runner(unittest.TestCase):
         self.assertRegex(text, r"(?m)^fallan: test_cinco_mudo$")
 
     def test_cutting_the_suite_stops_what_runs_and_what_waits(self):
+        # Lanzada con `&` desde un script, SIGINT llega ignorada y la suite de la prueba la heredaría.
+        self.addCleanup(signal.signal, signal.SIGINT, signal.signal(signal.SIGINT, signal.default_int_handler))
         for sent, code in ((signal.SIGINT, -signal.SIGINT), (signal.SIGTERM, 143)):
             with self.subTest(sent=sent.name), tempfile.TemporaryDirectory() as tmp:
                 for name in ("test_a", "test_b"):
