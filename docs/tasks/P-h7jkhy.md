@@ -93,7 +93,7 @@ La persona eligió **`voz-4`** (Q-21: «nos quedamos con voz-4»). No dijo el vo
 2. **La revisión** de `3d035f3`, `a9b864c` y `00ebf86`: un `gw-reviewer`, sin escribir nada. Si su informe se pierde, se repite.
 3. **Después:** comprobar la inglesa aparte del script (duración, volumen, pico, huecos, desfase de la voz, imagen y huella del borrador, `56087bc89386`), dársela a escuchar, aplicar la revisión, fusionar
    `agent/GVMG-5-voz` en `feat/GVMG-4-primera-toma`.
-4. **Entrega:** según Q-23. Al Origen: la música va a 15 LU bajo la voz (su montaje pone 18) y en do mayor.
+4. **Entrega (Q-23: a):** por la carpeta de este equipo, con las huellas y sin publicar el audio, cuando la persona apruebe la inglesa. Al Origen: la música va a 15 LU bajo la voz (su montaje pone 18) y en do mayor.
 
 ## Cómo retomarlo tras un `/clear` (2026-12-24)
 
