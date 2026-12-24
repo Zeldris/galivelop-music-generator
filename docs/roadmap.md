@@ -56,6 +56,9 @@ La validación determinista, que es la más importante. Todo lo demás se apoya 
 | GVMG-13 | Veredicto de la Escucha con su porqué; si el rechazo se puede medir, se convierte en una comprobación nueva | pendiente |
 | GVMG-7 | Licencia de los modelos ya montados, comprobada en su fuente y escrita en la Ficha | pendiente |
 | GVMG-82 | Barrido de `prototipo/sonido.py`: `hacer` borra `muestreado/trabajo/` entera, `--referencias` y el MP3 que rompe al final, `MAX_S` repetido, el arpa que alterna 5 dB y una prueba de humo con sfizz y ffmpeg reales (retro de la 0.1.0) | pendiente |
+| GVMG-83 | `P-nqezbg`: dos bocetos distintos de unos 40 s para el nuevo vídeo de Tarkor, **para el 2 de enero de 2027** (`docs/tasks/P-nqezbg.md`) | pendiente |
+| GVMG-84 | `P-rcq2hn`: música de 25 s sin voz para el vídeo del taller, sin fecha (`docs/tasks/P-rcq2hn.md`) | pendiente |
+| GVMG-85 | `P-b9n7r3`: dos bases cortas para clips, la A **antes del 7 de enero** y la B **para el 18** (`docs/tasks/P-b9n7r3.md`) | pendiente |
 
 ## `0.3.0` «Taller»
 

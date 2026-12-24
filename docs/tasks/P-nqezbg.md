@@ -103,3 +103,14 @@ Por código, en el estilo de la B: `node prototipo/prueba2.mjs <carpeta>`, 35 s.
 
 - Marca nueva `mancha` (13,0 s): la música queda en el aire hasta la escena 6. Corte en 25,7; el colchón vuelve a los 26,6 (0,9 s después); escena 7 en 27,6.
 **Escucha (2026-12-23):** la persona da por buena `B-5-7-sin-golpes`. Avisados los repos con la ruta.
+
+## Encargo nuevo (2026-12-24, 18:14): sustituye a todo lo anterior
+
+El Origen anula lo pedido hasta ahora, también la lo-fi a 74 BPM: el vídeo es otro, de unos 2:46, y propone que el carácter lo pongamos nosotros. Escenas y
+textos: `gvsd show P-nqezbg`. **No ha salido:** aquí no se cuentan ni se citan.
+
+1. [ ] **Para el 2 de enero de 2027 (GVMG-83):** dos bocetos distintos de las escenas 7 y 8 seguidas, unos 40 s; la persona elige de oído.
+2. [ ] La pieza entera (GVMG-8), con el boceto elegido y la voz definitiva: las escenas 8 a 10 pueden cambiar de texto.
+
+- Un motivo corto de tres golpes que vuelve a lo largo del vídeo; un silencio de verdad en la escena 7, sin cola que lo tape; siempre bajo la voz.
+- No: épica de tráiler, coros, vinilo, soplo ni un golpe en cada corte. Licencia para publicar en YouTube.
