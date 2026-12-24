@@ -148,3 +148,4 @@ Ninguna. El repo es público, con licencia MIT.
 - **D-21** (persona, 2026-12-24, Q-46): la validación humana es la aprobación de una persona, sin más requisitos.
 - **D-22** (persona, 2026-12-24, Q-47 y Q-48): la vía de cada familia sale de un torneo; el estudio de voz es trabajo conjunto con `galivelop-voice-generator`.
 - **D-23** (persona, 2026-12-24, Q-49 y Q-50): escuchas, trabajo y pesos de ACE-Step, en la SD; tope de 20 GB en el disco interno. La herramienta se llama `gvmg`.
+- **D-24** (persona, 2026-12-24): aprobado el roadmap de `docs/roadmap.md` hasta la 1.0.0, y su fusión en `version/0.1.0`.

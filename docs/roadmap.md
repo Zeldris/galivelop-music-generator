@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Estado:** propuesto (2026-12-24), pendiente de que la persona lo apruebe. Sale de Q-32 a Q-50 y de las decisiones D-12 a D-23 de `docs/ddd.md`. Una fila se mira o se marca con
+> **Estado:** aprobado por la persona (2026-12-24). Sale de Q-32 a Q-50 y de las decisiones D-12 a D-24 de `docs/ddd.md`. Una fila se mira o se marca con
 > `python3 .claude/gw/scripts/roadmap.py` (`list 0.2.0`, `show ID`, `done ID`).
 
 - De la 0.0.0 a la última 0.x, todas las versiones son **beta**: pueden cambiar formatos y órdenes. La **1.0.0** es la final estable.

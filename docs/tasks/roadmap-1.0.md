@@ -1,6 +1,6 @@
 # Sesión de diseño: roadmap de la 0.0.0 a la 1.0.0
 
-**Estado:** en curso (2026-12-24). Rondas 1 y 2 respondidas (Q-32 a Q-50, en `docs/questions.md`); `docs/roadmap.md` propuesto, falta que la persona lo apruebe.
+**Estado:** hecho (2026-12-24). Rondas 1 y 2 respondidas (Q-32 a Q-50, en `docs/questions.md`); la persona aprobó `docs/roadmap.md`.
 
 ## Lo que pide la persona, con sus palabras
 
