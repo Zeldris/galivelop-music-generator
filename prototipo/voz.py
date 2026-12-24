@@ -132,9 +132,12 @@ def bach_voices(data):
     if len(bass) + len(held) != len(left):
         raise ValueError("la mano izquierda de Bach no es un bajo y una voz tenida")
     # El contrabajo solo dobla la nota más grave de cada compás, no cada blanca: así no se oye un pulso.
-    double = [min(x for x in bass if abs(x[1] - bar) < 1e-6) for bar in range(0, 48, 4)]
-    return {"agua": right, "tenida": held, "bajo": bass, "contrabajo": double}, {
-        "notas_que_no_suenan": "ninguna", "cambios_de_octava": "ninguno; el contrabajo dobla a su altura la nota más grave al empezar cada compás"}
+    double = [min(x for x in bass if abs(x[1] - bar) < 1e-6) for bar in range(0, 44, 4)]
+    # El acorde final va aparte, más bajo y sin doblar: el final se apaga, no remata.
+    before = lambda notes: [x for x in notes if x[1] < 44 - 1e-6]  # noqa: E731
+    final = [x for x in right + held + bass if x[1] >= 44 - 1e-6]
+    return {"agua": before(right), "tenida": before(held), "bajo": before(bass), "contrabajo": double, "final": final}, {
+        "notas_que_no_suenan": "ninguna", "cambios_de_octava": "ninguno; el contrabajo dobla a su altura la nota más grave al empezar cada compás, salvo en el último"}
 
 
 def satie_voices(data):
@@ -147,11 +150,13 @@ def satie_voices(data):
         raise ValueError("el bajo de Satie no cae al principio del compás")
     sung = [x for x in tune if x[1] >= mark]
     deep = [min(x for x in bass if x[1] == at) for at in sorted({a for _, a, _ in bass})]
-    return {"melodia": sung, "acordes": sorted(chords, key=lambda x: (x[1], x[0])), "bajo": bass,
+    final = [x for notes in (sung, chords, bass) for x in notes if x[1] >= last]      # aparte, más bajo y sin doblar: se apaga, no remata
+    sung, chords, bass, deep = ([x for x in notes if x[1] < last] for notes in (sung, chords, bass, deep))
+    return {"melodia": sung, "acordes": sorted(chords, key=lambda x: (x[1], x[0])), "bajo": bass, "final": final,
             "bajo_arpa": [(n + 12, a, d) for n, a, d in deep], "contrabajo": deep}, {
         "notas_que_no_suenan": f"la melodía hasta la marca ({len(tune) - len(sung)} notas, compases 39-47): entra en el compás 49. Los compases 53-58, saltados",
         "notas_acortadas": "el mi ligado del compás 51 acaba en el acorde final",
-        "cambios_de_octava": "el arpa dobla el bajo una octava por encima; el contrabajo, a su altura"}
+        "cambios_de_octava": "el arpa dobla el bajo una octava por encima; el contrabajo, a su altura. El acorde final va sin doblar"}
 
 
 # --- Cómo se toca ------------------------------------------------------------------------------------------------------------------------------
@@ -178,9 +183,9 @@ PIECES = {
         "forma": ((0, 1.0), (31, 1.0), (32, 0.94), (33, 1.0), (40, 0.97), (42, 0.95), (44, 0.75), (48, 0.75)),
         "fuerza": ((0, 44), (12, 47), (16, 50), (20, 50), (28, 45), (31.5, 45), (32, 54), (36, 54), (41.25, 58), (43, 48), (44, 36), (48, 36)),
         "partes": (("agua", "arpa velada", 0, -0.15), ("tenida", "piano velado", -5, 0.15), ("bajo", "arpa velada", -1, 0.05),
-                   ("contrabajo", "contrabajo pizz.", -7, 0.05)),
-        "peso": {"agua": -4, "tenida": 0, "bajo": 4, "contrabajo": -2},
-        "suelta": {"agua": 0.45, "tenida": 0.15, "bajo": 0.3, "contrabajo": 0.2},
+                   ("contrabajo", "contrabajo pizz.", -7, 0.05), ("final", "arpa velada", -5, -0.05)),
+        "peso": {"agua": -4, "tenida": 0, "bajo": 4, "contrabajo": -2, "final": 0},
+        "suelta": {"agua": 0.45, "tenida": 0.15, "bajo": 0.3, "contrabajo": 0.2, "final": 0.3},
     },
     "voz-3": {
         "que": "Aire quieto: acordes sueltos de piano, con el bajo en piano, arpa y contrabajo; desde la marca, la melodía, muy baja",
@@ -189,9 +194,9 @@ PIECES = {
         "forma": ((0, 1.0), (28, 1.0), (30, 0.95), (32, 1.0), (39, 0.98), (42, 0.8), (48, 0.8)),
         "fuerza": ((0, 48), (12, 54), (21, 50), (29.9, 46), (30, 56), (34, 60), (39, 54), (41.9, 52), (42, 32), (48, 32)),
         "partes": (("melodia", "piano velado", -3, 0.05), ("acordes", "piano velado", -2, 0.0), ("bajo", "piano velado", 0, -0.05),
-                   ("bajo_arpa", "arpa velada", -5, -0.2), ("contrabajo", "contrabajo pizz.", -6, 0.1)),
-        "peso": {"melodia": 2, "acordes": -4, "bajo": 4, "bajo_arpa": -2, "contrabajo": -2},
-        "suelta": {"melodia": 0.15, "acordes": 0.25, "bajo": 0.25, "bajo_arpa": 0.3, "contrabajo": 0.2},
+                   ("bajo_arpa", "arpa velada", -5, -0.2), ("contrabajo", "contrabajo pizz.", -6, 0.1), ("final", "piano velado", -8, 0.0)),
+        "peso": {"melodia": 2, "acordes": -4, "bajo": 4, "bajo_arpa": -2, "contrabajo": -2, "final": 0},
+        "suelta": {"melodia": 0.15, "acordes": 0.25, "bajo": 0.25, "bajo_arpa": 0.3, "contrabajo": 0.2, "final": 0.3},
     },
 }
 
@@ -264,50 +269,76 @@ def band_share(x, a, b, band=BAND):
     return {"%": round(float(100 * share), 1), "db": round(float(10 * np.log10(share + 1e-12)), 1)}
 
 
+def ending(path):
+    """dB, bajo el pico de la parte, de sus últimos 20 ms antes de la sala: si no es casi nada, sfizz la ha cortado y se oiría un salto."""
+    import numpy as np
+    _, x = sonido.load(path)
+    return round(float(20 * np.log10((np.abs(x[-int(0.02 * sonido.RATE):]).max() + 1e-9) / np.abs(x).max())), 1)
+
+
 def level(x, a, b):
     import numpy as np
     return round(float(10 * np.log10(np.mean(x[int(a * sonido.RATE):int(b * sonido.RATE)] ** 2) + 1e-12)), 1)
 
 
-def even_takes(facts, found):
-    """Las tomas que se alternan en una misma nota, al mismo nivel: `sfz` nivela también por cresta y ahí se separan varios dB, que se oyen en un
-    arpegio seguido. `found`: las de `sonido.samples`. Cambia `facts`."""
-    groups = {}
-    for root, layer, path in found:
-        if str(path) in facts:
-            groups.setdefault((root, layer), []).append(facts[str(path)])
-    for takes in groups.values():
-        crest = sum(f["cresta"] for f in takes) / len(takes)
-        for f in takes:
-            f["cresta"] = crest
+def even_takes(facts, heard, near=4):
+    """Corrige `facts` para que ninguna toma salte: `sfz` nivela por la muestra entera sin filtrar, y tras el filtro dos tomas de la misma nota se separan
+    hasta 5 dB, que en un arpegio seguido se oye. `heard`: [(nota, archivo, dB)]. Cada archivo queda en la media de las notas a `near` semitonos."""
+    levels = {}
+    for note, path, db in heard:
+        around = [d for n, _, d in heard if abs(n - note) <= near]
+        levels.setdefault(path, []).append(db - sum(around) / len(around))
+    for path, off in levels.items():
+        facts[path]["rms"] += sum(off) / len(off)
 
 
-def measure_takes(base, facts, instrument, notes):
-    """Mide las muestras que van a sonar y deja iguales las que se alternan; `mix_parts` ya no las vuelve a medir."""
-    spec, found = sonido.INSTRUMENTS[instrument], sonido.samples(base, instrument)
-    for root, _, path in {s for n in notes for layer in range(len(spec["capas"])) for s in sonido.choose(found, n, layer, spec["lejos"])}:
-        if str(path) not in facts:
-            facts[str(path)] = sonido.measure_sample(path, root, sonido.WIDTH)
-    even_takes(facts, found)
-
-
-def probe(base, work, facts, instrument, notes, velocity):
-    """{nota: [dB, dB]}: cada nota sola, dos veces seguidas, tal como sale de sfizz con su filtro. Dice qué notas saltan."""
+def probe(base, work, facts, instrument, notes):
+    """[(nota, archivo, dB)]: cada nota sola con cada toma de la capa que toca, tal como sale de sfizz con su filtro. `notes`: {(nota, fuerza)}."""
     import numpy as np
     from scipy.signal import sosfilt
-    found, order, step = sonido.samples(base, instrument), sorted(notes), 1.5
-    stem = work / f"prueba-{instrument.split()[0]}"
-    stem.with_suffix(".sfz").write_text(sonido.sfz(instrument, found, facts, set(order), work))
-    events = [(n, velocity, (2 * i + turn) * step + 0.5, (2 * i + turn) * step + 1.4) for i, n in enumerate(order) for turn in (0, 1)]
-    stem.with_suffix(".mid").write_bytes(sonido.write_midi(events))
+    text = sonido.sfz(instrument, sonido.samples(base, instrument), facts, {n for n, _ in notes}, work)
+    regions = [{**dict(re.findall(r"(\w+)=(\S+)", line)), "sample": line.split(" sample=")[1]} for line in text.splitlines() if line.startswith("<region>")]
+    plan = []
+    for note, velocity in sorted(notes):
+        mine = [g for g in regions if int(g["key"]) == note and int(g["lovel"]) <= velocity <= int(g["hivel"])]
+        plan += [(note, velocity, str((work / g["sample"]).resolve())) for g in sorted(mine, key=lambda g: int(g["seq_position"]))]
+    stem, step = work / f"prueba-{instrument.split()[0]}", 1.5
+    stem.with_suffix(".sfz").write_text(text)
+    stem.with_suffix(".mid").write_bytes(sonido.write_midi([(n, v, i * step + 0.5, i * step + 1.4) for i, (n, v, _) in enumerate(plan)]))
     subprocess.run(["sfizz_render", "--sfz", f"{stem}.sfz", "--midi", f"{stem}.mid", "--wav", f"{stem}.wav", "-s", str(sonido.RATE), "-q", "10", "-p", "128",
                     "--use-eot"], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     _, x = sonido.load(f"{stem}.wav")
     for eq in sonido.INSTRUMENTS[instrument]["eq"]:
         x = sosfilt(sonido.biquad(*eq), x, axis=0)
+    middle, side = x.mean(1), (x[:, 0] - x[:, 1]) / 2 * sonido.WIDTH          # tan estrecha como en la mezcla
+    power = middle ** 2 + side ** 2
+    at = [int((i * step + 0.5) * sonido.RATE) for i in range(len(plan))]
+    return [(n, path, float(10 * np.log10(np.mean(power[a:a + int(0.4 * sonido.RATE)]) + 1e-12))) for a, (n, _, path) in zip(at, plan)]
+
+
+def level_takes(base, work, facts, instrument, played):
+    """Mide las muestras que van a sonar, las iguala y las vuelve a probar. `facts` es de esta muestra: `mix_parts` ya no las mide otra vez.
+
+    Devuelve {nota: [dB de cada toma, antes y después]}."""
+    spec, found = sonido.INSTRUMENTS[instrument], sonido.samples(base, instrument)
+    for root, _, path in {s for n, *_ in played for layer in range(len(spec["capas"])) for s in sonido.choose(found, n, layer, spec["lejos"])}:
+        if str(path) not in facts:
+            facts[str(path)] = {**sonido.measure_sample(path, root, sonido.WIDTH), "width": sonido.WIDTH}
+    # Una fuerza por capa y nota: la media de las que se tocan. Todas a la misma, para comparar notas y no matices.
+    edges = [0] + [round(40 + 60 * i / len(spec["capas"])) for i in range(1, len(spec["capas"]))] + [128]      # como en `sonido.sfz`
     out = {}
-    for note, _, begin, _ in events:
-        out.setdefault(sonido.note_name(note), []).append(round(float(10 * np.log10(np.mean(x[int(begin * sonido.RATE):int((begin + 0.4) * sonido.RATE)] ** 2) + 1e-12)), 1))
+    for low, high in zip(edges, edges[1:]):
+        mine = [(n, v) for n, v, *_ in played if low <= v < high]
+        if not mine:
+            continue
+        velocity = round(sum(v for _, v in mine) / len(mine))
+        notes = {(n, velocity) for n, _ in mine}
+        before = probe(base, work, facts, instrument, notes)
+        even_takes(facts, before)
+        after = probe(base, work, facts, instrument, notes)
+        for key, heard in (("antes", before), ("despues", after)):
+            for note, _, db in heard:
+                out.setdefault(f"{sonido.note_name(note)} (fuerza {velocity})", {}).setdefault(key, []).append(round(db, 1))
     return out
 
 
@@ -315,9 +346,9 @@ def inside(base, work, names):
     import numpy as np
     from scipy.io import wavfile
     base, work = Path(base), Path(work)
-    facts, report, hall = {}, {"muestras": {}, "partes_sueltas": {}}, sonido.room()
+    dubious, report, hall = set(), {"muestras": {}, "partes_sueltas": {}}, sonido.room()
     for name, (voices, about) in load_pieces(base, names).items():
-        piece, used = PIECES[name], {}
+        piece, used, facts = PIECES[name], {}, {}
         played = perform(name, voices)
         heard = sonido.without_unisons(piece["partes"], played)
         played_by = {}
@@ -325,12 +356,15 @@ def inside(base, work, names):
             played_by.setdefault(instrument, []).extend(notes)
         takes = {}
         for instrument, notes in played_by.items():
-            measure_takes(base, facts, instrument, {n for n, *_ in notes})
-            middle = sorted(v for _, v, *_ in notes)[len(notes) // 2]
-            takes[instrument] = probe(base, work, facts, instrument, {n for n, *_ in notes}, middle)
+            takes[instrument] = level_takes(base, work, facts, instrument, notes)
         mix = sonido.mix_parts(base, work, name, piece["partes"], heard, hall, piece["sala"], LENGTH, facts, used, report["partes_sueltas"],
                                low=("grave", "bajo", "contrabajo"), tail_s=FADE_S, measure_width=sonido.WIDTH, pad=True)
+        # La que sigue sonando al acabar la muestra la apaga el fundido, no su propia caída.
+        ends = {p[0]: ending(work / f"{name}-{n}.wav") for n, p in enumerate(piece["partes"])}
+        if max(ends.values()) > -40:
+            raise SystemExit(f"{name}: hay partes cortadas en seco (dB bajo su pico): {ends}")
         wavfile.write(work / f"{name}.f32.wav", sonido.RATE, mix.astype(np.float32))
+        dubious |= {str(Path(p).relative_to(base / "bancos")) for p, f in facts.items() if f["dudosa"]}
         marks = {}
         for mark, at in (("se_abre", OPEN), ("voz_acabada", FREE)):
             near = [begin for notes in heard for _, _, begin, _ in notes if abs(begin - at) < 0.03]
@@ -342,9 +376,10 @@ def inside(base, work, names):
                                            "sin_voz": band_share(mix, FREE, LENGTH)},
             "nivel_db": {"8_s_antes_de_la_marca": level(mix, OPEN - 8, OPEN), "de_la_marca_al_fin_de_la_voz": level(mix, OPEN, FREE),
                          "cada_segundo_sin_voz": [level(mix, FREE + s, FREE + s + 1) for s in range(8)]},
-            "nivel_de_cada_nota_db": takes,
+            "nivel_de_cada_nota_db": takes, "final_de_cada_parte_db": ends,
+            "rms_de_cada_parte_db": {p[0]: report["partes_sueltas"][f"{name} {p[0]} {p[1]}"]["rms"] for p in piece["partes"]},
             "notas": {f"{p[0]} ({p[1]})": len(n) for p, n in zip(piece["partes"], heard)}, "muestras": {k: sorted(v) for k, v in used.items()}}
-    report["dudosas"] = sorted(str(Path(p).relative_to(base / "bancos")) for p, f in facts.items() if f["dudosa"])
+    report["dudosas"] = sorted(dubious)
     (work / "medidas.json").write_text(json.dumps(report, ensure_ascii=False, indent=1))
 
 

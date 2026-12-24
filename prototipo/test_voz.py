@@ -1,6 +1,5 @@
 """Pruebas de las muestras que van debajo de una voz (voz.py); sin muestras, sin podman y casi sin audio."""
 import json
-import re
 import subprocess
 import sys
 import tempfile
@@ -83,8 +82,8 @@ class Cut(unittest.TestCase):
         data = (sonido.BASE / voz.WORKS["voz-2"]["archivo"]).read_bytes()
         voices, _ = voz.bach_voices(data)
         both = voz.cut(sonido.read_midi(data), [(24, 35)], 4)
-        self.assertEqual(sorted(voices["agua"] + voices["tenida"] + voices["bajo"]), sorted(both[0] + both[1]))
-        self.assertEqual([a for _, a, _ in voices["contrabajo"]], list(range(0, 48, 4)))
+        self.assertEqual(sorted(voices["agua"] + voices["tenida"] + voices["bajo"] + voices["final"]), sorted(both[0] + both[1]))
+        self.assertEqual([a for _, a, _ in voices["contrabajo"]], list(range(0, 44, 4)))
         self.assertTrue(set(voices["contrabajo"]) <= set(voices["bajo"]))
 
     @unittest.skipUnless(PRESENT["voz-3"], "falta la obra")
@@ -98,7 +97,7 @@ class Cut(unittest.TestCase):
 class Perform(unittest.TestCase):
     def played(self, **changes):
         # La forma de voz-3 con notas inventadas.
-        voices = {"melodia": [(64, 30, 3), (64, 33, 3), (69, 42, 6)], "acordes": [(60, 1, 2), (57, 42, 6)], "bajo": [(45, 0, 3), (45, 39, 3)],
+        voices = {"melodia": [(64, 30, 3), (64, 33, 3)], "acordes": [(60, 1, 2)], "final": [(57, 42, 6), (69, 42, 6)], "bajo": [(45, 0, 3), (45, 39, 3)],
                   "bajo_arpa": [], "contrabajo": []}
         with mock.patch.dict(voz.PIECES["voz-3"], changes):
             return voz.perform("voz-3", voices)
@@ -110,12 +109,12 @@ class Perform(unittest.TestCase):
 
     def test_the_last_notes_are_released_after_the_fade(self):
         played = self.played()
-        self.assertGreater(played["melodia"][-1][3], voz.LENGTH)
-        self.assertGreater(played["acordes"][-1][3], voz.LENGTH)
+        self.assertEqual(len(played["final"]), 2)
+        self.assertTrue(all(stop > voz.LENGTH for *_, stop in played["final"]))
 
     def test_the_last_chord_rolls_upwards(self):
-        played = self.played(rueda=0.1)
-        self.assertAlmostEqual(played["melodia"][-1][2] - played["acordes"][-1][2], 0.1, places=2)
+        low, high = self.played(rueda=0.1)["final"]
+        self.assertAlmostEqual(high[2] - low[2], 0.1, places=2)
 
     def test_a_repeated_string_does_not_overlap_itself(self):
         first, second = self.played()["melodia"][:2]
@@ -162,16 +161,12 @@ class Mix(unittest.TestCase):
 
 
 class Takes(unittest.TestCase):
-    def test_alternating_takes_end_at_the_same_level(self):
-        facts = {"a": {"cents": 0, "rms": -20, "cresta": 10, "offset": 0}, "b": {"cents": 0, "rms": -26, "cresta": 18, "offset": 0},
-                 "c": {"cents": 0, "rms": -22, "cresta": 15, "offset": 0}}
-        found = [(66, 0, Path("a")), (66, 0, Path("b")), (69, 0, Path("c"))]
-        voz.even_takes(facts, found)
-        with mock.patch.dict(sonido.INSTRUMENTS, {"x": {"capas": ("p",), "lejos": 1, "ataque": 0, "caida": 1}}):
-            text = sonido.sfz("x", found, facts, {66}, Path("."))
-        gains = [float(v) for v in re.findall(r"volume=(-?[\d.]+)", text)]
-        self.assertAlmostEqual(gains[0] - 20, gains[1] - 26, places=1)
-        self.assertEqual(facts["c"]["cresta"], 15)
+    def test_every_take_ends_at_the_level_of_the_notes_around_it(self):
+        facts = {p: {"rms": -20.0} for p in "abc"}
+        # a y b se alternan en dos notas; c está lejos y no cuenta para ellas.
+        voz.even_takes(facts, [(66, "a", -44.0), (66, "b", -49.0), (67, "a", -44.0), (67, "b", -49.0), (80, "c", -60.0)])
+        # `sfz` resta `rms`: subirlo 2,5 baja la toma 2,5 dB.
+        self.assertEqual([facts[p]["rms"] for p in "abc"], [-17.5, -22.5, -20.0])
 
 
 class Make(unittest.TestCase):
