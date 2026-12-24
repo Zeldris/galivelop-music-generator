@@ -1,13 +1,25 @@
+import array
 import copy
 import json
+import subprocess
 import tempfile
 import unittest
+import wave
 from pathlib import Path
 from unittest import mock
 
 import arreglos
 import marca
 import sonido
+
+
+def write_wav(path, values, rate=sonido.RATE):
+    """WAV mono de 24 bits con esas muestras (en LSB)."""
+    with wave.open(str(path), "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(3)
+        wav.setframerate(rate)
+        wav.writeframes(b"".join(v.to_bytes(3, "little", signed=True) for v in values))
 
 
 class Motifs(unittest.TestCase):
@@ -106,7 +118,7 @@ class Sources(unittest.TestCase):
 class Make(unittest.TestCase):
     """`make` de verdad, con podman, ffmpeg y los medidores simulados."""
 
-    def run_make(self, out, level=None, seconds=None, video=None, kind="entrada", over=()):
+    def run_make(self, out, level=None, seconds=None, video=None, kind="entrada", over=(), redo=False, off=0, raw=None, text="audio"):
         self.orders = []
         dura = {name: marca.FORMS[spec["forma"]] for name, spec in marca.MOTIFS.items()}
 
@@ -115,17 +127,20 @@ class Make(unittest.TestCase):
 
         def podman(order, **_):
             (Path(order[order.index("--trabajo") + 1]) / "medidas.json").write_text(json.dumps({"piezas": {n: {} for n in marca.family(kind)}}))
-        self.gains = []
 
         def ffmpeg(*args):
-            Path(args[-1]).write_text("audio")
+            path = Path(args[-1])
+            if path.suffix == ".wav" and path.parent.name.startswith(".nuevas-"):     # motivo 1 + fondo 2 = mezcla 3, salvo `off`
+                value = 1 if path.stem.endswith("-motivo") else 2 + off if path.stem.endswith("-fondo") else 3
+                write_wav(path, [value, -value, 100 * value])
+            else:
+                path.write_text(text)
             self.orders.append([str(a) for a in args])
-            self.gains += [a for a in args if str(a).startswith("volume=")]
         with mock.patch.object(marca, "problems", return_value=[]), mock.patch.object(marca.subprocess, "run", podman), \
                 mock.patch.object(arreglos, "ffmpeg", ffmpeg), mock.patch.object(sonido, "check_outside_repo"), \
                 mock.patch.object(sonido, "seconds_of", lambda p: seconds or form_of(p)["dura"]), \
-                mock.patch.object(sonido, "loudness", lambda p: level or {"lufs": form_of(p)["lufs"], "pico": -4.0, "lra": 1.0}):
-            return marca.make(kind, out.parent / "base", "ambiente", out, video, over)
+                mock.patch.object(sonido, "loudness", lambda p: level or {"lufs": (raw or {}).get(Path(p).name, form_of(p)["lufs"]), "pico": -4.0, "lra": 1.0}):
+            return marca.make(kind, out.parent / "base", "ambiente", out, video, over, redo)
 
     def folder(self):
         folder = tempfile.TemporaryDirectory()
@@ -134,11 +149,17 @@ class Make(unittest.TestCase):
 
     def test_each_one_leaves_mix_motif_and_background_with_the_same_gain(self):
         out = self.folder()
-        card = self.run_make(out)
+        names = list(marca.family("entrada"))
+        # Sin normalizar, cada archivo suena a lo suyo: la ganancia de los tres sale solo de la mezcla.
+        raw = {f"{n}-{part}.f32.wav": -25.0 + 2 * i - 5 * j for i, n in enumerate(names) for j, part in enumerate(("mezcla", "motivo", "fondo"))}
+        card = self.run_make(out, raw=raw)
+        gains = {Path(o[-1]).name: [a for a in o if a.startswith("volume=")] for o in self.orders}
+        for name, gain in zip(names, ("7.000", "5.000", "3.000"), strict=True):
+            for end in ("", "-motivo", "-fondo"):
+                with self.subTest(name + end):
+                    self.assertEqual(gains[f"{name}{end}.wav"], [f"volume={gain}dB:precision=double"])
         self.assertEqual(sorted(p.name for p in out.iterdir()),
                          sorted(["fuentes.json", *(f"{n}{k}.wav" for n in marca.family("entrada") for k in ("", "-motivo", "-fondo"))]))
-        self.assertEqual(len(self.gains), 9)
-        self.assertEqual(len(set(self.gains)), 1)
         self.assertEqual(json.loads((out / "fuentes.json").read_text()), json.loads(json.dumps(card)))
         self.assertIn("Alexander Holm", card["creditos"])
 
@@ -178,6 +199,87 @@ class Make(unittest.TestCase):
             self.run_make(out)
         self.assertEqual((out / "fuentes.json").read_text(), '{"muestras": {}}')
 
+    def contents(self, folder):
+        return {p.name: p.read_bytes() for p in folder.iterdir()}
+
+    def films(self, out):
+        films = [out.parent / f"{n}.mp4" for n in ("muestra", "es")]
+        for film in films:
+            film.write_text("vídeo")
+        return {"kind": "cierre", "video": films[0], "over": films[1:]}
+
+    def test_what_is_made_is_not_overwritten_without_redo(self):
+        out = self.folder()
+        self.run_make(out)
+        before = self.contents(out)
+        with self.assertRaisesRegex(SystemExit, "ya hay salidas.*--rehacer"):
+            self.run_make(out)
+        self.assertEqual(self.contents(out), before)
+        (out / "fuentes.json").unlink()
+        for only in ("entrada-2.wav", "entrada-3-motivo.wav", "entrada-1.mp4"):      # sin ficha, basta una salida
+            with self.subTest(only):
+                alone = self.folder()
+                alone.mkdir()
+                (alone / only).write_text("aprobado")
+                with self.assertRaisesRegex(SystemExit, "ya hay salidas.*--rehacer"):
+                    self.run_make(alone)
+                self.assertEqual(self.contents(alone), {only: b"aprobado"})
+                self.assertFalse((alone.parent / "base").exists())
+
+    def test_redo_does_not_allow_another_or_unreadable_card(self):
+        for text in ('{"muestras": {}}', "esto no es json", '"candidatas_de_entrada"'):
+            out = self.folder()
+            out.mkdir()
+            (out / "fuentes.json").write_text(text)
+            for redo in (False, True):
+                with self.subTest(text, redo=redo), self.assertRaisesRegex(SystemExit, "no es una ficha de «marca.py hacer entrada»"):
+                    self.run_make(out, redo=redo)
+            self.assertEqual(self.contents(out), {"fuentes.json": text.encode()})
+
+    def test_redo_leaves_nothing_old_of_the_family_and_touches_nothing_else(self):
+        out = self.folder()
+        self.run_make(out, **self.films(out))
+        self.assertTrue((out / "cierre-6.mp4").exists() and (out / "cierre-8-sobre-es.mp4").exists())
+        for other in ("notas.txt", "entrada-1.wav", "cierre-60.wav"):
+            (out / other).write_text("ajeno")
+        replace, moved = Path.replace, []
+        with mock.patch.object(Path, "replace", lambda path, target: moved.append(Path(target)) or replace(path, target)):
+            self.run_make(out, kind="cierre", redo=True)
+        self.assertEqual(moved[-1], out / "fuentes.json")                              # la ficha, la última
+        made = [f"{n}{end}.wav" for n in marca.family("cierre") for end in ("", "-motivo", "-fondo")]
+        self.assertEqual(sorted(self.contents(out)), sorted([*made, "fuentes.json", "notas.txt", "entrada-1.wav", "cierre-60.wav"]))
+        for other in ("notas.txt", "entrada-1.wav", "cierre-60.wav"):
+            self.assertEqual((out / other).read_text(), "ajeno")
+
+    def test_a_failure_while_swapping_leaves_the_old_ones_whole(self):
+        replace = Path.replace
+        for failing in (3, 11):                                  # apartando las viejas y, ya apartadas las 10, metiendo las nuevas
+            out = self.folder()
+            self.run_make(out, **self.films(out))
+            (out / "notas.txt").write_text("ajeno")
+            before, calls = self.contents(out), []
+
+            def broken(path, target):
+                calls.append(path)
+                if len(calls) == (failing if failing < len(before) else len(before) + 2):
+                    raise OSError("disco lleno")
+                return replace(path, target)
+            with self.subTest(failing), mock.patch.object(Path, "replace", broken), self.assertRaisesRegex(OSError, "disco lleno"):
+                self.run_make(out, kind="cierre", redo=True, text="nuevo")
+            self.assertEqual(self.contents(out), before)
+
+    def test_the_command_line_passes_redo(self):
+        for extra, redo in ((), False), (("--rehacer",), True):
+            with self.subTest(redo=redo), mock.patch.object(marca, "make", return_value={"cierres": {}}) as make:
+                marca.main(["hacer", "cierre", "--salida", "s", *extra])
+            self.assertIs(make.call_args.kwargs["redo"], redo)
+
+    def test_parts_that_do_not_add_up_leave_nothing_new(self):
+        out = self.folder()
+        with self.assertRaisesRegex(SystemExit, "motivo \\+ fondo no suman la mezcla: se separan 400 LSB"):
+            self.run_make(out, off=4)
+        self.assertEqual(list(out.iterdir()), [])
+
     def test_a_missing_video_stops_before_anything(self):
         out = self.folder()
         with self.assertRaisesRegex(SystemExit, "falta el vídeo"):
@@ -187,6 +289,58 @@ class Make(unittest.TestCase):
     def test_it_does_not_write_inside_the_repo(self):
         with self.assertRaisesRegex(SystemExit, "está dentro del repo"):
             marca.make("entrada", "base", "ambiente", Path(marca.__file__).resolve().parent / "salida-que-no-debe-existir")
+
+
+class Sum(unittest.TestCase):
+    def folder(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        return Path(folder.name)
+
+    def parts(self, mix, motif, behind):
+        folder = self.folder()
+        for end, values in (("", mix), ("-motivo", motif), ("-fondo", behind)):
+            write_wav(folder / f"p{end}.wav", values)
+        return folder
+
+    def test_three_lsb_are_rounding_and_four_are_not(self):
+        marca.check_sum(self.parts([0, 5000, -8388608], [0, 2000, -4000000], [3, 2997, -4388608]), "p")
+        for off in (4, -4):
+            with self.subTest(off), self.assertRaisesRegex(SystemExit, "se separan 4 LSB"):
+                marca.check_sum(self.parts([0, -5000], [0, -2000], [0, -3000 + off]), "p")
+
+    def test_a_part_of_another_length_is_told(self):
+        with self.assertRaisesRegex(SystemExit, "no duran lo mismo"):
+            marca.check_sum(self.parts([1, 2], [1, 2], [0]), "p")
+
+    def test_it_reads_the_wavs_that_ffmpeg_writes(self):
+        folder = self.folder()
+        for end, value in (("", "0.5"), ("-motivo", "0.2"), ("-fondo", "0.3")):
+            arreglos.ffmpeg("-f", "lavfi", "-i", f"aevalsrc={value}*sin(440*2*PI*t)|-{value}:s=48000:d=0.2", "-c:a", "pcm_s24le", folder / f"p{end}.wav")
+        read = marca.samples(folder / "p.wav")
+        self.assertEqual((len(read), read[1] // 256), (19200, -4194304))
+        marca.check_sum(folder, "p")
+        arreglos.ffmpeg("-f", "lavfi", "-i", "aevalsrc=0.1|0.1:s=48000:d=0.2", "-c:a", "pcm_s24le", folder / "p-fondo.wav")
+        with self.assertRaisesRegex(SystemExit, "no suman la mezcla"):
+            marca.check_sum(folder, "p")
+
+
+class OnTheEnd(unittest.TestCase):
+    """Con ffmpeg de verdad."""
+
+    def test_the_piece_sounds_to_the_end_when_the_audio_of_the_film_is_shorter_than_its_picture(self):
+        with tempfile.TemporaryDirectory() as folder:
+            film, piece, out = (Path(folder) / n for n in ("film.mp4", "pieza.wav", "sale.mp4"))
+            arreglos.ffmpeg("-f", "lavfi", "-i", "color=c=black:s=64x36:r=5:d=20", "-f", "lavfi", "-i", "sine=frequency=220:sample_rate=48000:duration=12",
+                            "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", film)
+            arreglos.ffmpeg("-f", "lavfi", "-i", "sine=frequency=880:sample_rate=48000:duration=8", "-ac", 2, "-c:a", "pcm_s24le", piece)
+            marca.on_the_end(film, piece, out)
+            self.assertAlmostEqual(sonido.seconds_of(out), 16, delta=0.1)
+            heard = subprocess.run(["ffmpeg", "-v", "error", "-ss", "13", "-i", str(out), "-map", "0:a:0", "-ac", "1", "-f", "s16le", "-"],
+                                   capture_output=True, check=True).stdout
+        tail = array.array("h", heard)
+        self.assertGreater(len(tail), 2.9 * sonido.RATE)
+        self.assertGreater(max(tail), 1000)
 
 
 if __name__ == "__main__":

@@ -197,7 +197,8 @@ gvrun hold cpu --app gvmg -- python3 prototipo/marca.py hacer cierre --salida <o
 
 Medio minuto cada una. Escribe, por pieza, la mezcla (duración exacta, 48 kHz, 24 bits, sin limitador), `-motivo.wav` y `-fondo.wav`, que sumados dan la
 mezcla, y con `--video` el MP4 de las que van sobre la muestra; `fuentes.json` lleva notas, medidas, huellas y fuentes. Con `--sobre`, el cierre de 8 s se suma
-al final de cada vídeo (los últimos 16 s). Quien publique algo con el piano pone la frase de `creditos`; `entrada-1` y los cierres no lo llevan.
+al final de cada vídeo (los últimos 16 s). Si en `--salida` ya hay `fuentes.json` o salidas de esa familia, se para; con `--rehacer` las sustituye todas, sin
+tocar lo demás. Quien publique algo con el piano pone la frase de `creditos`; `entrada-1` y los cierres no lo llevan.
 
 La entrada va a -18 LUFS y los cierres a -20,5 (6 s) y -20 (8 s): son más largos y con más tramos callados, y a -18 las mismas notas sonaban más fuertes
 que en la entrada.

@@ -236,3 +236,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Darlos por buenos si se reconoce el motivo de la entrada y el final suena a cerrado; si no, decir cuál y qué falla. Con cascos y en la tele
 - Answer: sí: «perfecto»
 - Answered: 2026-12-24
+
+## Q-27
+- Refs: P-ghffwg
+- Status: open
+- Asked: 2026-12-24
+- Question: ¿Hago muestra-8 para Tarkor, una tribu de orcos armoniosa con tambores graves, aunque la petición pedía no llevar golpes?
+- Recommendation: Sí: levantar el veto de tambores solo para esta muestra y hacerla primero sin voces; las voces, si gusta el camino

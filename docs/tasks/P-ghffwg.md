@@ -94,3 +94,12 @@ Las tres van sobre el mismo tramo del vídeo, de 0 a 44,8 s: el final nominal de
 - **Fuentes.** Rameau: Mutopia-2013/02/21-407, dominio público, sobre Durand 1895 (`https://www.mutopiaproject.org/ftp/RameauJP/sauvages/`; MIDI `2e68b87d…`). Schumann: Mutopia-2006/01/01-354, dominio público, sobre «Leichte Stücke», 1900 (`https://www.mutopiaproject.org/ftp/SchumannR/O15/SchumannOp15No01/`; MIDI `e58e708a…`). Bach: notas copiadas a mano de la página 8 de `https://archive.org/details/imslp-opfer-bwv-1079-bach-johann-sebastian` (PDF `bc9053ce…`); esa edición moderna no declara licencia, así que solo se toman las notas de Bach, no la página. Comprobado: la segunda voz de la partitura es la primera al revés, nota por nota.
 - **Descartadas:** el saltarello de Galilei (el bajo repite lo mismo 32 compases) y «Fine Knacks for Ladies» de Dowland (sin edición libre a mano).
 - Ninguna abre la puerta sin la Escucha y la elección de la persona.
+
+## Sugerencia de la persona: tribu de orcos (2026-12-24)
+
+Sus palabras: «al ser algo de tarkor...creo que le va mas musica tipo rol...es decir....mas algo gutural tipo tribu con tambores...como una tribu de orcos? no se si me explico...pero armonioso...es una sugerencia».
+
+- **Estado:** propuesta de `muestra-8` pendiente de su respuesta (Q-27). No descarta `muestra-5..7`, que siguen sin Escucha.
+- **Choca con los vetos** de la petición (sin batería, golpes ni efectos). Solo la persona los levanta; si lo hace, se apunta en la hoja de dirección y se avisa al Origen.
+- **Material grabado que ya está en los bancos:** tambor grande de mano, maza y baquetas, tambor de tronco, tuba, trombones, chelos y contrabajo con arco (VSCO 2); bombos, tambor de marco y didgeridoo (VCSL).
+- **Voces:** ninguna en los tres bancos. Un coro grave pide otra fuente con licencia comprobada, o voces grabadas por la persona.

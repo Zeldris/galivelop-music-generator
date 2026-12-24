@@ -26,3 +26,8 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - `prototipo/sa3.py`: su ficha no lleva `final.segundos` ni `huellas_audio.wav`, así que la puerta la rechaza (las muestras SA3 van solo con `huella`); `environment()` corre antes de tomar el candado.
 - `prototipo/sonido.py`: `hacer` borra entera la carpeta `muestreado/trabajo/`, también lo que otros scripts tengan dentro; que use `trabajo/sonido`.
 - `prototipo/sonido.py`: en el arpa, fa sostenido 4 y sol 4 alternan unos 5 dB entre tomas a la misma fuerza; se nota en `muestra-6` y `muestra-7` (`voz.py` lo compensa por su cuenta).
+- `prototipo/marca.py` (revisión del 2026-12-24, leves): `check_audio` no mira códec, Hz ni canales, y ninguna prueba fija los valores del encargo (3,2, 6 y 8 s; -1 dBTP); `check_motifs` no comprueba `antes` (que
+  empiece antes del apoyo y no deje un bajo que no sea do); `--video` más corto que la forma no avisa; `--sobre` con dos vídeos del mismo nombre deja uno, y con `entrada` no hace nada.
+- `prototipo/test_marca.py`: la parte de numpy (`background`, `fades`, `inside`) y `on_picture` no se ejecutan en ninguna prueba; ningún cierre prueba los tiempos desordenados.
+- `motor/muestreado.md`, «El sonido de marca»: las descargas no crean `~/.local/share/galivelop-audio/ambiente`; si el `cd` falla, caen en la carpeta actual (`mkdir -p` y `&&`).
+- `prototipo/presentacion.py`: si `make` falla al sustituir los movimientos, quedan mezclados viejos y nuevos y sin ficha; `marca.swap` ya lo resuelve para el sonido de marca.

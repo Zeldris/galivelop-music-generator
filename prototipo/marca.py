@@ -2,8 +2,8 @@
 """El sonido de marca de P-afnkdj (GVMG-5): un motivo propio de cuatro notas sobre un fondo grabado. La entrada, en tres candidatas, y el cierre.
 
   python3 marca.py comprobar [--base <carpeta>] [--ambiente <carpeta>]
-  python3 marca.py hacer entrada --salida <carpeta> [--video <mp4>] [--base <carpeta>] [--ambiente <carpeta>]
-  python3 marca.py hacer cierre --salida <carpeta> [--video <mp4>] [--sobre <mp4> ...] [--base <carpeta>] [--ambiente <carpeta>]
+  python3 marca.py hacer entrada --salida <carpeta> [--video <mp4>] [--base <carpeta>] [--ambiente <carpeta>] [--rehacer]
+  python3 marca.py hacer cierre --salida <carpeta> [--video <mp4>] [--sobre <mp4> ...] [--base <carpeta>] [--ambiente <carpeta>] [--rehacer]
 
 No es una entrega: aprueba la persona tras la Escucha. De las candidatas eligió `entrada-1` (Q-25); los dos cierres son su motivo, más lento y resuelto en
 do. De cada pieza salen la mezcla, el motivo y el fondo, que sumados dan la mezcla; con `--video` (la muestra muda), también montada sobre la imagen, y
@@ -11,12 +11,14 @@ con `--sobre` (vídeos con su sonido), el cierre de 8 s sumado a su final. `--sa
 Instrumentos, sala y mezcla: los de `sonido.py`. De dónde salen las grabaciones del fondo: `motor/muestreado.md`.
 """
 import argparse
+import array
 import hashlib
 import json
 import shutil
 import subprocess
 import sys
 import tempfile
+import wave
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))     # dentro de la imagen se corre con -I
@@ -54,6 +56,7 @@ FORMS = {
 FAMILIES = {"entrada": "candidatas_de_entrada", "cierre": "cierres"}      # lo que se hace de una vez, y su nombre en la ficha
 CHOSEN = "entrada-1"
 TRIAL_S = 16                          # s del final de un vídeo en los que se prueba el cierre
+SUM_LSB = 3                           # LSB de 24 bits que puede separar la mezcla de motivo + fondo: lo que deja el redondeo
 
 # `motivo`: (nota, segundo). La última es la de apoyo. `debajo`: lo que suena con ella: (voz, nota); `antes`: lo que suena antes: (voz, nota, segundo).
 # `fuerzas`: una por nota del motivo; sin ellas, `FORCE` y `LAST_FORCE`. En los cierres compensan que el arpa tiene el sol 4 grabado más fuerte.
@@ -257,6 +260,71 @@ def check_audio(name, seconds, level, form):
         raise SystemExit(f"{name}: {seconds} s, {level}; tenían que ser {form['dura']} s, {form['lufs']} LUFS ±0,3 y {PEAK} dBTP como mucho, sin limitador")
 
 
+def samples(path):
+    """Las muestras de un WAV de 24 bits, en enteros de 32 (las de 24, por 256). Sin numpy: fuera de la imagen no lo hay."""
+    with wave.open(str(path), "rb") as wav:
+        if wav.getsampwidth() != 3:
+            raise SystemExit(f"{path}: no es de 24 bits")
+        raw = wav.readframes(wav.getnframes())
+    wide = bytearray(len(raw) // 3 * 4)
+    wide[1::4], wide[2::4], wide[3::4] = raw[0::3], raw[1::3], raw[2::3]
+    found = array.array("i", bytes(wide))
+    if sys.byteorder == "big":
+        found.byteswap()
+    return found
+
+
+def check_sum(folder, name):
+    """Para si, en los WAV que se entregan, motivo + fondo no da la mezcla."""
+    mix, motif, behind = (samples(Path(folder) / f"{name}{end}.wav") for end in ("", "-motivo", "-fondo"))
+    if not len(mix) == len(motif) == len(behind):
+        raise SystemExit(f"{name}: mezcla, motivo y fondo no duran lo mismo")
+    worst = max((abs(a + b - m) for m, a, b in zip(mix, motif, behind)), default=0) / 256
+    if worst > SUM_LSB:
+        raise SystemExit(f"{name}: motivo + fondo no suman la mezcla: se separan {worst:.0f} LSB de 24 bits y el máximo son {SUM_LSB}")
+
+
+def outputs(kind, out):
+    """Los audios y vídeos que hay en `out` de las piezas de la familia."""
+    ends = (".wav", ".mp4", "-*.wav", "-*.mp4")
+    return [path for name in family(kind) for end in ends for path in sorted(Path(out).glob(f"{name}{end}"))]
+
+
+def check_folder(out, kind, redo=False):
+    """No pisa la ficha de otra cosa y, sin `redo`, tampoco lo ya hecho (ni sus audios, aunque falte la ficha)."""
+    path = Path(out) / "fuentes.json"
+    if path.exists():
+        try:
+            card = json.loads(path.read_text())
+        except ValueError:
+            card = None
+        if not isinstance(card, dict) or FAMILIES[kind] not in card:
+            raise SystemExit(f"{path} no es una ficha de «marca.py hacer {kind}»: elige otra carpeta en --salida")
+    if not redo and (path.exists() or outputs(kind, out)):
+        raise SystemExit(f"en {out} ya hay salidas de «marca.py hacer {kind}»: para sustituirlas, --rehacer")
+
+
+def swap(new, out, kind):
+    """Cambia las salidas de la familia en `out` por las de `new`, la ficha la última. Si algo falla, quedan las de antes."""
+    before = [p for p in (out / "fuentes.json", *outputs(kind, out)) if p.exists()]
+    # Fuera de la carpeta temporal de `new`: si tampoco se pudieran devolver, no se borran con ella.
+    old = Path(tempfile.mkdtemp(dir=out, prefix=".viejas-"))
+    moved = []
+    try:
+        for path in before:
+            path.replace(old / path.name)
+            moved.append((path, old / path.name))
+        for path in sorted(new.iterdir(), key=lambda p: (p.name == "fuentes.json", p.name)):
+            path.replace(out / path.name)
+            moved.append((path, out / path.name))
+    except BaseException:
+        for origin, target in reversed(moved):
+            target.replace(origin)
+        old.rmdir()
+        raise
+    shutil.rmtree(old, ignore_errors=True)
+
+
 def cut_sources(ambient, work, kinds):
     """El trozo de cada grabación, a 48 kHz. Las olas llevan 1 s de más delante, que se quita tras filtrar."""
     for kind in kinds:
@@ -280,12 +348,12 @@ def on_the_end(film, wav, out):
     if cut < 0 or delay < 0:
         raise SystemExit(f"{film} dura menos de {TRIAL_S} s, o la pieza dura más")
     arreglos.ffmpeg("-ss", f"{cut:.3f}", "-i", film, "-i", wav, "-filter_complex",
-                    f"[1:a]adelay={delay}:all=1[b];[0:a][b]amix=inputs=2:duration=first:normalize=0[a]", "-map", "0:v:0", "-map", "[a]", "-t", TRIAL_S,
+                    f"[1:a]adelay={delay}:all=1[b];[0:a][b]amix=inputs=2:duration=longest:normalize=0[a]", "-map", "0:v:0", "-map", "[a]", "-t", TRIAL_S,
                     "-c:v", "libx264", "-crf", 20, "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "384k", "-movflags", "+faststart", out)
     return sonido.loudness(out)
 
 
-def make(kind, base, ambient, out, video=None, over=()):
+def make(kind, base, ambient, out, video=None, over=(), redo=False):
     check_motifs()
     sonido.check_outside_repo(out)
     found = problems(base, ambient)
@@ -293,9 +361,7 @@ def make(kind, base, ambient, out, video=None, over=()):
     if found:
         raise SystemExit("No se puede hacer; ver motor/muestreado.md:\n- " + "\n- ".join(found))
     base, out, key = Path(base).resolve(), Path(out).resolve(), FAMILIES[kind]
-    card_path = out / "fuentes.json"
-    if card_path.exists() and key not in json.loads(card_path.read_text()):
-        raise SystemExit(f"{card_path} no es una ficha de «marca.py hacer {kind}»: elige otra carpeta en --salida")
+    check_folder(out, kind, redo)
     (base / "trabajo/marca").mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(dir=base / "trabajo/marca"))
     here = Path(__file__).resolve().parent
@@ -326,6 +392,7 @@ def make(kind, base, ambient, out, video=None, over=()):
                 wav = new / f"{name}.wav"
                 seconds, level = sonido.seconds_of(wav), sonido.loudness(wav)
                 check_audio(name, seconds, level, form)
+                check_sum(new, name)
                 if video and form["imagen"] is not None:
                     on_picture(video, wav, form, new / f"{name}.mp4")
                 if form["imagen"] is None:
@@ -335,10 +402,8 @@ def make(kind, base, ambient, out, video=None, over=()):
                     "que": spec["que"], "motivo": [[sonido.note_name(n), at] for n, at in spec["motivo"]],
                     "partes": [dict(zip(("voz", "instrumento", "db", "posicion"), p)) for p in spec["partes"]],
                     "segundos": seconds, **level, **report["piezas"][name], "sha256": hashes, **({"sobre": trials} if trials else {})}
-            card_path.unlink(missing_ok=True)
-            for path in sorted(new.iterdir()):
-                path.replace(out / path.name)
-        card_path.write_text(json.dumps(card, ensure_ascii=False, indent=1) + "\n")
+            (new / "fuentes.json").write_text(json.dumps(card, ensure_ascii=False, indent=1) + "\n")
+            swap(new, out, kind)
         return card
     finally:
         shutil.rmtree(work, ignore_errors=True)
@@ -354,6 +419,7 @@ def main(argv=None):
     parser.add_argument("--video")
     parser.add_argument("--sobre", nargs="+", default=())
     parser.add_argument("--trabajo")
+    parser.add_argument("--rehacer", action="store_true", help="sustituye lo ya hecho de esa familia en --salida")
     args = parser.parse_args(argv)
     if args.orden != "comprobar" and not args.familia:
         parser.error(f"{args.orden} necesita qué hacer: {' o '.join(FAMILIES)}")
@@ -367,7 +433,7 @@ def main(argv=None):
         return 1 if found else 0
     if not args.salida:
         parser.error("hacer necesita --salida")
-    card = make(args.familia, args.base, args.ambiente, args.salida, args.video, args.sobre)
+    card = make(args.familia, args.base, args.ambiente, args.salida, args.video, args.sobre, redo=args.rehacer)
     for name, data in card[FAMILIES[args.familia]].items():
         print(name, json.dumps({k: v for k, v in data.items() if k not in ("muestras", "partes", "sha256")}, ensure_ascii=False))
     return 0

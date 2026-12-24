@@ -27,8 +27,8 @@ Texto completo, con la muestra y los tiempos: `gvsd show P-afnkdj`. **No ha sali
      tiene que bajarla un poco si pide -1 dBTP.
    - Los tiempos ya son datos de cada forma (`FORMS`); el audio de `entrada-1` no ha cambiado (sha256 `cc900aaf…6a05`).
    - Aprobados por la persona, sin cambios (Q-26, 2026-12-24: «perfecto»).
-6. [ ] Entrega con `gvsd deliver` y la ficha `encargos/P-afnkdj.entrega.json`, por la carpeta local como en Q-23. Hasta que el Origen la cierre, no mover ni rehacer `escuchas/marca/`.
-7. [ ] Revisar `marca.py` y `test_marca.py` antes de fusionar a versión.
+6. [x] Entregada con `gvsd deliver` (`b155197`) y la ficha `encargos/P-afnkdj.entrega.json`, por la carpeta local como en Q-23; cerrada por el Origen el 2026-12-24.
+7. [x] Revisados `marca.py` y `test_marca.py`: 4 hallazgos medios, arreglados sin cambiar el audio; los 7 leves, en `docs/records/pending.md`.
 
 ## Mensaje del Origen (2026-12-24, 09:03 UTC)
 
