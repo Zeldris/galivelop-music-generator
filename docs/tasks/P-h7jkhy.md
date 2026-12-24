@@ -42,3 +42,15 @@ Mismo sonido que `sonido-4` (instrumentos grabados), sin limitador. No se añade
   Satie, Mutopia-2012/12/23-39, dominio público, sobre Dover (`https://www.mutopiaproject.org/ftp/SatieE/gymnopedie_3/`; MIDI `fd1dceff…`).
 - **Lo malo de cada una, dicho antes de oírlas:** Bach y Satie son muy conocidas y se han usado mucho debajo de voces; Codax es la menos vista y la más nuestra, pero también la más arriesgada.
 - **Depende de** `agent/GVMG-5-direcciones`: el nivelado del piano se está arreglando ahí y estas muestras usan el mismo código.
+
+## Cómo retomarlo tras un `/clear` (2026-12-24)
+
+Dos encargos estaban en marcha al cerrar la sesión. Antes de repetir nada, mirar si acabaron:
+
+- **Arreglos de `arreglos.py`** (`gw-worker`, `sonnet medium`): worktree `.claude/worktrees/agent-a4ecb1242d2ca0895`, rama `agent/GVMG-5-direcciones`, sin subir. Partía de `6e12ecc`;
+  si hay un commit `fix(GVMG-5)` encima, acabó. Si no, `git status` y `git diff` allí. Los 9 puntos: `.git/review-GVMG-5-direcciones.md` (solo en este equipo).
+  Después: comprobar las medidas, revisión corta del arreglo, `merge-branch.sh`, y apuntar `muestra-5..7` con sus huellas en `encargos/P-ghffwg.direccion.json`.
+- **Notas de Codax:** resultado en `/tmp/claude-1000/s/629257468527/scratchpad/P-h7jkhy-codax/melodia.json` (temporal). Si no está o las notas no se confirman con dos fuentes,
+  `voz-1` se cambia por otra obra y se dice a la persona. Wikimedia limitó las peticiones: no insistir con su API.
+- **MIDI de Bach y Satie:** en `~/.local/share/galivelop-audio/muestreado/obra/` (`BachBWV846Preludio.mid`, `Gymnopedie3.mid`).
+- **Falta:** `voz-1..3` con el código ya arreglado, `encargos/P-h7jkhy.direccion.json` y la Escucha. Las `muestra-5..7` anteriores al arreglo no se dan a escuchar.
