@@ -116,29 +116,38 @@ podman run --rm --network none -v "$PWD":/repo:ro localhost/galivelop-muestreado
 
 ## Las tres muestras que van debajo de una voz (`prototipo/voz.py`)
 
-Para `P-h7jkhy` (`docs/tasks/P-h7jkhy.md`). Mismos bancos e imagen, y tres obras:
+Para `P-h7jkhy` (`docs/tasks/P-h7jkhy.md`). Mismos bancos e imagen, y tres obras: las notas de la cantiga de Codax van escritas en el script
+(`CODAX`; el ritmo es nuestro y sale de una regla que cuenta `codax_voices`) y las otras dos son MIDI de Mutopia (dominio público):
 
 | Archivo en `obra/` | sha256 |
 |---|---|
-| `CodaxCantigaI.json` | `f36c877756f42414fdbb848bb7cf06a9726fa319b5808d9fb0d9cf1ad567a4e8` |
 | `BachBWV846Preludio.mid` | `874e07d0479542971bfceaf420d6117da8d602d89d26eea4610e7dd1ef58bf26` |
 | `Gymnopedie3.mid` | `fd1dceff4da08e997b083acc5b571bebe980bc89421b75b052dbb93ecf06ca23` |
 
-Los dos MIDI son de Mutopia (direcciones en `WORKS`, dentro del script). El JSON son solo las notas de la cantiga por sílabas, que están escritas en
-`docs/tasks/P-h7jkhy.md`; el ritmo es nuestro y sale de una regla que cuenta `codax_voices`.
+```bash
+cd ~/.local/share/galivelop-audio/muestreado/obra
+curl -o BachBWV846Preludio.mid https://www.mutopiaproject.org/ftp/BachJS/BWV846/wtk1-prelude1/wtk1-prelude1.mid
+curl -o Gymnopedie3.mid https://www.mutopiaproject.org/ftp/SatieE/gymnopedie_3/gymnopedie_3.mid
+```
 
 ```bash
 python3 prototipo/voz.py comprobar
 gvrun hold cpu --app gvmg -- python3 prototipo/voz.py hacer --salida <carpeta> --video <borrador.mp4>
 ```
 
-Unos 3 minutos las tres; `--muestra voz-1` hace solo esa, al mismo volumen, y conserva lo apuntado de las otras. `--salida` va fuera del repo.
-Escribe, por muestra, WAV y MP3 (la música sola, -20 LUFS, sin limitador), `-con-voz.mp4` (mezclada como la mezcla el vídeo: 18 LU por debajo de la
-voz, y sube al callar) y `-sola.mp4`, además de `fuentes.json` con las marcas y los niveles medidos y la huella del borrador usado.
+Unos 3 minutos las tres; `--muestra voz-1` hace solo esa, al mismo volumen, y conserva lo apuntado de las otras. `--salida` va fuera del repo, y
+se niega si en ella hay un `fuentes.json` de otro script.
+Escribe, por muestra, WAV y MP3 (la música sola, -20 LUFS, sin limitador), `-con-voz.mp4` (mezclada como la mezcla el vídeo: la música por debajo
+de la voz, y sube al callar) y `-sola.mp4`, además de `fuentes.json` con las marcas y los niveles medidos y la huella del borrador usado.
+
+`--margen` son los LU que la música queda bajo la voz mientras hay voz: 18 sin él, de 6 a 40; menos es música más alta. La ficha apunta el de cada
+muestra (`con_voz.margen_lu`).
 
 `LEAD` son los segundos que el borrador lleva delante y `VIDEO_S`, lo que dura. Si el borrador cambia de duración o la voz no acaba donde se
-espera, el script se para: se miran esos dos datos antes de seguir. También se para con un hueco de 0,5 s, una marca a más de 0,2 s o una parte
-cortada en seco. Cada toma se nivela por lo que suena tras el filtro: en el arpa, dos tomas de la misma nota se separaban 5 dB.
+espera, el script se para: se miran esos dos datos antes de seguir. También se para con un hueco de 0,5 s o una parte cortada en seco; con una
+marca a más de 0,2 s en las notas, sin un ataque claro en el audio o con él a más de 0,06 s; y si la mezcla con la voz no queda en -14 ±1 LUFS, pasa
+de -1 dBTP o deja la música a más de 1 LU por encima de lo pedido. En un arpegio seguido el audio no distingue la nota de la marca de su vecina: de
+eso responden las notas. Cada toma se nivela por lo que suena tras el filtro: en el arpa, dos tomas de la misma nota se separaban 5 dB.
 
 ## Disco
 

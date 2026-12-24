@@ -2,15 +2,17 @@
 """Tres muestras de dirección de P-h7jkhy (GVMG-5, Q-17): música para ir debajo de una voz.
 
   python3 voz.py comprobar [--muestra voz-1] [--base <carpeta>]
-  python3 voz.py hacer --salida <carpeta> --video <mp4> [--muestra voz-1] [--base <carpeta>]
+  python3 voz.py hacer --salida <carpeta> --video <mp4> [--muestra voz-1] [--margen 18] [--base <carpeta>]
 
 No es una entrega ni una elección: la Dirección la elige la persona tras la Escucha. `--video` es el borrador con la voz; se usan sus últimos
-`LENGTH` segundos. No se añaden ni se cambian notas de las obras, salvo doblar u octavar el bajo: lo que se deja sin tocar y lo que cambia de octava
+`LENGTH` segundos. `--margen` son los LU que la música queda bajo la voz mientras hay voz. No se añaden ni se cambian notas de las obras, salvo doblar u octavar el bajo: lo que se deja sin tocar y lo que cambia de octava
 lo cuenta `fuentes.json`. Los instrumentos, la sala y la mezcla son los de `sonido.py`; el plan, `docs/tasks/P-h7jkhy.md`.
 """
 import argparse
 import hashlib
+import itertools
 import json
+import math
 import random
 import re
 import shutil
@@ -29,8 +31,10 @@ VIDEO_S = 79.4                        # lo que dura ese archivo: si cambia, LEAD
 OPEN, FREE = 28.32, 36.94             # en segundos de la muestra: se abre un poco; la voz ha acabado
 FADE_S = 2.0                          # el fundido del final, sobre la última nota sonando
 LUFS, PEAK = -20.0, -1.0              # fijos: hecha sola o con las otras, una muestra sale al mismo volumen
-SLACK = 0.2                           # s: margen de cada marca
+SLACK = 0.2                           # s: margen de cada marca en los eventos, y del final de la voz
 NEAR = 0.1                            # s a cada lado en que se busca el ataque de una marca: menos de medio paso del arpegio de Bach
+AUDIO_SLACK = 0.06                    # s: margen de la marca en el audio; tiene que ser menor que NEAR (en voz-1..3 se aparta 0,041 como mucho)
+MIN_RISE = 2.5                        # dB que sube la energía en un ataque claro: en voz-1..3, de 3,1 a 12,3; en un sonido seguido, 0
 GAP_S, GAP_DB = 0.5, 36               # hueco: medio segundo a 36 dB por debajo del volumen de la pista (lo que mira el montaje del vídeo)
 BAND = (300, 3000)                    # Hz: la zona de la voz
 SEED = sonido.SEED
@@ -39,6 +43,7 @@ SEED = sonido.SEED
 VOICE = -16                           # LUFS de la voz antes de la ganancia final
 PAUSE, MARGIN = 6, 18                 # LU de la música bajo la voz cuando nadie habla, y mientras se habla
 BRIDGE = 1.5                          # s: una pausa más corta no trae la música de vuelta
+MARGINS = (PAUSE, 40)                 # entre qué valores se puede pedir otro margen que `MARGIN`
 DOWN, HOLD, UP = 0.3, 0.5, 0.5        # s: baja antes de la voz; espera y vuelve a subir después
 MASTER, CEILING = -14, -1.5           # LUFS del vídeo y techo del limitador
 
@@ -54,8 +59,7 @@ WORKS = {
     "voz-1": {"obra": "Ondas do mar de Vigo, cantiga I", "autor": "Martin Codax (s. XIII)", "tonalidad": "modo de sol (final sol, sin alteraciones)",
               "edicion": "alturas medievales leídas en dos ediciones modernas, la de Ferreira y la de Anglès, que tienen derechos: no se usan ni su "
                          "ritmo ni sus imágenes. El ritmo es nuestro. Sin contrastar con el manuscrito",
-              "url": "https://cantigas.fcsh.unl.pt/", "licencia": "obra en dominio público", "archivo": "obra/CodaxCantigaI.json",
-              "sha256": "f36c877756f42414fdbb848bb7cf06a9726fa319b5808d9fb0d9cf1ad567a4e8"},
+              "url": "https://cantigas.fcsh.unl.pt/", "licencia": "obra en dominio público"},
     "voz-2": {"obra": "Preludio en do mayor, BWV 846, compases 24-35", "autor": "Johann Sebastian Bach (1685-1750)", "tonalidad": "do mayor",
               "edicion": "Mutopia-2011/09/12-5, edición de origen sin declarar", "licencia": "dominio público",
               "url": "https://www.mutopiaproject.org/ftp/BachJS/BWV846/wtk1-prelude1/", "archivo": "obra/BachBWV846Preludio.mid",
@@ -73,13 +77,21 @@ WORKS = {
 VERSES_END, CEDO, LAST_G, CODAX_END = 38.5, 56.5, 64.5, 70.5
 
 
-def codax_voices(data):
+# Las notas de la cantiga por sílabas («·» las separa; en minúscula, la nota de adorno). Solo las alturas: el ritmo lo pone `codax_voices`.
+CODAX = {
+    "verso1": "G4 A4 · C5 · B4 C5 D5 C5 · C5 B4 A4 · C5 · B4 C5 D5 C5 B4 A4 B4 a4 · A4 G4",
+    "verso2": "A4 · C5 · B4 C5 D5 C5 · C5 B4 A4 · C5 · B4 C5 D5 C5 · D5 C5 B4 A4 B4 a4 · A4 G4",
+    "refran": "G4 A4 · B4 A4 A4 g4 · G4 F4 · G4 A4 · C5 · B4 C5 D5 C5 · D5 C5 C5 B4 A4 B4 a4 · A4 G4",
+}
+
+
+def codax_voices(text=CODAX):
     """Bajo la voz, una nota por sílaba (la primera), dos octavas por debajo de lo escrito; desde la marca, el refrán entero, una por debajo.
 
     El ritmo sale de una regla propia: en los versos, la sílaba dura más cuantas más notas llevaba; en el refrán todas las notas son iguales, algo más
     larga la última de cada sílaba, mucho más la que cierra la primera mitad, y la mitad la nota de adorno."""
-    phrases = json.loads(data)["frases"]
-    pitch = {i: [[sonido.note_number(n) for n in s["notas"]] for s in phrases[i]] for i in ("verso1", "verso2", "refran")}
+    written_as = {i: [s.split() for s in text[i].split("·")] for i in ("verso1", "verso2", "refran")}
+    pitch = {i: [[sonido.note_number(n[0].upper() + n[1:]) for n in s] for s in phrase] for i, phrase in written_as.items()}
     low, at = [], 0.0
     for verse in ("verso1", "verso2"):
         for syllable in pitch[verse][:-1]:
@@ -92,7 +104,7 @@ def codax_voices(data):
     quiet, song, last_syllable = len(low), [], len(pitch["refran"]) - 1
     verses_end = at
     for k, syllable in enumerate(pitch["refran"]):
-        ornaments, start = phrases["refran"][k].get("plica_indices", []), at
+        ornaments, start = [i for i, n in enumerate(written_as["refran"][k]) if n[0].islower()], at
         for i, note in enumerate(syllable):
             final = i == len(syllable) - 1
             length = 0.5 if i in ornaments else 2.5 if final and k == 2 else 1.5 if final or k == last_syllable else 1.0
@@ -233,11 +245,15 @@ def perform(name, voices, seed=SEED):
 
 
 def load_pieces(base, names):
-    return {name: PIECES[name]["voces"]((Path(base) / WORKS[name]["archivo"]).read_bytes()) for name in names}
+    pieces = {}
+    for name in names:
+        work, voices = WORKS[name], PIECES[name]["voces"]
+        pieces[name] = voices((Path(base) / work["archivo"]).read_bytes()) if "archivo" in work else voices()
+    return pieces
 
 
 def problems(base, names):
-    works = [WORKS[name] for name in names]
+    works = [WORKS[name] for name in names if "archivo" in WORKS[name]]      # las notas de la cantiga van escritas aquí
     found = sonido.missing(base, works=works, reach={})
     if found:
         return found
@@ -279,6 +295,26 @@ def ending(path):
 def level(x, a, b):
     import numpy as np
     return round(float(10 * np.log10(np.mean(x[int(a * sonido.RATE):int(b * sonido.RATE)] ** 2) + 1e-12)), 1)
+
+
+def onset(mono, at, window=NEAR):
+    """(segundo, dB) del ataque más fuerte cerca de `at`: donde más sube la energía de las diferencias (10 ms a cada lado), y cuánto sube.
+
+    Como `arreglos.onset_near`, que solo dice dónde: ahí siempre hay un máximo, aunque no haya ningún ataque."""
+    size, hop = int(0.01 * sonido.RATE), int(0.001 * sonido.RATE)
+    first, end = max(int((at - window) * sonido.RATE), size), int((at + window) * sonido.RATE)
+    x = [float(v) for v in mono[first - size:end + size + 1]]
+    power = [0.0, *itertools.accumulate((b - a) ** 2 for a, b in zip(x, x[1:]))]
+
+    def rise(i):
+        return (power[i + size] - power[i] + 1e-12) / (power[i] - power[i - size] + 1e-12)
+    best = max(range(size, min(end - first + size, len(power) - size), hop), key=rise)
+    return (first - size + best) / sonido.RATE, 10 * math.log10(rise(best))
+
+
+def edges_of(layers):
+    """Los límites de fuerza de cada capa, como en `sonido.sfz`."""
+    return [0] + [round(40 + 60 * i / layers) for i in range(1, layers)] + [128]
 
 
 def even_takes(facts, heard, near=4):
@@ -325,7 +361,7 @@ def level_takes(base, work, facts, instrument, played):
         if str(path) not in facts:
             facts[str(path)] = {**sonido.measure_sample(path, root, sonido.WIDTH), "width": sonido.WIDTH}
     # Una fuerza por capa y nota: la media de las que se tocan. Todas a la misma, para comparar notas y no matices.
-    edges = [0] + [round(40 + 60 * i / len(spec["capas"])) for i in range(1, len(spec["capas"]))] + [128]      # como en `sonido.sfz`
+    edges = edges_of(len(spec["capas"]))
     out = {}
     for low, high in zip(edges, edges[1:]):
         mine = [(n, v) for n, v, *_ in played if low <= v < high]
@@ -368,8 +404,9 @@ def inside(base, work, names):
         marks = {}
         for mark, at in (("se_abre", OPEN), ("voz_acabada", FREE)):
             near = [begin for notes in heard for _, _, begin, _ in notes if abs(begin - at) < 0.03]
+            heard_at, rise = onset(mix.mean(1), at)
             marks[mark] = {"s_previsto": at, "s_en_el_encargo": round(FROM + at, 2), "s_en_los_eventos": round(min(near), 3) if near else None,
-                           "s_medido_en_el_audio": round(arreglos.onset_near(mix, at, NEAR), 3)}
+                           "s_medido_en_el_audio": round(heard_at, 3), "subida_db": round(rise, 1)}
         report["muestras"][name] = {
             **about, "marcas": marks, "bandas": sonido.shares(mix, sonido.RATE),
             "zona_de_la_voz_300_3000_hz": {"mientras_hay_voz": band_share(mix, 0, FREE), "antes_de_la_marca": band_share(mix, 0, OPEN),
@@ -418,14 +455,14 @@ def check_voice_end(spans):
         raise SystemExit(f"la voz del borrador acaba en {end} s de la muestra y se esperaba en {FREE}: ¿ha cambiado el montaje, o ya lleva música?")
 
 
-def mix_with_voice(voice, music, folder, out):
-    """Deja en `out` la voz con la música debajo y devuelve lo medido."""
+def mix_with_voice(voice, music, folder, out, margin=MARGIN):
+    """Deja en `out` la voz con la música `margin` LU por debajo y devuelve lo medido."""
     said = sonido.loudness(voice)["lufs"]
     spans = speech(silences(voice, said - 25, 0.25))
     check_voice_end(spans)
     voice_gain, music_gain = VOICE - said, VOICE - PAUSE - sonido.loudness(music)["lufs"]
     under, talk, pre = folder / "debajo.wav", folder / "habla.wav", folder / "suma.wav"
-    arreglos.ffmpeg("-i", music, "-af", f"asetnsamples=n=480,volume={music_gain:.2f}dB:precision=float,volume='{envelope(spans)}':eval=frame:precision=float",
+    arreglos.ffmpeg("-i", music, "-af", f"asetnsamples=n=480,volume={music_gain:.2f}dB:precision=float,volume='{envelope(spans, margin - PAUSE)}':eval=frame:precision=float",
                     "-c:a", "pcm_f32le", under)
     arreglos.ffmpeg("-i", voice, "-af", f"volume={voice_gain:.2f}dB:precision=float", "-c:a", "pcm_f32le", talk)
     arreglos.ffmpeg("-i", talk, "-i", under, "-filter_complex", "amix=inputs=2:duration=longest:normalize=0", "-t", LENGTH, "-c:a", "pcm_f32le", pre)
@@ -446,14 +483,54 @@ def mix_with_voice(voice, music, folder, out):
         if abs(off) < 0.2:
             break
         gain += off
-    return {"lu_de_la_voz_a_la_musica": round(levels[0] - levels[1], 1), "tramos_con_voz_s": [[round(a, 2), round(b, 2)] for a, b in spans]}
+    return {"margen_lu": margin, "lu_de_la_voz_a_la_musica": round(levels[0] - levels[1], 1), "tramos_con_voz_s": [[round(a, 2), round(b, 2)] for a, b in spans]}
 
 
 def check_marks(name, marks):
     for mark, found in marks.items():
-        for key in ("s_en_los_eventos", "s_medido_en_el_audio"):
-            if found[key] is None or abs(found[key] - found["s_previsto"]) > SLACK:
+        def wrong(key, slack):
+            if found[key] is None or abs(found[key] - found["s_previsto"]) > slack:
                 raise SystemExit(f"{name}: la marca «{mark}» se pide en {found['s_previsto']} s y {key} da {found[key]}")
+        wrong("s_en_los_eventos", SLACK)
+        if found["subida_db"] < MIN_RISE:
+            raise SystemExit(f"{name}: la marca «{mark}» no tiene un ataque claro cerca: la energía sube {found['subida_db']} dB y hacen falta {MIN_RISE}")
+        wrong("s_medido_en_el_audio", AUDIO_SLACK)
+
+
+def check_mix(name, mixed, together, margin):
+    """`mixed`: lo que da `mix_with_voice`; `together`: el volumen y el pico del archivo ya codificado."""
+    if abs(together["lufs"] - MASTER) > 1:
+        raise SystemExit(f"{name}: con la voz sale a {together['lufs']} LUFS y tenían que ser {MASTER} ±1")
+    if together["pico"] > PEAK:
+        raise SystemExit(f"{name}: con la voz el pico es {together['pico']} dBTP y el máximo son {PEAK}")
+    if mixed["lu_de_la_voz_a_la_musica"] < margin - 1:
+        raise SystemExit(f"{name}: la música queda a {mixed['lu_de_la_voz_a_la_musica']} LU de la voz y se pedían {margin}")
+
+
+def margin_of(value):
+    """El `--margen` pedido."""
+    low, high = MARGINS
+    try:
+        number = float(value)
+    except ValueError:
+        number = math.nan
+    if not low <= number <= high:
+        raise argparse.ArgumentTypeError(f"el margen va de {low} a {high} LU y se pide {value}")
+    return int(number) if number == int(number) else number
+
+
+def noted_samples(out):
+    """Las muestras ya apuntadas en la ficha de `out`; se niega si la ficha no es de este script, para no pisarla."""
+    path = Path(out) / "fuentes.json"
+    if not path.exists():
+        return {}
+    try:
+        samples = json.loads(path.read_text())["muestras"]
+    except (ValueError, KeyError, TypeError):
+        samples = None
+    if not (isinstance(samples, dict) and samples and set(samples) <= set(PIECES)):
+        raise SystemExit(f"{path} no es una ficha de voz.py (la de otro script, o no se puede leer): elige otra carpeta en --salida")
+    return samples
 
 
 def check_video(video):
@@ -466,10 +543,11 @@ def check_video(video):
     return video
 
 
-def make(base, out, video, names):
+def make(base, out, video, names, margin=MARGIN):
     video = check_video(video)
     sonido.check_length(LENGTH, "la muestra")
     sonido.check_outside_repo(out)
+    noted = noted_samples(out)
     found = problems(base, names)
     if found:
         raise SystemExit("No se puede tocar; instálalo como dice motor/muestreado.md:\n- " + "\n- ".join(found))
@@ -495,42 +573,43 @@ def make(base, out, video, names):
                 "que_es": "Tres muestras de dirección. No son entregas y nadie las ha oído todavía: las cifras son hechos, no calidad.",
                 "cadena": {"interprete": "sfizz_render 1.2.3", "semilla": SEED, "limitador_de_la_musica": "no hay", "objetivo_lufs": LUFS, "fundido_s": [LENGTH - FADE_S, LENGTH],
                            "por_instrumento": {n: {k: sonido.INSTRUMENTS[n][k] for k in ("banco", "corte", "eq", "ataque", "caida")} for n in SPAN},
-                           "con_voz": f"como la mezcla el vídeo: voz a {VOICE} LUFS, música a {MARGIN} LU por debajo mientras hay voz y a {PAUSE} cuando calla, y todo a "
-                                      f"{MASTER} LUFS con un limitador a {CEILING} dB"},
-                "bancos": sonido.BANKS, "muestras": {}}
-        if card_path.is_file():                      # al rehacer una sola, las otras siguen apuntadas
-            card["muestras"] = json.loads(card_path.read_text())["muestras"]
+                           "con_voz": f"como la mezcla el vídeo: voz a {VOICE} LUFS, música por debajo los LU de `con_voz.margen_lu` de cada muestra ({MARGIN} por defecto) "
+                                      f"mientras hay voz y {PAUSE} cuando calla, y todo a {MASTER} LUFS con un limitador a {CEILING} dB"},
+                "bancos": sonido.BANKS, "muestras": noted}                  # al rehacer una sola, las otras siguen apuntadas
         source = {"archivo": video.name, "segundos": VIDEO_S, "delante_s": LEAD, "desde_s": round(FROM + LEAD, 2), "hasta_s": round(FROM + LEAD + LENGTH, 2),
                   "sha256": hashlib.sha256(film.read_bytes()).hexdigest()}
-        new = work / "nuevas"
-        new.mkdir()
-        for name in names:
-            raw, wav, mp3 = work / f"{name}.f32.wav", new / f"{name}.wav", new / f"{name}.mp3"
-            arreglos.ffmpeg("-i", raw, "-af", f"volume={LUFS - sonido.loudness(raw)['lufs']:.3f}dB:precision=double", "-ar", sonido.RATE, "-c:a", "pcm_s24le", wav)
-            arreglos.ffmpeg("-i", wav, "-c:a", "libmp3lame", "-b:a", "320k", mp3)
-            final, seconds, data = sonido.loudness(wav), sonido.seconds_of(wav), report["muestras"][name]
-            if abs(seconds - LENGTH) > 0.001 or final["pico"] > PEAK or abs(final["lufs"] - LUFS) > 0.3:
-                raise SystemExit(f"{name}: {seconds} s, {final}; tenían que ser {LENGTH} s, {LUFS} LUFS ±0,3 y {PEAK} dBTP como mucho")
-            check_marks(name, data["marcas"])
-            gaps = silences(wav, final["lufs"] - GAP_DB, GAP_S)
-            if gaps:
-                raise SystemExit(f"{name}: huecos de {GAP_S} s o más: {gaps}")
-            mixed = mix_with_voice(voice, wav, work, work / "mezcla.wav")
-            for sound, kind in ((work / "mezcla.wav", "con-voz"), (wav, "sola")):
-                arreglos.ffmpeg("-i", picture, "-i", sound, "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-b:a", "384k", "-t", LENGTH,
-                                "-movflags", "+faststart", new / f"{name}-{kind}.mp4")
-            together = sonido.loudness(new / f"{name}-con-voz.mp4")
-            card["muestras"][name] = {
-                "que": PIECES[name]["que"], "fuente": WORKS[name], "partes": [dict(zip(("voz", "instrumento", "db", "posicion"), p)) for p in PIECES[name]["partes"]],
-                "tempo": tempo_of(name), "segundos": seconds, **final, "huecos": gaps, "borrador": source,
-                "con_voz": {**mixed, "lufs": together["lufs"], "pico": together["pico"]}, **data,
-                "afinacion_corregida_solo_25_cents": [p for p in report["dudosas"] if any(p in v for v in data["muestras"].values())],
-                "sha256": {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(new.glob(f"{name}[.-]*"))}}
-        card["muestras"] = dict(sorted(card["muestras"].items()))
-        (new / "fuentes.json").write_text(json.dumps(card, ensure_ascii=False, indent=1) + "\n")
-        # Primero los audios y al final la ficha: si algo falla antes, en `out` sigue lo de antes.
-        for path in sorted(new.iterdir(), key=lambda p: p.name == "fuentes.json"):
-            shutil.move(path, out / path.name)
+        # Se prepara aparte, dentro de `out` para que el traslado sea un cambio de nombre.
+        with tempfile.TemporaryDirectory(dir=out, prefix=".nuevas-") as folder:
+            new = Path(folder)
+            for name in names:
+                raw, wav, mp3 = work / f"{name}.f32.wav", new / f"{name}.wav", new / f"{name}.mp3"
+                arreglos.ffmpeg("-i", raw, "-af", f"volume={LUFS - sonido.loudness(raw)['lufs']:.3f}dB:precision=double", "-ar", sonido.RATE, "-c:a", "pcm_s24le", wav)
+                arreglos.ffmpeg("-i", wav, "-c:a", "libmp3lame", "-b:a", "320k", mp3)
+                final, seconds, data = sonido.loudness(wav), sonido.seconds_of(wav), report["muestras"][name]
+                if abs(seconds - LENGTH) > 0.001 or final["pico"] > PEAK or abs(final["lufs"] - LUFS) > 0.3:
+                    raise SystemExit(f"{name}: {seconds} s, {final}; tenían que ser {LENGTH} s, {LUFS} LUFS ±0,3 y {PEAK} dBTP como mucho")
+                check_marks(name, data["marcas"])
+                gaps = silences(wav, final["lufs"] - GAP_DB, GAP_S)
+                if gaps:
+                    raise SystemExit(f"{name}: huecos de {GAP_S} s o más: {gaps}")
+                mixed = mix_with_voice(voice, wav, work, work / "mezcla.wav", margin)
+                for sound, kind in ((work / "mezcla.wav", "con-voz"), (wav, "sola")):
+                    arreglos.ffmpeg("-i", picture, "-i", sound, "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-b:a", "384k", "-t", LENGTH,
+                                    "-movflags", "+faststart", new / f"{name}-{kind}.mp4")
+                together = sonido.loudness(new / f"{name}-con-voz.mp4")
+                check_mix(name, mixed, together, margin)
+                card["muestras"][name] = {
+                    "que": PIECES[name]["que"], "fuente": WORKS[name], "partes": [dict(zip(("voz", "instrumento", "db", "posicion"), p)) for p in PIECES[name]["partes"]],
+                    "tempo": tempo_of(name), "segundos": seconds, **final, "huecos": gaps, "borrador": source,
+                    "con_voz": {**mixed, "lufs": together["lufs"], "pico": together["pico"]}, **data,
+                    "afinacion_corregida_solo_25_cents": [p for p in report["dudosas"] if any(p in v for v in data["muestras"].values())],
+                    "sha256": {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(new.glob(f"{name}[.-]*"))}}
+            card["muestras"] = dict(sorted(card["muestras"].items()))
+            (new / "fuentes.json").write_text(json.dumps(card, ensure_ascii=False, indent=1) + "\n")
+            # La ficha vieja se retira antes y la nueva va la última: si el traslado falla, no quedan audios nuevos con la ficha vieja.
+            card_path.unlink(missing_ok=True)
+            for path in sorted(new.iterdir(), key=lambda p: p.name == "fuentes.json"):
+                path.replace(out / path.name)
         return {name: card["muestras"][name] for name in names}
     finally:
         shutil.rmtree(work, ignore_errors=True)
@@ -543,6 +622,7 @@ def main(argv=None):
     parser.add_argument("--base", default=str(sonido.BASE))
     parser.add_argument("--salida")
     parser.add_argument("--video")
+    parser.add_argument("--margen", type=margin_of, default=MARGIN, help="LU de la música bajo la voz mientras hay voz")
     parser.add_argument("--trabajo")
     args = parser.parse_args(argv)
     sonido.INSTRUMENTS.update(VARIANTS)
@@ -555,7 +635,7 @@ def main(argv=None):
         return 1 if found else 0
     if not args.salida or not args.video:
         parser.error("hacer necesita --salida y --video")
-    for name, data in make(args.base, args.salida, args.video, args.muestra).items():
+    for name, data in make(args.base, args.salida, args.video, args.muestra, args.margen).items():
         marks = {k: v["s_medido_en_el_audio"] for k, v in data["marcas"].items()}
         print(f"{name}: {data['lufs']} LUFS, {data['pico']} dBTP, {data['lra']} LU; marcas {marks}; 300-3000 Hz {data['zona_de_la_voz_300_3000_hz']}; "
               f"voz a música {data['con_voz']['lu_de_la_voz_a_la_musica']} LU; {data['nivel_db']}")
