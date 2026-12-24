@@ -34,7 +34,7 @@ Mismo sonido que `sonido-4` (instrumentos grabados), sin limitador. No se añade
 
 | Id | Dirección | Obra | Cómo encaja |
 |---|---|---|---|
-| `voz-1` | La canción del mar de aquí (fuera de lo conocido): una melodía gallega de hace casi 800 años, desnuda y sin compás marcado | Martin Codax, «Ondas do mar de Vigo», cantiga I (s. XIII) | Bajo la voz, notas sueltas y graves de arpa y contrabajo; la melodía se reconoce al callar la voz. **Falta confirmar las notas** con dos fuentes |
+| `voz-1` | La canción del mar de aquí (fuera de lo conocido): una melodía gallega de hace casi 800 años, desnuda y sin compás marcado | Martin Codax, «Ondas do mar de Vigo», cantiga I (s. XIII) | Bajo la voz, notas sueltas y graves de arpa y contrabajo; la melodía se reconoce al callar la voz. Notas confirmadas en dos ediciones (abajo) |
 | `voz-2` | Agua que no para: movimiento continuo y suave, sin melodía | Bach, preludio en do mayor, BWV 846, compases 24-35 | Ocho compases sobre un sol grave; el paso a do (compás 32) cae en 59,52, y el acorde final, hacia 71 s. Manda el arpa |
 | `voz-3` | Aire quieto: acordes sueltos con mucho hueco y una ironía suave | Satie, «Gymnopédie n.º 3» (1888), compases 39-52 y 59 | Unos 2,83 s por compás; la llegada a do (compás 49) cae en 59,52; del 52 se salta al acorde final (59), hacia 70,8 s. Manda el piano |
 
@@ -45,12 +45,16 @@ Mismo sonido que `sonido-4` (instrumentos grabados), sin limitador. No se añade
 
 ## Cómo retomarlo tras un `/clear` (2026-12-24)
 
-Dos encargos estaban en marcha al cerrar la sesión. Antes de repetir nada, mirar si acabaron:
+Al cerrar la sesión, el primer encargo seguía en marcha y el segundo ya había acabado:
 
 - **Arreglos de `arreglos.py`** (`gw-worker`, `sonnet medium`): worktree `.claude/worktrees/agent-a4ecb1242d2ca0895`, rama `agent/GVMG-5-direcciones`, sin subir. Partía de `6e12ecc`;
   si hay un commit `fix(GVMG-5)` encima, acabó. Si no, `git status` y `git diff` allí. Los 9 puntos: `.git/review-GVMG-5-direcciones.md` (solo en este equipo).
   Después: comprobar las medidas, revisión corta del arreglo, `merge-branch.sh`, y apuntar `muestra-5..7` con sus huellas en `encargos/P-ghffwg.direccion.json`.
-- **Notas de Codax:** resultado en `/tmp/claude-1000/s/629257468527/scratchpad/P-h7jkhy-codax/melodia.json` (temporal). Si no está o las notas no se confirman con dos fuentes,
-  `voz-1` se cambia por otra obra y se dice a la persona. Wikimedia limitó las peticiones: no insistir con su API.
+- **Notas de Codax: conseguidas** (`~/.local/share/galivelop-audio/muestreado/obra/CodaxCantigaI.json`, por sílabas). Final en sol, sin alteraciones, de fa4 a re5; la minúscula es nota de adorno:
+  - Verso 1: G4 A4 · C5 · B4 C5 D5 C5 · C5 B4 A4 · C5 · B4 C5 D5 C5 B4 A4 B4 a4 · A4 G4
+  - Verso 2: A4 · C5 · B4 C5 D5 C5 · C5 B4 A4 · C5 · B4 C5 D5 C5 · D5 C5 B4 A4 B4 a4 · A4 G4
+  - Refrán: G4 A4 · B4 A4 A4 g4 · G4 F4 · G4 A4 · C5 · B4 C5 D5 C5 · D5 C5 C5 B4 A4 B4 a4 · A4 G4
+  - Leídas a ojo por un agente en imágenes de dos ediciones, la de Ferreira y la de Anglès (`https://cantigas.fcsh.unl.pt/9325632108/TR1308-8.jpg` y `TR1308-9.jpg`), que coinciden en las alturas y no
+    siempre en el reparto por sílabas; sin contrastar con el manuscrito. Esas ediciones tienen derechos: solo se toman las alturas medievales, con ritmo nuestro, sin copiar su ritmo ni sus imágenes.
 - **MIDI de Bach y Satie:** en `~/.local/share/galivelop-audio/muestreado/obra/` (`BachBWV846Preludio.mid`, `Gymnopedie3.mid`).
 - **Falta:** `voz-1..3` con el código ya arreglado, `encargos/P-h7jkhy.direccion.json` y la Escucha. Las `muestra-5..7` anteriores al arreglo no se dan a escuchar.
