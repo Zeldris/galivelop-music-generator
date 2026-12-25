@@ -455,35 +455,45 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-51
 - Refs: GVMG-83
-- Status: open
+- Status: answered
 - Asked: 2026-12-25
 - Question: Función de los bocetos: ¿la música va en serio y nunca hace el chiste?
 - Recommendation: Sí: la música se toma el peligro en serio y la gracia la pone el silencio
+- Answer: sí (seguimos tus recomendaciones)
+- Answered: 2026-12-25
 
 ## Q-52
 - Refs: GVMG-83
-- Status: open
+- Status: answered
 - Asked: 2026-12-25
 - Question: ¿El vídeo nuevo sigue sonando a la tribu de la pieza-1 aprobada?
 - Recommendation: Sí: el sonido de la pieza-1 de Tarkor es la base, y una de las tres propuestas se sale de él
+- Answer: sí (seguimos tus recomendaciones)
+- Answered: 2026-12-25
 
 ## Q-53
 - Refs: GVMG-83
-- Status: open
+- Status: answered
 - Asked: 2026-12-25
 - Question: ¿Se hacen estas tres muestras de unos 40 s y la persona elige las dos que se mandan?
 - Recommendation: Sí: las tres, A (tribu en guardia), B (disimulo, cuerda pulsada y madera) y C (el valle contesta, fuera de lo conocido)
+- Answer: sí (seguimos tus recomendaciones)
+- Answered: 2026-12-25
 
 ## Q-54
 - Refs: GVMG-83
-- Status: open
+- Status: answered
 - Asked: 2026-12-25
 - Question: ¿Se reserva el motivo de tres golpes fuera de las escenas 7 y 8?
 - Recommendation: Sí: el motivo de tres golpes no suena entero en las escenas 7 y 8; se guarda para su sitio
+- Answer: sí (seguimos tus recomendaciones)
+- Answered: 2026-12-25
 
 ## Q-55
 - Refs: GVMG-83
-- Status: open
+- Status: answered
 - Asked: 2026-12-25
 - Question: ¿Quién hace los pasos y los dados?
 - Recommendation: Sí: los pasos los toca un tambor dentro de la música, en pista aparte; los dados los pone el montaje y la música les deja hueco
+- Answer: sí (seguimos tus recomendaciones)
+- Answered: 2026-12-25

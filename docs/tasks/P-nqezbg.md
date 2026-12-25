@@ -114,3 +114,16 @@ textos: `gvsd show P-nqezbg`. **No ha salido:** aquí no se cuentan ni se citan.
 
 - Un motivo corto de tres golpes que vuelve a lo largo del vídeo; un silencio de verdad en la escena 7, sin cola que lo tape; siempre bajo la voz.
 - No: épica de tráiler, coros, vinilo, soplo ni un golpe en cada corte. Licencia para publicar en YouTube.
+
+## Dirección de los dos bocetos (Q-51 a Q-55, 2026-12-25)
+
+La persona: «seguimos tus recomendaciones». La música va en serio y la gracia la pone el silencio; el sonido de base es el de la `pieza-1` de Tarkor; el
+motivo de tres golpes no suena aquí; los pasos, en pista aparte; los dados, del montaje, con un hueco sin ataques en la música.
+
+- **Tres muestras de 43 s**, `eco-A`, `eco-B` y `eco-C`. Partituras: `encargos/P-nqezbg.partituras.json`; las toca `prototipo/eco.py`. La persona elige las dos
+  que se mandan. Hoja: `encargos/P-nqezbg.direccion.json`.
+- **Tiempos estimados** a unas 2,5 palabras por segundo: no hay locución ni vídeo. La escucha se hace sobre un vídeo con el texto, que se lee de un archivo local
+  (`~/.local/share/galivelop-audio/textos/P-nqezbg.json`) porque el guion no ha salido y el repo es público.
+- **Silencio:** de 14,0 a 18,0 s, cero de verdad, sala incluida. **Huecos de los dados:** de 30,4 a 31,6 y de 34,4 a 35,6 no empieza nada.
+
+Pasos: [x] partituras · [ ] `prototipo/eco.py` y sus tests · [ ] muestras y hoja · [ ] Escucha · [ ] aviso con los dos bocetos.
