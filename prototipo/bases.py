@@ -24,14 +24,14 @@ import tribu  # noqa: E402
 
 RATE = sonido.RATE
 BPM, SWING = 105, 0.06                  # la segunda corchea llega un poco tarde
-CREDIT = "Salamander Grand Piano, Alexander Holm, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), modificado: ecualizado y mezclado"
 STEMS = ("", "-musica", "-golpe")
 METAL = "vcsl/Idiophones/Struck Idiophones"
 HIT = ((f"{METAL}/Tubular Bells 1/chimes_D3_pp_rr3.wav", 0),)        # archivo, dB; un re, de la tonalidad
 DAMP_S = 0.35                            # lo que tarda la mano en apagar el golpe
 
 # (nota MIDI, pulso, duración). La pregunta sube y se queda en el aire; la torcida acaba en un sol sostenido, que no es de la tonalidad. El bajo se toma en
-# serio esa nota equivocada y la usa para llegar a la respuesta. La melodía no pasa del sol de encima del do central: más arriba suena a xilófono.
+# serio esa nota equivocada y la usa para llegar a la respuesta. La melodía no pasa del sol
+# sostenido de encima del do central, el de la nota torcida: más arriba suena a xilófono.
 TOP = 68
 QUESTION = ((62, 0, .45), (67, .5, .95), (66, 1.5, 2.4))
 CROOKED = ((62, 0, .45), (67, .5, .95), (68, 1.5, 2.4))
@@ -52,18 +52,19 @@ def rings(notes):
     return [n for b in RINGS for n in at(b, notes)]
 
 
-# En pulsos: 0 pregunta, 8, 12 y 16 las tres iguales, 20 torcida, 24 respuesta. El final se queda sonando.
+# En pulsos: 0 pregunta, las tres iguales (RINGS), la torcida, 24 respuesta. El final, con su última nota, se queda sonando.
 RINGS = (8, 12, 16)
-MELODY = [*at(0, QUESTION), *rings(QUESTION), *at(20, CROOKED), *at(24, ANSWER)]
+CROOKED_BEAT, LAST_BEAT = 20, 29.5
+MELODY = [*at(0, QUESTION), *rings(QUESTION), *at(CROOKED_BEAT, CROOKED), *at(24, ANSWER)]
 STEP_BASS, STEP_REPLY, STEP_CHORDS = ((43, 0, .9), (47, 2, .9), (50, 3, .8)), ((59, 2.5, .45), (57, 3, .9)), chords((1, (55, 59)), (2, (55, 59)), (3.5, (54, 60)))
 CLEAN_BASS = [(45, 24, .9), (50, 25, .9), (47, 26, .9), (50, 27, .9), (43, 28, 4.1)]
 CLEAN_REPLY = [(59, 24.5, .45), (57, 25, .45), (55, 25.5, .45), (54, 26, .45), (55, 26.5, .45), (52, 27, .45), (54, 27.5, .45), (50, 28, 4.1)]
-CLEAN_CHORDS = [*chords((25, (54, 60))), *chords((29.5, (55, 59)), length=2.6)]
+CLEAN_CHORDS = [*chords((25, (54, 60))), *chords((LAST_BEAT, (55, 59)), length=2.6)]
 WALKING = {
     "canto": MELODY,
     "contesta": [(55, 4.5, .45), (54, 5, .45), (55, 5.5, .45), (59, 6, 1.4), *rings(STEP_REPLY), *CLEAN_REPLY],
     "acordes": [*chords((7, (54, 60))), *rings(STEP_CHORDS), *chords((21, (55, 60))), *CLEAN_CHORDS],
-    "bajo": [(43, 2, .9), (40, 4, .9), (43, 6, .9), (45, 7, .8), *rings(STEP_BASS), (48, 20, 1.4), (44, 22, 1.6), *CLEAN_BASS],
+    "bajo": [(43, 2, .9), (40, 4, .9), (43, 6, .9), (45, 7, .8), *rings(STEP_BASS), (48, CROOKED_BEAT, 1.4), (44, 22, 1.6), *CLEAN_BASS],
 }
 # Cada vez que se repite la pregunta se suma algo; la nota equivocada la arropan con un mi mayor que lleva a la respuesta como si fuera lo previsto.
 GATHERING = {
@@ -73,13 +74,11 @@ GATHERING = {
     "bajo": [(43, 4, .9), (50, 5.5, .45), (43, 6, 1.2), *rings(STEP_BASS), (40, 22.5, 1.3), *CLEAN_BASS],
 }
 # Cada obra: `entradas`, (pulso, segundo) en los que arranca la música; `golpes`, (segundo, hasta, dB frente a la música); `silencios`, tramos a cero para
-# todo, sala incluida; `cola`, el fundido del final, sobre lo que ya se apaga; `partes`, los tiempos que se entregan.
+# todo, sala incluida; `cola`, el fundido del final, sobre lo que ya se apaga. Los tiempos que se entregan salen de ahí (`times`).
 WORKS = {
     "A": {
         "que_es": "Candidatas de la base A, de 26 s, con piano de cola: la persona descartó las de madera por agudas (Q-66). Las cifras son hechos, no calidad.",
         "segundos": 26.0, "cola": 0.4, "entradas": ((0, 4.0), (24, 20.9)), "golpes": ((0.1, 2.2, 0), (18.0, 19.2, -1)), "silencios": ((2.2, 4.0), (19.2, 20.9)),
-        "partes": {"golpe": 0.1, "silencio": 2.2, "pregunta": 4.0, "igual-1": 8, "igual-2": 12, "igual-3": 16, "torcida": 20, "golpe-corto": 18.0, "silencio-2": 19.2,
-                   "respuesta": 20.9, "nota-final": 29.5},
         "muestras": {
             "A-4": {"que": "Piano de cola y contrabajo pellizcado: anda con paso ligero y las tres preguntas suenan iguales, también por debajo", "musica": WALKING,
                     "sala": -16, "partes": [("canto", "piano", 0, 0.0), ("contesta", "piano", -4, 0.05), ("acordes", "piano", -6, 0.05), ("bajo", "piano", -7, -0.05),
@@ -98,9 +97,12 @@ def clock(beat, entries):
 
 
 def times(work):
-    """Los tiempos que se entregan: los que llevan pulso (enteros o de compás) pasan a segundos."""
-    beats = {"igual-1", "igual-2", "igual-3", "torcida", "nota-final"}
-    return {k: round(clock(v, work["entradas"]) if k in beats else v, 3) for k, v in work["partes"].items()}
+    """Los tiempos que se entregan, sacados de lo que arma el audio: golpes, silencios, entradas y los pulsos de la música."""
+    entries, (hit, short_hit), (quiet, quiet_again) = work["entradas"], work["golpes"], work["silencios"]
+    rings_s = {f"igual-{n}": clock(beat, entries) for n, beat in enumerate(RINGS, 1)}
+    found = {"golpe": hit[0], "silencio": quiet[0], "pregunta": entries[0][1], **rings_s, "torcida": clock(CROOKED_BEAT, entries),
+             "golpe-corto": short_hit[0], "silencio-2": quiet_again[0], "respuesta": entries[1][1], "nota-final": clock(LAST_BEAT, entries)}
+    return {k: round(v, 3) for k, v in found.items()}
 
 
 def check_music(score, work):
@@ -194,7 +196,7 @@ def inside(base, folder, name_of_work):
     for name, spec in work["muestras"].items():
         used, notes = {}, sonido.without_unisons(spec["partes"], perform(spec["musica"], work))
         alone = hush(sonido.mix_parts(base, folder, name, spec["partes"], notes, hall, spec["sala"], work["segundos"], facts, used, loose, low=("bajo",),
-                                      tail_s=work["cola"], pad=True), work)
+                                      tail_s=work["cola"], measure_width=sonido.WIDTH, pad=True), work)
         alone[:round(work["entradas"][0][1] * RATE)] = 0
         beaten = hit * 10 ** ((rms(alone[np.abs(alone).max(1) > 0]) - rms(hit[body])) / 20)
         mix = alone + beaten
@@ -249,8 +251,9 @@ def make(base, out, which, redo=False):
         report = json.loads((folder / "medidas.json").read_text())
         # La misma ganancia para las tres pistas de una muestra y el mismo volumen para las dos muestras: se comparan los instrumentos.
         target, gains = sonido.shared_gain({n: sonido.loudness(folder / f"{n}.f64.wav") for n in work["muestras"]})
-        card = {"que_es": work["que_es"], "musica": "propia del taller", "licencia": "se puede publicar en redes y YouTube con el crédito", "credito": CREDIT,
-                "bancos": {k: sonido.BANKS[k] for k in ("salamander", "vsco2", "vcsl")}, "golpe": [p for p, _ in HIT], "semilla": sonido.SEED,
+        card = {"que_es": work["que_es"], "musica": "propia del taller", "licencia": "se puede publicar en redes y YouTube con el crédito",
+                "creditos": arreglos.CREDIT, "bancos": {k: sonido.BANKS[k] for k in ("salamander", "vsco2", "vcsl")}, "golpe": [p for p, _ in HIT],
+                "semilla": sonido.SEED,
                 "limitador": "no hay", "pulsos_por_minuto": BPM, "segundos": work["segundos"], "silencios_s": work["silencios"], "objetivo_lufs": round(target, 1),
                 "dudosas": report["dudosas"], "partes_sueltas": report["partes_sueltas"], "muestras": {}}
         for name, spec in work["muestras"].items():

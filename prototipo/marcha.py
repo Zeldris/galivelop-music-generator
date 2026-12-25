@@ -38,6 +38,9 @@ ONE_SYLLABLE = {"tugh-m-01": 0.04, "tugh-m-02": 0.04, "tugh-m-03": 0.07, "tugh-m
 SHOUTS = {"orco-1": 0.60, "orco-2": 0.36, "orca-1": 0.54, "orca-2": 0.44,
           "rokthar-m-01": 0.52, "rokthar-m-02": 0.53, "rokthar-m-03": 0.42, "rokthar-m-04": 0.40,
           "rokthar-f-01": 0.42, "rokthar-f-02": 0.41, "rokthar-f-03": 0.35, "rokthar-f-04": 0.35, **ONE_SYLLABLE}
+SHOUTS_LICENCE = ("modelo Qwen3-TTS 1.7B VoiceDesign (https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign) y pesos Serveurperso/Qwen3-TTS-GGUF, "
+                  "Apache-2.0; motor qwentts.cpp, MIT; comprobado el 2026-12-25. Según voice-generator, voces de una descripción escrita, sin clonar a nadie; "
+                  "de las tomas nuevas falta que confirme el archivo de pesos en su entrega")
 GROUP = (("orco-1", -0.2), ("orca-1", 0.5), ("orco-2", -0.55), ("orca-2", 0.25))
 
 
@@ -427,7 +430,7 @@ def make(name, base, out, shouts=VOICES, text=None, redo=False, top=arreglos.LUF
                 "segundos": seconds, "silencio_s": [round(clock(b), 3) for b in work["silencio"]],
                 "huecos_s": [[round(clock(b), 3) for b in hole] for hole in work["huecos"]], "objetivo_lufs": round(target, 1),
                 "medidas": finals,
-                "gritos": {"licencia": "la del modelo de voz está sin comprobar", "sha256": {v: sha(p) for v, p in shout_files(work, shouts).items()}},
+                "gritos": {"licencia": SHOUTS_LICENCE, "sha256": {v: sha(p) for v, p in shout_files(work, shouts).items()}},
                 "sha256": {f"{name}{s}.wav": sha(new / f"{name}{s}.wav") for s in STEMS}, **json.loads((folder / "medidas.json").read_text())}
         (new / "fuentes.json").write_text(json.dumps(card, ensure_ascii=False, indent=1) + "\n")
         new.chmod(0o755)

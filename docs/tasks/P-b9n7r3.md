@@ -37,7 +37,7 @@ Vale la forma del mensaje del 2026-12-24 a las 17:37, que sustituye a la del tex
      segundo más, con la música entrando igual en el segundo 4. Se entrega solo A-5, y se dice que la eligió la persona.
    - Para la entrega: el piano es Salamander, **CC BY 3.0: crédito obligatorio** (`motor/muestreado.md`). Decirlo, y que la persona lo prefirió a la madera.
    - [x] Revisión de `d81db46..d0b4900` (`prototipo/`), 2026-12-25: 1 media y 5 leves, todas aceptadas. El commit de los arreglos lleva `Findings: 6`.
-   - [ ] Arreglos, en manos de un subagente que no hace commit; si no están en el árbol o en el último commit, se hacen de nuevo:
+   - [x] Arreglos, los cinco primeros; el sexto queda pendiente:
      1. Media: `inside` llama a `mix_parts` sin `measure_width=sonido.WIDTH`: el piano se nivela mal y la nota equivocada sale unos 1,9 dB más fuerte.
      2. `make` sin test de que llama a `check_folder` y `check_outside_repo`.
      3. `times` tiene que sacar los tiempos de `golpes`, `silencios`, `entradas` y `RINGS`, con el mismo resultado que hoy.

@@ -56,6 +56,13 @@ class Music(unittest.TestCase):
         for part, second in asked.items():
             self.assertLessEqual(abs(found[part] - second), 1, part)
 
+    def test_the_times_follow_a_moved_hit_silence_or_entry(self):
+        moved = {**A, "golpes": ((0.3, 2.2, 0), (18.2, 19.2, -1)), "silencios": ((2.4, 4.0), (19.4, 20.9)), "entradas": ((0, 4.5), (24, 21.4))}
+        before, after = bases.times(A), bases.times(moved)
+        shift = {k: round(after[k] - before[k], 2) for k in before}
+        self.assertEqual(shift, {"golpe": 0.2, "silencio": 0.2, "pregunta": 0.5, "igual-1": 0.5, "igual-2": 0.5, "igual-3": 0.5, "torcida": 0.5,
+                                 "golpe-corto": 0.2, "silencio-2": 0.2, "respuesta": 0.5, "nota-final": 0.5})
+
     def test_the_music_starts_again_where_the_entry_says(self):
         self.assertEqual([bases.clock(b, A["entradas"]) for b in (0, 24)], [4.0, 20.9])
         self.assertAlmostEqual(bases.clock(23, A["entradas"]), 4 + 23 * 60 / bases.BPM)
@@ -89,6 +96,27 @@ class Folder(unittest.TestCase):
             with mock.patch.object(sonido, "missing", return_value=[]), mock.patch.object(sonido, "check_outside_repo"):
                 bases.make(self.folder, self.folder / "salida", "A")
         run.assert_not_called()
+
+    def refused(self, out, why, redo=False):
+        """`make` se para por `why` sin llegar a tocar; sin bancos en `--base`, sin la guarda tampoco escribe nada: fallaría por el golpe."""
+        # El nombre en `bases`, no `subprocess.run`: la guarda del repo llama a git con él desde `sonido`.
+        with mock.patch.object(bases, "subprocess") as tools, mock.patch.object(sonido, "missing", return_value=[]):
+            with self.assertRaisesRegex(SystemExit, why):
+                bases.make(self.folder / "base", out, "A", redo)
+        tools.run.assert_not_called()
+
+    def test_a_folder_with_someone_elses_file_is_not_replaced(self):
+        out = self.folder / "salida"
+        out.mkdir()
+        (out / "otra.txt").write_text("ajeno")
+        with mock.patch.object(sonido, "check_outside_repo"):
+            self.refused(out, "no son de bases.py .*otra.txt", redo=True)
+        self.assertEqual((out / "otra.txt").read_text(), "ajeno")
+
+    def test_an_output_inside_the_repo_is_refused(self):
+        out = sonido.REPO / "salida-que-no-debe-crearse"
+        self.refused(out, "dentro del repo")
+        self.assertFalse(out.exists())
 
 
 if __name__ == "__main__":
