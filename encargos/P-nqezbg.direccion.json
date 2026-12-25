@@ -59,11 +59,17 @@
       "direccion": "La horda al galope: tresillos de tambor y gritos orcos, casi sin melodía; tras el silencio, pasos que se juntan y se acercan; salida al galope, en menor",
       "fuera_de_lo_conocido": false,
       "huella": "93aa717931d787655919b1beb8ac133f315ffc312c48b3bcad0eaba6f7fcb921"
+    },
+    {
+      "id": "marcha-B2",
+      "direccion": "La marcha-B, con la misma música y dos palabras orcas en llamada y respuesta",
+      "fuera_de_lo_conocido": false,
+      "huella": "6f06ddbcc85b71e67cc1d16b1c996481b16943ee6e5e1e5e13e01f575a77b55e"
     }
   ],
   "eleccion": {
-    "muestra": "marcha-B",
+    "muestra": "marcha-B2",
     "fecha": "2026-12-25",
-    "palabras": "me gusta mucho mas la marcha b"
+    "palabras": "60. ok"
   }
 }

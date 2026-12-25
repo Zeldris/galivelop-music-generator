@@ -35,7 +35,7 @@ Construir necesita red; tocar no: `sonido.py` corre la imagen con `--network non
 | Banco (`bancos/…`) | Commit | Licencia | Qué se bajó |
 |---|---|---|---|
 | `vsco2`: https://github.com/sgossner/VSCO-2-CE | `440300901dfe9275fd84e0b7763af1f8443ae62e` | CC0 1.0 | contrabajo, chelos, violas, violines y violín solo, en pizzicato; chelos y contrabajo con arco, tuba, trombón tenor, tambor grande étnico y tronco (*log drum*) |
-| `vcsl`: https://github.com/sgossner/VCSL | `c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e` | CC0 1.0 | arpa de concierto, arpa celta, strumstick con dedo, marimba, salterio pulsado, tambor de marco y bombo |
+| `vcsl`: https://github.com/sgossner/VCSL | `c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e` | CC0 1.0 | arpa de concierto, arpa celta, strumstick con dedo, marimba, salterio pulsado, tambor de marco, bombo, campanas tubulares y campanillas nepalíes |
 | `salamander`: https://github.com/sfzinstruments/SalamanderGrandPiano | `3382bf9496bba2486f5ab0de55a264d1dfc38404` | **CC BY 3.0** | octavas 1 a 6, capas de fuerza 2 a 12 |
 
 **Crédito obligatorio si se publica algo con el piano:** «Salamander Grand Piano, Alexander Holm, CC BY 3.0
@@ -49,7 +49,7 @@ git clone --filter=blob:none --no-checkout https://github.com/sgossner/VSCO-2-CE
 git -C vsco2 sparse-checkout set --no-cone /LICENSE /README.md /Readme.txt '/Strings/Solo Contrabass/Pizz/' '/Strings/Cello Section/pizzT/' '/Strings/Viola Section/pizz/' '/Strings/Violin Section/Pizz/' '/Strings/Solo Violin/Pizz/' '/Strings/Cello Section/susvib/' '/Strings/Solo Contrabass/SusVib/' '/Brass/Tuba/sus/' '/Brass/Tenor Trombone/sus/' '/VSCO 1 Percussion/drums/other/ethnic/giant/' '/VSCO 1 Percussion/varWood/log_drum/'
 git -C vsco2 checkout 440300901dfe9275fd84e0b7763af1f8443ae62e
 git clone --filter=blob:none --no-checkout https://github.com/sgossner/VCSL vcsl
-git -C vcsl sparse-checkout set --no-cone /LICENSE /README.md '/Chordophones/Composite Chordophones/Concert Harp/' '/Chordophones/Composite Chordophones/Folk Harp/' '/Chordophones/Composite Chordophones/Strumstick/Finger/' '/Idiophones/Struck Idiophones/Marimba/' '/Chordophones/Zithers/Psaltery, Bowed and Plucked/Pluck/' '/Membranophones/Struck Membranophones/Frame Drum/' '/Membranophones/Struck Membranophones/Bass Drum 2/'
+git -C vcsl sparse-checkout set --no-cone /LICENSE /README.md '/Chordophones/Composite Chordophones/Concert Harp/' '/Chordophones/Composite Chordophones/Folk Harp/' '/Chordophones/Composite Chordophones/Strumstick/Finger/' '/Idiophones/Struck Idiophones/Marimba/' '/Chordophones/Zithers/Psaltery, Bowed and Plucked/Pluck/' '/Membranophones/Struck Membranophones/Frame Drum/' '/Membranophones/Struck Membranophones/Bass Drum 2/' '/Idiophones/Struck Idiophones/Tubular Bells 1/' '/Idiophones/Struck Idiophones/Hand Bells, Nepalese/'
 git -C vcsl checkout c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e
 git clone --filter=blob:none --no-checkout https://github.com/sfzinstruments/SalamanderGrandPiano salamander
 git -C salamander sparse-checkout set --no-cone /LICENSE /README.md '/Salamander Grand Piano V3.sfz' '/Samples/*[ACF#D]*[1-6]v[2-9].flac' '/Samples/*[1-6]v1[0-2].flac'

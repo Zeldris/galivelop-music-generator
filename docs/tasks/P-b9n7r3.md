@@ -15,6 +15,12 @@ Vale la forma del mensaje del 2026-12-24 a las 17:37, que sustituye a la del tex
 
 ## Pasos
 
-1. [ ] Dirección musical de la A, decidida con la persona: Q-61 a Q-64 preguntadas el 2026-12-25; después, dos fragmentos de unos 12 s para elegir de oído.
+1. [ ] Dirección musical de la A, decidida con la persona.
+   - [x] Q-61 a Q-64, contestadas el 2026-12-25: dos fragmentos para elegir de oído, unos 105 golpes por minuto sin batería, golpe de metal suave con
+     silencio de verdad detrás, y la vez torcida con una nota equivocada, afinada y en serio.
+   - [x] Fragmentos `base-A-madera` (marimba, strumstick, contrabajo pellizcado) y `base-A-cuerda` (arpas, salterio, contrabajo pellizcado):
+     `prototipo/bases.py`, en `escuchas/base-A/`. La misma música y el mismo golpe; 14,5 s con el golpe y el silencio (de 1,75 a 2,6 s, a cero), −19,2 LUFS.
+     Notas del canto a 6 cents o menos de su sitio. El golpe es una campana tubular con una campanilla nepalí, apagadas con la mano.
+   - [ ] Escucha de la persona: qué instrumentos, y si el golpe, la nota torcida y el paso van bien (Q-65).
 2. [ ] Candidatas de la A, Escucha y entrega.
 3. [ ] Lo mismo con la B, cuando se sepa el número de voces.

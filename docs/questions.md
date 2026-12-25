@@ -536,35 +536,52 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-60
 - Refs: GVMG-83
-- Status: open
+- Status: answered
 - Asked: 2026-12-25
 - Question: ¿Qué gritos te gustan más: los de marcha-B2 (dos palabras, llamada y respuesta) o los de marcha-B (una sola)?
 - Recommendation: marcha-B2: es la misma música y ya no se repite siempre la misma palabra
+- Answer: ok: marcha-B2
+- Answered: 2026-12-25
 
 ## Q-61
 - Refs: GVMG-85
-- Status: open
+- Status: answered
 - Asked: 2026-12-25
 - Question: Base A: ¿la decidimos con dos fragmentos cortos de instrumentos distintos?
 - Recommendation: Sí: dos fragmentos de unos 12 s con la misma melodía, para elegir de oído. Uno con marimba, strumstick (cuerda pulsada) y contrabajo pellizcado; otro con arpa, salterio pulsado y contrabajo, más cerca de sonido-4, que te gustó
+- Answer: ok
+- Answered: 2026-12-25
 
 ## Q-62
 - Refs: GVMG-85
-- Status: open
+- Status: answered
 - Asked: 2026-12-25
 - Question: Base A: ¿vale un paso vivo y ligero?
 - Recommendation: Sí: andando con gracia, a unos 105 golpes por minuto y sin batería; lo lento ya te sonó lúgubre en otra pieza
+- Answer: si
+- Answered: 2026-12-25
 
 ## Q-63
 - Refs: GVMG-85
-- Status: open
+- Status: answered
 - Asked: 2026-12-25
 - Question: Base A: ¿abrimos con un golpe metálico suave seguido de silencio?
 - Recommendation: Sí: un metal redondo grabado de verdad (banco libre VCSL, CC0), sin estridencia, y silencio de verdad detrás. Lo pide la petición, aunque en otros vídeos preferiste las versiones sin golpes
+- Answer: ok
+- Answered: 2026-12-25
 
 ## Q-64
 - Refs: GVMG-85
-- Status: open
+- Status: answered
 - Asked: 2026-12-25
 - Question: Base A: ¿cómo suena la vez que la pregunta sale torcida?
 - Recommendation: Con una nota equivocada, tocada muy en serio y afinada; nada de desafinar el instrumento ni de efectos de dibujos animados
+- Answer: ok
+- Answered: 2026-12-25
+
+## Q-65
+- Refs: GVMG-85
+- Status: open
+- Asked: 2026-12-25
+- Question: Base A: ¿qué instrumentos prefieres, base-A-madera (marimba, strumstick y contrabajo) o base-A-cuerda (arpas, salterio y contrabajo)?
+- Recommendation: De oído, sin recomendación: madera es más de taller y juguete; cuerda, más cerca de sonido-4. Dime también si el golpe, la nota torcida y el paso van bien
