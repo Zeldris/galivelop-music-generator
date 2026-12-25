@@ -617,35 +617,52 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-69
 - Refs: GVMG-84
-- Status: open
+- Status: answered
 - Asked: 2026-12-25
 - Question: Música del taller: ¿piano de cola, arpa y contrabajo pellizcado?
 - Recommendation: Sí: piano de cola en registro medio, arpa y contrabajo pellizcado, los de sonido-4 y la A-5. Sin campana ni ningún golpe. El piano obliga a poner su crédito en cada publicación
+- Answer: si
+- Answered: 2026-12-25
 
 ## Q-70
 - Refs: GVMG-84
-- Status: open
+- Status: answered
 - Asked: 2026-12-25
 - Question: Música del taller: ¿usa la melodía de la entrada y el cierre del faro?
 - Recommendation: Sí: la melodía nace de las cuatro notas de la entrada (sol, do, si, mi), en do mayor, para que entrada, música y cierre suenen a una sola pieza
+- Answer: si
+- Answered: 2026-12-25
 
 ## Q-71
 - Refs: GVMG-84
-- Status: open
+- Status: answered
 - Asked: 2026-12-25
 - Question: Música del taller: ¿qué paso lleva?
 - Recommendation: Tranquilo pero andando: unos 96 golpes por minuto con notas largas, en mayor. Las cinco marcas caen justas en ese pulso, y lo muy lento ya te sonó lúgubre
+- Answer: ok
+- Answered: 2026-12-25
 
 ## Q-72
 - Refs: GVMG-84
-- Status: open
+- Status: answered
 - Asked: 2026-12-25
 - Question: Música del taller: ¿cómo suena el humor seco?
 - Recommendation: En serio, y que la gracia salga de quedarse en poco: hacia la mitad pasa a menor y a notas cortas y secas, luego queda casi un instrumento solo, y al final se abre y resuelve. Sin notas equivocadas, que eso ya es la base A
+- Answer: ok
+- Answered: 2026-12-25
 
 ## Q-73
 - Refs: GVMG-84
-- Status: open
+- Status: answered
 - Asked: 2026-12-25
 - Question: Música del taller: ¿qué te preparo para escuchar?
 - Recommendation: Dos candidatas enteras de 25 s, montadas sobre el borrador entre la entrada y el cierre: una con el piano delante y otra con el arpa delante. Es corta y un fragmento no enseñaría los cambios
+- Answer: ok
+- Answered: 2026-12-25
+
+## Q-74
+- Refs: GVMG-84
+- Status: open
+- Asked: 2026-12-25
+- Question: Música del taller: ¿cuál prefieres, taller-1-piano o taller-2-arpa?
+- Recommendation: De oído, sin recomendación: en la primera el piano canta y el arpa contesta; la segunda es más regular y se parece más al sonido del faro. Dime también si algo sobra o suena raro, sobre todo el tramo seco de la mitad

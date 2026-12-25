@@ -1,0 +1,37 @@
+{
+  "id": "P-rcq2hn",
+  "sin_video": "el vídeo no ha salido y el repo es público: las muestras se oyen sobre el borrador mudo, que está en el repo de vídeo",
+  "funcion": "Tranquila y con humor seco, tocada en serio: nace del motivo del faro, se queda en poca cosa y al final se abre y resuelve (Q-69 a Q-73, 2026-12-25)",
+  "vetos": [
+    {
+      "que": "golpes, batería y efectos",
+      "origen": "petición de galivelop-video-generator (gvsd show P-rcq2hn, 2026-12-24)"
+    },
+    {
+      "que": "voz",
+      "origen": "petición de galivelop-video-generator (gvsd show P-rcq2hn, 2026-12-24)"
+    },
+    {
+      "que": "tono de tráiler o de anuncio",
+      "origen": "petición de galivelop-video-generator (gvsd show P-rcq2hn, 2026-12-24)"
+    },
+    {
+      "que": "melodía aguda, de xilófono",
+      "origen": "la persona, 2026-12-25 (Q-66)"
+    }
+  ],
+  "muestras": [
+    {
+      "id": "taller-1-piano",
+      "direccion": "Piano de cola delante: canta tranquilo, el arpa le contesta y el contrabajo anda debajo",
+      "fuera_de_lo_conocido": false,
+      "huella": "81fe8ead33c2ab252ac6e6c6d8a3e95e78322e83e9fe447fcaa97be44e99e858"
+    },
+    {
+      "id": "taller-2-arpa",
+      "direccion": "Arpa delante, como en la entrada y el cierre: anda en notas iguales, sin prisa, y el piano la acompaña por debajo",
+      "fuera_de_lo_conocido": false,
+      "huella": "212fe49772400c1d5725c4c9b6f82cc3e548d1d3653891a087de65ed60cdd61f"
+    }
+  ]
+}

@@ -110,7 +110,7 @@ class Folder(unittest.TestCase):
         out.mkdir()
         (out / "otra.txt").write_text("ajeno")
         with mock.patch.object(sonido, "check_outside_repo"):
-            self.refused(out, "no son de bases.py .*otra.txt", redo=True)
+            self.refused(out, "no son de esta orden .*otra.txt", redo=True)
         self.assertEqual((out / "otra.txt").read_text(), "ajeno")
 
     def test_an_output_inside_the_repo_is_refused(self):
