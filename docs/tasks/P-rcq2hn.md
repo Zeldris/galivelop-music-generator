@@ -13,5 +13,7 @@ Petición de `galivelop-video-generator`, aceptada por la persona el 2026-12-24 
 ## Pasos
 
 1. [ ] Dirección musical, decidida con la persona antes de componer.
+   - Preguntadas Q-69 a Q-73 el 2026-12-25; sin respuesta. Visto el borrador mudo: 25 s, 1920x1080, y las marcas coinciden con sus cambios.
+   - A 96 golpes por minuto las cinco marcas caen exactas en los golpes 3, 10, 20, 28 y 34 (25 s son 40 golpes).
 2. [ ] Candidatas con instrumentos grabados, medidas y puestas sobre el borrador mudo.
 3. [ ] Escucha de la persona, y entrega con `gvsd deliver --piece es=…` o `--without es`, como en Q-23 (el audio no entra en git).

@@ -614,3 +614,38 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí, si te suena igual o mejor que la que elegiste: solo cambia el equilibrio entre algunas notas del piano
 - Answer: si
 - Answered: 2026-12-25
+
+## Q-69
+- Refs: GVMG-84
+- Status: open
+- Asked: 2026-12-25
+- Question: Música del taller: ¿piano de cola, arpa y contrabajo pellizcado?
+- Recommendation: Sí: piano de cola en registro medio, arpa y contrabajo pellizcado, los de sonido-4 y la A-5. Sin campana ni ningún golpe. El piano obliga a poner su crédito en cada publicación
+
+## Q-70
+- Refs: GVMG-84
+- Status: open
+- Asked: 2026-12-25
+- Question: Música del taller: ¿usa la melodía de la entrada y el cierre del faro?
+- Recommendation: Sí: la melodía nace de las cuatro notas de la entrada (sol, do, si, mi), en do mayor, para que entrada, música y cierre suenen a una sola pieza
+
+## Q-71
+- Refs: GVMG-84
+- Status: open
+- Asked: 2026-12-25
+- Question: Música del taller: ¿qué paso lleva?
+- Recommendation: Tranquilo pero andando: unos 96 golpes por minuto con notas largas, en mayor. Las cinco marcas caen justas en ese pulso, y lo muy lento ya te sonó lúgubre
+
+## Q-72
+- Refs: GVMG-84
+- Status: open
+- Asked: 2026-12-25
+- Question: Música del taller: ¿cómo suena el humor seco?
+- Recommendation: En serio, y que la gracia salga de quedarse en poco: hacia la mitad pasa a menor y a notas cortas y secas, luego queda casi un instrumento solo, y al final se abre y resuelve. Sin notas equivocadas, que eso ya es la base A
+
+## Q-73
+- Refs: GVMG-84
+- Status: open
+- Asked: 2026-12-25
+- Question: Música del taller: ¿qué te preparo para escuchar?
+- Recommendation: Dos candidatas enteras de 25 s, montadas sobre el borrador entre la entrada y el cierre: una con el piano delante y otra con el arpa delante. Es corta y un fragmento no enseñaría los cambios
