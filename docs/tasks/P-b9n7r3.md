@@ -52,7 +52,11 @@ Vale la forma del mensaje del 2026-12-24 a las 17:37, que sustituye a la del tex
    - [x] **Encaja y está montada**, con el sí de la persona (aviso `A-80y2gp` de video-generator, 2026-12-25). La recortaron con las pistas sueltas: primer
      silencio un pulso más corto, fuera la segunda de las tres frases iguales y el golpe largo también al volver. No hay que rehacer nada.
 3. [ ] Lo mismo con la B, para el 18 de enero.
-   - El número de voces depende de `P-3r5ybg`, que vence el 20 de enero, después de la fecha de la B: se propone no esperar y que valga con dos, tres o cuatro.
-   - [ ] Dirección musical, preguntada a la persona el 2026-12-25 (Q-75 a Q-80).
-   - [ ] Con su sí, decir en el Hilo que no esperamos al número de voces.
-   - [ ] Candidatas con las voces en pistas sueltas, Escucha y entrega (`gvsd deliver`: cierra la Petición entera).
+   - El número de voces depende de `P-3r5ybg`, que vence el 20 de enero, después de la fecha de la B: no se espera, y vale con dos, tres o cuatro.
+   - [x] Dirección musical: Q-75 a Q-80, contestadas por la persona el 2026-12-25 («seguimos tus recomendaciones»).
+   - [x] Dicho en el Hilo el 2026-12-25 que no esperamos al número de voces.
+   - [x] Dos candidatas de 26 s con `python3 prototipo/relevo.py hacer --salida …`, en `escuchas/base-B/`: `B-1-chelo` (chelo, piano, arpa, trombón; re mayor)
+     y `B-2-piano` (piano, chelo, trombón, arpa; sol mayor). 104 golpes por minuto. Son cuatro frases que se reparten cuatro, tres o dos voces con los mismos
+     tiempos (`tiempos.json`); las pistas (`pulso`, `contrapulso`, `brasa` y `voz-<n>-de-<voces>`) suman exactamente cada mezcla.
+   - [ ] Escucha de la persona (Q-81).
+   - [ ] Revisión del código (`prototipo/relevo.py` y su test), copia de la elegida a `escuchas/social-2027-01/b/` y `gvsd deliver`, que cierra la Petición entera.
