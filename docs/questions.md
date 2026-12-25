@@ -599,7 +599,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-67
 - Refs: GVMG-85
-- Status: open
+- Status: answered
 - Asked: 2026-12-25
 - Question: Base A con piano de cola: ¿te gustan A-4 (piano y contrabajo) y A-5 (con arpa)? ¿El registro y el golpe van bien ahora?
 - Recommendation: Mandar las dos si te gustan las dos: piden dos o tres para escoger
+- Answer: me quedo con A-5; el silencio entre el primer golpe y la música choca un poco, pero entiende que tiene sentido
+- Answered: 2026-12-25

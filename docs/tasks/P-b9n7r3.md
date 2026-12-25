@@ -32,7 +32,9 @@ Vale la forma del mensaje del 2026-12-24 a las 17:37, que sustituye a la del tex
    - [x] Dos candidatas con piano de cola, la melodía una octava más abajo y un golpe más grave (solo la campana tubular, en re): `A-4`, piano y contrabajo
      pellizcado; `A-5`, con arpa, se suma algo en cada repetición. En `escuchas/base-A-piano/`, −18,4 LUFS las dos, picos de
      −3,2 y −4,0 dBTP; la banda con más energía baja de 500-2000 Hz a 150-500. Notas del canto a 10 cents o menos, silencios a cero.
-   - [ ] Escucha (Q-67).
+   - [x] **Elegida `A-5`** (la persona, 2026-12-25, Q-67: «me quedo con a5»). Le choca un poco el silencio entre el primer golpe y la música, pero entiende
+     que tiene sentido. Se queda en 1,8 s, como pide el encargo, salvo que diga otra cosa; la alternativa ofrecida es dejar sonar la campana cerca de un
+     segundo más, con la música entrando igual en el segundo 4. Se entrega solo A-5, y se dice que la eligió la persona.
    - Para la entrega: el piano es Salamander, **CC BY 3.0: crédito obligatorio** (`motor/muestreado.md`). Decirlo, y que la persona lo prefirió a la madera.
    - [ ] Revisión de `prototipo/bases.py`; luego copiar a `escuchas/social-2027-01/a/` las que pasen y avisar en el Hilo.
 3. [ ] Lo mismo con la B, cuando se sepa el número de voces.
