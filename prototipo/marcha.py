@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """La marcha de guerra de P-nqezbg (GVMG-83): el trozo de 15 s que aprobó la persona (`marcha`) y las muestras de las escenas 7 y 8 hechas con él.
 
-  python3 marcha.py comprobar [--obra marcha-A] [--base <carpeta>] [--voces <carpeta>]
+  python3 marcha.py comprobar [--obra marcha-A] [--texto <json>] [--base <carpeta>] [--voces <carpeta>]
   python3 marcha.py hacer --salida <carpeta> [--obra marcha-A] [--texto <json>] [--lufs -22.5] [--base <carpeta>] [--voces <carpeta>] [--rehacer]
 
 No son entregas ni una elección: decide la persona tras la Escucha. Tambores, bajos, trombones y los cuatro gritos que eligió la persona, que van también en
@@ -15,6 +15,7 @@ import random
 import subprocess
 import sys
 import tempfile
+import wave
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))     # dentro de la imagen se corre con -I
@@ -219,18 +220,20 @@ def check_music(work):
     for hit in work["golpes"]:
         if not (1 <= hit[1] <= 127 and hit[2] >= 0 and 0 <= hit[4] <= 1) or any(a <= hit[2] < b for a, b in closed):
             raise ValueError(f"golpe fuera de margen: {hit}")
-    for voice, start, *_ in calls(work):
-        if start < 0 or clock(cut) <= start < clock(back):
-            raise ValueError(f"{voice}: el grito empezaría en {start:.2f} s")
+    for (voice, beat, *_), (_, start, *_) in zip(work["gritos"], calls(work)):       # ni empieza ni rompe en el silencio o en un hueco
+        if start < 0 or any(clock(a) <= start < clock(b) or a <= beat < b for a, b in closed):
+            raise ValueError(f"{voice}: el grito empezaría en {start:.2f} s: antes de la música, o empieza o rompe en el silencio o en un hueco")
     if work["segundos"] > sonido.MAX_S:
         raise ValueError(f"dura más de {sonido.MAX_S} s")
 
 
-def check_text(work, lines):
-    """Ningún grito pisa la narración: cada uno cabe entero, con medio segundo desde que rompe, en una pausa del texto."""
+def check_text(work, lines, shouts):
+    """Ningún grito pisa la narración: cada uno cabe en una pausa del texto, entero, lo que dura su archivo de `shouts`."""
     for voice, start, *_ in calls(work):
+        with wave.open(str(Path(shouts) / f"{voice}-grave.wav")) as f:
+            length = f.getnframes() / f.getframerate()
         for a, b, _ in lines:
-            if start < b and start + SHOUTS[voice] + .5 > a:
+            if start < b and start + length > a:
                 raise ValueError(f"{voice}: el grito de {start:.2f} s pisa el texto de {a} a {b} s")
 
 
@@ -312,7 +315,7 @@ def inside(name, base, folder, shout_folder):
     top = 0.5 / max(np.abs(x).max() for x in (music + shouts, music, shouts))
     for stem, x in zip(STEMS, (music + shouts, music, shouts)):
         wavfile.write(folder / f"{name}{stem}.f64.wav", RATE, (x * top).astype(np.float64))
-    mix, bars = music + shouts, range(0, int(max(h[2] for h in work["golpes"])), 4)
+    mix, bars = music + shouts, range(0, int(max(h[2] for h in work["golpes"])) + 1, 4)
     report = {"nivel_por_compas_db": {round(clock(b), 1): round(level(span(mix, b, b + 4)) - loud(mix), 1) for b in bars},
               "grito_sobre_musica_db": {f"{v}@{b}": round(level(span(shouts, b, b + .45)) - level(span(music, b, b + .45)), 1) for v, b, *_ in work["gritos"]},
               "tambores_sobre_notas_db": round(loud(beaten) - loud(notes), 1), "bandas": sonido.shares(mix, RATE),
@@ -330,6 +333,8 @@ def files_of(name):
 
 def check_folder(out, name, redo=False):
     files = files_of(name)
+    if Path(out).exists() and not Path(out).is_dir():
+        raise SystemExit(f"{out} no es una carpeta: elige otra en --salida")
     there = {p.name for p in Path(out).iterdir()} if Path(out).is_dir() else set()
     if tribu.old_copy(Path(out).resolve()).exists():
         raise SystemExit(f"quedó una copia de un intento anterior junto a {out}: mírala antes de seguir")
@@ -350,10 +355,12 @@ def make(name, base, out, shouts=VOICES, text=None, redo=False, top=arreglos.LUF
     sonido.check_outside_repo(out)
     check_folder(out, name, redo)
     lines = eco.read_text(text, seconds) if text else []
-    check_text(work, lines)
+    if lines and not eco.FONT.is_file():
+        raise SystemExit(f"falta la letra para el vídeo: {eco.FONT}")
     found = problems(work, base, shouts)
     if found:
         raise SystemExit("No se puede tocar:\n- " + "\n- ".join(found))
+    check_text(work, lines, shouts)
     base, out, shouts = Path(base).resolve(), Path(out).resolve(), Path(shouts).resolve()
     (base / "trabajo").mkdir(exist_ok=True)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -364,7 +371,10 @@ def make(name, base, out, shouts=VOICES, text=None, redo=False, top=arreglos.LUF
                         sonido.IMAGE, "python3", "-I", "/marcha.py", "dentro", "--obra", name, "--base", str(base), "--trabajo", str(folder), "--voces", "/voces"],
                        check=True)
         levels = [sonido.loudness(folder / f"{name}{s}.f64.wav") for s in STEMS]
-        target, gains = sonido.shared_gain({name: {"lufs": levels[0]["lufs"], "pico": max(f["pico"] for f in levels)}}, min(top, arreglos.LUFS))
+        asked = min(top, arreglos.LUFS)
+        target, gains = sonido.shared_gain({name: {"lufs": levels[0]["lufs"], "pico": max(f["pico"] for f in levels)}}, asked)
+        if asked - target > 0.05:
+            print(f"aviso: {name} sale a {target:.1f} LUFS y no a {asked:.1f}: más alto no le caben los picos", file=sys.stderr)
         for stem in STEMS:
             arreglos.ffmpeg("-i", folder / f"{name}{stem}.f64.wav", "-af", f"volume={gains[name]:.3f}dB:precision=double", "-ar", RATE, "-c:a", "pcm_s24le",
                             new / f"{name}{stem}.wav")
@@ -374,6 +384,12 @@ def make(name, base, out, shouts=VOICES, text=None, redo=False, top=arreglos.LUF
             data = eco.read_pcm(new / f"{name}{stem}.wav")
             if len(data) != round(seconds * RATE) * 6 or any(data[slice(*silence)]):
                 raise SystemExit(f"{name}{stem}.wav: no dura {seconds} s o el silencio no está a cero")
+        finals = {f"{name}{s}.wav": sonido.loudness(new / f"{name}{s}.wav") for s in STEMS}
+        if abs(finals[f"{name}.wav"]["lufs"] - target) > 0.3:
+            raise SystemExit(f"{name}.wav: {finals[f'{name}.wav']} fuera de {target:.1f} LUFS ±0,3")
+        high = [w for w, f in finals.items() if f["pico"] > sonido.PEAK]
+        if high:
+            raise SystemExit(f"{', '.join(high)}: el pico pasa de {sonido.PEAK} dBTP")
         if lines:
             with tempfile.TemporaryDirectory(prefix="marcha-texto-") as words:        # fuera de `base`, que puede estar en el repo
                 arreglos.ffmpeg("-f", "lavfi", "-i", f"color=c=0x111318:s={eco.SIZE[0]}x{eco.SIZE[1]}:r=25:d={seconds}", "-i", new / f"{name}.wav",
@@ -383,7 +399,7 @@ def make(name, base, out, shouts=VOICES, text=None, redo=False, top=arreglos.LUF
                 "musica": "propia del taller", "bancos": {k: sonido.BANKS[k] for k in ("vsco2", "vcsl")}, "semilla": sonido.SEED, "limitador": "no hay",
                 "segundos": seconds, "silencio_s": [round(clock(b), 3) for b in work["silencio"]],
                 "huecos_s": [[round(clock(b), 3) for b in hole] for hole in work["huecos"]], "objetivo_lufs": round(target, 1),
-                "medidas": {f"{name}{s}.wav": sonido.loudness(new / f"{name}{s}.wav") for s in STEMS},
+                "medidas": finals,
                 "gritos": {"licencia": "la del modelo de voz está sin comprobar", "sha256": {v: sha(shouts / f"{v}-grave.wav") for v in SHOUTS}},
                 "sha256": {f"{name}{s}.wav": sha(new / f"{name}{s}.wav") for s in STEMS}, **json.loads((folder / "medidas.json").read_text())}
         (new / "fuentes.json").write_text(json.dumps(card, ensure_ascii=False, indent=1) + "\n")
@@ -410,8 +426,11 @@ def main(argv=None):
             inside(args.obra, args.base, args.trabajo, args.voces)
         return 0
     if args.orden == "comprobar":
-        check_music(WORKS[args.obra]())
-        found = problems(WORKS[args.obra](), args.base, args.voces)
+        work = WORKS[args.obra]()
+        check_music(work)
+        found = problems(work, args.base, args.voces)
+        if args.texto and not found:
+            check_text(work, eco.read_text(args.texto, work["segundos"]), args.voces)
         print("\n".join(found) or "Está todo: la música, los bancos y los gritos.")
         return 1 if found else 0
     if not args.salida:
