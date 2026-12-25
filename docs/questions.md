@@ -668,3 +668,45 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: De oído, sin recomendación: en la primera el piano canta y el arpa contesta; la segunda es más regular y se parece más al sonido del faro. Dime también si algo sobra o suena raro, sobre todo el tramo seco de la mitad
 - Answer: me quedo con piano
 - Answered: 2026-12-25
+
+## Q-75
+- Refs: GVMG-85
+- Status: open
+- Asked: 2026-12-25
+- Question: Base B: ¿la compongo ya, sin esperar a saber cuántas voces son?
+- Recommendation: No esperar: el dato puede llegar el 20 de enero y la base es para el 18. Cuatro voces en pistas sueltas, escritas para que suene completa también con dos o con tres
+
+## Q-76
+- Refs: GVMG-85
+- Status: open
+- Asked: 2026-12-25
+- Question: Base B: ¿qué instrumentos?
+- Recommendation: Graves y cálidos, todos grabados: contrabajo pellizcado para el pulso; las voces, de grave a menos grave: chelo con arco, piano de cola en registro medio-grave, arpa y trombón suave. Nada agudo
+
+## Q-77
+- Refs: GVMG-85
+- Status: open
+- Asked: 2026-12-25
+- Question: Base B: ¿cómo suena el principio, el pulso que tropieza y se apaga?
+- Recommendation: Unos 100 golpes por minuto, sin batería, para que no suene lúgubre: el pulso arranca decidido, se le cruza otro que no encaja, tropiezan y se paran los dos. Sin golpe fuerte
+
+## Q-78
+- Refs: GVMG-85
+- Status: open
+- Asked: 2026-12-25
+- Question: Base B: ¿qué queda en el tramo de casi nada, del segundo 5 al 12?
+- Recommendation: Una sola nota grave y larga que se apaga, y después silencio casi total. Sin ruidos de ambiente ni fuego
+
+## Q-79
+- Refs: GVMG-85
+- Status: open
+- Asked: 2026-12-25
+- Question: Base B: ¿las voces se reparten una sola melodía y cierran juntas?
+- Recommendation: Sí: cada voz empieza cuando acaba la anterior y continúa la misma melodía; al final la tocan juntas, en mayor y con final propio, sin fundido
+
+## Q-80
+- Refs: GVMG-85
+- Status: open
+- Asked: 2026-12-25
+- Question: Base B: ¿qué te preparo para escuchar?
+- Recommendation: Dos candidatas enteras de 26 s: una con el chelo como primera voz y otra con el piano. Un fragmento no enseñaría la parada ni la entrada de las voces

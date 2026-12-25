@@ -49,4 +49,10 @@ Vale la forma del mensaje del 2026-12-24 a las 17:37, que sustituye a la del tex
    - [x] La persona da el sí a entregar la corregida, con el silencio como está (2026-12-25, Q-68: «si»).
    - [x] Copiada a `escuchas/social-2027-01/a/` (mezcla en WAV y MP3, pistas de música y golpe, `tiempos.json`, `fuentes.json`; sha256 comprobados) y
      avisada en el Hilo el 2026-12-25 con `gvsd reply`: `gvsd` no tiene entregas parciales, y la Petición se cierra con la B.
-3. [ ] Lo mismo con la B, cuando se sepa el número de voces.
+   - [x] **Encaja y está montada**, con el sí de la persona (aviso `A-80y2gp` de video-generator, 2026-12-25). La recortaron con las pistas sueltas: primer
+     silencio un pulso más corto, fuera la segunda de las tres frases iguales y el golpe largo también al volver. No hay que rehacer nada.
+3. [ ] Lo mismo con la B, para el 18 de enero.
+   - El número de voces depende de `P-3r5ybg`, que vence el 20 de enero, después de la fecha de la B: se propone no esperar y que valga con dos, tres o cuatro.
+   - [ ] Dirección musical, preguntada a la persona el 2026-12-25 (Q-75 a Q-80).
+   - [ ] Con su sí, decir en el Hilo que no esperamos al número de voces.
+   - [ ] Candidatas con las voces en pistas sueltas, Escucha y entrega (`gvsd deliver`: cierra la Petición entera).
