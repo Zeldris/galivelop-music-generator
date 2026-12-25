@@ -26,6 +26,7 @@ import tribu  # noqa: E402
 
 RATE = sonido.RATE
 SECONDS, TAIL_S = 25.0, 0.7             # el fundido del final cae sobre la última nota, que ya se apaga
+FRAME_S = 1.01 / 30                     # un fotograma, con holgura para el redondeo
 BPM = 96                                # a este paso las cinco marcas caen en un pulso entero
 MARKS = {"cambio-1": 1.88, "cambio-2": 6.25, "cambio-3": 12.5, "cambio-4": 17.5, "cambio-5": 21.25}       # segundos, ±MARK_S; qué son, en la petición
 MARK_S, GAP_S, GAP_DB = 0.2, 0.5, -50   # un hueco es medio segundo o más por debajo de ese nivel (dBFS)
@@ -153,12 +154,12 @@ def inside(base, folder):
 # --- En el anfitrión -------------------------------------------------------------------------------------------------------------------------
 
 def gaps(path):
-    """[(desde, hasta)] de los huecos, sin contar el que llega al final si empieza en el último segundo: ahí se apaga la última nota."""
+    """[(desde, hasta)] de los huecos, sin contar el que llega al final si empieza con el fundido: ahí se apaga la última nota."""
     said = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(path), "-af", f"silencedetect=noise={GAP_DB}dB:d={GAP_S}", "-f", "null", "-"],
                           capture_output=True, text=True, check=True).stderr
     starts, ends = ([float(x) for x in re.findall(rf"silence_{k}: (-?[\d.]+)", said)] for k in ("start", "end"))
     ends += [SECONDS] * (len(starts) - len(ends))
-    return [(a, b) for a, b in zip(starts, ends) if not (b >= SECONDS - 0.05 and a >= SECONDS - 1)]
+    return [(a, b) for a, b in zip(starts, ends) if not (b >= SECONDS - 0.05 and a >= SECONDS - TAIL_S - 0.01)]
 
 
 def check_wav(path):
@@ -191,6 +192,8 @@ def make(base, out, video=None, brand=MARCA, redo=False):
     if video:
         needed = [Path(video), *(Path(brand) / p for p in ("entrada-1.mp4", "entrada-1.wav", "cierre/cierre-6.mp4", "cierre/cierre-6.wav"))]
         found += [f"falta para el montaje: {p}" for p in needed if not p.is_file()]
+        if Path(video).is_file() and abs(sonido.seconds_of(video) - SECONDS) > FRAME_S:       # uno más largo dejaría un hueco antes del cierre
+            found.append(f"el vídeo no dura {SECONDS} s: {video}")
     if found:
         raise SystemExit("No se puede tocar; instálalo como dice motor/muestreado.md:\n- " + "\n- ".join(found))
     base, out = Path(base).resolve(), Path(out).resolve()

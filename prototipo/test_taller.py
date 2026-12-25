@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))     # para correrlo también desde la raíz
+import arreglos  # noqa: E402
 import marca  # noqa: E402
 import sonido  # noqa: E402
 import taller  # noqa: E402
@@ -72,7 +73,7 @@ class Audio(unittest.TestCase):
         taller.check_wav(tone(self.folder / "bien.wav", [(10, 10.3), (24.3, 25)]))
 
     def test_a_gap_or_another_length_is_refused(self):
-        for silences in ([(12, 12.6)], [(0, 0.6)], [(23, 25)]):
+        for silences in ([(12, 12.6)], [(0, 0.6)], [(23, 25)], [(24.1, 25)]):
             with self.subTest(silences), self.assertRaisesRegex(SystemExit, "hay huecos"):
                 taller.check_wav(tone(self.folder / "hueco.wav", silences))
         with self.assertRaisesRegex(SystemExit, "no dura"):
@@ -88,6 +89,10 @@ class Audio(unittest.TestCase):
         self.refused("dentro del repo", out=sonido.REPO / "salida-que-no-debe-crearse")
         with mock.patch.object(sonido, "check_outside_repo"):
             self.refused("falta para el montaje", video=self.folder / "no-esta.mp4", brand=self.folder)
+            for seconds in (24, 26):
+                video = self.folder / f"{seconds}.mp4"
+                arreglos.ffmpeg("-f", "lavfi", "-i", f"color=s=64x36:r=30:d={seconds}", "-c:v", "libx264", "-preset", "ultrafast", video)
+                self.refused("el vídeo no dura", video=video, brand=self.folder)
             out = self.folder / "salida"
             out.mkdir()
             (out / "taller-2-arpa-montada.mp4").touch()

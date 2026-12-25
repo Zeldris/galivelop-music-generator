@@ -22,5 +22,5 @@ Petición de `galivelop-video-generator`, aceptada por la persona el 2026-12-24 
      del montaje el pico quedaría hacia +1 dBTP; sin limitador caben hasta unos −16,0 LUFS con el pico en −1.
    - El piano (Salamander) obliga a poner su crédito en cada publicación; suena en las dos.
 3. [x] Escucha: la persona elige `taller-1-piano` el 2026-12-25 («me quedo con piano», Q-74), sin pedir cambios.
-4. [ ] Revisión del código (`6da9a5f...5d67958`) y sus arreglos. Si cambia el audio, otra Escucha.
-5. [ ] Entrega con `gvsd deliver --piece es=…` o `--without es`, como en Q-23 (el audio no entra en git).
+4. [x] Revisión del código (`6da9a5f...5d67958`): cinco hallazgos, ninguno del audio. Arreglados dos (el vídeo que no dura 25 s; el hueco justo antes del fundido); tres leves, en `docs/records/pending.md`.
+5. [ ] Entrega, con la ficha `encargos/P-rcq2hn.entrega.json`: `gvsd deliver --piece es=…` o `--without es`, como en Q-23 (el audio no entra en git).

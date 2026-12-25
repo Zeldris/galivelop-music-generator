@@ -1,0 +1,45 @@
+{
+  "id": "P-rcq2hn",
+  "fecha": "2026-12-25",
+  "que_es": "Entrega por la carpeta local del equipo: el audio no se publica en este repo (misma decisión que Q-23). Elegida por la persona entre dos candidatas (Q-74).",
+  "obra": "Música propia, compuesta para este encargo a partir del motivo de la entrada de marca (sol, do, si, mi)",
+  "tonalidad": "do mayor",
+  "pulsos_por_minuto": 96,
+  "limitador": "no hay",
+  "huella_de_marcas": "c4b9baf6",
+  "creditos": "Salamander Grand Piano, Alexander Holm, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), modificado: ecualizado y mezclado",
+  "instrumentos": {
+    "salamander": {
+      "nombre": "Salamander Grand Piano V3, de Alexander Holm",
+      "url": "https://github.com/sfzinstruments/SalamanderGrandPiano",
+      "commit": "3382bf9496bba2486f5ab0de55a264d1dfc38404",
+      "licencia": "CC BY 3.0 (hay que acreditar)"
+    },
+    "vsco2": {
+      "nombre": "VSCO 2 Community Edition",
+      "url": "https://github.com/sgossner/VSCO-2-CE",
+      "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+      "licencia": "CC0 1.0"
+    },
+    "vcsl": {
+      "nombre": "Versilian Community Sample Library",
+      "url": "https://github.com/sgossner/VCSL",
+      "commit": "c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+      "licencia": "CC0 1.0"
+    }
+  },
+  "piezas": {
+    "es": {
+      "archivo": "~/.local/share/galivelop-audio/escuchas/taller/taller-1-piano.wav",
+      "sha256": "81fe8ead33c2ab252ac6e6c6d8a3e95e78322e83e9fe447fcaa97be44e99e858",
+      "segundos": 25.0,
+      "formato": {
+        "codec": "pcm_s24le",
+        "hz": 48000,
+        "canales": 2
+      },
+      "lufs": -18.2,
+      "pico_dbtp": -3.2
+    }
+  }
+}
