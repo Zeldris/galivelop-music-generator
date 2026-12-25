@@ -252,5 +252,6 @@ gvrun hold cpu --app gvmg -- python3 prototipo/eco.py hacer --salida <carpeta de
 
 - Por muestra: la mezcla, `-musica` (sin los pasos) y `-pasos` en WAV con la misma ganancia, MP3 y un MP4 con el texto de las escenas; `fuentes.json` con las medidas.
 - El texto (`[[desde, hasta, "texto"], …]`) se lee de un archivo de fuera del repo: el guion no ha salido.
-- Se para si fallan la duración, el volumen, el pico, el silencio a cero, la suma de las pistas o si algo empieza en el silencio o en un hueco.
+- Se para si fallan la duración, el volumen, el pico, el silencio a cero, la suma de las pistas o si algo empieza en el silencio o en un hueco (esto se mira en la partitura ya humanizada, no en el audio).
+- El cero exacto del silencio es el de los WAV: el MP3 y el MP4, al comprimir, no quedan a cero en los bordes.
 - Las anclas de una partitura pueden acabar antes que la muestra: pasada la última, sigue el tempo del último tramo.

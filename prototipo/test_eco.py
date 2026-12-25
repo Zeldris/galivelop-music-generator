@@ -1,6 +1,9 @@
 import contextlib
 import copy
 import json
+import os
+import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -116,7 +119,8 @@ class Text(unittest.TestCase):
     def test_times_in_order_without_overlap(self):
         self.assertEqual(len(eco.read_text(self.written([[0, 2, "uno"], [2, 3, "dos"]]), 43.0)), 2)
         for lines, why in (([[0, 2, "uno"], [1, 3, "secreto"]], "línea 2: 1-3 no va en orden"), ([[0, 50, "secreto"]], "sale de los 43"),
-                           ([[0, 2]], "línea 1: tiene que ser")):
+                           ([[0, 2]], "línea 1: tiene que ser"), ([["0", 2, "secreto"]], "línea 1: .*tienen que ser números"),
+                           ([[0, 1, "uno"], [1, None, "secreto"]], "línea 2: .*tienen que ser números")):
             with self.subTest(why), self.assertRaisesRegex(SystemExit, why) as raised:
                 eco.read_text(self.written(lines), 43.0)
             self.assertNotIn("secreto", str(raised.exception))
@@ -198,26 +202,116 @@ class Make(unittest.TestCase):
         self.text = self.root / "texto.json"
         self.text.write_text(json.dumps([[1, 2, "texto inventado"]]))
 
-    def run_make(self, level=None, sound=None):
+    def run_make(self, level=None, sound=None, out=None, redo=False, score_path=eco.SCORE, fail=None):
+        self.renders, self.gains, self.words = [], {}, []
+
         def podman(order, **_):
+            self.renders.append(order)
             work = Path(order[order.index("--trabajo") + 1])
             (work / "medidas.json").write_text(json.dumps({"dudosas": [], "muestras": {n: {} for n in NAMES}}))
 
         def ffmpeg(*args):
-            out = Path(args[-1])
-            pcm(out, (sound or {}).get(out.name)) if out.suffix == ".wav" else out.write_text("x")
-        with mock.patch.object(eco, "problems", return_value=[]), mock.patch.object(eco.subprocess, "run", podman), \
-                mock.patch.object(arreglos, "ffmpeg", ffmpeg), mock.patch.object(sonido, "check_outside_repo"), \
+            args, out = [str(a) for a in args], Path(args[-1])
+            if out.name == fail:
+                raise RuntimeError("fallo a medias")
+            if "-vf" in args:
+                self.words = [Path(p) for p in re.findall("textfile=([^:]+):", args[args.index("-vf") + 1])]
+                self.assertTrue(all(p.is_file() for p in self.words))
+            if out.suffix == ".wav":
+                self.gains[out.name] = args[args.index("-af") + 1]
+                pcm(out, (sound or {}).get(out.name))
+            else:
+                out.write_text("x")
+        real = subprocess.run
+
+        def run(order, **kw):
+            return podman(order, **kw) if order[0] == "podman" else real(order, **kw)
+        with mock.patch.object(eco, "problems", return_value=[]), mock.patch.object(eco.subprocess, "run", run), \
+                mock.patch.object(arreglos, "ffmpeg", ffmpeg), \
                 mock.patch.object(eco, "check_text_outside_repo"), mock.patch.object(eco, "FONT", self.text), \
                 mock.patch.object(sonido, "loudness", side_effect=level or (lambda p: {"lufs": -20.0, "pico": -6.0, "lra": 1.0})), \
                 contextlib.redirect_stdout(None):
-            return eco.make(self.root / "base", self.out, self.text)
+            return eco.make(self.root / "base", out or self.out, self.text, redo, score_path)
+
+    def old_samples(self):
+        self.out.mkdir()
+        for name in eco.files_of(NAMES):
+            (self.out / name).write_text("viejo")
+
+    def assert_old_samples(self):
+        self.assertEqual({p.name: p.read_bytes() for p in self.out.iterdir()}, dict.fromkeys(eco.files_of(NAMES), b"viejo"))
+
+    def test_an_output_inside_the_repo_is_refused(self):
+        repo = self.root / "repo"        # uno de mentira: si la guarda faltara, no se escribe en el de verdad
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        subprocess.run(["git", "init", "-q", str(repo)], check=True, env=env)
+        with mock.patch.object(sonido, "REPO", repo), self.assertRaisesRegex(SystemExit, "--salida está dentro del repo"):
+            self.run_make(out=repo / "eco")
+        self.assertEqual(self.renders, [])
+        self.assertFalse((repo / "eco").exists())
+
+    def test_the_render_has_no_network(self):
+        self.run_make()
+        options = self.renders[0][:self.renders[0].index(sonido.IMAGE)]
+        self.assertIn("--network none", " ".join(options))
+
+    def test_the_only_filter_is_one_gain_shared_by_the_three_stems(self):
+        def level(path):
+            return {"lufs": -23.0 if path.name.startswith("eco-B") else -20.0, "pico": -6.0, "lra": 1.0} if ".f64" in path.name \
+                else {"lufs": -20.0, "pico": -6.0, "lra": 1.0}
+        self.run_make(level=level)
+        for name in NAMES:
+            found = {self.gains[f"{name}{stem}.wav"] for stem in eco.STEMS}
+            self.assertEqual(len(found), 1, found)
+            self.assertRegex(found.pop(), r"^volume=-?\d+\.\d+dB:precision=double$")
+
+    def test_old_samples_are_not_touched_without_redo(self):
+        self.old_samples()
+        with self.assertRaisesRegex(SystemExit, "--rehacer"):
+            self.run_make()
+        self.assertEqual(self.renders, [])
+        self.assert_old_samples()
+
+    def test_old_samples_survive_a_failure_halfway_through_the_render(self):
+        self.old_samples()
+        with self.assertRaisesRegex(RuntimeError, "a medias"):
+            self.run_make(redo=True, fail="eco-B.mp3")
+        self.assert_old_samples()
+
+    def test_old_samples_come_back_if_the_new_folder_cannot_take_their_place(self):
+        self.old_samples()
+        move = Path.replace
+
+        def replace(path, target):
+            if path.name.startswith(".nuevas-"):
+                raise OSError("no se puede mover")
+            return move(path, target)
+        with mock.patch.object(Path, "replace", replace), self.assertRaisesRegex(OSError, "no se puede mover"):
+            self.run_make(redo=True)
+        self.assert_old_samples()
+
+    def test_redo_replaces_the_old_samples(self):
+        self.old_samples()
+        self.run_make(redo=True)
+        self.assertEqual({p.name for p in self.out.iterdir()}, eco.files_of(NAMES))
+        self.assertNotEqual((self.out / "eco-A.mp3").read_text(), "viejo")
+        self.assertEqual({p.name for p in self.root.iterdir()}, {"base", "eco", "texto.json"})
+
+    def test_a_sample_over_the_length_limit_is_refused(self):
+        score = copy.deepcopy(SCORE)
+        score["segundos"] = sonido.MAX_S + 1
+        path = self.root / "partituras.json"
+        path.write_text(json.dumps(score))
+        with self.assertRaisesRegex(SystemExit, "la muestra dura .* máximo"):
+            self.run_make(score_path=path)
 
     def test_it_leaves_the_samples_and_their_card_without_the_text(self):
         self.run_make()
         self.assertEqual({p.name for p in self.out.iterdir()}, eco.files_of(NAMES))
         self.assertNotIn("inventado", (self.out / "fuentes.json").read_text())
         self.assertEqual(list((self.root / "base" / "trabajo").iterdir()), [])
+        self.assertTrue(self.words)        # los renglones: fuera de `base` y borrados al acabar
+        self.assertFalse(any(p.is_relative_to((self.root / "base").resolve()) or p.exists() for p in self.words))
 
     def test_a_peak_over_the_top_in_one_stem_or_a_noisy_silence_leave_nothing(self):
         def level(path):
@@ -239,15 +333,51 @@ class Signal(unittest.TestCase):
         self.assertLess(x[at - 100, 0], 0.1)
         self.assertEqual(x[18 * eco.RATE, 0], 2)
 
+    def mallet(self):
+        """Una carpeta `base` con una sola toma de «maza», inventada."""
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        takes = Path(folder.name) / "bancos" / eco.tribu.DRUMS["maza"][0]
+        takes.mkdir(parents=True)
+        t = numpy.arange(eco.RATE) / eco.RATE
+        hit = 0.4 * (numpy.sin(2 * numpy.pi * 130 * t) + numpy.sin(2 * numpy.pi * 3000 * t)) * numpy.exp(-6 * t)
+        wavfile.write(takes / "EthnicLargeMallet_hit_f_1.wav", eco.RATE, hit.astype(numpy.float32))
+        return Path(folder.name)
+
+    def test_each_hit_goes_to_its_own_side_of_the_silence(self):
+        hits = [("maza", 100, 13.9, 0.0, 0.0), ("maza", 100, 18.5, 0.0, 0.0)]
+        before, after = eco.hit_buses(self.mallet(), hits, 22 * eco.RATE, 14.0, {}, seed=1)
+        at = round(18.5 * eco.RATE)
+        for dry_or_send in (0, 1):
+            self.assertTrue(before[dry_or_send][:at].any())
+            self.assertFalse(before[dry_or_send][at:].any())
+            self.assertTrue(after[dry_or_send][at:].any())
+            self.assertFalse(after[dry_or_send][:at].any())
+
+    def test_no_echo_of_a_note_or_a_hit_from_before_comes_back_after_the_silence(self):
+        # Golpes solo a la izquierda, notas solo a la derecha y una sala que repite a los 4,2 s: lo de 13,9 volvería a los 18,1.
+        score = copy.deepcopy(SCORE)
+        score["muestras"] = {"x": {"anclas": [[0, 0.0], [43, 43.0]], "voces": {"canto": [[60, 13.9, 0.5], [62, 18.5, 0.5]]},
+                                   "partes": [["canto", "arpa", 0, 0]], "fuerza": SCORE["muestras"]["eco-C"]["fuerza"], "sala": -6, "tambores_db": 0,
+                                   "golpes": [["maza", 100, 13.9, -1], ["maza", 100, 18.5, -1]], "pasos": []}}
+        hall = numpy.zeros((5 * eco.RATE, 2))
+        hall[0] = hall[round(4.2 * eco.RATE)] = 1
+
+        def voice_bus(base, work, tag, part, notes, facts, used, size):
+            x = numpy.zeros((size, 2))
+            for _, _, begin, end in notes:
+                x[int(begin * eco.RATE):int(end * eco.RATE), 1] = 0.1
+            return x
+        with mock.patch.object(eco, "voice_bus", voice_bus):
+            music, _ = eco.render(self.mallet(), None, score, "x", hall, {}, {})
+        for channel, what in ((0, "golpes"), (1, "notas")):
+            with self.subTest(what):
+                self.assertLess(numpy.abs(music[18 * eco.RATE:round(18.45 * eco.RATE), channel]).max(), 1e-9)
+                self.assertGreater(numpy.abs(music[round(18.5 * eco.RATE):19 * eco.RATE, channel]).max(), 1e-3)
+
     def test_a_far_hit_is_quieter_darker_and_more_hall_than_dry(self):
-        with tempfile.TemporaryDirectory() as folder:
-            base = Path(folder)
-            takes = base / "bancos" / eco.tribu.DRUMS["maza"][0]
-            takes.mkdir(parents=True)
-            t = numpy.arange(eco.RATE) / eco.RATE
-            hit = 0.4 * (numpy.sin(2 * numpy.pi * 130 * t) + numpy.sin(2 * numpy.pi * 3000 * t)) * numpy.exp(-6 * t)
-            wavfile.write(takes / "EthnicLargeMallet_hit_f_1.wav", eco.RATE, hit.astype(numpy.float32))
-            near, far = (eco.hit_buses(base, [("maza", 100, 1.0, 0.0, d)], 3 * eco.RATE, 14.0, {}, seed=1)[0] for d in (0.0, 1.0))
+        base = self.mallet()
+        near, far = (eco.hit_buses(base, [("maza", 100, 1.0, 0.0, d)], 3 * eco.RATE, 14.0, {}, seed=1)[0] for d in (0.0, 1.0))
 
         def band(x, hz):
             return numpy.abs(numpy.fft.rfft(x[:, 0]))[hz * 3]

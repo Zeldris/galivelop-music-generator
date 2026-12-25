@@ -187,6 +187,8 @@ def read_text(path, seconds):
         if not (isinstance(line, list) and len(line) == 3 and isinstance(line[2], str) and line[2].strip()):
             raise SystemExit(f"{path}, línea {i}: tiene que ser [desde, hasta, «texto»]")
         start, end, _ = line
+        if not all(isinstance(t, (int, float)) for t in (start, end)):
+            raise SystemExit(f"{path}, línea {i}: «desde» y «hasta» tienen que ser números")
         if not last <= start < end <= seconds:
             raise SystemExit(f"{path}, línea {i}: {start}-{end} no va en orden, se solapa o sale de los {seconds} s")
         last = end
@@ -372,7 +374,8 @@ def check_sound(paths, score):
     worst = max(map(lambda a, b, c: abs(a - b - c), mix, music, steps)) // 256
     if worst > 2:
         raise SystemExit(f"{paths[0].name}: música y pasos no suman la entera (hasta {worst} pasos de 24 bits)")
-    return {"desde_s": score["silencio_s"][0], "hasta_s": score["silencio_s"][1], "muestra_maxima": 0, "suma_de_pistas_error_maximo_lsb": worst}
+    return {"desde_s": score["silencio_s"][0], "hasta_s": score["silencio_s"][1], "muestra_maxima": 0, "suma_de_pistas_error_maximo_lsb": worst,
+            "medido_en": "los WAV: el MP3 y el MP4, al comprimir, no quedan a cero en los bordes"}
 
 
 def files_of(names):
@@ -407,6 +410,7 @@ def make(base, out, text=TEXT, redo=False, score_path=SCORE):
     score = load_score(score_path)
     check_score(score)
     names = list(score["muestras"])
+    sonido.check_length(score["segundos"], "la muestra")
     sonido.check_outside_repo(out)
     check_folder(out, names, redo)
     lines = read_text(text, score["segundos"])
@@ -436,8 +440,9 @@ def make(base, out, text=TEXT, redo=False, score_path=SCORE):
                 "silencio_s": score["silencio_s"], "huecos_s": score["huecos_s"], "fundido_s": score["fundido_s"],
                 "afinacion_corregida_solo_25_cents": report["dudosas"], "muestras": {}}
         picture = work / "imagen.mp4"
-        arreglos.ffmpeg("-f", "lavfi", "-i", f"color=c=0x111318:s={SIZE[0]}x{SIZE[1]}:r=25:d={score['segundos']}", "-vf", text_filter(lines, work),
-                        "-c:v", "libx264", "-preset", "veryfast", "-crf", 18, "-pix_fmt", "yuv420p", picture)
+        with tempfile.TemporaryDirectory(prefix="eco-texto-") as words:        # fuera de `base`, que puede estar en el repo
+            arreglos.ffmpeg("-f", "lavfi", "-i", f"color=c=0x111318:s={SIZE[0]}x{SIZE[1]}:r=25:d={score['segundos']}", "-vf", text_filter(lines, words),
+                            "-c:v", "libx264", "-preset", "veryfast", "-crf", 18, "-pix_fmt", "yuv420p", picture)
         for name in names:
             spec = score["muestras"][name]
             wavs = [new / f"{name}{stem}.wav" for stem in STEMS]
