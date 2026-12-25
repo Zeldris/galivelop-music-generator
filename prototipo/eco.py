@@ -330,7 +330,7 @@ def inside(base, work, score):
         music, steps = music * top, steps * top
         mix = music + steps
         for stem, x in zip(STEMS, (mix, music, steps)):
-            wavfile.write(work / f"{name}{stem}.f32.wav", RATE, x.astype(np.float32))
+            wavfile.write(work / f"{name}{stem}.f64.wav", RATE, x.astype(np.float64))      # en 64 bits: así las pistas suman a un paso de 24
         report["muestras"][name] = {
             "perdida_en_mono_db": round(float(10 * np.log10(np.mean(mix ** 2) / np.mean(mix.mean(1) ** 2))), 1),
             "bandas": sonido.shares(mix, RATE),
@@ -427,7 +427,7 @@ def make(base, out, text=TEXT, redo=False, score_path=SCORE):
         report = json.loads((work / "medidas.json").read_text())
         levels = {}
         for name in names:
-            found = [sonido.loudness(work / f"{name}{stem}.f32.wav") for stem in STEMS]
+            found = [sonido.loudness(work / f"{name}{stem}.f64.wav") for stem in STEMS]
             levels[name] = {"lufs": found[0]["lufs"], "pico": max(f["pico"] for f in found)}       # el pico más alto de las tres manda
         target, gains = sonido.shared_gain(levels, LUFS)
         card = {"que_es": "Tres muestras de dirección. No son entregas y nadie las ha oído todavía: las cifras son hechos, no calidad.",
@@ -442,7 +442,7 @@ def make(base, out, text=TEXT, redo=False, score_path=SCORE):
             spec = score["muestras"][name]
             wavs = [new / f"{name}{stem}.wav" for stem in STEMS]
             for stem, wav in zip(STEMS, wavs):
-                arreglos.ffmpeg("-i", work / f"{name}{stem}.f32.wav", "-af", f"volume={gains[name]:.3f}dB:precision=double", "-ar", RATE, "-c:a", "pcm_s24le", wav)
+                arreglos.ffmpeg("-i", work / f"{name}{stem}.f64.wav", "-af", f"volume={gains[name]:.3f}dB:precision=double", "-ar", RATE, "-c:a", "pcm_s24le", wav)
             arreglos.ffmpeg("-i", wavs[0], "-c:a", "libmp3lame", "-b:a", "320k", new / f"{name}.mp3")
             arreglos.ffmpeg("-i", picture, "-i", wavs[0], "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k",
                             "-t", score["segundos"], "-movflags", "+faststart", new / f"{name}.mp4")
