@@ -126,4 +126,4 @@ motivo de tres golpes no suena aquí; los pasos, en pista aparte; los dados, del
   (`~/.local/share/galivelop-audio/textos/P-nqezbg.json`) porque el guion no ha salido y el repo es público.
 - **Silencio:** de 14,0 a 18,0 s, cero de verdad, sala incluida. **Huecos de los dados:** de 30,4 a 31,6 y de 34,4 a 35,6 no empieza nada.
 
-Pasos: [x] partituras · [ ] `prototipo/eco.py` y sus tests · [ ] muestras y hoja · [ ] Escucha · [ ] aviso con los dos bocetos.
+Pasos: [x] partituras · [ ] `prototipo/eco.py` y sus tests · [x] muestras y hoja · [ ] Escucha · [ ] aviso con los dos bocetos.
