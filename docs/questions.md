@@ -662,7 +662,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-74
 - Refs: GVMG-84
-- Status: open
+- Status: answered
 - Asked: 2026-12-25
 - Question: Música del taller: ¿cuál prefieres, taller-1-piano o taller-2-arpa?
 - Recommendation: De oído, sin recomendación: en la primera el piano canta y el arpa contesta; la segunda es más regular y se parece más al sonido del faro. Dime también si algo sobra o suena raro, sobre todo el tramo seco de la mitad
+- Answer: me quedo con piano
+- Answered: 2026-12-25

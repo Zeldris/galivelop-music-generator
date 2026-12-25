@@ -19,7 +19,8 @@ Petición de `galivelop-video-generator`, aceptada por la persona el 2026-12-24 
    - `prototipo/taller.py hacer --salida … --video …`, en `~/.local/share/galivelop-audio/escuchas/taller/` (1 min 23 s en la Deck). `taller-1-piano` y
      `taller-2-arpa`; cada `-montada.mp4` lleva la entrada, el borrador con la música y el cierre (34,2 s). Hoja: `encargos/P-rcq2hn.direccion.json`.
    - Las dos: 25 s exactos, −18,2 LUFS, pico de −3,2 y −3,3 dBTP, sin huecos de 0,5 s (umbral −50 dBFS), en do mayor. **Decirlo en la entrega:** a los −14 LUFS
-     del montaje el pico quedaría hacia +1 dBTP; sin limitador caben hasta unos −16,3 LUFS con el pico en −1.
+     del montaje el pico quedaría hacia +1 dBTP; sin limitador caben hasta unos −16,0 LUFS con el pico en −1.
    - El piano (Salamander) obliga a poner su crédito en cada publicación; suena en las dos.
-   - Falta la revisión del código, antes de `version/0.2.0`.
-3. [ ] Escucha de la persona, y entrega con `gvsd deliver --piece es=…` o `--without es`, como en Q-23 (el audio no entra en git).
+3. [x] Escucha: la persona elige `taller-1-piano` el 2026-12-25 («me quedo con piano», Q-74), sin pedir cambios.
+4. [ ] Revisión del código (`6da9a5f...5d67958`) y sus arreglos. Si cambia el audio, otra Escucha.
+5. [ ] Entrega con `gvsd deliver --piece es=…` o `--without es`, como en Q-23 (el audio no entra en git).
