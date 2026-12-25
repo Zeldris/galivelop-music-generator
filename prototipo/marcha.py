@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """La marcha de guerra de P-nqezbg (GVMG-83): el trozo de 15 s que aprobó la persona (`marcha`) y las muestras de las escenas 7 y 8 hechas con él.
 
-  python3 marcha.py comprobar [--obra marcha-A] [--texto <json>] [--base <carpeta>] [--voces <carpeta>]
+  python3 marcha.py comprobar [--obra marcha-B2] [--texto <json>] [--base <carpeta>] [--voces <carpeta>]
   python3 marcha.py hacer --salida <carpeta> [--obra marcha-A] [--texto <json>] [--lufs -22.5] [--base <carpeta>] [--voces <carpeta>] [--rehacer]
 
-No son entregas ni una elección: decide la persona tras la Escucha. Tambores, bajos, trombones y los cuatro gritos que eligió la persona, que van también en
+No son entregas ni una elección: decide la persona tras la Escucha. Tambores, bajos, trombones y gritos de tomas que aprobó la persona, que van también en
 pista aparte. No hay limitador. La música es propia del taller. Voces, texto de las escenas y `--salida` van fuera del repo. Instrumentos: `sonido.py`;
 tambores: `tribu.py`; sala, corte y texto en pantalla: `eco.py`; plan: `docs/tasks/P-nqezbg.md`.
 """
@@ -33,7 +33,11 @@ WEIGHT = {"canto": 6, "coro": -4, "ronco": 2, "suelo": 0}
 PARTS = [("canto", "trombones", 1, 0.2), ("coro", "trombones", -5, -0.3), ("ronco", "tuba", -3, 0.0), ("suelo", "contrabajo con arco", -5, 0.0)]
 
 # Grito: segundo en el que rompe la segunda sílaba, medido en su archivo; ahí cae el golpe. Con otra toma hay que medirlo otra vez.
-SHOUTS = {"orco-1": 0.60, "orco-2": 0.36, "orca-1": 0.54, "orca-2": 0.44}
+# Las cuatro primeras y las `rokthar` dicen la misma palabra; en `tugh`, de una sílaba, es donde rompe la vocal.
+ONE_SYLLABLE = {"tugh-m-01": 0.04, "tugh-m-02": 0.04, "tugh-m-03": 0.07, "tugh-m-04": 0.04, "tugh-f-01": 0.04, "tugh-f-02": 0.05, "tugh-f-03": 0.08, "tugh-f-04": 0.13}
+SHOUTS = {"orco-1": 0.60, "orco-2": 0.36, "orca-1": 0.54, "orca-2": 0.44,
+          "rokthar-m-01": 0.52, "rokthar-m-02": 0.53, "rokthar-m-03": 0.42, "rokthar-m-04": 0.40,
+          "rokthar-f-01": 0.42, "rokthar-f-02": 0.41, "rokthar-f-03": 0.35, "rokthar-f-04": 0.35, **ONE_SYLLABLE}
 GROUP = (("orco-1", -0.2), ("orca-1", 0.5), ("orco-2", -0.55), ("orca-2", 0.25))
 
 
@@ -173,7 +177,17 @@ def march_b():
             + together(28, -4) + together(72, -3)}
 
 
-WORKS = {"marcha": excerpt, "marcha-A": march_a, "marcha-B": march_b}
+def march_b_two_words():
+    """La música de marcha-B, igual, con dos palabras en vez de una: llaman uno y una con la larga y contestan todos con la corta, a golpe de bombo. La larga,
+    entre todos, queda para el corte y para el final."""
+    third = 1 / 3
+    answer = [("tugh-m-01", 5, -8, -.2), ("tugh-f-01", 5, -8, .5), ("tugh-m-03", 5, -8, -.55), ("tugh-f-04", 5, -8, .25)]
+    limp = [("tugh-f-02", 22, -3, .45), ("tugh-f-03", 22, -3, .15), ("tugh-m-04", 22 + 2 * third, -6, -.45), ("tugh-m-03", 22 + 2 * third, -6, -.15)]
+    cut = [("rokthar-m-02", 28, -4, -.2), ("rokthar-f-02", 28, -4, .5), ("rokthar-m-04", 28, -4, -.55), ("rokthar-f-04", 28, -4, .25)]
+    return {**march_b(), "gritos": [("rokthar-m-01", 2, 0, -.15), ("rokthar-f-01", 4, 0, .3), *answer, ("rokthar-f-03", 21, -5, .2), *limp, *cut, *together(72, -3)]}
+
+
+WORKS = {"marcha": excerpt, "marcha-A": march_a, "marcha-B": march_b, "marcha-B2": march_b_two_words}
 
 
 def clock_of(work):
@@ -237,6 +251,11 @@ def check_text(work, lines, shouts):
                 raise ValueError(f"{voice}: el grito de {start:.2f} s pisa el texto de {a} a {b} s")
 
 
+def shout_files(work, shouts):
+    """{voz: archivo} de los gritos que suenan en la obra."""
+    return {v: Path(shouts) / f"{v}-grave.wav" for v in sorted({v for v, *_ in work["gritos"]})}
+
+
 def problems(work, base, shouts):
     reach, written = {}, work["voces"]
     for voice, instrument, *_ in PARTS:
@@ -244,10 +263,18 @@ def problems(work, base, shouts):
     with tribu.own_instruments():
         found = sonido.missing(base, works=[], reach=reach, any_layer=True)
     found += [f"faltan golpes de «{d}»" for d in DRUM_GAIN if not all(tribu.takes(base, d))]
-    return found + [f"falta el grito {p}" for p in (Path(shouts) / f"{v}-grave.wav" for v in SHOUTS) if not p.is_file()]
+    return found + [f"falta el grito {p}" for p in shout_files(work, shouts).values() if not p.is_file()]
 
 
 # --- Dentro de la imagen ---------------------------------------------------------------------------------------------------------------------
+
+def even(x):
+    """Una sola sílaba, a nivel 1 en sus 0,15 s más fuertes: la misma vara que `level_syllables`."""
+    import numpy as np
+    step = RATE // 100
+    level = np.array([np.sqrt(np.mean(x[i:i + step] ** 2)) for i in range(0, len(x) - step, step)])
+    return x / np.sqrt(np.mean(np.sort(level)[-15:] ** 2))
+
 
 def level_syllables(x, hit):
     """Las dos sílabas al mismo nivel (sin esto, la primera tapa a la que cae en el golpe) y la segunda, a nivel 1. Cambia de una a otra en el hueco
@@ -270,7 +297,7 @@ def shout_bus(work, folder, size, hall):
         if rate != RATE:
             raise SystemExit(f"{voice}: el grito no está a {RATE} Hz")
         x, hit, at = x[:, 0], round(SHOUTS[voice] * RATE), round(start * RATE)
-        x = level_syllables(x, hit) * 10 ** (db / 20)
+        x = (even(x) if voice in ONE_SYLLABLE else level_syllables(x, hit)) * 10 ** (db / 20)
         n, angle = min(len(x), size - at), (pan + 1) * np.pi / 4
         bus[at:at + n] += x[:n, None] * np.array([np.cos(angle), np.sin(angle)]) * 2 ** 0.5
     return bus + eco.wet(bus, hall) * 10 ** (ROOM_DB / 20)
@@ -400,7 +427,7 @@ def make(name, base, out, shouts=VOICES, text=None, redo=False, top=arreglos.LUF
                 "segundos": seconds, "silencio_s": [round(clock(b), 3) for b in work["silencio"]],
                 "huecos_s": [[round(clock(b), 3) for b in hole] for hole in work["huecos"]], "objetivo_lufs": round(target, 1),
                 "medidas": finals,
-                "gritos": {"licencia": "la del modelo de voz está sin comprobar", "sha256": {v: sha(shouts / f"{v}-grave.wav") for v in SHOUTS}},
+                "gritos": {"licencia": "la del modelo de voz está sin comprobar", "sha256": {v: sha(p) for v, p in shout_files(work, shouts).items()}},
                 "sha256": {f"{name}{s}.wav": sha(new / f"{name}{s}.wav") for s in STEMS}, **json.loads((folder / "medidas.json").read_text())}
         (new / "fuentes.json").write_text(json.dumps(card, ensure_ascii=False, indent=1) + "\n")
         new.chmod(0o755)

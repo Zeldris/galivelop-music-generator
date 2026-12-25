@@ -533,3 +533,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí: marcha a unos 110 golpes por minuto que se corta en seco, vuelve como tambores que se acercan y acaba en triunfo
 - Answer: sí: eligió marcha-B, con ese recorrido
 - Answered: 2026-12-25
+
+## Q-60
+- Refs: GVMG-83
+- Status: open
+- Asked: 2026-12-25
+- Question: ¿Qué gritos te gustan más: los de marcha-B2 (dos palabras, llamada y respuesta) o los de marcha-B (una sola)?
+- Recommendation: marcha-B2: es la misma música y ya no se repite siempre la misma palabra

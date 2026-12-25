@@ -160,4 +160,9 @@ Q-56 contestada (veto levantado, avisado en el hilo de gvsd). Q-57, contestada (
    - Las dos usan tiempos de texto nuevos, con pausas para los gritos (`textos/P-nqezbg-marcha.json`, fuera de git): el paso 4 sale de ahí cuando elija.
 4. [x] (2026-12-25, en el hilo de `P-nqezbg`; sin respuesta) Decir a social-manage dónde necesita la locución pausas de 1 a 1,5 s: con los tiempos estimados, la voz casi no calla mientras suena la marcha.
 5. [ ] Con las palabras nuevas de `P-2fqf5g`: medir en qué segundo rompe cada toma, cambiar `SHOUTS` y los `gritos` de `march_b`, y que la persona lo oiga.
-6. [ ] Con la locución definitiva: ajustar `SCENES` a sus tiempos y hacer la entrega. Antes, la licencia del modelo de voz, comprobada con su fuente.
+   - [x] (2026-12-25) «Tugh» y «Rokthar»: 16 tomas aprobadas por la persona en el repo de voces, copiadas a `trabajo/gritos/elegidas/`. Obra `marcha-B2`: la
+     música de `marcha-B` sin tocar, con llamada y respuesta (la larga llama, todos contestan con la corta; en el corte y el final, todos la larga).
+   - [ ] Escucha de `escuchas/marcha-B2/` frente a `escuchas/marcha-B/` (Q-60).
+   - [ ] Kort'ikar, ¡En marcha!, Sek'tar, Veku y ¡Colmillo!: en marcha allí; pasan antes por la persona.
+6. [ ] Con la locución definitiva: ajustar `SCENES` a sus tiempos y hacer la entrega. Antes, la licencia del modelo de voz, comprobada con su fuente
+   (voice-generator dice Qwen3-TTS, Apache-2.0, y voces sin clonar a nadie; falta la fuente).

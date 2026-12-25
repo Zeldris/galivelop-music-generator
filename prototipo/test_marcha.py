@@ -93,6 +93,19 @@ class Music(unittest.TestCase):
                 if db == 0:
                     self.assertFalse([n for n in work["voces"]["canto"] if beat <= n[1] < beat + .5], (name, voice))
 
+    def test_two_words_change_the_shouts_and_not_the_music(self):
+        chosen, words = marcha.march_b(), marcha.march_b_two_words()
+        self.assertEqual({k: v for k, v in chosen.items() if k != "gritos"}, {k: v for k, v in words.items() if k != "gritos"})
+        self.assertTrue(set(marcha.ONE_SYLLABLE) & {v for v, *_ in words["gritos"]})
+
+    def test_only_the_shouts_that_sound_are_needed(self):
+        with tempfile.TemporaryDirectory() as shouts, mock.patch.object(sonido, "missing", return_value=[]), \
+                mock.patch.object(marcha.tribu, "takes", return_value=[1]):
+            for voice in ("orco-1", "orco-2", "orca-1", "orca-2"):
+                (Path(shouts) / f"{voice}-grave.wav").write_text("x")
+            self.assertEqual(marcha.problems(marcha.march_b(), shouts, shouts), [])
+            self.assertIn(f"falta el grito {Path(shouts) / 'rokthar-m-01-grave.wav'}", marcha.problems(marcha.march_b_two_words(), shouts, shouts))
+
     def test_nothing_played_starts_in_the_silence_or_in_a_gap(self):
         for name, build in marcha.WORKS.items():
             work = build()
@@ -248,6 +261,19 @@ class Syllables(unittest.TestCase):
         first, second = out[:rate // 4], out[-(rate // 4):]
         self.assertAlmostEqual(float(np.sqrt(np.mean(first ** 2))), 1, delta=0.05)
         self.assertAlmostEqual(float(np.sqrt(np.mean(second ** 2))), 1, delta=0.05)
+
+    def test_a_one_syllable_shout_keeps_its_shape_and_falls_on_its_hit(self):
+        from scipy.io import wavfile
+        rate, voice = marcha.RATE, "tugh-m-01"
+        hit = round(marcha.SHOUTS[voice] * rate)
+        x = np.concatenate([np.zeros(hit), np.sin(np.arange(rate // 4) * 0.1) * 0.2])
+        work = {**marcha.march_b(), "gritos": [(voice, 4, 0, 0)]}
+        at = round(marcha.clock_of(work)(4) * rate)
+        with tempfile.TemporaryDirectory() as folder:
+            wavfile.write(Path(folder) / f"{voice}-grave.wav", rate, x.astype(np.float32))
+            bus = marcha.shout_bus(work, folder, at + rate, np.zeros((1, 2)))
+        self.assertEqual(float(np.abs(bus[:at - 1]).max()), 0)
+        self.assertAlmostEqual(float(np.sqrt(np.mean(bus[at:at + rate // 4] ** 2))), 1, delta=0.05)
 
     def test_the_strong_syllable_falls_on_its_hit(self):
         from scipy.io import wavfile
