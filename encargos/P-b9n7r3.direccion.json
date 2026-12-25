@@ -32,6 +32,36 @@
       "direccion": "Cuerda pulsada: arpas, salterio y contrabajo pellizcado",
       "fuera_de_lo_conocido": false,
       "huella": "1c2eb5db403822677b4720285c300c0ac1b6f1c6eba7ab01c4fcd9aeb94487bd"
+    },
+    {
+      "id": "A-1",
+      "direccion": "La del fragmento elegido: anda con paso ligero desde el principio y las tres preguntas suenan igual, también por debajo",
+      "fuera_de_lo_conocido": false,
+      "huella": "c88c745106085779280c60d3e92f2968b58d8ca6791caacabf3078cfc8391a5e"
+    },
+    {
+      "id": "A-2",
+      "direccion": "Empieza la marimba casi sola y se suma un instrumento en cada repetición; todos arropan muy serios la nota equivocada",
+      "fuera_de_lo_conocido": false,
+      "huella": "bc2d86f5f6d85060e61430ae137c85f5a768bae3363660ff5d07b43f96b8eda2"
+    },
+    {
+      "id": "A-3",
+      "direccion": "Otra melodía: pregunta el strumstick y la marimba marca el paso, más seca y con más sorna",
+      "fuera_de_lo_conocido": false,
+      "huella": "5a584c7c179ef8fc2a04b265c7add4648e7fa954dad3130e99984e6b2d66ef6b"
+    },
+    {
+      "id": "A-4",
+      "direccion": "Piano de cola y contrabajo pellizcado: anda con paso ligero y las tres preguntas suenan iguales, también por debajo",
+      "fuera_de_lo_conocido": false,
+      "huella": "eee603ac580fe81600fa55b4f1c00ecd7e2a9a19757340372139ba26d2664e53"
+    },
+    {
+      "id": "A-5",
+      "direccion": "Piano de cola con arpa y contrabajo pellizcado: empieza casi solo, se suma algo en cada repetición y arropan muy serios la nota equivocada",
+      "fuera_de_lo_conocido": false,
+      "huella": "7c5f422e52e654b80d3197d7c6f216335688381d839eeb77c37a9db6d72e4c5d"
     }
   ],
   "eleccion": {

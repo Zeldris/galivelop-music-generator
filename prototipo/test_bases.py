@@ -38,8 +38,8 @@ class Music(unittest.TestCase):
 
     def test_a_note_over_the_fade_the_next_or_a_silence_is_refused(self):
         good = bases.WALKING
-        for voice, notes, why in (("bajo", [(43, 40, 1)], "sobre el fundido"), ("canto", [(74, 0, 1), (79, .5, 1)], "pisa la siguiente"),
-                                  ("bajo", [(43, 23, 6)], "dentro de un silencio")):
+        for voice, notes, why in (("bajo", [(43, 40, 1)], "sobre el fundido"), ("canto", [(74, 0, .4)], "demasiado agudo"),
+                                  ("canto", [(62, 0, 1), (67, .5, 1)], "pisa la siguiente"), ("bajo", [(43, 23, 6)], "dentro de un silencio")):
             with self.assertRaisesRegex(ValueError, why):
                 bases.check_music({**good, voice: notes}, A)
 
@@ -56,20 +56,9 @@ class Music(unittest.TestCase):
         for part, second in asked.items():
             self.assertLessEqual(abs(found[part] - second), 1, part)
 
-    def test_the_double_goes_with_the_melody(self):
-        played = bases.perform(bases.WALKING, A)
-        melody = {(n, begin) for n, _, begin, _ in played["canto"]}
-        self.assertTrue(played["doble"])
-        self.assertLessEqual({(n, begin) for n, _, begin, _ in played["doble"]}, melody)
-
     def test_the_music_starts_again_where_the_entry_says(self):
         self.assertEqual([bases.clock(b, A["entradas"]) for b in (0, 24)], [4.0, 20.9])
         self.assertAlmostEqual(bases.clock(23, A["entradas"]), 4 + 23 * 60 / bases.BPM)
-
-    def test_the_psaltery_does_not_stay_in_the_table(self):
-        with bases.own_instruments():
-            self.assertIn("salterio", sonido.INSTRUMENTS)
-        self.assertNotIn("salterio", sonido.INSTRUMENTS)
 
 
 class Folder(unittest.TestCase):

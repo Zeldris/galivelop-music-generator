@@ -27,6 +27,12 @@ Vale la forma del mensaje del 2026-12-24 a las 17:37, que sustituye a la del tex
      sueltas. −19,4 LUFS las tres. Tiempos pedidos, con menos de 0,5 s de diferencia; a cero de 2,2 a 4,0 y de 19,2 a 20,9 s.
      `A-1`, la del fragmento, con las tres preguntas iguales también por debajo; `A-2`, se suma un instrumento en cada repetición y todos arropan la nota
      equivocada; `A-3`, otra melodía, pregunta el strumstick y la marimba marca el paso.
-   - [ ] Escucha (Q-66).
+   - [x] **Rechazadas las tres** (la persona, 2026-12-25, Q-66: «demasiado agudas… parece un xilófono cuando buscamos más piano de cola»). De la forma no
+     dijo nada: se conserva. Su código es el de `6448e04`.
+   - [x] Dos candidatas con piano de cola, la melodía una octava más abajo y un golpe más grave (solo la campana tubular, en re): `A-4`, piano y contrabajo
+     pellizcado; `A-5`, con arpa, se suma algo en cada repetición. En `escuchas/base-A-piano/`, −18,4 LUFS las dos, picos de
+     −3,2 y −4,0 dBTP; la banda con más energía baja de 500-2000 Hz a 150-500. Notas del canto a 10 cents o menos, silencios a cero.
+   - [ ] Escucha (Q-67).
+   - Para la entrega: el piano es Salamander, **CC BY 3.0: crédito obligatorio** (`motor/muestreado.md`). Decirlo, y que la persona lo prefirió a la madera.
    - [ ] Revisión de `prototipo/bases.py`; luego copiar a `escuchas/social-2027-01/a/` las que pasen y avisar en el Hilo.
 3. [ ] Lo mismo con la B, cuando se sepa el número de voces.

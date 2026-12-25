@@ -590,7 +590,16 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-66
 - Refs: GVMG-85
-- Status: open
+- Status: answered
 - Asked: 2026-12-25
 - Question: Base A de 26 s: ¿cuáles de las tres te gustan (A-1, A-2, A-3) y cuáles descarto?
 - Recommendation: Mandar A-1 y A-2 si te gustan las dos: piden dos o tres para escoger. Ninguna, si ninguna te convence
+- Answer: ninguna: demasiado agudas, parecen un xilófono; busca más piano de cola
+- Answered: 2026-12-25
+
+## Q-67
+- Refs: GVMG-85
+- Status: open
+- Asked: 2026-12-25
+- Question: Base A con piano de cola: ¿te gustan A-4 (piano y contrabajo) y A-5 (con arpa)? ¿El registro y el golpe van bien ahora?
+- Recommendation: Mandar las dos si te gustan las dos: piden dos o tres para escoger
