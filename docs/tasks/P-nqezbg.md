@@ -134,3 +134,14 @@ conocidas como ejemplo de carácter: sirven de energía, no para copiar melodía
 
 - [ ] Dirección nueva acordada con la persona. Veto de coros levantado (Q-56): gritos cortos, al nivel de la música y solo cuando la voz no narra.
 - [ ] Un trozo de unos 15 s para oírlo antes de terminar ninguna muestra.
+
+## Marcha de guerra (2026-12-25)
+
+Q-56 contestada (veto levantado, avisado en el hilo de gvsd). Q-57 a Q-59 siguen abiertas: para la prueba se sigue lo recomendado y la persona decide de oído.
+
+1. [ ] **Voces** (subagente en marcha): tomas de los gritos, masculinas, femeninas y en grupo, en `~/.local/share/galivelop-audio/trabajo/gritos/`; acaba cuando
+   están `escucha.mp3`, `indice.txt` y `notas.md`. Si no están, se repite. Palabras: `~/.local/share/galivelop-audio/textos/P-nqezbg-gritos.json` (no se citan aquí).
+2. [ ] **Trozo de 15 s** a unos 110 golpes por minuto: `bombo`, `maza`, `mano` y `palos` de `prototipo/tribu.py`, trombones roncos y gritos; crece y se corta en
+   seco. Gritos en pista aparte, sin limitador, al nivel de la música. Que lo oiga la persona antes de seguir.
+3. [ ] Con su sí, las muestras enteras: marcha, corte a silencio de verdad, tambores que se acercan, golpe en el fallo y marcha en triunfo en la salida.
+4. [ ] Decir a social-manage dónde necesita la locución pausas de 1 a 1,5 s: con los tiempos estimados, la voz casi no calla mientras suena la marcha.
