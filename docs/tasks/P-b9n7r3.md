@@ -44,6 +44,8 @@ Vale la forma del mensaje del 2026-12-24 a las 17:37, que sustituye a la del tex
      4. `CREDIT` repetido: usar `arreglos.CREDIT` y la clave `creditos`; el comentario de `TOP` dice sol y es sol sostenido.
      5. `marcha.py`: `gritos.licencia` dice «sin comprobar» y ya lo está (`docs/tasks/P-nqezbg.md`, paso 6).
      6. `strike`, `hush`, `perform` e `inside`, sin tests: pendiente, en `docs/records/pending.md`.
-   - [ ] Regenerar en `escuchas/base-A-piano-2/`, sin tocar la carpeta que oyó la persona, medir, y que oiga la A-5 corregida antes de entregar.
+   - [x] Regenerada en `escuchas/base-A-piano-2/` (la que oyó la persona sigue en `base-A-piano/`) y medida: −18,7 LUFS, pico de −4,2 dBTP, los mismos
+     tiempos, silencios a cero, canto a 10 cents o menos. En la hoja es `A-5-corregida`.
+   - [ ] Que la persona oiga la corregida (Q-68).
    - [ ] Copiar A-5 a `escuchas/social-2027-01/a/` y avisar en el Hilo con `gvsd`.
 3. [ ] Lo mismo con la B, cuando se sepa el número de voces.
