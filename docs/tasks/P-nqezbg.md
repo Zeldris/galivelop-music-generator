@@ -126,4 +126,11 @@ motivo de tres golpes no suena aquí; los pasos, en pista aparte; los dados, del
   (`~/.local/share/galivelop-audio/textos/P-nqezbg.json`) porque el guion no ha salido y el repo es público.
 - **Silencio:** de 14,0 a 18,0 s, cero de verdad, sala incluida. **Huecos de los dados:** de 30,4 a 31,6 y de 34,4 a 35,6 no empieza nada.
 
-Pasos: [x] partituras · [x] `prototipo/eco.py` y sus tests · [x] muestras y hoja · [ ] Escucha · [ ] aviso con los dos bocetos.
+Pasos: [x] partituras · [x] `prototipo/eco.py` y sus tests · [x] muestras y hoja · [x] Escucha: las tres rechazadas · [ ] aviso con los dos bocetos.
+
+**Escucha (2026-12-25):** ninguna le gusta: «son muy lentas...lugubres...no ameniza con la lectura del texto». Pide «mas tampbor y bombo», alguna palabra en
+idioma orco (del diccionario de Tarkor) con voces toscas, masculina y femenina, y «algo mas animad, como la marcha a la guerra». Nombra los orcos de dos obras
+conocidas como ejemplo de carácter: sirven de energía, no para copiar melodías ni ritmos.
+
+- [ ] Dirección nueva acordada con la persona, con el veto de coros del Origen levantado o no.
+- [ ] Un trozo de unos 15 s para oírlo antes de terminar ninguna muestra.
