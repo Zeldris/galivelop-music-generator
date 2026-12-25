@@ -23,4 +23,4 @@ Petición de `galivelop-video-generator`, aceptada por la persona el 2026-12-24 
    - El piano (Salamander) obliga a poner su crédito en cada publicación; suena en las dos.
 3. [x] Escucha: la persona elige `taller-1-piano` el 2026-12-25 («me quedo con piano», Q-74), sin pedir cambios.
 4. [x] Revisión del código (`6da9a5f...5d67958`): cinco hallazgos, ninguno del audio. Arreglados dos (el vídeo que no dura 25 s; el hueco justo antes del fundido); tres leves, en `docs/records/pending.md`.
-5. [ ] Entrega, con la ficha `encargos/P-rcq2hn.entrega.json`: `gvsd deliver --piece es=…` o `--without es`, como en Q-23 (el audio no entra en git).
+5. [x] Entregada el 2026-12-25 (commit `b6b6748`, avisado en el Hilo del crédito y del volumen); la cierra el Origen. Con la ficha `encargos/P-rcq2hn.entrega.json`: `gvsd deliver --piece es=…` o `--without es`, como en Q-23 (el audio no entra en git).
