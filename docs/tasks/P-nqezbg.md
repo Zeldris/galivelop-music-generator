@@ -143,7 +143,7 @@ Q-56 contestada (veto levantado, avisado en el hilo de gvsd). Q-57, contestada (
    están `escucha.mp3`, `indice.txt` y `notas.md`. Ataque blando (el golpe fuerte pasa de 50 ms en 13 de 17 cortes): al montarlas, se
    adelantan para que caigan con el bombo. Palabras: `~/.local/share/galivelop-audio/textos/P-nqezbg-gritos.json` (no se citan aquí).
    - [ ] Petición **`P-2fqf5g`** a `galivelop-voice-generator` (vista, sin aceptar): que las valore y las mejore (Q-58). Las siguientes se piden siempre allí. Al
-     llegar: `gvsd fetch`, la persona elige y se cambian en su pista. Falta la licencia del modelo con su fuente.
+     llegar: `gvsd fetch`, la persona elige y se cambian en su pista. La licencia, en el paso 6.
    - **Voces elegidas** (2026-12-25), con sus palabras: «la mejor es la que suena en el segundo 13, en el 15 y la del 21 y 23...esos 4 (2 macho y 2 hembra) son lo
      que quiero y que quiero que le transmitas al generador de voces para teenrlo de base». Son `orco-1`, `orco-2`, `orca-1` y `orca-2` en `trabajo/gritos/elegidas/`
      (versión `-grave`), mandadas en el hilo de `P-2fqf5g`. Las cuatro dicen el grito de todos; del gruñido corto no eligió ninguna: en el trozo solo suenan estas
@@ -164,5 +164,8 @@ Q-56 contestada (veto levantado, avisado en el hilo de gvsd). Q-57, contestada (
      música de `marcha-B` sin tocar, con llamada y respuesta (la larga llama, todos contestan con la corta; en el corte y el final, todos la larga).
    - [ ] Escucha de `escuchas/marcha-B2/` frente a `escuchas/marcha-B/` (Q-60).
    - [ ] Kort'ikar, ¡En marcha!, Sek'tar, Veku y ¡Colmillo!: en marcha allí; pasan antes por la persona.
-6. [ ] Con la locución definitiva: ajustar `SCENES` a sus tiempos y hacer la entrega. Antes, la licencia del modelo de voz, comprobada con su fuente
-   (voice-generator dice Qwen3-TTS, Apache-2.0, y voces sin clonar a nadie; falta la fuente).
+6. [ ] Con la locución definitiva: ajustar `SCENES` a sus tiempos y hacer la entrega.
+   - [x] Licencia de las voces, comprobada en su fuente el 2026-12-25: modelo [Qwen3-TTS 1.7B VoiceDesign](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign)
+     y pesos convertidos [Serveurperso/Qwen3-TTS-GGUF](https://huggingface.co/Serveurperso/Qwen3-TTS-GGUF), Apache-2.0 (el sha256 de las cuatro voces base,
+     `575610ab…`, es el publicado); motor [qwentts.cpp](https://github.com/ServeurpersoCom/qwentts.cpp/blob/master/LICENSE), MIT. Voces de una descripción
+     escrita, sin clonar a nadie, según voice-generator. De las tomas nuevas, que confirme el archivo de pesos en su entrega.

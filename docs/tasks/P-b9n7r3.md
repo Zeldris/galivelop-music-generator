@@ -15,6 +15,6 @@ Vale la forma del mensaje del 2026-12-24 a las 17:37, que sustituye a la del tex
 
 ## Pasos
 
-1. [ ] Dirección musical de la A, decidida con la persona.
+1. [ ] Dirección musical de la A, decidida con la persona: Q-61 a Q-64 preguntadas el 2026-12-25; después, dos fragmentos de unos 12 s para elegir de oído.
 2. [ ] Candidatas de la A, Escucha y entrega.
 3. [ ] Lo mismo con la B, cuando se sepa el número de voces.
