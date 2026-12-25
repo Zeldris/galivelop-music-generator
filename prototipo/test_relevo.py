@@ -1,3 +1,5 @@
+import json
+import math
 import sys
 import tempfile
 import unittest
@@ -8,6 +10,11 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))     # para correrlo también desde la raíz
 import relevo  # noqa: E402
 import sonido  # noqa: E402
+
+try:
+    import numpy
+except ImportError:
+    numpy = None
 
 
 def flat(path, value, seconds=relevo.SECONDS, change=None):
@@ -42,6 +49,13 @@ class Music(unittest.TestCase):
                     self.assertEqual(entries, sorted(set(entries)))
                     self.assertEqual({k: v for k, v in t.items() if not k.startswith("voz-")},
                                      {k: v for k, v in relevo.times(spec, 4).items() if not k.startswith("voz-")})
+
+    def test_the_times_follow_the_notes(self):
+        good = relevo.CELLO_FIRST
+        first, *others = good["frases"]
+        later = {**good, "frases": (((50, .25, .7), *first[1:]), *others)}
+        self.assertAlmostEqual(relevo.times(later, 4)["voz-1"] - relevo.times(good, 4)["voz-1"], relevo.seconds(.25), 2)
+        self.assertAlmostEqual(relevo.times(good, 4)["cierre"], relevo.TURNS + relevo.seconds(relevo.CLOSE), 2)
 
     def test_any_number_of_voices_sings_the_whole_melody(self):
         for name, spec in relevo.WORKS.items():
@@ -93,6 +107,21 @@ class Music(unittest.TestCase):
                         self.assertLess(max(n[1] for n in relevo.perform(spec, track, notes)), 70)
 
 
+class Level(unittest.TestCase):
+    def test_every_track_ends_at_its_level(self):
+        for track, wanted in (("pulso", -4), ("contrapulso", -10), ("voz-1-de-4", 0)):
+            for before in (-50, -20):
+                with self.subTest(track, antes=before):
+                    self.assertEqual(before + relevo.gain(track, before), wanted)
+
+    @unittest.skipUnless(numpy, "sin numpy: se corre dentro de la imagen (motor/muestreado.md)")
+    def test_only_what_sounds_during_its_notes_above_the_bass_counts(self):
+        t = numpy.arange(2 * relevo.RATE) / relevo.RATE
+        high, low = (numpy.stack([numpy.sin(2 * math.pi * f * t)] * 2, 1) for f in (1000, 40))
+        self.assertAlmostEqual(relevo.level(high * (t < 1)[:, None], [(60, 0, 1, 0)]), -3, 0)
+        self.assertLess(relevo.level(low, [(60, 0, 1, 0)]), -25)
+
+
 class Audio(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -126,6 +155,32 @@ class Audio(unittest.TestCase):
             (out / "otra.txt").write_text("ajeno")
             self.refused("no son de esta orden .*otra.txt", redo=True)
             self.assertEqual((out / "otra.txt").read_text(), "ajeno")
+
+    def made(self, peak=-4.0, lufs=-18.0):
+        """`make` sin podman ni ffmpeg: la imagen solo deja sus medidas."""
+        def play(order, check):
+            Path(order[-1], "medidas.json").write_text(json.dumps({"dudosas": [], "muestras": {name: {} for name in relevo.WORKS}}))
+        base, out = self.folder / "base", self.folder / "hecho"
+        base.mkdir(exist_ok=True)
+        with (mock.patch.object(relevo, "subprocess") as tools, mock.patch.object(sonido, "missing", return_value=[]), mock.patch.object(sonido, "check_outside_repo"),
+              mock.patch.object(relevo.arreglos, "ffmpeg", side_effect=lambda *a: Path(a[-1]).write_bytes(b"x")), mock.patch.object(relevo, "check_sum") as added,
+              mock.patch.object(sonido, "loudness", side_effect=lambda p: {"lufs": -30.0, "pico": -16.0} if ".f64" in Path(p).name else {"lufs": lufs, "pico": peak}),
+              mock.patch.object(sonido, "shared_gain", return_value=(-18.0, dict.fromkeys(relevo.WORKS, 12.0)))):
+            tools.run.side_effect = play
+            relevo.make(base, out)
+        return out, added
+
+    def test_it_writes_every_file_and_checks_every_mix(self):
+        out, added = self.made()
+        self.assertEqual({p.name for p in out.iterdir()}, {*relevo.files(), "fuentes.json", "tiempos.json"})
+        self.assertEqual(added.call_count, len(relevo.WORKS) * len(relevo.SHARE))
+
+    def test_a_wrong_loudness_leaves_nothing(self):
+        for wrong in ({"peak": -2.0}, {"lufs": -19.0}):
+            with self.subTest(wrong):
+                with self.assertRaisesRegex(SystemExit, "fuera de -18.0 LUFS"):
+                    self.made(**wrong)
+                self.assertFalse((self.folder / "hecho").exists())
 
 
 if __name__ == "__main__":

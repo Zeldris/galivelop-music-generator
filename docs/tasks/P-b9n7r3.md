@@ -60,4 +60,7 @@ Vale la forma del mensaje del 2026-12-24 a las 17:37, que sustituye a la del tex
      tiempos (`tiempos.json`); las pistas (`pulso`, `contrapulso`, `brasa` y `voz-<n>-de-<voces>`) suman exactamente cada mezcla.
    - [x] Primera Escucha (Q-81, 2026-12-26), sin elegir: «son muchas y solo con el sonido cuesta mucho saber si los silencios encajan». Todas le suenan claras.
    - [x] **Elegida `B-1-chelo`** (la persona, 2026-12-26, Q-82: «así sí! me quedo con chelo»), en la segunda Escucha: solo dos vídeos, `1-chelo.mp4` y `2-piano.mp4`, con un boceto animado, en `escuchas/base-B-video/` (en `hacer/`, sus scripts).
-   - [ ] Revisión del código (`prototipo/relevo.py` y su test), copia de la elegida a `escuchas/social-2027-01/b/` y `gvsd deliver`, que cierra la Petición entera.
+   - [x] Revisión de `7abd68f..09f17c5` (`prototipo/`), 2026-12-26: 5 leves, todas arregladas; ninguna cambia el audio ni los tiempos.
+   - [x] Copiada a `escuchas/social-2027-01/b/` (mezclas de cuatro, tres y dos voces en WAV y MP3, `pistas/`, `tiempos.json`, `fuentes.json`; sha256 y sumas
+     comprobados).
+   - [ ] `gvsd deliver` con el commit de los arreglos, que cierra la Petición entera.

@@ -35,7 +35,7 @@ CLOSE = PHRASE * PHRASES                # pulso del cierre, contado desde la pri
 LAST = CLOSE + 4                        # y de la nota final
 SHARE = {4: (1, 1, 1, 1), 3: (1, 1, 2), 2: (2, 2)}      # frases que toca cada voz, según cuántas sean
 SHARED = ("pulso", "contrapulso", "brasa")               # pistas que no dependen del número de voces
-TOP = 64                                # más arriba, a la persona le suena a xilófono (Q-66)
+TOP = 64                                # límite propio de esta obra, más bajo que el de las otras: nada agudo (Q-76)
 ROOM_DB = -15
 # Nivel de cada pista frente a las voces, medido por encima de 200 Hz mientras suena: es lo que se oye también en la tele.
 LEVEL = {"pulso": -4, "contrapulso": -10, "brasa": -6}
@@ -46,7 +46,7 @@ PAN = {"chelos": -0.3, "piano": 0.15, "arpa": 0.35, "trombones": -0.1}
 PARTS = {"pulso": (("contrabajo pizz.", 0, 0.0), ("piano", -7, 0.0)), "contrapulso": (("chelos pizz.", 0, 0.25),), "brasa": (("piano", 0, 0.0),)}
 
 # (nota MIDI, pulso, duración en pulsos). Cada frase cuenta desde su primer pulso; `cierre`, una línea por voz en orden de entrada: con las dos primeras y el
-# pulso el acorde ya está completo. `bajo`, el pulso en cada frase; `contra`, lo que toca el otro en los contratiempos.
+# pulso ya suenan la fundamental y la tercera. `bajo`, el pulso en cada frase; `contra`, lo que toca el otro en los contratiempos.
 CELLO_FIRST = {
     "que": "Empieza el chelo; siguen piano, arpa y trombón. En re mayor, con una melodía que sube frase a frase",
     "voces": ("chelos", "piano", "arpa", "trombones"),
@@ -135,10 +135,12 @@ def parts(spec, track):
 
 def times(spec, count):
     """Los tiempos que se entregan, sacados de las notas."""
-    fall = spec["tropiezo"]
-    entries = {f"voz-{n}": TURNS + seconds(first * PHRASE) for n, first in enumerate(starts(count), 1)}
-    found = {"pulso": START, "tropiezo": START + seconds(fall["contrapulso"][0][1]), "se-para": START + seconds(max(b + d for line in fall.values() for _, b, d in line)),
-             "nota-sola": EMBER, "vuelve-el-pulso": TURNS - seconds(1), **entries, "cierre": TURNS + seconds(CLOSE), "nota-final": TURNS + seconds(LAST)}
+    played = score(spec)
+    voices = [played[voice(n, count)] for n in range(1, count + 1)]
+    before = [n for track in ("pulso", "contrapulso") for n in played[track] if n[1] < EMBER]
+    found = {"pulso": played["pulso"][0][1], "tropiezo": played["contrapulso"][0][1], "se-para": max(n[1] + n[2] for n in before), "nota-sola": played["brasa"][0][1],
+             "vuelve-el-pulso": min(n[1] for n in played["pulso"] if n[1] > EMBER), **{f"voz-{n}": notes[0][1] for n, notes in enumerate(voices, 1)},
+             "cierre": voices[0][-len(spec["cierre"][0])][1], "nota-final": voices[0][-1][1]}
     return {k: round(v, 3) for k, v in found.items()}
 
 
@@ -152,7 +154,7 @@ def check_music(spec):
         if track in SHARED:
             continue
         if max(n[0] for n in notes) > TOP:
-            raise ValueError(f"{track}: demasiado agudo, la persona lo descartó (Q-66)")
+            raise ValueError(f"{track}: demasiado agudo para esta obra (Q-76)")
         for a, b in zip(notes, notes[1:]):
             if a[1] + a[2] > b[1] + 1e-6:
                 raise ValueError(f"{track}: {a} pisa la siguiente")
@@ -225,6 +227,11 @@ def takes(base):
     return sorted(found)
 
 
+def gain(track, measured_db):
+    """dB que ponen una pista a su nivel."""
+    return LEVEL.get(track, 0) - measured_db
+
+
 def inside(base, folder):
     """Toca cada pista por su lado, las pone a su nivel y las suma. Las tomas se miden antes, una vez cada una."""
     from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
@@ -241,7 +248,7 @@ def inside(base, folder):
         mine = parts(spec, track)
         x = sonido.mix_parts(base, folder, f"{name}-{track}", mine, [perform(spec, track, notes)] * len(mine), hall, ROOM_DB, SECONDS, facts, used, loose, low=("pulso", "brasa"),
                              tail_s=TAIL_S, measure_width=sonido.WIDTH, pad=True)
-        return x * 10 ** ((LEVEL.get(track, 0) - level(x, notes)) / 20), used, loose
+        return x * 10 ** (gain(track, level(x, notes)) / 20), used, loose
 
     jobs = [(name, spec, track, notes) for name, spec in WORKS.items() for track, notes in score(spec).items()]
     with tribu.own_instruments(), ThreadPoolExecutor(4) as pool:
@@ -260,7 +267,8 @@ def inside(base, folder):
             for instrument, files in u.items():
                 used.setdefault(instrument, set()).update(files)
         report[name] = {"bandas": sonido.shares(whole, RATE), "perdida_en_mono_db": round(float(10 * np.log10(np.mean(whole ** 2) / np.mean(whole.mean(1) ** 2))), 1),
-                        "partes_sueltas": {k: v for *_, loose in mine.values() for k, v in loose.items()}, "muestras_de_banco": {k: sorted(v) for k, v in used.items()}}
+                        "partes_sueltas": {k: {"bandas": v["bandas"], "pico_en": v["pico_en"]}      # su nivel se mide antes de `gain`: no vale
+                                           for *_, loose in mine.values() for k, v in loose.items()}, "muestras_de_banco": {k: sorted(v) for k, v in used.items()}}
     doubtful = sorted(str(Path(p).relative_to(base / "bancos")) for p, f in facts.items() if f["dudosa"])
     (folder / "medidas.json").write_text(json.dumps({"dudosas": doubtful, "muestras": report}, ensure_ascii=False, indent=1))
 
