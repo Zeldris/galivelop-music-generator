@@ -527,7 +527,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-59
 - Refs: GVMG-83
-- Status: open
+- Status: answered
 - Asked: 2026-12-25
 - Question: ¿Vale ese recorrido para la marcha?
 - Recommendation: Sí: marcha a unos 110 golpes por minuto que se corta en seco, vuelve como tambores que se acercan y acaba en triunfo
+- Answer: sí: eligió marcha-B, con ese recorrido
+- Answered: 2026-12-25

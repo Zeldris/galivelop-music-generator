@@ -153,10 +153,11 @@ Q-56 contestada (veto levantado, avisado en el hilo de gvsd). Q-57, contestada (
    - **Palabras** (la persona, 2026-12-25): no siempre la misma; la idea era usar palabras del diccionario de Tarkor, «pero se pueden mezclar con otras o palabras
      en castellano/ingles», que sería la lengua común. Las voces son cosa del generador («lo que veas se lo pides a el»): pedidas en `P-2fqf5g`, con lista
      propuesta por nosotros. Al llegar, se cambian `SHOUTS` y `CALLS` en `marcha.py`: el segundo en el que rompe cada toma hay que medirlo.
-3. [ ] Con su sí, las muestras enteras: marcha, corte a silencio de verdad, tambores que se acercan, golpe en el fallo y marcha en triunfo en la salida.
-   **Hechas, sin Escucha** (`marcha.py hacer --obra marcha-A` y `marcha-B --lufs -22.5`, 44,6 s, silencio de 15,8 a 21,0 s):
+3. [x] Con su sí, las muestras enteras: marcha, corte a silencio de verdad, tambores que se acercan, golpe en el fallo y marcha en triunfo en la salida.
+   **Elegida `marcha-B`** (la persona, 2026-12-25: «me gusta mucho mas la marcha b») (`marcha.py hacer --obra marcha-A` y `marcha-B --lufs -22.5`, 44,6 s, silencio de 15,8 a 21,0 s):
    - `marcha-A`: el ritmo del trozo aprobado; tras el silencio vuelve la misma marcha desde lejos; acaba en mayor, con los trombones.
    - `marcha-B`: los mismos tambores y gritos a galope de tresillos, casi sin melodía; tras el silencio, pasos que se aceleran; acaba en menor.
    - Las dos usan tiempos de texto nuevos, con pausas para los gritos (`textos/P-nqezbg-marcha.json`, fuera de git): el paso 4 sale de ahí cuando elija.
-   - Para apuntar la elección con `direccion.py elegir` hay que añadir antes las dos a `encargos/P-nqezbg.direccion.json`.
-4. [ ] Decir a social-manage dónde necesita la locución pausas de 1 a 1,5 s: con los tiempos estimados, la voz casi no calla mientras suena la marcha.
+4. [x] (2026-12-25, en el hilo de `P-nqezbg`; sin respuesta) Decir a social-manage dónde necesita la locución pausas de 1 a 1,5 s: con los tiempos estimados, la voz casi no calla mientras suena la marcha.
+5. [ ] Con las palabras nuevas de `P-2fqf5g`: medir en qué segundo rompe cada toma, cambiar `SHOUTS` y los `gritos` de `march_b`, y que la persona lo oiga.
+6. [ ] Con la locución definitiva: ajustar `SCENES` a sus tiempos y hacer la entrega. Antes, la licencia del modelo de voz, comprobada con su fuente.

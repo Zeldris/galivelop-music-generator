@@ -1,53 +1,69 @@
 {
- "id": "P-nqezbg",
- "sin_video": "todavía no hay vídeo ni locución: los tiempos son estimados del guion, que no ha salido y no se cita aquí. Se escucha sobre su texto en pantalla",
- "funcion": "Tensión tomada en serio, sin guiños: la gracia la pone el corte a silencio. Después, algo se acerca paso a paso hasta la salida (Q-51 a Q-55, 2026-12-25).",
- "vetos": [
-  {
-   "que": "épica de tráiler",
-   "origen": "petición de galivelop-social-manage (gvsd show P-nqezbg, 2026-12-24)"
-  },
-  {
-   "que": "coros",
-   "origen": "petición de galivelop-social-manage (gvsd show P-nqezbg, 2026-12-24)",
-   "levantado": "por la persona, para gritos orcos cortos al nivel de la música y solo cuando la voz no narra (Q-56, 2026-12-25)"
-  },
-  {
-   "que": "crujido de vinilo y soplido",
-   "origen": "petición de galivelop-social-manage (gvsd show P-nqezbg, 2026-12-24)"
-  },
-  {
-   "que": "un golpe en cada corte",
-   "origen": "petición de galivelop-social-manage (gvsd show P-nqezbg, 2026-12-24)"
-  },
-  {
-   "que": "una cola que tape el silencio",
-   "origen": "petición de galivelop-social-manage (gvsd show P-nqezbg, 2026-12-24)"
-  },
-  {
-   "que": "el motivo de tres golpes completo: se guarda para otras escenas",
-   "origen": "la persona (Q-54, 2026-12-25)"
+  "id": "P-nqezbg",
+  "sin_video": "todavía no hay vídeo ni locución: los tiempos son estimados del guion, que no ha salido y no se cita aquí. Se escucha sobre su texto en pantalla",
+  "funcion": "Tensión tomada en serio, sin guiños: la gracia la pone el corte a silencio. Después, algo se acerca paso a paso hasta la salida (Q-51 a Q-55, 2026-12-25).",
+  "vetos": [
+    {
+      "que": "épica de tráiler",
+      "origen": "petición de galivelop-social-manage (gvsd show P-nqezbg, 2026-12-24)"
+    },
+    {
+      "que": "coros",
+      "origen": "petición de galivelop-social-manage (gvsd show P-nqezbg, 2026-12-24)",
+      "levantado": "por la persona, para gritos orcos cortos al nivel de la música y solo cuando la voz no narra (Q-56, 2026-12-25)"
+    },
+    {
+      "que": "crujido de vinilo y soplido",
+      "origen": "petición de galivelop-social-manage (gvsd show P-nqezbg, 2026-12-24)"
+    },
+    {
+      "que": "un golpe en cada corte",
+      "origen": "petición de galivelop-social-manage (gvsd show P-nqezbg, 2026-12-24)"
+    },
+    {
+      "que": "una cola que tape el silencio",
+      "origen": "petición de galivelop-social-manage (gvsd show P-nqezbg, 2026-12-24)"
+    },
+    {
+      "que": "el motivo de tres golpes completo: se guarda para otras escenas",
+      "origen": "la persona (Q-54, 2026-12-25)"
+    }
+  ],
+  "muestras": [
+    {
+      "id": "eco-A",
+      "direccion": "La tribu en guardia: tambores de mano y bajos roncos que se aprietan; tras el silencio, un tambor que se acerca; la tribu entera solo en la salida",
+      "fuera_de_lo_conocido": false,
+      "huella": "63228697aec0bc41059f020da7d0e4c6e7f82dc7943d31645e0bdb82357d8610"
+    },
+    {
+      "id": "eco-B",
+      "direccion": "El disimulo: contrabajo pellizcado, arpa y madera, muy contenido; tras el silencio el arpa sigue en mayor, tranquila, mientras el bajo se acerca por debajo, y tarda en enterarse",
+      "fuera_de_lo_conocido": false,
+      "huella": "3cd111653162c32548e3c8466024e052b36c368306e40bff114e9f4e36674af1"
+    },
+    {
+      "id": "eco-C",
+      "direccion": "El valle contesta: casi sin melodía; cada golpe tiene una sola respuesta lejana, que llega cada vez antes y más cerca; tras el silencio las respuestas vienen solas; al salir, vuelven a alejarse",
+      "fuera_de_lo_conocido": true,
+      "huella": "8b2e3e57b9defb53e553b8568c1ffd5af71352e19e5eb2a22a3d1106b7152ab0"
+    },
+    {
+      "id": "marcha-A",
+      "direccion": "La marcha de guerra a pulso, con trombones; tras el silencio la misma marcha vuelve desde lejos; triunfo en mayor",
+      "fuera_de_lo_conocido": false,
+      "huella": "743294c04c753132fa0cc3044605425a023cc26700eb961fa97eefe4e85106a4"
+    },
+    {
+      "id": "marcha-B",
+      "direccion": "La horda al galope: tresillos de tambor y gritos orcos, casi sin melodía; tras el silencio, pasos que se juntan y se acercan; salida al galope, en menor",
+      "fuera_de_lo_conocido": false,
+      "huella": "93aa717931d787655919b1beb8ac133f315ffc312c48b3bcad0eaba6f7fcb921"
+    }
+  ],
+  "eleccion": {
+    "muestra": "marcha-B",
+    "fecha": "2026-12-25",
+    "palabras": "me gusta mucho mas la marcha b"
   }
- ],
- "muestras": [
-  {
-   "id": "eco-A",
-   "direccion": "La tribu en guardia: tambores de mano y bajos roncos que se aprietan; tras el silencio, un tambor que se acerca; la tribu entera solo en la salida",
-   "fuera_de_lo_conocido": false,
-   "huella": "63228697aec0bc41059f020da7d0e4c6e7f82dc7943d31645e0bdb82357d8610"
-  },
-  {
-   "id": "eco-B",
-   "direccion": "El disimulo: contrabajo pellizcado, arpa y madera, muy contenido; tras el silencio el arpa sigue en mayor, tranquila, mientras el bajo se acerca por debajo, y tarda en enterarse",
-   "fuera_de_lo_conocido": false,
-   "huella": "3cd111653162c32548e3c8466024e052b36c368306e40bff114e9f4e36674af1"
-  },
-  {
-   "id": "eco-C",
-   "direccion": "El valle contesta: casi sin melodía; cada golpe tiene una sola respuesta lejana, que llega cada vez antes y más cerca; tras el silencio las respuestas vienen solas; al salir, vuelven a alejarse",
-   "fuera_de_lo_conocido": true,
-   "huella": "8b2e3e57b9defb53e553b8568c1ffd5af71352e19e5eb2a22a3d1106b7152ab0"
-  }
- ],
- "eleccion": null
 }
