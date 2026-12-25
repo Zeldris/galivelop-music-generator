@@ -22,7 +22,7 @@ Vale la forma del mensaje del 2026-12-24 a las 17:37, que sustituye a la del tex
      `prototipo/bases.py`, en `escuchas/base-A/`. La misma música y el mismo golpe; 14,5 s con el golpe y el silencio (de 1,75 a 2,6 s, a cero), −19,2 LUFS.
      Notas del canto a 6 cents o menos de su sitio. El golpe es una campana tubular con una campanilla nepalí, apagadas con la mano.
    - [x] **Elegida `base-A-madera`** (la persona, 2026-12-25, Q-65: «madera»). Del golpe, la nota torcida y el paso no dijo nada.
-2. [ ] Candidatas de la A, Escucha y entrega.
+2. [x] Candidatas de la A, Escucha y entrega.
    - [x] Tres candidatas de 26 s: `python3 prototipo/bases.py hacer --obra A`, en `escuchas/base-A-26/`, con `tiempos.json` y las pistas de música y golpe
      sueltas. −19,4 LUFS las tres. Tiempos pedidos, con menos de 0,5 s de diferencia; a cero de 2,2 a 4,0 y de 19,2 a 20,9 s.
      `A-1`, la del fragmento, con las tres preguntas iguales también por debajo; `A-2`, se suma un instrumento en cada repetición y todos arropan la nota
@@ -46,6 +46,7 @@ Vale la forma del mensaje del 2026-12-24 a las 17:37, que sustituye a la del tex
      6. `strike`, `hush`, `perform` e `inside`, sin tests: pendiente, en `docs/records/pending.md`.
    - [x] Regenerada en `escuchas/base-A-piano-2/` (la que oyó la persona sigue en `base-A-piano/`) y medida: −18,7 LUFS, pico de −4,2 dBTP, los mismos
      tiempos, silencios a cero, canto a 10 cents o menos. En la hoja es `A-5-corregida`.
-   - [ ] Que la persona oiga la corregida (Q-68).
-   - [ ] Copiar A-5 a `escuchas/social-2027-01/a/` y avisar en el Hilo con `gvsd`.
+   - [x] La persona da el sí a entregar la corregida, con el silencio como está (2026-12-25, Q-68: «si»).
+   - [x] Copiada a `escuchas/social-2027-01/a/` (mezcla en WAV y MP3, pistas de música y golpe, `tiempos.json`, `fuentes.json`; sha256 comprobados) y
+     avisada en el Hilo el 2026-12-25 con `gvsd reply`: `gvsd` no tiene entregas parciales, y la Petición se cierra con la B.
 3. [ ] Lo mismo con la B, cuando se sepa el número de voces.

@@ -608,7 +608,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-68
 - Refs: GVMG-85
-- Status: open
+- Status: answered
 - Asked: 2026-12-25
 - Question: Base A: ¿entrego la A-5 corregida (la nota equivocada ya no suena más fuerte de la cuenta), con el silencio del principio como está?
 - Recommendation: Sí, si te suena igual o mejor que la que elegiste: solo cambia el equilibrio entre algunas notas del piano
+- Answer: si
+- Answered: 2026-12-25
