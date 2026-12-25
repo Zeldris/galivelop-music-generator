@@ -102,7 +102,9 @@ def check_starts(name, played, score):
     tracks = {**played["voces"], "pasos_notas": played["pasos_notas"], **{k: played[k] for k in HITS}}
     for track, events in tracks.items():
         for event in events:
-            pass
+            where = forbidden(event[2], score)
+            if where:
+                raise ValueError(f"{name}, {track}: algo empieza en {event[2]:.3f} s, dentro del {'silencio' if list(where) == score['silencio_s'] else 'hueco'} {list(where)}")
 
 
 def parts_of(spec):
@@ -170,7 +172,8 @@ def problems(score, base):
 
 def check_text_outside_repo(path):
     ours = sonido.repo_of(sonido.REPO)
-    del ours
+    if ours and any(sonido.repo_of(folder) == ours for folder in Path(path).resolve().parents if folder.is_dir()):
+        raise SystemExit(f"--texto está dentro del repo ({path}): el repo es público y ese texto no ha salido. Guárdalo fuera.")
 
 
 def read_text(path, seconds):
@@ -363,6 +366,8 @@ def check_sound(paths, score):
     for path, x in zip(paths, data):
         if len(x) != round(score["segundos"] * RATE) * 6:
             raise SystemExit(f"{path.name} dura {len(x) / 6 / RATE:.3f} s y tiene que durar {score['segundos']}")
+        if x[lo:hi] != bytes(hi - lo):
+            raise SystemExit(f"{path.name}: el silencio de {score['silencio_s']} s no está a cero")
     mix, music, steps = (samples_of(x) for x in data)
     worst = max(map(lambda a, b, c: abs(a - b - c), mix, music, steps)) // 256
     if worst > 2:
