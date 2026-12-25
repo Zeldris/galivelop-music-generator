@@ -10,7 +10,11 @@ import bases  # noqa: E402
 import sonido  # noqa: E402
 
 
-def pcm(path, seconds=bases.SECONDS, sound_at=None):
+A = bases.WORKS["A"]
+SCORES = [(name, spec["musica"], work) for work in bases.WORKS.values() for name, spec in work["muestras"].items()]
+
+
+def pcm(path, seconds=A["segundos"], sound_at=None):
     data = bytearray(round(seconds * bases.RATE) * 6)
     if sound_at is not None:
         data[round(sound_at * bases.RATE) * 6] = 1
@@ -22,33 +26,45 @@ def pcm(path, seconds=bases.SECONDS, sound_at=None):
     return Path(path)
 
 
+def phrase(score, start):
+    return [(n, b - start, d) for n, b, d in score["canto"] if start <= b < start + 4]
+
+
 class Music(unittest.TestCase):
     def test_what_is_written_is_valid(self):
-        bases.check_music(bases.SCORE)
+        for name, score, work in SCORES:
+            with self.subTest(name):
+                bases.check_music(score, work)
 
-    def test_a_note_over_the_fade_or_over_the_next_is_refused(self):
-        with self.assertRaisesRegex(ValueError, "sobre el fundido"):
-            bases.check_music({**bases.SCORE, "bajo": [(43, 30, 1)]})
-        with self.assertRaisesRegex(ValueError, "pisa la siguiente"):
-            bases.check_music({**bases.SCORE, "canto": [(74, 0, 1), (79, .5, 1)]})
+    def test_a_note_over_the_fade_the_next_or_a_silence_is_refused(self):
+        good = bases.WALKING
+        for voice, notes, why in (("bajo", [(43, 40, 1)], "sobre el fundido"), ("canto", [(74, 0, 1), (79, .5, 1)], "pisa la siguiente"),
+                                  ("bajo", [(43, 23, 6)], "dentro de un silencio")):
+            with self.assertRaisesRegex(ValueError, why):
+                bases.check_music({**good, voice: notes}, A)
 
-    def test_the_question_is_the_same_twice_and_the_crooked_one_misses_a_single_note(self):
-        line = [[(n, b - bar, d) for n, b, d in bases.SCORE["canto"] if bar <= b < bar + 4] for bar in (0, 4, 8)]
-        self.assertEqual(line[0], line[1])
-        self.assertEqual([a[0] - b[0] for a, b in zip(line[2], line[0])], [0, 0, 2])
+    def test_the_question_comes_back_the_same_and_the_crooked_one_misses_a_single_note(self):
+        for name, spec in A["muestras"].items():
+            with self.subTest(name):
+                first, *rings, crooked = (phrase(spec["musica"], b) for b in (0, 8, 12, 16, 20))
+                self.assertEqual(rings, [first] * 3)
+                self.assertEqual(sum(a[0] != b[0] for a, b in zip(crooked, first)), 1)
 
-    def test_both_samples_play_the_same_voices(self):
-        first, second = ([p[0] for p in s["partes"]] for s in bases.SAMPLES.values())
-        self.assertEqual(first, second)
+    def test_the_parts_fall_where_they_were_asked(self):
+        found = bases.times(A)
+        asked = {"golpe": 0, "pregunta": 4, "igual-1": 9, "torcida": 15, "golpe-corto": 18, "respuesta": 21}
+        for part, second in asked.items():
+            self.assertLessEqual(abs(found[part] - second), 1, part)
 
     def test_the_double_goes_with_the_melody(self):
-        played = bases.perform(bases.SCORE)
+        played = bases.perform(bases.WALKING, A)
         melody = {(n, begin) for n, _, begin, _ in played["canto"]}
         self.assertTrue(played["doble"])
         self.assertLessEqual({(n, begin) for n, _, begin, _ in played["doble"]}, melody)
 
-    def test_the_answer_waits_a_breath(self):
-        self.assertAlmostEqual(bases.clock(12) - bases.clock(11), 60 / bases.BPM + bases.BREATH[1])
+    def test_the_music_starts_again_where_the_entry_says(self):
+        self.assertEqual([bases.clock(b, A["entradas"]) for b in (0, 24)], [4.0, 20.9])
+        self.assertAlmostEqual(bases.clock(23, A["entradas"]), 4 + 23 * 60 / bases.BPM)
 
     def test_the_psaltery_does_not_stay_in_the_table(self):
         with bases.own_instruments():
@@ -62,26 +78,27 @@ class Folder(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name)
 
-    def test_a_sound_in_the_silence_is_refused(self):
-        bases.check_silence(pcm(self.folder / "bien.wav", sound_at=1))
-        with self.assertRaisesRegex(SystemExit, "el silencio no está a cero"):
-            bases.check_silence(pcm(self.folder / "mal.wav", sound_at=2))
+    def test_a_sound_in_any_silence_is_refused(self):
+        bases.check_silence(pcm(self.folder / "bien.wav", sound_at=1), A)
+        for second in (3, 20):
+            with self.assertRaisesRegex(SystemExit, "no está a cero"):
+                bases.check_silence(pcm(self.folder / "mal.wav", sound_at=second), A)
         with self.assertRaisesRegex(SystemExit, "no dura"):
-            bases.check_silence(pcm(self.folder / "corto.wav", seconds=3))
+            bases.check_silence(pcm(self.folder / "corto.wav", seconds=3), A)
 
     def test_other_files_and_samples_already_there_are_respected(self):
         (self.folder / "fuentes.json").touch()
         with self.assertRaisesRegex(SystemExit, "--rehacer"):
-            bases.check_folder(self.folder)
-        bases.check_folder(self.folder, redo=True)
+            bases.check_folder(self.folder, A)
+        bases.check_folder(self.folder, A, redo=True)
         (self.folder / "otra.txt").touch()
         with self.assertRaisesRegex(SystemExit, "otra.txt"):
-            bases.check_folder(self.folder, redo=True)
+            bases.check_folder(self.folder, A, redo=True)
 
     def test_it_says_what_is_missing_and_plays_nothing(self):
         with mock.patch.object(bases.subprocess, "run") as run, self.assertRaisesRegex(SystemExit, "falta el golpe de metal"):
             with mock.patch.object(sonido, "missing", return_value=[]), mock.patch.object(sonido, "check_outside_repo"):
-                bases.make(self.folder, self.folder / "salida")
+                bases.make(self.folder, self.folder / "salida", "A")
         run.assert_not_called()
 
 

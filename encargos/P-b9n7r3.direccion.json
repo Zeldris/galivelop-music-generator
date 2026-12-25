@@ -1,0 +1,42 @@
+{
+  "id": "P-b9n7r3",
+  "sin_video": "los clips no han salido y no hay montaje todavía: los tiempos son los de la petición",
+  "funcion": "Curiosa y con sorna, de taller y juguete: una pregunta que insiste, se tuerce y al final se contesta (Q-61 a Q-64, 2026-12-25). Es la base A; la B irá aparte.",
+  "vetos": [
+    {
+      "que": "voz y coros",
+      "origen": "petición de galivelop-social-manage (gvsd show P-b9n7r3, 2026-12-24)"
+    },
+    {
+      "que": "crujido de vinilo, soplo y eco marcado",
+      "origen": "petición de galivelop-social-manage (gvsd show P-b9n7r3, 2026-12-24)"
+    },
+    {
+      "que": "sonar a dibujos animados o a anuncio",
+      "origen": "petición de galivelop-social-manage (gvsd show P-b9n7r3, 2026-12-24)"
+    },
+    {
+      "que": "rellenar los silencios",
+      "origen": "petición de galivelop-social-manage (gvsd show P-b9n7r3, 2026-12-24)"
+    }
+  ],
+  "muestras": [
+    {
+      "id": "base-A-madera",
+      "direccion": "Taller de juguete: marimba, strumstick y contrabajo pellizcado",
+      "fuera_de_lo_conocido": false,
+      "huella": "fa48764d935a13aec0ddd53155496b71808bea8825cc2d17691e953060087a45"
+    },
+    {
+      "id": "base-A-cuerda",
+      "direccion": "Cuerda pulsada: arpas, salterio y contrabajo pellizcado",
+      "fuera_de_lo_conocido": false,
+      "huella": "1c2eb5db403822677b4720285c300c0ac1b6f1c6eba7ab01c4fcd9aeb94487bd"
+    }
+  ],
+  "eleccion": {
+    "muestra": "base-A-madera",
+    "fecha": "2026-12-25",
+    "palabras": "madera"
+  }
+}

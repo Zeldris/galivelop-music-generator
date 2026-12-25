@@ -581,7 +581,16 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-65
 - Refs: GVMG-85
-- Status: open
+- Status: answered
 - Asked: 2026-12-25
 - Question: Base A: ¿qué instrumentos prefieres, base-A-madera (marimba, strumstick y contrabajo) o base-A-cuerda (arpas, salterio y contrabajo)?
 - Recommendation: De oído, sin recomendación: madera es más de taller y juguete; cuerda, más cerca de sonido-4. Dime también si el golpe, la nota torcida y el paso van bien
+- Answer: madera
+- Answered: 2026-12-25
+
+## Q-66
+- Refs: GVMG-85
+- Status: open
+- Asked: 2026-12-25
+- Question: Base A de 26 s: ¿cuáles de las tres te gustan (A-1, A-2, A-3) y cuáles descarto?
+- Recommendation: Mandar A-1 y A-2 si te gustan las dos: piden dos o tres para escoger. Ninguna, si ninguna te convence

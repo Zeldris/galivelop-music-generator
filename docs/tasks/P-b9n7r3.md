@@ -15,12 +15,18 @@ Vale la forma del mensaje del 2026-12-24 a las 17:37, que sustituye a la del tex
 
 ## Pasos
 
-1. [ ] Dirección musical de la A, decidida con la persona.
+1. [x] Dirección musical de la A, decidida con la persona.
    - [x] Q-61 a Q-64, contestadas el 2026-12-25: dos fragmentos para elegir de oído, unos 105 golpes por minuto sin batería, golpe de metal suave con
      silencio de verdad detrás, y la vez torcida con una nota equivocada, afinada y en serio.
    - [x] Fragmentos `base-A-madera` (marimba, strumstick, contrabajo pellizcado) y `base-A-cuerda` (arpas, salterio, contrabajo pellizcado):
      `prototipo/bases.py`, en `escuchas/base-A/`. La misma música y el mismo golpe; 14,5 s con el golpe y el silencio (de 1,75 a 2,6 s, a cero), −19,2 LUFS.
      Notas del canto a 6 cents o menos de su sitio. El golpe es una campana tubular con una campanilla nepalí, apagadas con la mano.
-   - [ ] Escucha de la persona: qué instrumentos, y si el golpe, la nota torcida y el paso van bien (Q-65).
+   - [x] **Elegida `base-A-madera`** (la persona, 2026-12-25, Q-65: «madera»). Del golpe, la nota torcida y el paso no dijo nada.
 2. [ ] Candidatas de la A, Escucha y entrega.
+   - [x] Tres candidatas de 26 s: `python3 prototipo/bases.py hacer --obra A`, en `escuchas/base-A-26/`, con `tiempos.json` y las pistas de música y golpe
+     sueltas. −19,4 LUFS las tres. Tiempos pedidos, con menos de 0,5 s de diferencia; a cero de 2,2 a 4,0 y de 19,2 a 20,9 s.
+     `A-1`, la del fragmento, con las tres preguntas iguales también por debajo; `A-2`, se suma un instrumento en cada repetición y todos arropan la nota
+     equivocada; `A-3`, otra melodía, pregunta el strumstick y la marimba marca el paso.
+   - [ ] Escucha (Q-66).
+   - [ ] Revisión de `prototipo/bases.py`; luego copiar a `escuchas/social-2027-01/a/` las que pasen y avisar en el Hilo.
 3. [ ] Lo mismo con la B, cuando se sepa el número de voces.
