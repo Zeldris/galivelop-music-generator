@@ -509,10 +509,12 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-57
 - Refs: GVMG-83
-- Status: open
+- Status: answered
 - Asked: 2026-12-25
 - Question: ¿Valen las dos palabras orcas propuestas?
 - Recommendation: Sí: las dos de ~/.local/share/galivelop-audio/textos/P-nqezbg-gritos.json (fuera del repo, como el guion)
+- Answer: no solo esas dos: «se pueden mezclar con otras o palabras en castellano/ingles»; el resto se pide en P-2fqf5g
+- Answered: 2026-12-25
 
 ## Q-58
 - Refs: GVMG-83

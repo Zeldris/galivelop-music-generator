@@ -137,7 +137,7 @@ conocidas como ejemplo de carácter: sirven de energía, no para copiar melodía
 
 ## Marcha de guerra (2026-12-25)
 
-Q-56 contestada (veto levantado, avisado en el hilo de gvsd). Q-57 y Q-59 siguen abiertas: para la prueba se sigue lo recomendado y la persona decide de oído.
+Q-56 contestada (veto levantado, avisado en el hilo de gvsd). Q-57, contestada (más palabras); Q-59 sigue abierta: para la prueba se sigue lo recomendado y la persona decide de oído.
 
 1. [x] **Voces de prueba**, escuchadas por la persona (abajo, «Voces elegidas»): tomas de los gritos, masculinas, femeninas y en grupo, en `~/.local/share/galivelop-audio/trabajo/gritos/`; acaba cuando
    están `escucha.mp3`, `indice.txt` y `notas.md`. Ataque blando (el golpe fuerte pasa de 50 ms en 13 de 17 cortes): al montarlas, se
@@ -148,7 +148,10 @@ Q-56 contestada (veto levantado, avisado en el hilo de gvsd). Q-57 y Q-59 siguen
      que quiero y que quiero que le transmitas al generador de voces para teenrlo de base». Son `orco-1`, `orco-2`, `orca-1` y `orca-2` en `trabajo/gritos/elegidas/`
      (versión `-grave`), mandadas en el hilo de `P-2fqf5g`. Las cuatro dicen el grito de todos; del gruñido corto no eligió ninguna: en el trozo solo suenan estas
      cuatro. No va a `escuchas.jsonl`: son voces sueltas, no una Muestra, y una `elegida` abriría la puerta de la Pieza.
-2. [ ] **Trozo de 15 s** a unos 110 golpes por minuto: `bombo`, `maza`, `mano` y `palos` de `prototipo/tribu.py`, trombones roncos y gritos; crece y se corta en
+2. [ ] **Trozo de 15 s** (hecho con `prototipo/marcha.py`, en `escuchas/marcha/`; sin Escucha) a unos 110 golpes por minuto: `bombo`, `maza`, `mano` y `palos` de `prototipo/tribu.py`, trombones roncos y gritos; crece y se corta en
    seco. Gritos en pista aparte, sin limitador, al nivel de la música. Que lo oiga la persona antes de seguir.
+   - **Palabras** (la persona, 2026-12-25): no siempre la misma; la idea era usar palabras del diccionario de Tarkor, «pero se pueden mezclar con otras o palabras
+     en castellano/ingles», que sería la lengua común. Las voces son cosa del generador («lo que veas se lo pides a el»): pedidas en `P-2fqf5g`, con lista
+     propuesta por nosotros. Al llegar, se cambian `SHOUTS` y `CALLS` en `marcha.py`: el segundo en el que rompe cada toma hay que medirlo.
 3. [ ] Con su sí, las muestras enteras: marcha, corte a silencio de verdad, tambores que se acercan, golpe en el fallo y marcha en triunfo en la salida.
 4. [ ] Decir a social-manage dónde necesita la locución pausas de 1 a 1,5 s: con los tiempos estimados, la voz casi no calla mientras suena la marcha.
