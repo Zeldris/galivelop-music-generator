@@ -497,3 +497,31 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí: los pasos los toca un tambor dentro de la música, en pista aparte; los dados los pone el montaje y la música les deja hueco
 - Answer: sí (seguimos tus recomendaciones)
 - Answered: 2026-12-25
+
+## Q-56
+- Refs: GVMG-83
+- Status: open
+- Asked: 2026-12-25
+- Question: ¿Levantas el veto de coros del Origen para los gritos orcos?
+- Recommendation: Sí: solo gritos y gruñidos cortos en los huecos del narrador, sin coro cantado; se avisa a social-manage
+
+## Q-57
+- Refs: GVMG-83
+- Status: open
+- Asked: 2026-12-25
+- Question: ¿Valen las dos palabras orcas propuestas?
+- Recommendation: Sí: las dos de ~/.local/share/galivelop-audio/textos/P-nqezbg-gritos.json (fuera del repo, como el guion)
+
+## Q-58
+- Refs: GVMG-83
+- Status: open
+- Asked: 2026-12-25
+- Question: ¿Hacemos las voces orcas con el generador local?
+- Recommendation: Sí: voces hechas aquí con Qwen3-TTS (Apache 2.0) desde la ficha de guerrero orco y una orca nueva; si no convencen, se graban voces de verdad
+
+## Q-59
+- Refs: GVMG-83
+- Status: open
+- Asked: 2026-12-25
+- Question: ¿Vale ese recorrido para la marcha?
+- Recommendation: Sí: marcha a unos 110 golpes por minuto que se corta en seco, vuelve como tambores que se acercan y acaba en triunfo
