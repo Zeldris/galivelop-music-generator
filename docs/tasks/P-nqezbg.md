@@ -139,10 +139,11 @@ conocidas como ejemplo de carácter: sirven de energía, no para copiar melodía
 
 Q-56 contestada (veto levantado, avisado en el hilo de gvsd). Q-57 y Q-59 siguen abiertas: para la prueba se sigue lo recomendado y la persona decide de oído.
 
-1. [ ] **Voces** (subagente en marcha): tomas de los gritos, masculinas, femeninas y en grupo, en `~/.local/share/galivelop-audio/trabajo/gritos/`; acaba cuando
-   están `escucha.mp3`, `indice.txt` y `notas.md`. Si no están, no se repite aquí: se piden al generador de voces. Palabras: `~/.local/share/galivelop-audio/textos/P-nqezbg-gritos.json` (no se citan aquí).
-   - [ ] Al acabar, Petición a `galivelop-voice-generator` (skill `gvsd-send`) con las tomas y `notas.md`: que las valore y diga si las puede mejorar (Q-58). Las
-     voces siguientes se piden siempre allí.
+1. [x] **Voces de prueba**, sin escuchar por nadie: tomas de los gritos, masculinas, femeninas y en grupo, en `~/.local/share/galivelop-audio/trabajo/gritos/`; acaba cuando
+   están `escucha.mp3`, `indice.txt` y `notas.md`. Ataque blando (el golpe fuerte pasa de 50 ms en 13 de 17 cortes): al montarlas, se
+   adelantan para que caigan con el bombo. Palabras: `~/.local/share/galivelop-audio/textos/P-nqezbg-gritos.json` (no se citan aquí).
+   - [ ] Petición **`P-2fqf5g`** a `galivelop-voice-generator` (enviada, abierta): que las valore y las mejore (Q-58). Las siguientes se piden siempre allí. Al
+     llegar: `gvsd fetch`, la persona elige y se cambian en su pista. Falta la licencia del modelo con su fuente.
 2. [ ] **Trozo de 15 s** a unos 110 golpes por minuto: `bombo`, `maza`, `mano` y `palos` de `prototipo/tribu.py`, trombones roncos y gritos; crece y se corta en
    seco. Gritos en pista aparte, sin limitador, al nivel de la música. Que lo oiga la persona antes de seguir.
 3. [ ] Con su sí, las muestras enteras: marcha, corte a silencio de verdad, tambores que se acercan, golpe en el fallo y marcha en triunfo en la salida.
