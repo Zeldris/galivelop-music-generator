@@ -239,3 +239,19 @@ gvrun hold cpu --app gvmg -- python3 prototipo/tarkor.py hacer --salida <carpeta
   `excepcion_de_volumen`.
 - **Una marca tiene su ataque** si entre 40 y 200 Hz la energía sube 9 dB o más (80 ms antes y después) a `margen_s` o menos de su segundo.
 - La carpeta de `--salida` se sustituye entera: con otras cosas dentro se niega, también si aparecen mientras toca.
+
+## Las tres muestras de eco (`eco.py`)
+
+Las muestras de dirección de `P-nqezbg`: toca las partituras de `encargos/P-nqezbg.partituras.json` con las notas de `sonido.py` y los tambores de `tribu.py`.
+
+```bash
+python3 prototipo/eco.py comprobar
+podman run --rm --network none -v "$PWD":/repo:ro localhost/galivelop-muestreado:1 python3 -B -m unittest discover -s /repo/prototipo -p test_eco.py -k Signal
+gvrun hold cpu --app gvmg -- python3 prototipo/eco.py hacer --salida <carpeta de fuera del repo> [--texto <json>] [--rehacer]
+```
+
+- Por muestra: la mezcla, `-musica` (sin los pasos) y `-pasos` en WAV con la misma ganancia, MP3 y un MP4 con el texto de las escenas; `fuentes.json` con las medidas.
+- El texto (`[[desde, hasta, "texto"], …]`) se lee de un archivo de fuera del repo: el guion no ha salido.
+- Se para si fallan la duración, el volumen, el pico, el silencio a cero, la suma de las pistas o si algo empieza en el silencio o en un hueco (esto se mira en la partitura ya humanizada, no en el audio).
+- El cero exacto del silencio es el de los WAV: el MP3 y el MP4, al comprimir, no quedan a cero en los bordes.
+- Las anclas de una partitura pueden acabar antes que la muestra: pasada la última, sigue el tempo del último tramo.
