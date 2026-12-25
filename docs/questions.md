@@ -734,7 +734,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-82
 - Refs: GVMG-85
-- Status: open
+- Status: answered
 - Asked: 2026-12-26
 - Question: Base B, vista con el boceto animado: ¿1-chelo o 2-piano?
 - Recommendation: La que te apetezca volver a ver; si te dan igual, la del piano
+- Answer: 1-chelo: «así sí! me quedo con chelo»
+- Answered: 2026-12-26
