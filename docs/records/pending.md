@@ -37,3 +37,4 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - `prototipo/tribu.py` (observaciones): `comprobar` exige el piano Salamander sin usarlo; `cola_desde_44_1_db` siempre da -180.
 - Flujo (para Galivelop-workflow): `doctor.py` avisa de que ninguna orden de `check` corre los tests de `prototipo/`; solo reconoce `unittest` y `pytest`, no `prototipo/correr_tests.py`. Es un aviso falso; `doctorTestDirsIgnore` lo callaría, pero también si un día se quita el script del check.
 - `prototipo/correr_tests.py`: al cortar la suite, no sale hasta que acaban los nietos (ffmpeg) que heredan sus tuberías; con uno colgado no saldría.
+- `prototipo/bases.py` (revisión del 2026-12-25, leve): `strike`, `hush`, `perform` e `inside` no tienen tests, y `make` no comprueba que golpe y música sumen la mezcla. (GVMG-85)
