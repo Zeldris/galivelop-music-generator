@@ -516,10 +516,12 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-58
 - Refs: GVMG-83
-- Status: open
+- Status: answered
 - Asked: 2026-12-25
 - Question: ¿Hacemos las voces orcas con el generador local?
 - Recommendation: Sí: voces hechas aquí con Qwen3-TTS (Apache 2.0) desde la ficha de guerrero orco y una orca nueva; si no convencen, se graban voces de verdad
+- Answer: sí: se hacen con el generador pero pidiéndoselas a su repo (galivelop-voice-generator); esta tanda se acaba aquí y se le manda para que la valore y diga si puede mejorarla
+- Answered: 2026-12-25
 
 ## Q-59
 - Refs: GVMG-83
