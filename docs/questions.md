@@ -725,7 +725,16 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-81
 - Refs: GVMG-85
-- Status: open
+- Status: answered
 - Asked: 2026-12-25
 - Question: Base B: ¿con cuál te quedas, B-1-chelo o B-2-piano? ¿Se nota que el pulso tropieza y se para, y suena completa también con dos voces?
 - Recommendation: Sin haberlas oído, B-2-piano: abre con el piano de cola en registro medio, que es lo que te ha gustado hasta ahora. Decide de oído
+- Answer: sin elegir: «son muchas y solo con el sonido cuesta mucho saber si los silencios encajan»; todas suenan claras y «bien»
+- Answered: 2026-12-26
+
+## Q-82
+- Refs: GVMG-85
+- Status: open
+- Asked: 2026-12-26
+- Question: Base B, vista con el boceto animado: ¿1-chelo o 2-piano?
+- Recommendation: La que te apetezca volver a ver; si te dan igual, la del piano
