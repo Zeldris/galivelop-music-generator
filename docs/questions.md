@@ -500,10 +500,12 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-56
 - Refs: GVMG-83
-- Status: open
+- Status: answered
 - Asked: 2026-12-25
 - Question: ¿Levantas el veto de coros del Origen para los gritos orcos?
 - Recommendation: Sí: solo gritos y gruñidos cortos en los huecos del narrador, sin coro cantado; se avisa a social-manage
+- Answer: sí: levanta el veto; los gritos acompañan al tambor al nivel de la música y suenan cuando la voz no narra
+- Answered: 2026-12-25
 
 ## Q-57
 - Refs: GVMG-83

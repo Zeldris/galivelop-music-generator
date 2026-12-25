@@ -132,5 +132,5 @@ Pasos: [x] partituras · [x] `prototipo/eco.py` y sus tests · [x] muestras y ho
 idioma orco (del diccionario de Tarkor) con voces toscas, masculina y femenina, y «algo mas animad, como la marcha a la guerra». Nombra los orcos de dos obras
 conocidas como ejemplo de carácter: sirven de energía, no para copiar melodías ni ritmos.
 
-- [ ] Dirección nueva acordada con la persona, con el veto de coros del Origen levantado o no.
+- [ ] Dirección nueva acordada con la persona. Veto de coros levantado (Q-56): gritos cortos, al nivel de la música y solo cuando la voz no narra.
 - [ ] Un trozo de unos 15 s para oírlo antes de terminar ninguna muestra.
