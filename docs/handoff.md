@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `docs/GVMG-83-peticiones`, desde `version/0.1.0` (`9ce1efd`); va a `version/0.2.0` |
-| **Fase / tarea** | Tres Peticiones aceptadas por la persona y con tarea: GVMG-83, 84 y 85 |
+| **Rama** | `feat/GVMG-9-encargo`, desde `version/0.2.0` (`3e890ae`); vuelve a ella por PR |
+| **Fase / tarea** | 0.2.0 «Comprobador»: GVMG-9, el esquema del Encargo (`docs/tasks/GVMG-9.md`) |
 | **Último punto estable** | 0.1.0 «Primeras Piezas» en `main` (PR #6, `255669d`, 2026-12-24) |
-| **Siguiente paso** | GVMG-84 (`P-rcq2hn`) y GVMG-85 (`P-b9n7r3`) **entregadas**: no rehacer. Aviso `A-qhzpb7`: según él, la persona permite Fable en trabajo creativo si hace falta. GVMG-83 (`P-nqezbg`, 2 de enero): elegida `marcha-B2`; las cinco palabras de `P-2fqf5g` están generadas (60 tomas) y esperan la Escucha de la persona en el repo de voces; falta también la locución (pasos 5 y 6 de su ficha). Mientras: esta rama, por PR a `version/0.2.0`, y luego GVMG-9 en una rama nueva. Sin decidir: Encargo de la familia lo-fi (GVMG-39). `P-ghffwg` **entregada**: no rehacer hasta que la persona diga si sirve. `escuchas`, `trabajo` y `models`, en la SD (`/run/media/deck/SD128/galivelop/galivelop-music-generator/`). CPU pesada: `gvrun hold cpu --app gvmg -- <orden>` (nunca delante de `check.sh`, que ya lo pide: se bloquea). Presupuesto de compactaciones: 2 |
+| **Siguiente paso** | GVMG-9: esquema, comprobación y cuatro Encargos hechos; falta la revisión y el PR a `version/0.2.0`. Luego, GVMG-28. **Espera a la persona:** GVMG-83 (`P-nqezbg`, 2 de enero), la Escucha de las cinco palabras en el repo de voces; falta también la locución (pasos 5 y 6 de su ficha). Sin decidir: Encargo de lo-fi (GVMG-39). No rehacer `P-ghffwg` hasta que la persona diga si sirve. `escuchas`, `trabajo` y `models`, en la SD (`/run/media/deck/SD128/galivelop/galivelop-music-generator/`). CPU pesada: `gvrun hold cpu --app gvmg -- <orden>` (nunca delante de `check.sh`: se bloquea). Aviso `A-qhzpb7`: Fable, permitido en trabajo creativo. Presupuesto de compactaciones: 2 |
 | **Check** | `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`, `python3 prototipo/correr_tests.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde |
 
 ## Para la próxima publicación
