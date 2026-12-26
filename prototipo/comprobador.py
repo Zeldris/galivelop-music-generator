@@ -40,6 +40,7 @@ EDGE_S = 0.02                               # holgura en los bordes de un silenc
 QUIET_DB, TAIL_S, END_S = 50, 0.1, 0.01     # L − QUIET_DB: los últimos TAIL_S de una `cola` y los últimos END_S del archivo
 CUT_DB, SWELL_DB = 20, 6                    # `cola`: los TAIL_S antes de callar, por debajo de L − CUT_DB; y dentro no resube más de SWELL_DB
 ATTACK_DB, LIGHT_DB = 9, 5                  # cuánto sube una banda de 50 ms a los 50 ms siguientes
+FELL_N = 2                                  # `cola`: los pasos del final donde un corte en seco todavía suena
 RISE_N, FLOOR_DB = 5, 45                    # por debajo de L − FLOOR_DB, lo que sube no cuenta
 SETTLED_DB, STILL_DB = 5, 0.4               # un ataque deja de crecer en los 0,2 s siguientes o, si es blando, a los 0,3 s; un fundido, no
 MASKED_DB = 15                              # la banda que sube no se oye si queda más de esto por debajo del total
@@ -165,9 +166,13 @@ class Levels:
         before, after = (self.mean(a, b, b - a)[band] + self.floor for a, b in (first, second))
         return db(after / before)
 
+    def masked(self, band, after):
+        """¿Queda la banda tan por debajo del total que lo que suba en ella no se oye?"""
+        return db(after[band]) < db(after[0]) - MASKED_DB
+
     def is_attack(self, t, band, after):
         """¿Lo que sube aquí en esta banda se oye y deja de crecer, o está tapado o es un fundido que sigue subiendo?"""
-        if db(after[band]) < db(after[0]) - MASKED_DB:
+        if self.masked(band, after):
             return False
         here = (t, t + RISE_N)
         if all(self.grows(band, here, (t + k * RISE_N, t + (k + 1) * RISE_N)) <= SETTLED_DB for k in range(1, 5)):
@@ -175,14 +180,16 @@ class Levels:
         return self.grows(band, (t + 20, t + 30), (t + 30, t + 40)) <= STILL_DB
 
     def rises(self):
-        """Cuánto sube, en cada instante, la banda que más sube de los 50 ms de antes a los 50 ms de después: (todo, solo lo que es un ataque)."""
-        every, clear = [], []
+        """Cuánto sube, en cada instante, la banda que más sube de los 50 ms de antes a los 50 ms de después: (todo, lo que no está tapado,
+        solo lo que es un ataque)."""
+        every, heard, clear = [], [], []
         for t in range(self.count):
             after, before = self.mean(t, t + RISE_N, RISE_N), self.mean(t - RISE_N, t, RISE_N)
             up = [db((a + self.floor) / (b + self.floor)) for a, b in zip(after, before)]
             every.append(max(up))
+            heard.append(max(rise for band, rise in enumerate(up) if not self.masked(band, after)))        # el total nunca lo está
             clear.append(max((rise for band, rise in enumerate(up) if rise >= ATTACK_DB and self.is_attack(t, band, after)), default=0.0))
-        return every, clear
+        return every, heard, clear
 
     def score(self, t):
         """Cuánto cambia aquí el nivel o el timbre, de los 0,3 s de antes a los de después; desde 1, es un cambio."""
@@ -307,10 +314,13 @@ def swell(levels, first_s, end_s):
 
 
 def cut(levels, first_s, end_s):
-    """(segundo, nivel) de los TAIL_S de antes de callar del todo entre dos instantes, si es un corte en seco y no algo que se apaga; o None."""
+    """(segundo, nivel) de los TAIL_S de antes de callar del todo entre dos instantes, si es un corte en seco y no algo que se apaga; o None.
+
+    No basta la media: un golpe muy seco la sube con su ataque y ya se ha apagado al callar. El final (FELL_N pasos antes del último, que puede
+    estar a medias) tiene que seguir sonando."""
     last = max((t + 1 for t in range(round(first_s * PER_S), min(round(end_s * PER_S), levels.count)) if levels.level(t, t + 1) > -QUIET_DB), default=0)
     level = levels.level(last - round(TAIL_S * PER_S), last)
-    return (last / PER_S, level) if level > -CUT_DB else None
+    return (last / PER_S, level) if min(level, levels.level(last - 1 - FELL_N, last - 1)) > -CUT_DB else None
 
 
 def silence_problems(piece, raw, levels, attacks):
@@ -329,7 +339,7 @@ def silence_problems(piece, raw, levels, attacks):
                 second = (start + (len(inside) - len(sounding)) // FRAME_BYTES) / RATE
                 found.append(f"{where}: el silencio a cero de {first:g} a {end:g} no es silencio digital, {at(second)}")
             continue
-        last = length if end >= length - 1e-6 else end - EDGE_S
+        last = length if end >= min(length, piece["segundos"]) - 1e-6 else end - EDGE_S          # la que llega al final llega hasta el del audio
         if last <= first + 1e-9:
             found.append(f"{where}: de la cola de {first:g} a {end:g} no queda nada que mirar (es muy corta o cae fuera del audio), {at(first)}")
             continue
@@ -434,7 +444,9 @@ def ending_problems(piece, raw, levels):
     if piece["final"] == "bucle":
         edges.append(("principio", 0, TAIL_S))
         silences = piece["silencios"]                    # si el borde es un silencio declarado, no tiene que sonar
-        covered = {"final": any(s["desde_s"] < length <= s["hasta_s"] + 1e-6 for s in silences), "principio": any(s["desde_s"] <= 1e-6 for s in silences)}
+        reach = min(length, piece["segundos"])           # el audio puede pasarse de `segundos` dentro de `margen_s`
+        covered = {"final": any(s["desde_s"] < length and s["hasta_s"] >= reach - 1e-6 for s in silences),
+                   "principio": any(s["desde_s"] <= 1e-6 for s in silences)}
         edges = [edge for edge in edges if not covered[edge[0]]]
     for name, first, end in edges:
         if db(power(raw, first, end)) - levels.loud < -GAP_DB:
@@ -469,8 +481,8 @@ def audio_problems(path, piece):
         return [f"audio: {error}"], measures
     except (OSError, subprocess.CalledProcessError) as error:
         return [f"audio: no se ha podido mirar: {error}"], measures
-    every, clear = levels.rises()
-    attacks, light, starts = onsets(clear, ATTACK_DB), onsets(every, LIGHT_DB), onsets(every, ATTACK_DB)
+    every, heard, clear = levels.rises()
+    attacks, light, starts = onsets(clear, ATTACK_DB), onsets(heard, LIGHT_DB), onsets(every, ATTACK_DB)
     marks = {}
     found += volume_problems(piece, loud, peak, peak_s)
     found += gap_problems(piece, levels)
@@ -498,7 +510,7 @@ def stamp_problems(args, piece, sha256):
         found.append("huella de las marcas: el Encargo no lleva `huella_marcas`: no hay con qué comparar --huella-marcas")
     elif asked is not None and args.huella_marcas is None:
         found.append("huella de las marcas: el Encargo lleva `huella_marcas` y falta dar --huella-marcas")
-    elif asked is not None and args.huella_marcas != asked:
+    elif asked is not None and args.huella_marcas.strip().lower() != asked.lower():
         found.append(f"huella de las marcas: las vigentes son {args.huella_marcas} y la pieza se hizo con {asked}")
     return found
 
@@ -554,6 +566,14 @@ def brief(value):
     return Path(value)
 
 
+def finite(text):
+    """Un número de segundos; ni nan ni inf."""
+    value = float(text)
+    if not math.isfinite(value):
+        raise argparse.ArgumentTypeError(f"tiene que ser un número finito de segundos, no {text}")
+    return value
+
+
 def parse(argv):
     parser = argparse.ArgumentParser(description="Comprueba el audio terminado contra su Encargo")
     parser.add_argument("encargo")
@@ -564,7 +584,7 @@ def parse(argv):
     for name in ("--voz", "--con-voz", "--video", "--borrador"):
         parser.add_argument(name, type=Path)
     for name in ("--voz-desde", "--borrador-desde"):
-        parser.add_argument(name, type=float)
+        parser.add_argument(name, type=finite)
     return parser.parse_args(argv)
 
 

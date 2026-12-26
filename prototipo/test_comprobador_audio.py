@@ -95,6 +95,35 @@ class Silences(base.Audio):
         dies = self.wav("se_apaga", [tone(0, 2.6, 440, 0.1, fall=(1.9, 2.5, 0.001)), tone(3, 4, 440, 0.1)], 4)
         self.assertPasses(dies, bare(segundos=4, silencios=[{"desde_s": 2, "hasta_s": 3, "tipo": "cola"}]))
 
+    def test_a_very_dry_last_blow_is_not_a_cut(self):
+        """Su ataque sube la media de los 0,1 s de antes de callar, pero al callar ya se ha apagado."""
+        asked = bare(segundos=4, marcas={"ultimo": mark(1, "ataque")}, silencios=[{"desde_s": 1, "hasta_s": 2.5, "tipo": "cola"}])
+        for tau in (0.015, 0.02):
+            with self.subTest(tau):
+                parts = [tone(0, 1, 440, 0.1, fall=(0.5, 0.9, 0)), tone(1, 1.8, 880, 0.3, tau=tau), tone(2.5, 4, 440, 0.1)]
+                self.assertPasses(self.wav(f"golpe_seco_{tau}", parts, 4), asked)
+
+    def test_a_blow_cut_short_or_between_two_steps_is_a_cut(self):
+        for name, parts, second in (("golpe_cortado", [tone(0, 2, 440, 0.1), tone(2, 2.05, 880, 0.3, tau=0.05)], "en 2.05 s"),
+                                    ("entre_pasos", [tone(0, 2.005, 440, 0.1)], "en 2.01 s")):
+            with self.subTest(name):
+                path = self.wav(name, [*parts, tone(3, 4, 440, 0.1)], 4)
+                asked = bare(segundos=4, silencios=[{"desde_s": 2.1, "hasta_s": 3, "tipo": "cola"}])
+                found, _ = comprobador.audio_problems(path, asked)
+                self.assertRegex("\n".join(found), rf"se corta en seco.*, {second}")
+
+    def test_a_loop_that_is_cut_into_its_final_tail(self):
+        """La cola que acaba con el audio solo la mira `ending_problems` si el final es `cola`."""
+        path = self.wav("bucle_cortado", [tone(0, 3, 440, 0.1)], 4)
+        asked = bare(segundos=4, final="bucle", silencios=[{"desde_s": 3, "hasta_s": 4, "tipo": "cola"}])
+        self.assertFails(path, asked, "silencios[0]", "se corta en seco", "en 3 s")
+
+    def test_the_final_tail_of_a_longer_audio_reaches_its_end(self):
+        path = self.wav("tras_la_cola", [tone(0, 1.5, 440, 0.1, fall=(1, 1.4, 0)), tone(2, 2.03, 440, 0.1)], 2.03)
+        asked = bare(segundos=2, margen_s=0.1, final="bucle", silencios=[{"desde_s": 1.5, "hasta_s": 2, "tipo": "cola"}])
+        found, _ = comprobador.audio_problems(path, asked)
+        self.assertRegex("\n".join(found), r"silencios\[0\]: la cola no se ha apagado.*, en 1\.93 s")
+
     def test_a_cut_into_a_zero_silence_is_not_of_the_tail_after_it(self):
         path = self.wav("cero_y_cola", [tone(0, 2, 440, 0.1), tone(3, 4, 440, 0.1)], 4)
         quiet = [{"desde_s": 2, "hasta_s": 2.5, "tipo": "cero"}, {"desde_s": 2.5, "hasta_s": 3, "tipo": "cola"}]
@@ -156,6 +185,10 @@ class Marks(base.Audio):
                     self.assertPasses(path, asked)
                 else:
                     self.assertFails(path, asked, "marcas.suena", "no hay un ataque", "en 2 s")
+
+    def test_a_masked_blip_is_not_a_change_either(self):
+        path = self.wav("pitido_cambio", [tone(0, 4, 440, 0.2), tone(2, 2.05, 11000, 0.006)], 4)
+        self.assertFails(path, bare(segundos=4, marcas={"suena": mark(2, "cambio")}), "marcas.suena", "ni cambio de nivel", "en 2 s")
 
     def test_a_change_outside_the_window(self):
         path = self.wav("salto", [tone(0, 2, 440, 0.02), tone(2, 4, 440, 0.2)], 4)
@@ -221,6 +254,13 @@ class Ending(base.Audio):
         self.assertPasses(path, bare(segundos=2, final="bucle", silencios=[first, last]))
         found, _ = comprobador.audio_problems(path, bare(segundos=2, final="bucle", silencios=[first]))
         self.assertIn("final: pide bucle y el final no suena, en 1.9 s", found)
+
+    def test_a_loop_a_bit_longer_than_asked_keeps_its_final_silence(self):
+        path = self.wav("bucle_largo", [tone(0, 1.5, 440, 0.1)], 2.03)
+        asked = bare(segundos=2, margen_s=0.1, final="bucle", silencios=[{"desde_s": 1.5, "hasta_s": 2, "tipo": "cero"}])
+        self.assertPasses(path, asked)
+        found, _ = comprobador.audio_problems(path, bare(segundos=2, margen_s=0.1, final="bucle"))        # sin declararlo, falla
+        self.assertIn("final: pide bucle y el final no suena, en 1.93 s", found)
 
 
 if __name__ == "__main__":
