@@ -21,7 +21,7 @@ class Gaps(base.Audio):
         self.assertPasses(path, bare(segundos=4, silencios=[{"desde_s": 2, "hasta_s": 2.6, "tipo": "cero"}]))
 
     def test_at_the_end_of_a_tail_up_to_one_second(self):
-        dies = [tone(0, 2, 440, 0.1, fall=(1.5, 1.8, 0.03))]
+        dies = [tone(0, 2.01, 440, 0.1, fall=(1.5, 1.8, 0.03))]
         self.assertPasses(self.wav("fin_corto", dies, 2.9), bare(segundos=2.9, final="cola"))
         self.assertFails(self.wav("fin_largo", dies, 3.2), bare(segundos=3.2, final="cola"), "hueco: al final", "1.20 s", "en 2 s")
 
@@ -32,11 +32,11 @@ class Gaps(base.Audio):
         path = self.wav("muere", dying, 4)
         found, _ = comprobador.audio_problems(path, bare(segundos=4, silencios=quiet))
         self.assertEqual([line for line in found if "hueco" in line], [], found)
-        hole = self.wav("hueco_antes", [tone(0, 1, 440, 0.2), tone(3, 4, 440, 0.2)], 4)
+        hole = self.wav("hueco_antes", [tone(0, 1.01, 440, 0.2), tone(3, 4, 440, 0.2)], 4)
         found, _ = comprobador.audio_problems(hole, bare(segundos=4, silencios=quiet))
         self.assertEqual(len(found), 2, found)                  # el hueco, y que lo de antes se corta en seco
         self.assertIn("hueco: 0.79 s sin nada que se oiga fuera de los silencios, en 1.01 s", found)
-        self.assertRegex(found[1], r"silencios\[0\].*se corta en seco.*, en 1 s$")
+        self.assertRegex(found[1], r"silencios\[0\].*se corta en seco.*, en 1\.01 s$")
 
     def test_only_the_last_second_before_a_tail_may_die_that_deep(self):
         path = self.wav("residuo", [tone(0, 1, 440, 0.2), tone(1, 4, 440, 0.0008), tone(5, 6, 440, 0.2)])
@@ -46,13 +46,16 @@ class Gaps(base.Audio):
         mono = samples(4, [tone(0, 2, 440, 0.1), tone(3, 4, 440, 0.1)])
         hum = samples(4, [tone(2, 3, 10, 0.01)])
         level = round(0.01 * 8388607)
-        for name, fill in (("grave", hum), ("continua", [level if 2 * RATE <= k < 3 * RATE else 0 for k in range(len(mono))])):
+        ramp = base.FADE + [1] * (RATE - 2 * len(base.FADE)) + base.FADE[::-1]          # sin ella la continua entra y sale con un clic
+        for name, fill in (("grave", hum), ("continua", [0] * (2 * RATE) + [round(level * g) for g in ramp] + [0] * RATE)):
             with self.subTest(name):
                 path = write(f"{name}.wav", [a + b for a, b in zip(mono, fill)])
-                self.assertFails(path, bare(segundos=4), "hueco", "fuera de los silencios", "en 2.0")
+                found, _ = comprobador.audio_problems(path, bare(segundos=4))
+                self.assertEqual(len(found), 2 if name == "continua" else 1, found)     # la continua quieta es, además, un microcorte
+                self.assertRegex(found[0], r"^hueco: .*fuera de los silencios, en 2(\.0\d*)? s$")
 
     def test_half_a_second_that_does_not_start_on_the_grid(self):
-        path = self.wav("rejilla", [tone(0, 2.004, 440, 0.1), tone(2.509, 4, 440, 0.1)], 4)
+        path = self.wav("rejilla", [tone(0, 2.004, 440, 0.1), tone(2.499, 4, 440, 0.1)], 4)
         self.assertFails(path, bare(segundos=4), "hueco", "0.49 s", "en 2.01 s")
 
 
@@ -244,7 +247,10 @@ class Ending(base.Audio):
     def test_cut_and_loop_must_sound_at_the_end_and_at_the_start(self):
         late = self.wav("tarde", [tone(0.3, 2, 440, 0.1)], 2)
         self.assertPasses(late, bare(segundos=2, final="corte"))
-        self.assertFails(late, bare(segundos=2, final="bucle"), "el principio no suena", "en 0 s")
+        found, _ = comprobador.audio_problems(late, bare(segundos=2, final="bucle"))
+        self.assertEqual(len(found), 2, found)                  # además, pegado el final al principio el sonido cae de golpe
+        self.assertEqual(found[0], "final: pide bucle y el principio no suena, en 0 s")
+        self.assertRegex(found[1], r"^costura: en la unión el sonido cae .*, en 2 s$")
         early = self.wav("pronto", [tone(0, 1.7, 440, 0.1)], 2)
         self.assertFails(early, bare(segundos=2, final="corte"), "el final no suena", "en 1.9 s")
 

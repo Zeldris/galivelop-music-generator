@@ -37,6 +37,8 @@ Sobre las diez piezas de `familias.json`, y de contraste una toma de ACE-Step re
 - **Costura:** cortando un trozo al azar, la caída pasa de 12 dB del 3 % al 55 % de las veces según la pieza; lo demás lo tiene que ver el clic, o nada. En la
   música las caídas de 12 a 16 dB existen (`taller-1-piano`, `A-5`) y los bajones de más de 20 también, pero no justo en la unión. Son provisionales hasta que
   la persona apruebe un bucle (GVMG-53): **la Escucha de tres vueltas seguidas manda**.
+- **Con `defectos.py`** (2026-12-26) salen los mismos números, salvo los graves en 1 s: 1,1 como mucho, porque el corte es un filtro de `ffmpeg`.
+- **Tonos puros muy bajos:** un seno de 30 Hz por debajo de unos −40 dBFS repite muestras en la cresta y puede dar recorte; en música no se ha visto.
 - **Canal mudo:** cierra lo que GVMG-28 dejó aquí («huecos por canal»). El canal derecho de P-ghffwg antes de los 58,8 s no falla: el otro también se está apagando.
 
 Fuera: el sonido del `--video` y la música dejada en mono dentro de la mezcla (son del montaje; siguen en `docs/records/pending.md`), y la aspereza o los agudos
@@ -44,14 +46,14 @@ que chirrían, que GVMG-10 vio que no se separan de lo aprobado.
 
 ## Pasos
 
-1. [ ] `defectos.py` con clics, recortes, microcortes, bordes, fase, graves y canal mudo; unido al comprobador, con sus tests.
-2. [ ] La costura del bucle, con sus tests.
+1. [x] `defectos.py` con clics, recortes, microcortes, bordes, fase, graves y canal mudo; unido al comprobador, con sus tests.
+2. [x] La costura del bucle, con sus tests.
 3. [ ] La mezcla con la voz, con sus tests.
 4. [ ] Las siete piezas entregadas, otra vez «vale» con las mismas medidas de antes; y las otras tres aprobadas, sin defectos.
 
 ## Hecho cuando
 
-- [ ] Cada fila de la tabla tiene un audio sintético que la rompe, con el motivo y el segundo, y uno sano parecido que pasa.
-- [ ] Las diez aprobadas pasan los defectos con sus archivos reales, y `P-ghffwg-muestra-A-1` falla por recorte.
-- [ ] Un bucle sintético con fundido cruzado pasa; cortado a pelo, no.
+- [x] Cada fila de la tabla tiene un audio sintético que la rompe, con el motivo y el segundo, y uno sano parecido que pasa.
+- [x] Las diez aprobadas pasan los defectos con sus archivos reales, y `P-ghffwg-muestra-A-1` falla por recorte.
+- [x] Un bucle sintético con fundido cruzado pasa; cortado a pelo, no.
 - [ ] Revisado, y en `version/0.2.0` con el CI en verde.

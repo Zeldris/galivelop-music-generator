@@ -23,6 +23,7 @@ import comprobador  # noqa: E402
 import encargo  # noqa: E402
 
 RATE = 48000
+FADE = [math.sin(math.pi / 2 * k / 720) ** 2 for k in range(720)]          # 15 ms: sin él, cada tono entraría y saldría con un clic o un microcorte
 FOLDER = None
 
 
@@ -78,6 +79,9 @@ def samples(seconds, parts):
             values = [v * math.exp(-k / RATE / tau) for k, v in enumerate(values)]
         for begin, stop, gain in filter(None, changes):
             change(values, round(begin * RATE) - first, round(stop * RATE) - first, gain)
+        for k, gain in enumerate(FADE[:len(values) // 2]):
+            values[k] *= gain
+            values[-1 - k] *= gain
         mono[first:first + count] = [a + b for a, b in zip(mono[first:first + count], values)]
     return [round(v * 8388607) if -1 < v < 1 else 8388607 * (1 if v > 0 else -1) for v in mono]
 
@@ -209,7 +213,7 @@ class Volume(Audio):
         self.assertFails(path, short, "volumen", "lo aceptado")
 
     def test_true_peak_says_the_first_second(self):
-        path = self.wav("pico", [tone(0, 3, 440, 0.1), tone(2, 2.2, 997, 0.95)], 3)
+        path = self.wav("pico", [tone(0, 3, 440, 0.1), tone(2, 2.2, 997, 0.89)], 3)
         self.assertFails(path, bare(segundos=3), "pico", "en 2 s")
 
     def test_true_peak_in_the_last_unfinished_tenth(self):

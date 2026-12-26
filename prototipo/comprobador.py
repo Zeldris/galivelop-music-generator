@@ -6,7 +6,7 @@
           [--huella-borrador <sha256>]
 
 <encargo> es un archivo o su id (`P-…`, en `encargos/`). Sale con 0 («vale», con la huella y las medidas) o con 1, con todos los fallos.
-Aquí se mide el audio solo y se atiende la orden; la voz, la imagen y el borrador los mira `montaje.py`. No importa nada de lo que compone.
+Aquí se mide el audio solo (los defectos de la onda, en `defectos.py`) y se atiende la orden; la voz, la imagen y el borrador los mira `montaje.py`. No importa nada de lo que compone.
 Algunos umbrales cambian con la familia de la pieza (`familias.py`, GVMG-10).
 Solo biblioteca estándar y ffmpeg. La tabla de medidas y los umbrales, con lo medido en las piezas aprobadas, en `docs/tasks/GVMG-28.md`.
 """
@@ -24,6 +24,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import defectos  # noqa: E402
 import encargo  # noqa: E402
 import familias  # noqa: E402
 
@@ -497,6 +498,11 @@ def audio_problems(path, piece):
     found += mark_problems(piece, levels, attacks, light, marks)
     found += ending_problems(piece, raw, levels)
     measures["marcas"] = marks
+    try:
+        said, measures["defectos"] = defectos.defect_problems(path, piece, raw, levels)
+    except (OSError, subprocess.CalledProcessError) as error:
+        said = [f"defectos: no se han podido mirar: {error}"]
+    found += said
     return found, measures
 
 
