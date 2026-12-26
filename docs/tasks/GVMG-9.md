@@ -27,8 +27,8 @@ campos, salvo `lu_bajo_la_voz` y `huella_marcas`; uno desconocido o que falte es
 | `silencios` | `desde_s`, `hasta_s` y `tipo`: `cero` (silencio digital entero) o `cola` (no empieza nada; lo anterior se apaga dentro) |
 | `aceptado` | Excepciones de la persona, por medida (`lufs` o `lu_bajo_la_voz`): `valor` y `fuente` (`Q-n` o `D-n`) |
 
-No se escribe porque vale para todos: WAV estéreo de 48 kHz y 24 bits, y ningún otro hueco fuera de `silencios`. Los umbrales de eso (qué es un hueco, qué es un
-ataque) son del comprobador, no del Encargo.
+No se escribe porque vale para todos: WAV estéreo de 48 kHz y 24 bits, y ningún otro hueco fuera de `silencios`. Los umbrales de eso (qué es un
+hueco, qué es un ataque) son del comprobador, no del Encargo.
 
 Si el margen de una marca se mete en un silencio, manda el silencio: la ventana de la marca se recorta a lo que queda fuera. La excepción es una marca
 justo donde empieza una `cola`: su golpe es el último y vale en toda su ventana. Lo aplica GVMG-28.
@@ -46,4 +46,5 @@ Fuera de la versión 1: umbrales por familia (GVMG-10), costura del bucle (GVMG-
 
 - [x] Los cuatro Encargos pasan `encargo.py comprobar`, y sus duraciones, volúmenes y picos cuadran con los de su entrega.
 - [x] Cada regla tiene un test que la rompe y comprueba el motivo.
-- [ ] Revisado y en `version/0.2.0` con el CI en verde.
+- [x] Revisado (2026-12-26: 7 medias y 6 leves, todas arregladas).
+- [ ] En `version/0.2.0` con el CI en verde.
