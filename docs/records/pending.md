@@ -49,3 +49,7 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVMG-10 (revisión del 2026-12-26, leve): un `timbre` mal escrito en `familias.json`, que solo usa la Puntuación, hace fallar el comprobador en todas las familias y calla los demás fallos del audio.
 - GVMG-10 (revisión del 2026-12-26, leves), en `prototipo/puntuacion.py`: si muere un proceso del grupo (unos 270 MB por minuto de audio, cuatro a la vez), `ordenar` acaba en un traceback y pierde todas las candidatas;
   de un WAV truncado no da el motivo exacto, y descodifica dos veces cada candidata. En los tests, con Python 3.14 (`forkserver`) el `familias.PATH` cambiado no llega a los trabajadores.
+- GVMG-30 (revisión del 2026-12-26, leve): en `events` de `prototipo/defectos.py`, los clics encadenados a menos de 10 ms cuentan como uno, y los recortes de los dos canales desfasados se suman.
+- GVMG-30 (revisión del 2026-12-26, leve): un canal mudo de 0,200 s justos que no empieza en la rejilla de 10 ms da 0,19 y pasa (`mute`, en `prototipo/defectos.py`).
+- GVMG-30 (revisión del 2026-12-26): el pico de memoria del comprobador en la pieza de 77 s sube de 326 MB a 1,27 GB, porque `Sound` guarda enteras las muestras y dos diferencias de cada canal.
+- GVMG-30 (segunda revisión del 2026-12-26; de antes de ella): el audio muy flojo da recortes y microcortes falsos, porque «iguales» (`SAME`, en `prototipo/defectos.py`) es una diferencia fija: `B-1-chelo-4-voces` a 16 bits y 0,05 de volumen da 110 recortes; a 24 bits y 0,004, 2.

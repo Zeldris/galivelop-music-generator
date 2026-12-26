@@ -23,6 +23,7 @@ import comprobador  # noqa: E402
 import encargo  # noqa: E402
 
 RATE = 48000
+FADE = [math.sin(math.pi / 2 * k / 720) ** 2 for k in range(720)]          # 15 ms: sin él, cada tono entraría y saldría con un clic o un microcorte
 FOLDER = None
 
 
@@ -78,6 +79,9 @@ def samples(seconds, parts):
             values = [v * math.exp(-k / RATE / tau) for k, v in enumerate(values)]
         for begin, stop, gain in filter(None, changes):
             change(values, round(begin * RATE) - first, round(stop * RATE) - first, gain)
+        for k, gain in enumerate(FADE[:len(values) // 2]):
+            values[k] *= gain
+            values[-1 - k] *= gain
         mono[first:first + count] = [a + b for a, b in zip(mono[first:first + count], values)]
     return [round(v * 8388607) if -1 < v < 1 else 8388607 * (1 if v > 0 else -1) for v in mono]
 
@@ -209,7 +213,7 @@ class Volume(Audio):
         self.assertFails(path, short, "volumen", "lo aceptado")
 
     def test_true_peak_says_the_first_second(self):
-        path = self.wav("pico", [tone(0, 3, 440, 0.1), tone(2, 2.2, 997, 0.95)], 3)
+        path = self.wav("pico", [tone(0, 3, 440, 0.1), tone(2, 2.2, 997, 0.89)], 3)
         self.assertFails(path, bare(segundos=3), "pico", "en 2 s")
 
     def test_true_peak_in_the_last_unfinished_tenth(self):
@@ -355,8 +359,20 @@ class Order(Audio):
         with mock.patch.dict(sys.modules, {"montaje": double}):
             self.fails([order, "una", audio, "--voz", "v", "--con-voz", "c", "--video", "i", "--borrador", "b", "--borrador-desde", "2",
                         "--huella-borrador", "h"], "voz: falla en 1 s", "imagen: falla en 1 s", "borrador: falla en 1 s")
-        self.assertEqual(calls, [("voz", (audio, Path("v"), Path("c"), 18, 15, 0.0)), ("imagen", (Path("i"), Path("b"), 2.0)),
+        order_silences = encargo.load(order)["piezas"]["una"]["silencios"]
+        self.assertEqual(calls, [("voz", (audio, Path("v"), Path("c"), 18, 15, 0.0, order_silences)), ("imagen", (Path("i"), Path("b"), 2.0)),
                                  ("borrador", (Path("b"), "h"))])
+
+    def test_what_cannot_be_seen_in_the_mix_is_said_and_it_still_passes(self):
+        order, audio = self.brief(uso="bajo-voz", lu_bajo_la_voz=18), self.healthy()
+        blind = {"defectos": ["clics", "recortes"], "motivo": "va en aac"}
+        for seen, said_it in (({"sin_mirar": blind}, True), ({}, False)):
+            double = types.SimpleNamespace(voice_problems=lambda *_, seen=seen: ([], {"defectos_mezcla": seen}))
+            with self.subTest(said_it), mock.patch.dict(sys.modules, {"montaje": double}):
+                code, said = self.run_main(order, "una", audio, "--voz", "v", "--con-voz", "c")
+                self.assertEqual(code, 0, said)
+                self.assertIn("vale", said)
+                self.assertEqual("aviso: la mezcla: no se puede asegurar que no tenga clics, recortes: va en aac" in said, said_it, said)
 
     def test_without_montaje_it_fails(self):
         with mock.patch.dict(sys.modules, {"montaje": None}):

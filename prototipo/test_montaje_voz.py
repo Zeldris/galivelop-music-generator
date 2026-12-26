@@ -12,6 +12,7 @@ from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import defectos  # noqa: E402
 import montaje  # noqa: E402
 from test_comprobador import once  # noqa: E402
 
@@ -61,12 +62,12 @@ def voice_signal():
 
 
 def music_signal():
-    """Notas de distinta altura y fuerza que se apagan: no se repiten, así que solo encajan en su sitio."""
+    """Notas de distinta altura y fuerza que se apagan: no se repiten, así que solo encajan en su sitio. Acaban con un fundido: a pelo es un clic."""
     dice = random.Random(5)
     out, i = [], 0
     while i < SECONDS * HZ:
         pitch, level, size = dice.uniform(200, 900), dice.uniform(0.1, 0.3), dice.choice((2400, 3200, 4800))
-        out += [level * math.exp(-k / 3000) * min(1, k / 30) * math.sin(2 * math.pi * pitch * k / HZ) for k in range(size)]
+        out += [level * math.exp(-k / 3000) * min(1, k / 30, (size - k) / 160) * math.sin(2 * math.pi * pitch * k / HZ) for k in range(size)]
         i += size
     return out[:SECONDS * HZ]
 
@@ -107,8 +108,11 @@ class Voice(unittest.TestCase):
     def check(self, mixed, asked=15, accepted=None, voice=None, voice_from=0.0):
         return montaje.voice_problems(self.music, voice or self.voice, mixed, asked, accepted, voice_from)
 
-    def assertProblem(self, found, *expected):
-        self.assertEqual(len(found), 1, found)
+    def assertProblem(self, found, *expected, also=()):
+        """Un solo fallo, el que se espera; `also`, los defectos de sonido que además tiene esa mezcla, en su orden."""
+        self.assertEqual(len(found), 1 + len(also), found)
+        for line, part in zip(found[1:], also):
+            self.assertIn(part, line)
         for part in expected:
             self.assertIn(part, found[0])
 
@@ -179,10 +183,10 @@ class Voice(unittest.TestCase):
         self.assertProblem(self.check(path("larga.wav"))[0], "acaba 3.00 s después que la música", "en 6.00 s")
 
     def test_a_stretch_without_music(self):
-        for a, b in ((4.7, 6), (1.5, 2.8)):
+        for a, b, also in ((4.7, 6, ()), (1.5, 2.8, ("la mezcla: microcorte: la onda se queda quieta 89",))):     # entre las frases no queda nada
             with self.subTest(a):
                 mixed = self.mix("sin-musica.wav", level=lambda s: 0 if a <= s < b else 1)
-                self.assertProblem(self.check(mixed)[0], "la música falta", "1.3 s en total", f"en {a:.2f} s")
+                self.assertProblem(self.check(mixed)[0], "la música falta", "1.3 s en total", f"en {a:.2f} s", also=also)
 
     def test_a_missing_piece_of_voice(self):
         for a, b in ((3.0, 3.25), (3.05, 3.3)):
@@ -213,9 +217,81 @@ class Voice(unittest.TestCase):
         beep = write("pitido.wav", [0.3 * math.sin(i / 2) if HZ <= i < 5 * HZ else 0.0 for i in range(SECONDS * HZ)])
         good = self.mix("centro.wav")
         ffmpeg("-i", good, "-i", beep, "-filter_complex", "[0][1]amerge,pan=stereo|c0=c0+c1|c1=c0-c1", path("contrafase.wav"))
-        self.assertProblem(self.check(path("contrafase.wav"))[0], "no es ni la voz ni la música", "4.0 s en total", "en 1.00 s")
+        self.assertProblem(self.check(path("contrafase.wav"))[0], "no es ni la voz ni la música", "4.0 s en total", "en 1.00 s",
+                           also=("la mezcla: fase: ",))
         ffmpeg("-i", good, "-af", "pan=stereo|c0=c0|c1=0*c0", path("un-canal.wav"))
-        self.assertProblem(self.check(path("un-canal.wav"))[0], "no es ni la voz ni la música", "en 0.00 s")
+        self.assertProblem(self.check(path("un-canal.wav"))[0], "no es ni la voz ni la música", "en 0.00 s",
+                           also=("la mezcla: fase: ", "la mezcla: canal mudo: el canal derecho"))
+
+    def test_the_defects_of_the_mix(self):
+        ffmpeg("-i", self.mix("para-romper.wav"), "-ar", defectos.RATE, "-f", "s16le", path("para-romper.raw"))
+        whole, spot = array("h", path("para-romper.raw").read_bytes()), int(5.2 * defectos.RATE)
+
+        def broken(name, change):
+            signal = whole[:]
+            change(signal)
+            path("roto.raw").write_bytes(signal.tobytes())
+            ffmpeg("-f", "s16le", "-ar", defectos.RATE, "-ac", 1, "-i", path("roto.raw"), path(name))
+            return path(name)
+
+        def click(signal):
+            signal[spot] += 9000
+
+        def flat(signal):
+            signal[spot:spot + 480] = array("h", [signal[spot]] * 480)
+        self.assertProblem(self.check(broken("con-clic.wav", click))[0], "la mezcla: clics: un clic, en 5.2 s")
+        found, measures = self.check(broken("parada.wav", flat))
+        self.assertIn("la mezcla: microcorte: la onda se queda quieta 10.0 ms en medio del sonido, en 5.2 s", found)
+        self.assertEqual(measures["defectos_mezcla"]["quieto"], 480)
+
+    def test_the_defects_are_said_even_without_a_voice_to_look_at(self):
+        mixed = self.mix("sin-voz-que-mirar.wav", level=lambda s: 0 if 1.5 <= s < 2.8 else 1)
+        found, _ = montaje.voice_problems(self.music, path("no-esta.wav"), mixed, 15)
+        self.assertProblem(found, "la voz: no existe", also=("la mezcla: microcorte: ",))
+
+    def test_a_silence_the_brief_asks_for_is_not_a_defect(self):
+        mixed = self.mix("silencio-pedido.wav", level=lambda s: 0 if 1.5 <= s < 2.8 else 1)
+        self.assertEqual(montaje.mix_defects(mixed, [{"desde_s": 1.5, "hasta_s": 2.8, "tipo": "cero"}])[0], [])
+
+    def test_a_hole_in_the_voice_under_a_silence_of_the_music(self):
+        def hole(second):
+            return 0 if 1.5 <= second < 1.52 else 1
+        said = [v * hole(i / HZ) for i, v in enumerate(self.said)]
+        mixed = self.mix("hueco-en-la-voz.wav", said=said, level=lambda s: 0 if s < 2.8 else 1)
+        found, _ = montaje.mix_defects(mixed, [{"desde_s": 0, "hasta_s": 2.8, "tipo": "cero"}])
+        self.assertTrue(any("la mezcla: microcorte: " in line and "en 1.5 s" in line for line in found), found)
+
+    def test_what_cannot_be_seen_in_a_compressed_mix_is_said(self):
+        good = self.mix("guardada.wav")
+        for name, options, reason in (("guardada.m4a", ("-ar", 48000, "-c:a", "aac", "-b:a", "192k"), "va en aac"),
+                                      ("a-44100.wav", ("-ar", 44100, "-c:a", "pcm_s24le"), "está a 44100 Hz"),
+                                      ("a-48000.wav", ("-ar", 48000, "-c:a", "pcm_s24le"), None),
+                                      ("a-48000.flac", ("-ar", 48000,), None)):
+            with self.subTest(name):
+                ffmpeg("-i", good, "-af", "afade=t=out:st=5.9:d=0.1", *options, path(name))       # a pelo, el final del AAC es un clic
+                found, measures = self.check(path(name))
+                self.assertEqual(found, [])
+                blind = measures["defectos_mezcla"].get("sin_mirar")
+                if reason:
+                    self.assertEqual(blind["defectos"], ["clics", "recortes", "microcortes"])
+                    self.assertIn(reason, blind["motivo"])
+                else:
+                    self.assertIsNone(blind)
+
+    def test_defects_that_cannot_be_looked_at(self):
+        mixed = self.mix("no-se-mira.wav")
+        for error, shown in ((MemoryError(), "no hay memoria"), (ValueError("x"), "x"),
+                             (subprocess.CalledProcessError(1, ["ffmpeg"], stderr=b"No such filter\n"), "No such filter")):
+            with self.subTest(shown), mock.patch.object(defectos, "Sound", side_effect=error):
+                found, _ = montaje.voice_problems(self.music, path("no-esta.wav"), mixed, 15)
+                self.assertProblem(found, "la voz: no existe", also=(f"la mezcla: defectos: no se han podido mirar: {shown}",))
+
+    def test_peaks_over_full_scale_after_aac_are_not_clipping(self):
+        loud = write("fuerte.wav", [0.98 * math.sin(2 * math.pi * 200 * k / HZ) * min(1, k / 400) for k in range(SECONDS * HZ)])
+        ffmpeg("-i", loud, "-af", f"aresample={defectos.RATE},aformat=sample_fmts=flt,volume=1.5", "-c:a", "aac", "-b:a", "192k", path("fuerte.mp4"))
+        ffmpeg("-i", path("fuerte.mp4"), "-c:a", "pcm_s24le", path("recortada.wav"))
+        self.assertEqual([line for line in montaje.mix_defects(path("fuerte.mp4"), ())[0] if "recorte" in line], [])
+        self.assertIn("la mezcla: recorte: ", " ".join(montaje.mix_defects(path("recortada.wav"), ())[0]))
 
     def test_a_fraction_of_a_sample_is_not_a_foreign_sound(self):
         for name, delay in (("media", 1 / HZ), ("cuarto", 0.5 / HZ)):
