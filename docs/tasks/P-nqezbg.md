@@ -163,7 +163,8 @@ Q-56 contestada (veto levantado, avisado en el hilo de gvsd). Q-57, contestada (
    - [x] (2026-12-25) «Tugh» y «Rokthar»: 16 tomas aprobadas por la persona en el repo de voces, copiadas a `trabajo/gritos/elegidas/`. Obra `marcha-B2`: la
      música de `marcha-B` sin tocar, con llamada y respuesta (la larga llama, todos contestan con la corta; en el corte y el final, todos la larga).
    - [x] **Elegida `marcha-B2`** frente a `marcha-B` (la persona, 2026-12-25, Q-60: «ok» a lo recomendado).
-   - [ ] Kort'ikar, ¡En marcha!, Sek'tar, Veku y ¡Colmillo!: en marcha allí; pasan antes por la persona.
+   - [ ] Kort'ikar, ¡En marcha!, Sek'tar, Veku y ¡Colmillo!: 60 tomas generadas (2026-12-25), sin entregar; pasan antes por la persona. Están en
+     `~/.local/share/galivelop-voice/proyectos/tarkor/gritos-2026-12-25-2/escucha/`; su `INFORME.md` ya dice en qué segundo rompe cada una.
 6. [ ] Con la locución definitiva: ajustar `SCENES` a sus tiempos y hacer la entrega.
    - [x] Licencia de las voces, comprobada en su fuente el 2026-12-25: modelo [Qwen3-TTS 1.7B VoiceDesign](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign)
      y pesos convertidos [Serveurperso/Qwen3-TTS-GGUF](https://huggingface.co/Serveurperso/Qwen3-TTS-GGUF), Apache-2.0 (el sha256 de las cuatro voces base,
