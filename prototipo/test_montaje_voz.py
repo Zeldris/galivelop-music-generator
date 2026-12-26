@@ -1,0 +1,253 @@
+"""Pruebas de lo que se mira de la voz sobre la música (montaje.py), con audios sintéticos que hacen ellas mismas."""
+import math
+import random
+import subprocess
+import sys
+import tempfile
+import unittest
+import wave
+from array import array
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import montaje  # noqa: E402
+
+HZ, SECONDS = 16000, 6
+BURSTS = ((0.5, 1.9), (2.8, 4.4))          # cuándo «habla» la voz
+SPOKEN = [(0.5, 4.4)]                      # la pausa es corta: cuenta como habla seguida
+FOLDER = None
+
+
+def setUpModule():
+    global FOLDER
+    FOLDER = tempfile.TemporaryDirectory()
+
+
+def tearDownModule():
+    FOLDER.cleanup()
+
+
+def path(name):
+    return Path(FOLDER.name) / name
+
+
+def write(name, signal):
+    with wave.open(str(path(name)), "wb") as file:
+        file.setnchannels(1)
+        file.setsampwidth(2)
+        file.setframerate(HZ)
+        file.writeframes(array("h", [int(v * 32767) if -1 < v < 1 else 32767 if v > 0 else -32767 for v in signal]).tobytes())
+    return path(name)
+
+
+def voice_signal():
+    """Ráfagas de ruido con subidas y bajadas, como sílabas."""
+    dice = random.Random(3)
+    out = [0.0] * (SECONDS * HZ)
+    for a, b in BURSTS:
+        level = 0.0
+        for i in range(int(a * HZ), int(b * HZ)):
+            if i % 1600 == 0:
+                level = dice.uniform(0.05, 0.3)
+            out[i] = dice.uniform(-level, level)
+    return out
+
+
+def music_signal():
+    """Notas de distinta altura y fuerza que se apagan: no se repiten, así que solo encajan en su sitio."""
+    dice = random.Random(5)
+    out, i = [], 0
+    while i < SECONDS * HZ:
+        pitch, level, size = dice.uniform(200, 900), dice.uniform(0.1, 0.3), dice.choice((2400, 3200, 4800))
+        out += [level * math.exp(-k / 3000) * min(1, k / 30) * math.sin(2 * math.pi * pitch * k / HZ) for k in range(size)]
+        i += size
+    return out[:SECONDS * HZ]
+
+
+def late(signal, seconds):
+    return [0.0] * int(seconds * HZ) + signal[:len(signal) - int(seconds * HZ)]
+
+
+def ffmpeg(*arguments):
+    subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-y", *map(str, arguments)], check=True)
+
+
+class Voice(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.said, cls.played = voice_signal(), music_signal()
+        cls.voice, cls.music = write("voz.wav", cls.said), write("musica.wav", cls.played)
+        cls.apart = montaje.loudness(cls.voice, SPOKEN) - montaje.loudness(cls.music, SPOKEN)
+
+    def mix(self, name, lu=15, voice_late=0.0, music_late=0.0, extra=None, said=None, level=None):
+        """La mezcla con la música `lu` LU por debajo de la voz mientras se habla, y más alta entre frases, como la del vídeo. `extra` es un pitido
+        (desde, hasta, Hz, fuerza); `level(segundo)`, lo que se multiplica además la música."""
+        said, played = late(said or self.said, voice_late), late(self.played, music_late)
+        gain = 10 ** ((self.apart - lu) / 20)
+        first, last = int((SPOKEN[0][0] - 0.2) * HZ), int((SPOKEN[0][1] + 0.2) * HZ)
+        out = [v + (gain if first <= i < last else 2 * gain) * m for i, (v, m) in enumerate(zip(said, played))]
+        if level:
+            out = [v + (x - v) * level(i / HZ) for i, (x, v) in enumerate(zip(out, said))]
+        if extra:
+            a, b, pitch, force = extra
+            for i in range(int(a * HZ), int(b * HZ)):
+                out[i] += force * math.sin(2 * math.pi * pitch * i / HZ)
+        return write(name, out)
+
+    def without(self, a, b):
+        return [0.0 if a <= i / HZ < b else v for i, v in enumerate(self.said)]
+
+    def check(self, mixed, asked=15, accepted=None, voice=None, voice_from=0.0):
+        return montaje.voice_problems(self.music, voice or self.voice, mixed, asked, accepted, voice_from)
+
+    def assertProblem(self, found, *expected):
+        self.assertEqual(len(found), 1, found)
+        for part in expected:
+            self.assertIn(part, found[0])
+
+    def test_a_good_mix_passes(self):
+        found, measures = self.check(self.mix("bien.wav"))
+        self.assertEqual(found, [])
+        self.assertAlmostEqual(measures["distancia_lu"], 15, delta=0.3)
+        self.assertEqual((measures["voz_desfase_s"], measures["musica_desfase_s"]), (0, 0))
+
+    def test_aac_in_an_mp4_passes_and_the_voice_file_can_start_later(self):
+        ffmpeg("-i", self.mix("para-aac.wav"), "-c:a", "aac", "-b:a", "192k", path("mezcla.mp4"))
+        lead = write("voz-con-entrada.wav", [0.0] * HZ + self.said)
+        found, measures = self.check(path("mezcla.mp4"), voice=lead, voice_from=1.0)
+        self.assertEqual(found, [], measures)
+        self.assertAlmostEqual(measures["distancia_lu"], 15, delta=0.5)
+
+    def test_music_too_close_to_the_voice(self):
+        self.assertProblem(self.check(self.mix("cerca.wav", lu=10))[0], "la distancia con la voz", "10.0 LU", "de 14 a 17", "en 0.50 s")
+
+    def test_music_too_far_from_the_voice(self):
+        self.assertProblem(self.check(self.mix("lejos.wav", lu=20))[0], "la distancia con la voz", "20.0 LU", "en 0.50 s")
+
+    def test_the_accepted_value_widens_what_is_asked(self):
+        mixed = self.mix("aceptado.wav", lu=15)
+        self.assertEqual(self.check(mixed, asked=18, accepted=15)[0], [])
+        self.assertProblem(self.check(mixed, asked=18)[0], "se pedían 18", "de 17 a 20", "en 0.50 s")
+
+    def test_late_voice(self):
+        self.assertProblem(self.check(self.mix("voz-tarde.wav", voice_late=0.1))[0], "la voz suena 0.1 s tarde", "en 0.60 s")
+
+    def test_late_music(self):
+        self.assertProblem(self.check(self.mix("musica-tarde.wav", music_late=0.1))[0], "la música suena 0.1 s tarde", "en 0.10 s")
+
+    def test_a_foreign_sound(self):
+        self.assertProblem(self.check(self.mix("ajeno.wav", extra=(5.0, 5.9, 1234, 0.1)))[0], "no es ni la voz ni la música", "en 5.00 s")
+
+    def test_silent_voice(self):
+        quiet = write("muda.wav", [0.0] * (SECONDS * HZ))
+        self.assertProblem(self.check(self.music, voice=quiet)[0], "la voz: está en silencio", "en 0.00 s")
+
+    def test_missing_files_and_streams(self):
+        ffmpeg("-f", "lavfi", "-i", "color=s=64x64:d=1", "-c:v", "libx264", path("sin-audio.mp4"))
+        found, _ = montaje.voice_problems(path("no-esta.wav"), path("sin-audio.mp4"), self.music, 15)
+        self.assertEqual(len(found), 2, found)
+        self.assertIn("la música: no existe el archivo no-esta.wav, en 0.00 s", found[0])
+        self.assertIn("la voz: sin-audio.mp4 no tiene pista de audio que se pueda leer, en 0.00 s", found[1])
+
+    def test_the_offset_limit(self):
+        self.assertEqual(self.check(self.mix("justa.wav", voice_late=0.02))[0], [])
+        self.assertProblem(self.check(self.mix("pasada.wav", voice_late=0.021))[0], "la voz suena 0.021 s tarde (se admiten 0.02 s)", "en 0.52 s")
+
+    def test_early_music_is_never_before_the_start(self):
+        gain = 10 ** ((self.apart - 15) / 20)
+        mixed = write("pronto.wav", [v + gain * m for v, m in zip(self.said, self.played[HZ // 10:] + [0.0] * (HZ // 10))])
+        self.assertProblem(self.check(mixed)[0], "la música suena 0.1 s pronto", "en 0.00 s")
+
+    def test_out_of_reach_or_absent(self):
+        away = "la mezcla: la voz no está en su sitio ni a 0.5 s de él"
+        self.assertProblem(self.check(self.mix("voz-lejos.wav", voice_late=0.7))[0], away, "en 0.50 s")
+        self.assertProblem(self.check(self.music)[0], away, "en 0.50 s")
+        self.assertProblem(self.check(self.mix("musica-lejos.wav", music_late=0.7))[0], "la mezcla: la música no está en su sitio", "en 0.00 s")
+
+    def test_the_mix_ends_before_or_after_the_music(self):
+        whole = self.mix("entera.wav")
+        ffmpeg("-i", whole, "-t", 5, path("corta.wav"))
+        self.assertProblem(self.check(path("corta.wav"))[0], "acaba 1.00 s antes que la música", "en 5.00 s")
+        ffmpeg("-i", whole, "-f", "lavfi", "-i", "sine=d=3", "-filter_complex", "concat=v=0:a=1", path("larga.wav"))
+        self.assertProblem(self.check(path("larga.wav"))[0], "acaba 3.00 s después que la música", "en 6.00 s")
+
+    def test_a_stretch_without_music(self):
+        for a, b in ((4.7, 6), (1.5, 2.8)):
+            with self.subTest(a):
+                mixed = self.mix("sin-musica.wav", level=lambda s: 0 if a <= s < b else 1)
+                self.assertProblem(self.check(mixed)[0], "la música falta", "1.3 s en total", f"en {a:.2f} s")
+
+    def test_a_missing_piece_of_voice(self):
+        for a, b in ((3.0, 3.25), (3.05, 3.3)):
+            with self.subTest(a):
+                found, _ = self.check(self.mix("sin-palabra.wav", said=self.without(a, b)))
+                self.assertProblem(found, "la voz falta", f"en {math.ceil(a * 10) / 10:.2f} s")
+
+    def test_a_missing_phrase(self):
+        self.assertProblem(self.check(self.mix("sin-frase.wav", said=self.without(2.5, 6)))[0], "la voz falta", "1.6 s en total", "en 2.80 s")
+
+    def test_a_phrase_mixed_differently(self):
+        mixed = self.mix("frase.wav", lu=15, level=lambda s: 10 ** (6 / 20) if 2.4 <= s < 4.6 else 1)
+        found, _ = self.check(mixed)
+        self.assertIn("la mezcla: la música suena 6.0 dB más", found[0])
+        self.assertRegex(found[0], r"en (0\.[3-9]|2\.[4-8])0 s$")
+
+    def test_foreign_sounds_that_hid(self):
+        cases = {"agudo": (4.7, 5.9, 5000, 0.5), "a caballo de dos ventanas": (4.8, 5.2, 1234, 0.1), "bajo la voz": (1.8, 2.2, 1234, 0.2),
+                 "corto": (5.0, 5.2, 1234, 0.5), "clic": (5.1, 5.12, 1234, 0.9), "muy fuerte": (5.0, 5.9, 1234, 0.5)}
+        for name, extra in cases.items():
+            with self.subTest(name):
+                found, _ = self.check(self.mix("escondido.wav", extra=extra))
+                self.assertEqual(len(found), 1, found)
+                self.assertIn("lleva algo que no es ni la voz ni la música", found[0])
+                self.assertAlmostEqual(float(found[0].split(" en ")[-1].split()[0]), extra[0], delta=0.11)
+
+    def test_foreign_sounds_in_one_channel(self):
+        beep = write("pitido.wav", [0.3 * math.sin(i / 2) if HZ <= i < 5 * HZ else 0.0 for i in range(SECONDS * HZ)])
+        good = self.mix("centro.wav")
+        ffmpeg("-i", good, "-i", beep, "-filter_complex", "[0][1]amerge,pan=stereo|c0=c0+c1|c1=c0-c1", path("contrafase.wav"))
+        self.assertProblem(self.check(path("contrafase.wav"))[0], "no es ni la voz ni la música", "4.0 s en total", "en 1.00 s")
+        ffmpeg("-i", good, "-af", "pan=stereo|c0=c0|c1=0*c0", path("un-canal.wav"))
+        self.assertProblem(self.check(path("un-canal.wav"))[0], "no es ni la voz ni la música", "en 0.00 s")
+
+    def test_a_fraction_of_a_sample_is_not_a_foreign_sound(self):
+        for name, delay in (("media", 1 / HZ), ("cuarto", 0.5 / HZ)):
+            with self.subTest(name):
+                # A 96 kHz un retraso de tres muestras es un cuarto de las de 8 kHz.
+                ffmpeg("-i", self.voice, "-af", f"aresample=96000,adelay={round(delay * 96000)}S,aresample={HZ}", "-t", SECONDS, path("fina.wav"))
+                with wave.open(str(path("fina.wav"))) as file:
+                    said = [v / 32767 for v in array("h", file.readframes(SECONDS * HZ))]
+                found, measures = self.check(self.mix("fraccion.wav", said=said + [0.0] * (SECONDS * HZ - len(said))))
+                self.assertEqual(found, [], measures)
+
+    def test_too_little_voice_to_measure(self):
+        said = [v if i / HZ < 0.8 else 0.0 for i, v in enumerate(self.said)]
+        self.assertProblem(self.check(self.mix("breve.wav", said=said), voice=write("breve-voz.wav", said))[0],
+                           "solo se habla 0.30 s", "no se puede medir", "en 0.50 s")
+
+    def test_a_title_in_another_encoding(self):
+        ffmpeg("-i", self.voice, "-metadata", "title=x", path("titulo.wav"))
+        data = bytearray(path("titulo.wav").read_bytes())
+        data[data.index(b"INAM") + 8] = 0xF3
+        path("titulo.wav").write_bytes(data)
+        self.assertEqual(self.check(self.mix("con-titulo.wav"), voice=path("titulo.wav"))[0], [])
+
+    def test_a_voice_track_that_starts_late_in_its_file(self):
+        ffmpeg("-f", "lavfi", "-i", "color=s=64x64:d=6", "-itsoffset", "0.5", "-i", self.voice, "-map", "0:v", "-map", "1:a", "-c:a", "pcm_s16le",
+               path("voz.mov"))
+        found, measures = self.check(self.mix("con-hueco.wav", voice_late=0.5), voice=path("voz.mov"))
+        self.assertEqual(found, [])
+        shifted = [(a + 0.5, b + 0.5) for a, b in SPOKEN]
+        expected = 15 + montaje.loudness(self.music, SPOKEN) - montaje.loudness(self.music, shifted)
+        self.assertEqual(measures["tramos_con_voz_s"], [[1.0, 4.9]])
+        self.assertAlmostEqual(measures["distancia_lu"], expected, delta=0.1)
+
+    def test_a_second_out_of_the_voice(self):
+        mixed = self.mix("fuera.wav")
+        self.assertProblem(self.check(mixed, voice_from=-1)[0], "la voz: se pide desde -1 s", "en 0.00 s")
+        self.assertProblem(self.check(mixed, voice_from=50)[0], "la voz: su archivo acaba antes del segundo 50", "en 0.00 s")
+
+
+if __name__ == "__main__":
+    unittest.main()

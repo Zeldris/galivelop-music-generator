@@ -33,9 +33,9 @@ python3 prototipo/comprobador.py <encargo> <pieza> <audio.wav> [--huella-audio <
 | Marca `cambio` | No hay ni un ataque, aunque sea leve, ni un cambio de nivel o de timbre a `margen_s` o menos: el punto donde más cambia tiene que caer dentro. Dentro de una `cola` no se recorta con ella. Si ahí empieza un silencio, basta el silencio |
 | Marca `sigue` | El nivel de los 3 s de después se aparta más de 1,5 dB del de los 3 s de antes |
 | `final` | `cola`: los últimos 0,01 s pasan de L − 50, o los 0,1 s de antes de callar (de bajar de L − 50 para siempre) pasan de L − 20: es un corte. `corte` y `bucle`: el final (y en `bucle`, el principio) no suena; en `bucle` no se mira el borde que cubre un silencio declarado |
-| Distancia con la voz | Mientras se habla, la música no queda a `lu_bajo_la_voz` (o al `valor` aceptado), de 1 LU menos a 2 más |
-| Desfase | La voz o la música de la mezcla se apartan más de 0,02 s de su sitio, o la mezcla lleva algo que no es ninguna de las dos |
-| Imagen | El vídeo entregado no lleva los fotogramas del borrador; dice el primero distinto. Recodificado vale si no se nota |
+| Distancia con la voz | Mientras se habla, la música no queda a `lu_bajo_la_voz` (o al `valor` aceptado), de 1 LU menos a 2 más; o se habla menos de 0,4 s, que no se puede medir |
+| Desfase | La voz o la música de la mezcla se apartan más de 0,02 s de su sitio, falta un trozo de una de ellas o una frase va a otra ganancia, la mezcla lleva algo que no es ninguna de las dos, o acaba más de 0,1 s antes o después que la música |
+| Imagen | El vídeo entregado no lleva los fotogramas del borrador, a su hora y del derecho, o alguno no se descodifica; dice el primero distinto. Recodificado vale si no se nota |
 | Huellas | El audio no es el de `--huella-audio`, o las marcas vigentes no son las de `huella_marcas` |
 | Borrador vigente | El borrador de ahora no es el de `--huella-borrador`, con el que se hizo la pieza |
 
@@ -61,6 +61,30 @@ Lo medido en las siete piezas aprobadas (2026-12-26), de donde salen los umbrale
 - **Dentro de una `cola`:** las dos de P-ghffwg resuben 0,2 y 0 dB (en 0,1 s, sin contar lo que no llega a L − 45).
 - **`final` cola:** los últimos 0,1 s de `entrada-1` y `cierre-8` están a L − 30,8 y L − 45,8; sus últimos 0,01 s, a L − 74 o menos, como los de las demás.
   Los 0,1 s de antes de callar están de L − 27,9 (`entrada-1`) a L − 44,6; en un corte en seco, a unos L − 3.
+
+Umbrales del montaje (`montaje.py`), medidos el 2026-12-26 sobre `entera-es` y `entera-en` de `P-h7jkhy`:
+
+- Distancia: 15,1 LU en las dos, con 15 aceptado. Lo pedido es un valor para toda la pieza, no por frase: la voz y la música respiran por su cuenta. Con
+  `aceptado`, vale de 1 LU menos que el menor de lo pedido y lo aceptado a 2 más que el mayor.
+- Ganancia: lo que no puede cambiar. En trozos de 0,1 s, la de la voz y la de la música se apartan como mucho 3 dB de la de toda la pieza; en las reales,
+  1,3 y 0,9. Fuera de la voz, y a menos de 0,3 s de una pausa, la música puede subir (en las reales, 9 dB al callar la voz), pero no bajar.
+- Desfase: 0 s la voz y la música en las dos.
+- Lo ajeno: lo que sobra, en dB respecto de la música (o de la voz menos 15 dB, si es más: ahí están los picos que recorta el limitador). Se miran la
+  suma y la diferencia de los canales y, por su energía, lo que pasa de 4 kHz. Falla con más de:
+
+  | Dura | Límite | `entera-es` | `entera-en` |
+  |---|---|---|---|
+  | Un trozo de 0,1 s | 0 | −7,1 | −3,6 |
+  | Dos seguidos | −5 | −11,8 | −18,0 |
+  | Mediana de cinco | −8 | −13,3 | −20,7 |
+
+  Lo que se escapa, medido con pitidos de 2 en 2 dB sobre una mezcla sintética, respecto del nivel medio de la música: uno de 20 ms hasta 10 dB por
+  encima (6 bajo la voz), uno de 0,1 s hasta 4 por encima, uno de 0,2 s hasta 2 por debajo y uno de 0,5 s hasta 8 por debajo; de 6 kHz y 0,5 s, hasta 6
+  por debajo (2 bajo la voz).
+- Imagen: un fotograma es distinto si su SSIM baja de 0,98 o algún trozo de 8x8 (a 480 de ancho) difiere en más de 16 niveles. Recodificado: SSIM 0,991
+  el peor (0,995 en las dos entregadas) y 3 niveles; corrido un fotograma, hasta 0,45 y 202; el borrador del otro idioma, 204. Cada uno se ve a su hora con 0,75 fotogramas
+  de margen: menos de uno, y más que los 21 ms de relleno del AAC. Se compara el tamaño con el que se ve, con el giro y la proporción de los metadatos.
+- Borrador vigente: la huella es exacta, sin umbral.
 
 La ventana de una marca se recorta con los silencios como dice `GVMG-9.md`. Que haya un ataque no dice **qué** nota suena: en un arpegio seguido siempre
 hay uno cerca. Eso lo saben los eventos de cada script y lo mirará GVMG-31.
