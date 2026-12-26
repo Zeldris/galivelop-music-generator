@@ -34,8 +34,8 @@ python3 prototipo/comprobador.py <encargo> <pieza> <audio.wav> [--huella-audio <
 | Marca `sigue` | El nivel de los 3 s de después se aparta más de 1,5 dB del de los 3 s de antes |
 | `final` | `cola`: los últimos 0,01 s pasan de L − 50, o los 0,1 s de antes de callar (de bajar de L − 50 para siempre) pasan de L − 20: es un corte. `corte` y `bucle`: el final (y en `bucle`, el principio) no suena; en `bucle` no se mira el borde que cubre un silencio declarado |
 | Distancia con la voz | Mientras se habla, la música no queda a `lu_bajo_la_voz` (o al `valor` aceptado), de 1 LU menos a 2 más; o se habla menos de 0,4 s, que no se puede medir |
-| Desfase | La voz o la música de la mezcla se apartan más de 0,02 s de su sitio, falta un trozo de una de ellas o una frase va a otra ganancia, la mezcla lleva algo que no es ninguna de las dos, o acaba más de 0,1 s antes o después que la música |
-| Imagen | El vídeo entregado no lleva los fotogramas del borrador, a su hora y del derecho, o alguno no se descodifica; dice el primero distinto. Recodificado vale si no se nota |
+| Desfase | La voz o la música de la mezcla se apartan más de 0,02 s de su sitio, falta un trozo de una de ellas o una frase va a otra ganancia, la mezcla lleva algo que no es ninguna de las dos o le faltan agudos que ellas tienen, o acaba más de 0,1 s antes o después que la música |
+| Imagen | El vídeo entregado no lleva los fotogramas del borrador, a su hora y del derecho, o alguno no se descodifica; dice el primero distinto. Recodificado vale si no se nota; cambiar solo la etiqueta del rango, sin convertir los píxeles, no |
 | Huellas | El audio no es el de `--huella-audio`, o las marcas vigentes no son las de `huella_marcas` |
 | Borrador vigente | El borrador de ahora no es el de `--huella-borrador`, con el que se hizo la pieza |
 
@@ -82,9 +82,14 @@ Umbrales del montaje (`montaje.py`), medidos el 2026-12-26 sobre `entera-es` y `
   Lo que se escapa, medido con pitidos de 2 en 2 dB sobre una mezcla sintética, respecto del nivel medio de la música: uno de 20 ms hasta 10 dB por
   encima (6 bajo la voz), uno de 0,1 s hasta 4 por encima, uno de 0,2 s hasta 2 por debajo y uno de 0,5 s hasta 8 por debajo; de 6 kHz y 0,5 s, hasta 6
   por debajo (2 bajo la voz).
+- Agudos que faltan: por encima de 4 kHz, dos trozos seguidos de 0,1 s en que la mezcla queda más de 5 dB por debajo de lo que suman la voz y la
+  música; solo se juzga donde eso pasa de 35 dB bajo la música. En las reales, 0,3 (`entera-es`) y 0,4 dB (`entera-en`); recodificadas a AAC de 128 y
+  96 kb/s, 0,6 como mucho; con un paso bajo a 8 kHz, 8,4 y 10,2; remuestreadas a 8 kHz, 30,8 y 37,2.
 - Imagen: un fotograma es distinto si su SSIM baja de 0,98 o algún trozo de 8x8 (a 480 de ancho) difiere en más de 16 niveles. Recodificado: SSIM 0,991
   el peor (0,995 en las dos entregadas) y 3 niveles; corrido un fotograma, hasta 0,45 y 202; el borrador del otro idioma, 204. Cada uno se ve a su hora con 0,75 fotogramas
-  de margen: menos de uno, y más que los 21 ms de relleno del AAC. Se compara el tamaño con el que se ve, con el giro y la proporción de los metadatos.
+  de margen: menos de uno, y más que los 21 ms de relleno del AAC. Se compara el tamaño con el que se ve, con el giro y la proporción de los metadatos; los dos se escalan a ese tamaño (480
+  de ancho) y los trozos salen de su altura. Solo se da por intacta si además de los paquetes coincide la cabecera del códec, el formato y el color. Si
+  un archivo es de rango completo y el otro no, y sin convertir se parecen más que convertidos, se ha cambiado la etiqueta y no los píxeles.
 - Borrador vigente: la huella es exacta, sin umbral.
 
 La ventana de una marca se recorta con los silencios como dice `GVMG-9.md`. Que haya un ataque no dice **qué** nota suena: en un arpegio seguido siempre

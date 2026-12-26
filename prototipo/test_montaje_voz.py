@@ -227,6 +227,10 @@ class Voice(unittest.TestCase):
                 found, measures = self.check(self.mix("fraccion.wav", said=said + [0.0] * (SECONDS * HZ - len(said))))
                 self.assertEqual(found, [], measures)
 
+    def test_the_highs_are_lost(self):
+        ffmpeg("-i", self.mix("con-agudos.wav"), "-ar", "8000", path("sin-agudos.wav"))
+        self.assertProblem(self.check(path("sin-agudos.wav"))[0], "la mezcla: le faltan agudos", "se admiten 5", "en 0.50 s")
+
     def test_too_little_voice_to_measure(self):
         said = [v if i / HZ < 0.8 else 0.0 for i, v in enumerate(self.said)]
         self.assertProblem(self.check(self.mix("breve.wav", said=said), voice=write("breve-voz.wav", said))[0],
