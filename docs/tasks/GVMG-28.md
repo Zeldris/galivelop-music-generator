@@ -96,9 +96,9 @@ cerrar la batería, GVMG-33).
 
 ## Pasos
 
-1. [ ] `comprobador.py`: el audio solo, con sus tests.
-2. [ ] `montaje.py`: voz, imagen y borrador, con sus tests.
-3. [ ] Unirlos en la orden y pasar las piezas entregadas.
+1. [x] `comprobador.py`: el audio solo, con sus tests.
+2. [x] `montaje.py`: voz, imagen y borrador, con sus tests.
+3. [x] Unirlos en la orden y pasar las piezas entregadas: las siete, «vale» el 2026-12-26 con su huella; las dos de P-h7jkhy, también con voz, mezcla e imagen.
 
 ## Hecho cuando
 
