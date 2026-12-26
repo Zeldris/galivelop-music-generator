@@ -35,7 +35,6 @@ PIECE = ("familia", "uso", "segundos", "margen_s", "final", "volumen", "marcas",
 SOURCE = re.compile(r"[QD]-[0-9]+")
 STAMP = re.compile(r"[0-9a-f]{8}")
 OVER_PEAK = 7           # una onda cuadrada estéreo, lo más fuerte que hay, llega a unos +6 LU sobre su pico
-HEARD = (33, 96)        # las notas de MIDI entre las que se mira el audio: de la1 a do7
 BEAT_PARTS = (2, 3, 4)  # en cuántas se divide el pulso
 PPM = (30, 300)
 MIN_BEATS = 8           # con menos pulsos en un tramo no se mide un pulso
@@ -267,8 +266,8 @@ class Checker:
         value = notas.midi(name)
         if value is None:
             self.fail(where, f"tiene que ser una nota como la4, fa#3 o sib2 y es {name!r}")
-        elif not HEARD[0] <= value <= HEARD[1]:
-            self.fail(where, f"{name} está fuera de lo que se mira en el audio, de {notas.spoken(HEARD[0])} a {notas.spoken(HEARD[1])}")
+        elif not notas.HEARD[0] <= value <= notas.HEARD[1]:
+            self.fail(where, f"{name} está fuera de lo que se mira en el audio, de {notas.spoken(notas.HEARD[0])} a {notas.spoken(notas.HEARD[1])}")
 
     def coherence(self, where, coherence, seconds, quiets):
         """Lo que se declara de la música para comprobarlo en el audio."""

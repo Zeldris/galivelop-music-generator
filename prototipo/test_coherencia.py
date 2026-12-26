@@ -16,25 +16,37 @@ import comprobador  # noqa: E402
 import notas  # noqa: E402
 import test_comprobador as base  # noqa: E402
 
-RATE = 48000
+RATE = 16000                                 # basta para mirar (se baja a 8 kHz) y se sintetiza en un tercio
 FOLDER = None
 
 
 def setUpModule():
-    global FOLDER
+    """La base de un mismo audio se calcula una vez para todas las pruebas."""
+    global FOLDER, CACHED
     FOLDER = tempfile.TemporaryDirectory()
+    real, built = coherencia.Base, {}
+
+    def build(path):
+        heard = Path(path).read_bytes() if Path(path).is_file() else str(path)
+        if heard not in built:
+            built[heard] = real(path)
+        return built[heard]
+
+    CACHED = mock.patch.object(coherencia, "Base", build)
+    CACHED.start()
 
 
 def tearDownModule():
+    CACHED.stop()
     FOLDER.cleanup()
 
 
 def tone(name, start, length, amp=0.2):
-    """(nota, inicio, duración, fuerza): ataque de 8 ms, tres armónicos y caída, como una cuerda pulsada."""
+    """(nota, inicio, duración, fuerza): ataque de 8 ms y caída, como una cuerda pulsada."""
     return name, start, length, amp
 
 
-def mix(seconds, tones, rate=RATE):
+def mix(seconds, tones, rate=RATE, parts=(1, 0.5, 0.25)):
     out = [0.0] * round(seconds * rate)
     for name, start, length, amp in tones:
         hertz = 440 * 2 ** ((notas.midi(name) - 69) / 12)
@@ -42,7 +54,7 @@ def mix(seconds, tones, rate=RATE):
         for k in range(min(round(length * rate), len(out) - first)):
             t = k / rate
             shape = min(t / 0.008, 1, (length - t) / 0.02) * math.exp(-t / 0.8)
-            out[first + k] += amp * shape * sum(math.sin(2 * math.pi * n * hertz * t) / 2 ** (n - 1) for n in (1, 2, 3) if n * hertz < rate / 2)
+            out[first + k] += amp * shape * sum(p * math.sin(2 * math.pi * n * hertz * t) for n, p in enumerate(parts, 1) if n * hertz < rate / 2)
     return out
 
 
@@ -83,6 +95,8 @@ def scale(names, step=0.4):
 
 DO = "do4 mi4 sol4 do5 sol4 mi4 do4 fa4 la4 do5 sol4 si4 re5 do5 mi4 re4 do4"
 MOTIF = "sol3 do4 si3 mi4"
+SAW = (1, 0.5, 0.33, 0.25, 0.2, 0.17)        # un timbre rico, como una sierra
+THIN = (1, 0.1, 0.05)                        # un bajo de pocos armónicos
 
 
 def phrase(start, written=MOTIF, times=(0, 0.3, 0.6, 0.9), amp=0.2):
@@ -184,7 +198,8 @@ class Motifs(unittest.TestCase):
     def assertNotHeard(self, result, written, times):
         found, _ = result
         self.assertEqual(len(found), 1, found)
-        self.assertRegex(found[0], rf"^coherencia\.motivo: se pide {written} \d+ veces y suena {times}( \(en [\d., ]+ s\))?$")
+        self.assertRegex(found[0], rf"^coherencia\.motivo: se pide {written} \d+ veces y suena {times}( \(en [\d., ]+ s\))?(;.+)? "
+                                   r"\(se busca con 6 s como mucho entre sus notas más juntas\)$")
 
     def test_twice_in_a_row(self):
         self.assertHeard(self.check("dos.wav", self.TWICE, motif(MOTIF, veces=2)), 0.5, 1.7)
@@ -202,7 +217,7 @@ class Motifs(unittest.TestCase):
     def test_a_note_between_two_of_the_motif_breaks_it(self):
         apart = (0, 0.6, 1.2, 1.8)
         self.assertHeard(self.check("limpio.wav", phrase(0.5, times=apart), motif(MOTIF)), 0.5)
-        self.assertNotHeard(self.check("cruzado.wav", phrase(0.5, times=apart) + [tone("la3", 0.8, 0.3)], motif(MOTIF)), MOTIF, 0)
+        self.assertNotHeard(self.check("cruzado.wav", phrase(0.5, times=apart) + [tone("la3", 0.8, 0.3, 0.4)], motif(MOTIF)), MOTIF, 0)
 
     def test_what_cannot_be_looked_at(self):
         path = write("uno.wav", mix(3, phrase(0.5)))
@@ -210,6 +225,66 @@ class Motifs(unittest.TestCase):
         self.assertEqual(found, ["coherencia.motivo: se pide sol3 do4 y no se puede mirar: hacen falta dos notas a distinto tiempo"])
         found, _ = look(path, motif("sol0 do4", (0, 1)))
         self.assertIn("no se puede mirar: solo se miran notas de la1 a do7", "\n".join(found))
+
+
+class Reviewed(unittest.TestCase):
+    """Un caso por cada hallazgo de la revisión."""
+
+    def said(self, path, coherent=None, **marks):
+        return "\n".join(look(path, coherent, **marks)[0])
+
+    def test_an_accompaniment_in_the_register_does_not_break_the_melody(self):
+        melody = [tone(name, 0.5 + k * 0.5, 0.5) for k, name in enumerate(MOTIF.split())]
+        under = [tone(name, 0.5 + k * 0.25, 0.4) for k, name in enumerate("mi3 sol3 la3 sol3 mi3 sol3 la3 sol3".split())]
+        self.assertEqual(self.said(write("acompanado.wav", mix(4, melody + under)), motif(MOTIF)), "")
+
+    def test_a_louder_note_between_is_said_with_its_second(self):
+        melody = [tone(name, 0.5 + k * 0.6, 0.3, 0.1) for k, name in enumerate(MOTIF.split())]
+        for name, other in (("la3", 0.8), ("do4", 1.45)):                       # otra, y la vecina del propio Motivo repetida
+            with self.subTest(name):
+                found = self.said(write("cruzado.wav", mix(4, melody + [tone(name, other, 0.2, 0.4)])), motif(MOTIF))
+                self.assertRegex(found, r"suena 0; suena además con otra nota en medio, en [01]\.\d+ s \(se busca")
+
+    def test_a_repeated_note_that_still_rings_says_so(self):
+        path = write("repetida.wav", mix(4, [tone("do4", 0.5 + k * 0.5, 3) for k in range(3)]))
+        self.assertIn("do4 ya sonaba, y repetida mientras suena no se distingue", self.said(path, golpe=mark(1.5, "do4", 0.1)))
+        self.assertIn("una nota repetida mientras aún suena no cuenta como otra", self.said(path, motif("do4 do4 do4", (0, 1, 2), 2)))
+
+    def test_slow_music_and_its_intruders(self):
+        slow = [tone(name, 0.3 + k * 2.5, 1.5) for k, name in enumerate(MOTIF.split())]
+        self.assertEqual(self.said(write("lento.wav", mix(10, slow)), motif(MOTIF, (0, 1, 2, 3))), "")
+        found = self.said(write("lento2.wav", mix(10, slow + [tone("la3", 1.5, 0.5, 0.19)])), motif(MOTIF, (0, 1, 2, 3)))
+        self.assertIn("con otra nota en medio, en 1.5 s", found)                # a más de 2 s basta una igual de fuerte
+
+    def test_fast_dry_notes_have_a_key(self):
+        names = DO.split() * 2
+        path = write("rapidas.wav", mix(len(names) * 0.2, [tone(name, k * 0.2, 0.1) for k, name in enumerate(names)]))
+        self.assertEqual(self.said(path, key("do mayor")), "")
+
+    def test_a_played_note_over_a_bass_that_could_not_give_it(self):
+        for low, note in (("do4", "do5"), ("do3", "sol4")):
+            with self.subTest(note):
+                both = [a + b for a, b in zip(mix(2, [tone(low, 0.7, 1, 0.56)], parts=THIN), mix(2, [tone(note, 0.7, 1)]))]
+                self.assertEqual(self.said(write("bajo.wav", both), golpe=mark(0.7, note)), "")
+
+    def test_the_harmonics_of_a_lower_note_are_not_notes(self):
+        for low, note, parts in (("mi3", "si4", (1, 0.5, 0.25)), ("do4", "do6", SAW), ("do4", "mi6", SAW)):     # 3.º, 4.º y 5.º
+            with self.subTest(note):
+                path = write("armonicos.wav", mix(2.5, [tone(low, 1, 1)], parts=parts))
+                self.assertIn(f"ahí empieza {low}", self.said(path, golpe=mark(1, note)))
+
+    def test_two_that_share_a_note_count_as_one(self):
+        path = write("dore.wav", mix(3.5, [tone(name, 0.4 + k * 0.4, 0.3) for k, name in enumerate("do4 re4 do4 re4 do4".split())]))
+        self.assertIn("2 veces y suena 1", self.said(path, motif("do4 re4 do4", (0, 1, 2), 2)))
+
+    def test_a_very_short_high_note_wherever_it_falls(self):
+        for step in range(5):
+            start = 0.7 + step * 0.01
+            found = self.said(write("aguda.wav", mix(1.2, [tone("do7", start, 0.02)], parts=(1,))), golpe=mark(start, "do7"))
+            self.assertEqual(found, "", f"do7 en {start:g} s")
+
+    def test_one_range_for_the_order_and_the_audio(self):
+        self.assertEqual((coherencia.LOW, coherencia.HIGH), notas.HEARD)
 
 
 class Declared(unittest.TestCase):
@@ -226,7 +301,7 @@ class Declared(unittest.TestCase):
         self.assertEqual(measures, {})
 
     def test_the_checker_asks_and_reports(self):
-        path = write("pieza.wav", mix(3, [tone("mi4", 1, 1.5)]), width=3)
+        path = write("pieza.wav", mix(3, [tone("mi4", 1, 1.5)], 48000), 48000, width=3)
         piece = base.bare(segundos=3, marcas={"golpe": mark(1, "sol4")}, coherencia=key("do mayor"))
         found, measures = comprobador.audio_problems(path, piece)
         self.assertIn("marcas.golpe: se pide que empiece sol4 a 0.2 s o menos y ahí empieza mi4 (en 1 s), en 1 s", found)

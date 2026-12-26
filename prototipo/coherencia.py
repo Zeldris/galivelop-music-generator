@@ -15,27 +15,31 @@ import notas
 
 FS, HOP = 8000, 400                          # mono a 8 kHz, un instante cada 50 ms
 STEP_S = HOP / FS
-LOW, HIGH = 33, 96                           # la1 (55 Hz) a do7 (2.093 Hz)
+LOW, HIGH = notas.HEARD
 CYCLES, LONGEST_S = 30, 0.4                  # cada ventana, 30 ciclos (un semitono queda fuera), y como mucho 400 ms
 EARLY = 4                                    # instantes antes del segundo 0: una nota que suena desde el principio también empieza
 
 MAJOR = (6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88)     # perfiles de Krumhansl y Kessler
 MINOR = (6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17)
 KEY_GAP = 0.10                               # en las diez aprobadas, la verdadera queda a 0,05 como mucho de la mejor
-HELD, HELD_PART = 6, 0.05                    # sin altura: menos de un 5 % de la fuerza en picos que aguantan 0,3 s (ruido y tambor, 1 %; las diez, 13 % o más)
+HELD, PEAK_DB, HELD_PART = 2, 6, 0.05        # sin altura: menos de un 5 % de la fuerza en picos que aguantan 0,1 s y sacan 6 dB a los de a dos
+                                             # semitonos (ruido y tambor, 2 % o menos; las diez, 13 % o más; notas secas de 0,1 s, 34 %)
 QUIET = 1e-3                                 # los instantes 30 dB por debajo del más fuerte no cuentan
 
 RISE_DB, DIP_DB = 6, 1                       # una nota empieza si sube 6 dB; una caída de menos de 1 dB no parte la subida
 NOTE_DB = -25                                # y se oye frente al total de su instante
 FAINT_DB = -35                               # y frente al instante más fuerte: la verdadera más floja, a −23; el soplo de antes de un ataque, por debajo de −40
-HARMONIC_DB, HARMONICS = 5, (12, 19)        # es un armónico si a la vez empieza, 5 dB más fuerte, la de una octava (o y una quinta) por debajo
+HARMONIC_DB, HARMONICS = 5, (12, 19, 24, 28) # armónico (2.º a 5.º): a la vez empieza, 5 dB más fuerte, la de esa distancia por debajo
+# Y no pasa de lo que daría un timbre corriente, comparado con otro armónico de la misma nota grave: {distancia: (la del otro, dB de más)}
+TIMBRE = {12: (19, 12), 19: (12, 5), 24: (19, 5), 28: (24, 5)}
 TOGETHER_S = 0.08
 CLEAR_DB = -12                               # la que empieza en lugar de la pedida se nombra si es así de clara
 SLACK_S = STEP_S                             # el comienzo se sabe con un instante de holgura
 
-GAP_S = (0.1, 2.0)                           # «cualquier velocidad»: de 0,1 a 2 s entre las dos notas más juntas del Motivo
+GAP_S = (0.1, 6.0)                           # «cualquier velocidad»: de 0,1 a 6 s entre las dos notas más juntas del Motivo
 TOL_S, TOL_PART = 0.05, 0.25                 # cada nota, a 50 ms de su sitio (la peor verdadera, a 36 ms), y nunca a más de un cuarto de ese hueco
-INTRUDER_DB, INTRUDER_REACH = -3, 2          # entre dos notas del Motivo no empieza otra ni 3 dB más floja, hasta 2 semitonos fuera de su registro
+INTRUDER_DB, INTRUDER_REACH = 2.5, 2         # entre dos notas del Motivo no empieza otra 2,5 dB más fuerte que las dos, hasta 2 semitonos fuera
+SLOW_S, SLOW_INTRUDER_DB = 2.0, -3           # con las notas a más de 2 s, ni 3 dB más floja: con el margen de arriba, los falsos se doblan
 
 
 def db(power):
@@ -53,7 +57,7 @@ class Base:
         signal, kernels = pad + samples + pad, []
         for note in range(LOW, HIGH + 1):
             hertz = 440 * 2 ** ((note - 69) / 12)
-            size = int(min(CYCLES * FS / hertz, LONGEST_S * FS))
+            size = max(int(min(CYCLES * FS / hertz, LONGEST_S * FS)), HOP)     # ni menos de un salto: quedarían huecos sin mirar
             window = [0.5 - 0.5 * math.cos(2 * math.pi * (k + 0.5) / size) for k in range(size)]
             scale = sum(window) / 2
             kernels.append((size, *([w * wave(2 * math.pi * hertz * k / FS) / scale for k, w in enumerate(window)] for wave in (math.cos, math.sin))))
@@ -74,9 +78,25 @@ class Base:
         """[(segundo, dB frente al total)] de cada vez que empieza `note`."""
         def harmonic(second, strength):
             return any(abs(other - second) <= TOGETHER_S and power >= strength * 10 ** (HARMONIC_DB / 10)
+                       and self.usual(note - below, below, second, strength)
                        for below in HARMONICS if note - below >= LOW for other, _, power in self.starts(note - below))
 
         return [(second, level) for second, level, power in self.starts(note) if not harmonic(second, power)]
+
+    def usual(self, low, distance, second, strength):
+        """¿Cabe `strength` como armónico de `low` a `distance` semitonos? Mucho más fuerte que otro armónico suyo, es una nota tocada."""
+        other, excess = TIMBRE[distance]
+        if low + other > HIGH:
+            return True
+        first = max(int(second / STEP_S) + EARLY - 1, 0)
+        there = max((row[low + other - LOW] for row in self.rows[first:first + 7]), default=0.0)
+        return strength <= there * 10 ** (excess / 10)
+
+    def sounding(self, note, second):
+        """¿Suena ya clara `note` en ese segundo?"""
+        row = self.rows[min(max(round(second / STEP_S) + EARLY, 0), len(self.rows) - 1)]
+        k, least = note - LOW, max(self.totals) * 10 ** (FAINT_DB / 10)
+        return row[k] > least and row[k] >= max(row[max(k - 1, 0):k + 2]) and row[k] >= sum(row) * 10 ** (NOTE_DB / 10)
 
     def starts(self, note):
         """[(segundo, dB frente al total, energía)] de cada subida de un semitono, sea nota o armónico."""
@@ -120,7 +140,7 @@ class Base:
 def chroma(base):
     """(las doce clases de altura, qué parte de la fuerza está en picos que aguantan), de los picos entre semitonos vecinos."""
     total, held, strength = [0.0] * 12, 0.0, 0.0
-    least = max(base.totals, default=0.0) * QUIET
+    least, out = max(base.totals, default=0.0) * QUIET, 10 ** (PEAK_DB / 10)
     runs = [0] * (HIGH - LOW + 1)
     for row, whole in zip(base.rows, base.totals):
         if not whole > least:
@@ -130,8 +150,9 @@ def chroma(base):
             share = math.sqrt(value / whole)
             strength += share
             if 0 < k < len(row) - 1 and value >= row[k - 1] and value >= row[k + 1]:
-                runs[k] += 1
                 total[(k + LOW) % 12] += share
+                sharp = value >= out * max(row[k - 2] if k > 1 else 0.0, row[k + 2] if k + 2 < len(row) else 0.0)
+                runs[k] = runs[k] + 1 if sharp else 0                    # un bulto ancho, como los del ruido, no cuenta
                 if runs[k] >= HELD:
                     held += share
             else:
@@ -187,6 +208,8 @@ def note_problems(base, name, mark):
         return [], {"s": round(min(hits, key=lambda h: abs(h[0] - second))[0], 2)}
     clear = max(((level, s, note) for note in range(LOW, HIGH + 1) for s, level in inside(note) if level >= CLEAR_DB), default=None)
     there = f"ahí empieza {notas.spoken(clear[2])} ({defectos.at(clear[1])})" if clear else "ahí no empieza ninguna nota clara"
+    if base.sounding(wanted, second - margin):
+        there += f"; {asked} ya sonaba, y repetida mientras suena no se distingue"
     return [f"{where}: se pide que empiece {asked} a {margin:g} s o menos y {there}, {defectos.at(second)}"], {}
 
 
@@ -224,16 +247,17 @@ def apart(found):
     """Las apariciones que no se pisan, las más que se puede: dos que comparten tiempo son la misma."""
     kept, free = [], -math.inf
     for start, end, *_ in sorted(found, key=lambda hit: (hit[1], hit[2])):
-        if start >= free - TOL_S:
+        if start > free + TOL_S:                  # compartir una nota también es pisarse
             kept.append(start)
             free = end if end > start else math.inf
     return kept
 
 
 def melody(base, values, times, found):
-    """De lo hallado, lo que es una melodía: entre dos de sus notas seguidas no empieza otra, casi igual de fuerte o más, en su registro.
+    """(lo que es una melodía, [(primer segundo, segundo de la intrusa)] de lo que no): entre dos de sus notas seguidas no empieza otra,
+    en su registro, claramente más fuerte que las dos.
 
-    Sin esto, en una pieza densa cualquier cuatro notas casan: en las diez aprobadas aparece un 11 % de los Motivos falsos; con ello, un 2 %."""
+    Sin esto, en una pieza densa casi cualquier cuatro notas casan; con un margen más bajo, un acompañamiento en el registro rompe la melodía."""
     loud = {}
     for note in range(max(min(values) - INTRUDER_REACH, LOW), min(max(values) + INTRUDER_REACH, HIGH) + 1):
         kept = {second for second, _ in base.onsets(note)}          # por su energía y no frente al total, que crece con lo que aún suena
@@ -241,17 +265,28 @@ def melody(base, values, times, found):
     others = sorted((second, level, note) for note, starts in loud.items() for second, level in starts.items())
     order = sorted(range(len(times)), key=times.__getitem__)
 
-    def interrupted(seen):
-        levels = [loud[note][second] for note, second in zip(values, seen)]
+    def intruder(seen):
+        """El segundo de la primera intrusa, o None."""
+        own = set(zip(values, seen))                                    # solo sus propios ataques: la vecina repetida sí cuenta
+        spacing = min(b - a for a, b in itertools.pairwise(sorted(set(seen))))
+        margin = INTRUDER_DB if spacing <= SLOW_S else SLOW_INTRUDER_DB
         for one, two in itertools.pairwise(order):
-            least = max(levels[one], levels[two]) + INTRUDER_DB
+            least = max(loud[values[one]][seen[one]], loud[values[two]][seen[two]]) + margin
             first = bisect.bisect_right(others, (seen[one] + TOGETHER_S, math.inf))
             end = bisect.bisect_left(others, (seen[two] - TOGETHER_S,))
-            if any(level >= least and note not in (values[one], values[two]) for _, level, note in others[first:end]):
-                return True
-        return False
+            for second, level, note in others[first:end]:
+                if level >= least and (note, second) not in own:
+                    return second
+        return None
 
-    return [hit for hit in found if not interrupted(hit[3])]
+    clean, broken = [], []
+    for hit in found:
+        second = intruder(hit[3])
+        if second is None:
+            clean.append(hit)
+        else:
+            broken.append((hit[0], second))
+    return clean, broken
 
 
 def motif_problems(base, motif):
@@ -262,12 +297,20 @@ def motif_problems(base, motif):
         return [f"coherencia.motivo: se pide {said} y no se puede mirar: solo se miran notas de {notas.spoken(LOW)} a {notas.spoken(HIGH)}"], {}
     if len(set(times)) < 2:
         return [f"coherencia.motivo: se pide {said} y no se puede mirar: hacen falta dos notas a distinto tiempo"], {}
-    found = apart(melody(base, values, times, motif_hits([[s for s, _ in base.onsets(v)] for v in values], times)))
+    clean, broken = melody(base, values, times, motif_hits([[s for s, _ in base.onsets(v)] for v in values], times))
+    found = apart(clean)
     measures = {"veces": len(found), "s": [round(s, 2) for s in found]}
     if len(found) >= wanted:
         return [], measures
     heard = f" (en {', '.join(f'{s:.2f}' for s in found)} s)" if found else ""
-    return [f"coherencia.motivo: se pide {said} {wanted} veces y suena {len(found)}{heard}"], measures
+    crossed = [second for start, second in broken if all(abs(start - other) > TOL_S for other in found)]
+    if crossed:
+        heard += f"; suena además con otra nota en medio, {defectos.at(min(crossed))}"
+    notes_in_time = [value for _, value in sorted(zip(times, values))]
+    if any(one == two for one, two in itertools.pairwise(notes_in_time)):
+        heard += "; una nota repetida mientras aún suena no cuenta como otra"
+    return [f"coherencia.motivo: se pide {said} {wanted} veces y suena {len(found)}{heard} "
+            f"(se busca con {GAP_S[1]:g} s como mucho entre sus notas más juntas)"], measures
 
 
 def coherence_problems(path, piece, levels, attacks, light):

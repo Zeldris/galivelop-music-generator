@@ -40,7 +40,7 @@ que no declara no se mira. Las dos medidas que van siempre, la repetición y el 
 |---|---|---|
 | Tonalidad | la declarada queda más de 0,10 de correlación por debajo de la mejor de las 24, o el audio no tiene altura clara | declarada |
 | Tempo | en un tramo no hay pulso claro, su paso se aparta del declarado, o se corre a lo largo del tramo | declarado |
-| Motivo | las notas, en orden, con sus proporciones (cada una a 50 ms) y sin otra en medio, no suenan `veces` veces | declarado |
+| Motivo | las notas, en orden, con sus proporciones (cada una a 50 ms) y sin otra más fuerte en medio, no suenan `veces` veces | declarado |
 | Nota en la marca | en la ventana (con 50 ms de holgura) no **empieza** esa nota: sube 6 dB, es pico entre sus vecinas, se oye y no es un armónico | declarada |
 | Repetición | demasiada parte de la pieza (4 s seguidos) es casi un calco de otra, a 1 s o más | siempre, desde 8 s |
 | Sitio para la voz | mientras se habla, de 1 a 4 kHz la música queda demasiado cerca de la voz | `bajo-voz` |
@@ -63,14 +63,22 @@ Sobre las diez aprobadas de `familias.json` y, de contraste, cuatro tomas de ACE
 
 Sobre las diez aprobadas, con `prototipo/coherencia.py`.
 
-- **Tonalidad:** la verdadera queda a 0,05 como mucho de la mejor; con el límite en 0,10 pasan 11 de 230 tonalidades falsas (sobre todo la quinta). Altura clara (fuerza en
-  picos que aguantan 0,3 s): 13 a 54 % en las diez, 1 % o menos en ruido y percusión sintéticos; mínimo, 5 %.
-- **Nota en la marca:** se ven las 16 de marca y 36 de las 37 de la melodía del taller, a 36 ms como mucho de su sitio. La floja verdadera, 23 dB bajo el instante más
-  fuerte (límite 35). La octava de arriba: con los armónicos (5 dB) salen 0 a 2 falsas en los sonidos de marca, pero **35 de 37 en el piano: ahí no se distingue**.
-- **Motivo:** `sol3-do4-si3-mi4` suena 2 veces en `taller-1-piano`, de 3 escritas (la primera tiene la nota que falta); los tres de marca, una vez, **una octava arriba**
-  (`sol4-do5-si4-mi5`); de 15 trozos de 4 y 6 notas de la melodía se hallan 12. Falsos: 11 de 450 pares de Motivo y pieza (otra nota 4 de 160, otro orden 7 de 230,
-  otro ritmo 0 de 60); sin exigir que no haya otra nota en medio y con 80 ms de holgura, 21 %.
-- **Tiempo:** con las tres declaradas, 6,2 s en `entera-en`, con la máquina cargada (carga 10).
+- **Tonalidad:** la verdadera queda a 0,05 como mucho de la mejor y pasa en las diez; con el límite en 0,10 pasan 11 de 230 tonalidades falsas (sobre todo la
+  quinta). Altura clara (fuerza en picos que aguantan 0,1 s y sacan 6 dB a los de a dos semitonos): 13 a 59 % en las diez, 2 % o menos en ruido y percusión
+  sintéticos; mínimo, 5 %. Notas secas de 0,1 s, 34 %. Límite: un golpe de altura fija repetido cada 0,125 s puede tener tonalidad.
+- **Nota en la marca:** se ven las 16 de marca y 36 de las 37 de la melodía del taller, a 37 ms como mucho de su sitio. La floja verdadera, 23 dB bajo el instante más
+  fuerte (límite 35). Es armónico (2.º a 5.º) si la nota grave empieza a la vez, 5 dB más fuerte, y la pedida no pasa de lo que daría un timbre corriente
+  comparado con otro armónico de la grave: así no se descarta una nota tocada sobre un bajo de pocos armónicos. La octava de arriba: en los sonidos de marca salen
+  0 a 3 de más, y **36 de 37 en el piano: ahí no se distingue**. Tampoco un armónico más fuerte que su fundamental (graves de piano).
+- **Nota repetida:** si vuelve a tocarse mientras aún suena (caída de 1,5 s o más, o a 0,25 s), no sube 6 dB y **no cuenta**; el fallo dice que ya sonaba. No se
+  separa con los ataques del comprobador: en 24 de 27 casos no ve ninguno, y una nota tenida sube hasta 9 dB cuando empieza otra.
+- **Motivo:** `sol3-do4-si3-mi4` suena 2 veces en `taller-1-piano`, de 3 escritas (la primera tiene la nota que falta); los tres de marca, una vez, **una octava
+  arriba** (`sol4-do5-si4-mi5`). Trozos de la melodía: 33 de 34 de 4 notas, 32 de 33 de 5 y 31 de 32 de 6. Se busca con 0,1 a 6 s entre las dos notas más juntas.
+- **La intrusa** solo cuenta si es 2,5 dB más fuerte que las dos notas del Motivo que la rodean (a más de 2 s, desde 3 dB más floja). Falsos: 18 de 450 pares de
+  Motivo y pieza (4 %: otra nota 8 de 160, otro orden 10 de 230, otro ritmo 0 de 60). Con acompañamiento `mi3 sol3 la3 sol3` a 0 y −3 dB, 0 rechazos de 24.
+- **Límites del Motivo:** pasa `sol sol do do si si mi mi` por `sol do si mi` (las vecinas igual de fuertes no cuentan); con un acompañamiento que toca las
+  mismas notas del Motivo (`do4 mi4 sol3`) se rechaza en 10 de 12 a 0 dB y 6 de 12 a −3 dB (la nota repetida de arriba).
+- **Sin arreglar:** una nota sostenida que crece después de entrar se fecha a mitad de la subida.
 
 Fuera: decir si una melodía o un ritmo gustan (la Escucha), el Motivo transportado o variado (GVMG-37 y la Biblioteca), y las listas de audios rotos por comprobación (GVMG-33).
 

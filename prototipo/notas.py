@@ -3,6 +3,7 @@ import re
 
 STEPS = {"do": 0, "re": 2, "mi": 4, "fa": 5, "sol": 7, "la": 9, "si": 11}
 ALTER = {"": 0, "#": 1, "b": -1}
+HEARD = (33, 96)                             # las notas de MIDI entre las que se mira el audio: de la1 (55 Hz) a do7 (2.093 Hz)
 NAME = f"({'|'.join(STEPS)})([#b]?)"
 NOTE = re.compile(NAME + "(-1|[0-9])")
 KEY = re.compile(NAME + " (mayor|menor)")
