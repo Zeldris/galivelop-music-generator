@@ -108,7 +108,9 @@ cerrar la batería, GVMG-33).
 
 ## Hecho cuando
 
-- [ ] Las siete piezas de los cuatro Encargos salen «vale» con sus archivos reales.
-- [ ] Cada fila de la tabla tiene un audio o vídeo sintético que la rompe y un test que comprueba el motivo y el segundo.
-- [ ] Revisado.
+- [x] Las siete piezas de los cuatro Encargos salen «vale» con sus archivos reales (repetido el 2026-12-26 con los arreglos de la revisión; en las dos de
+  P-h7jkhy, la voz es el `voice.wav` del proyecto de vídeo: los borradores han cambiado desde la Entrega, con la misma imagen y otro sonido).
+- [x] Cada fila de la tabla tiene un audio o vídeo sintético que la rompe y un test que comprueba el motivo y el segundo. Salvo el segundo en formato,
+  duración, volumen y huellas, que hoy no lo dicen (apuntado en `docs/records/pending.md`).
+- [x] Revisado: por ramas y en conjunto; de esta última, 11 hallazgos arreglados y 2 leves apuntados como pendientes.
 - [ ] En `version/0.2.0` con el CI en verde.
