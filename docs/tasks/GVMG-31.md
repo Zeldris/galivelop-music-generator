@@ -79,6 +79,7 @@ Sobre las diez aprobadas, con `prototipo/coherencia.py`.
 - **Límites del Motivo:** pasa `sol sol do do si si mi mi` por `sol do si mi` (las vecinas igual de fuertes no cuentan); con un acompañamiento que toca las
   mismas notas del Motivo (`do4 mi4 sol3`) se rechaza en 10 de 12 a 0 dB y 6 de 12 a −3 dB (la nota repetida de arriba).
 - **Sin arreglar:** una nota sostenida que crece después de entrar se fecha a mitad de la subida.
+- **Tiempo:** con la tonalidad, un Motivo y diez marcas con nota, 5,9 s en `entera-en` (carga 9).
 
 Fuera: decir si una melodía o un ritmo gustan (la Escucha), el Motivo transportado o variado (GVMG-37 y la Biblioteca), y las listas de audios rotos por comprobación (GVMG-33).
 
