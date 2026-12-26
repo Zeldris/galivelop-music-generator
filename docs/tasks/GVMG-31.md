@@ -114,6 +114,7 @@ voz saca a la música de 1 a 4 kHz, con la ganancia que lleva cada una en la mez
 2. [ ] El tempo y la repetición, con lo mismo.
 3. [x] El sitio para la voz, en `montaje.py`.
 4. [ ] Los cuatro Encargos entregados declaran lo que ya dice su Entrega (tonalidad, tempo y Motivo), y las siete piezas siguen en «vale» con las mismas medidas de antes.
+   Ya dicho en sus fichas: do mayor en `P-afnkdj`, `P-h7jkhy` y `P-rcq2hn`; el Motivo de `P-afnkdj`, a la altura que suena (`sol4 do5 si4 mi5`). Falta mirar `P-ghffwg`.
 5. [ ] Revisión y sus arreglos.
 
 ## Hecho cuando
