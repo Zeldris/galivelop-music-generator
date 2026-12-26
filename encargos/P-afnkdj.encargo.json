@@ -20,6 +20,30 @@
         }
       },
       "silencios": [],
+      "coherencia": {
+        "tonalidad": "do mayor",
+        "motivo": {
+          "notas": [
+            [
+              "sol4",
+              0
+            ],
+            [
+              "do5",
+              0.5
+            ],
+            [
+              "si4",
+              1
+            ],
+            [
+              "mi5",
+              1.5
+            ]
+          ],
+          "veces": 1
+        }
+      },
       "aceptado": {}
     },
     "cierre-6": {
@@ -40,6 +64,30 @@
         }
       },
       "silencios": [],
+      "coherencia": {
+        "tonalidad": "do mayor",
+        "motivo": {
+          "notas": [
+            [
+              "sol4",
+              0
+            ],
+            [
+              "do5",
+              0.5
+            ],
+            [
+              "si4",
+              1
+            ],
+            [
+              "mi5",
+              1.5
+            ]
+          ],
+          "veces": 1
+        }
+      },
       "aceptado": {}
     },
     "cierre-8": {
@@ -60,6 +108,30 @@
         }
       },
       "silencios": [],
+      "coherencia": {
+        "tonalidad": "do mayor",
+        "motivo": {
+          "notas": [
+            [
+              "sol4",
+              0
+            ],
+            [
+              "do5",
+              0.5
+            ],
+            [
+              "si4",
+              1
+            ],
+            [
+              "mi5",
+              1.5
+            ]
+          ],
+          "veces": 1
+        }
+      },
       "aceptado": {}
     }
   }
