@@ -28,10 +28,11 @@ que no declara no se mira. Las dos medidas que van siempre, la repetición y el 
 ```
 
 - Notas en español, con sostenidos o bemoles y octava (`la4` = 440 Hz; `do4` = MIDI 60).
-- `tempo`: tramos que no se pisan, cada uno con su paso; `partes`, en cuántas se divide el pulso (2, 3 o 4). Un silencio, un rubato o un cambio de paso se quedan
-  fuera de los tramos.
-- `motivo`: las notas con el tiempo de cada una, en pulsos o en segundos, solo cuentan las proporciones. `veces`, cuántas tiene que sonar como poco.
-- `nota` solo va con `pide` ataque.
+- Solo se miran notas de `la1` a `do7`.
+- `tempo`: tramos que no se pisan, cada uno con su paso (de 30 a 300 ppm) y al menos 8 pulsos; `partes`, en cuántas se divide el pulso (2, 3 o 4). Un silencio, un
+  rubato o un cambio de paso se quedan fuera de los tramos, y uno que pisa un silencio declarado no vale.
+- `motivo`: las notas con el tiempo de cada una, en pulsos o en segundos, solo cuentan las proporciones; tres notas como poco, y la primera en 0. `veces`, cuántas tiene que sonar como poco.
+- `nota` solo va con `pide` ataque. `repetido_pct`, más de 0 y hasta 100; `voz_1a4k_db`, cualquier número, solo con `bajo-voz`.
 
 ## Qué mira
 

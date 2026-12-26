@@ -293,16 +293,19 @@ class Schema(unittest.TestCase):
             return order(marcas={}, silencios=[], coherencia={"tempo": [stretch(desde_s=1, hasta_s=end, ppm=pace)]})
         self.assertEqual(encargo.MIN_BEATS, 8)
         self.assertEqual(encargo.problems(tempo(6, 96)), [])          # 8 justos
-        self.assertProblem(tempo(5.9, 96), "tempo[0]", "7.84 pulsos", "menos de 8")
+        self.assertProblem(tempo(5.9, 96), "tempo[0]", "dura 4.9 s", "8 pulsos, 5 s")
+        self.assertProblem(tempo(5.998, 96), "tempo[0]", "dura 4.998 s", "8 pulsos, 5 s")
 
-    def test_a_stretch_cannot_step_on_a_zero_silence(self):
+    def test_a_stretch_cannot_step_on_a_silence(self):
         def tempo(begin, end, kind="cero"):
             return order(marcas={}, silencios=[{"desde_s": 10, "hasta_s": 11, "tipo": kind}],
                          coherencia={"tempo": [stretch(desde_s=begin, hasta_s=end)]})
         for span in ((0, 10.5), (10.5, 20), (0, 20)):
-            self.assertProblem(tempo(*span), "tempo[0]", "silencio a cero de 10 a 11")
-        for data in (tempo(0, 10), tempo(11, 20), tempo(0, 20, "cola")):
-            self.assertEqual(encargo.problems(data), [])
+            for kind in ("cero", "cola"):
+                self.assertProblem(tempo(*span, kind), "tempo[0]", f"silencio ({kind}) de 10 a 11")
+        for span in ((0, 10), (11, 20)):
+            for kind in ("cero", "cola"):
+                self.assertEqual(encargo.problems(tempo(*span, kind)), [])
 
     def test_the_motif_and_how_many_times(self):
         def asked(value):
@@ -336,6 +339,9 @@ class Schema(unittest.TestCase):
             self.assertProblem(asked(head + [["mi4", time]]), "motivo.notas[2][1]", "orden creciente")
         for first in (1, -1):
             self.assertProblem(asked([["sol3", first], ["do4", 2], ["si3", 3]]), "motivo.notas[0][1]", "tiene que ser 0")
+        # Un primer tiempo pasado de largo no acusa además al segundo.
+        found = encargo.problems(asked([["sol3", 3], ["do4", 1], ["si3", 2]]))
+        self.assertEqual(len(found), 1, found)
         self.assertEqual(encargo.problems(asked([["sol3", 0.0], ["sol3", 0.5], ["sol3", 4]])), [])
 
     def test_notes_stay_where_the_audio_is_heard(self):

@@ -310,10 +310,10 @@ class Checker:
                 continue
             good.append((begin, end))
             if pace is not None and (end - begin) * pace / 60 < MIN_BEATS - 1e-9:
-                self.fail(at, f"tiene {(end - begin) * pace / 60:.3g} pulsos a {pace:g} ppm, y con menos de {MIN_BEATS} no se mide un pulso")
+                self.fail(at, f"dura {end - begin:g} s, y a {pace:g} ppm hacen falta {MIN_BEATS} pulsos, {MIN_BEATS * 60 / pace:.6g} s, para medirlo")
             for start, stop, kind in quiets:
-                if kind == "cero" and begin < stop and start < end:
-                    self.fail(at, f"pisa el silencio a cero de {start:g} a {stop:g}: ahí no hay pulso que medir")
+                if begin < stop and start < end:
+                    self.fail(at, f"pisa el silencio ({kind or 'sin tipo'}) de {start:g} a {stop:g}: ahí no hay pulso que medir")
 
     def motif(self, where, motif):
         if not self.fields(where, motif, ("notas", "veces")):
@@ -340,6 +340,7 @@ class Checker:
                 continue
             if index == 0 and time != 0:
                 self.fail(f"{at}[1]", f"el primer tiempo tiene que ser 0 y es {time:g}")
+                time = 0
             elif previous is not None and time <= previous:
                 self.fail(f"{at}[1]", f"los tiempos van en orden creciente, y {time:g} no va después de {previous:g}")
             previous = time
