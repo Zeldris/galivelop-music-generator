@@ -451,7 +451,7 @@ def ending_problems(piece, raw, levels):
                    "principio": any(s["desde_s"] <= 1e-6 for s in silences)}
         edges = [edge for edge in edges if not covered[edge[0]]]
     for name, first, end in edges:
-        if db(power(raw, first, end)) - levels.loud < -levels.limits["hueco_db"]:
+        if db(power(raw, first, end)) - levels.loud < -familias.COMUNES["hueco_db"]:          # los bordes, iguales para todas
             found.append(f"final: pide {piece['final']} y el {name} no suena, {at(max(first, 0))}")
     return found
 
@@ -489,7 +489,7 @@ def audio_problems(path, piece):
         return [f"audio: no se ha podido mirar: {error}"], measures
     every, heard, clear = levels.rises()
     attack, slight = limits["ataque_db"], limits["leve_db"]
-    attacks, light, starts = onsets(clear, attack), onsets(heard, slight), onsets(every, attack)
+    attacks, light, starts = onsets(clear, attack), onsets(heard, slight), onsets(every, familias.COMUNES["ataque_db"])     # las colas, iguales para todas
     marks = {}
     found += volume_problems(piece, loud, peak, peak_s)
     found += gap_problems(piece, levels)

@@ -6,6 +6,7 @@ import json
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -139,6 +140,22 @@ class Order(base.Audio):
             code, said = self.run_main("ordenar", self.brief(), "una", good)
             self.assertEqual(code, 1, said)
             self.assertIn(why, said)
+
+    def test_a_truncated_file_has_no_timbre(self):
+        cut = Path(base.FOLDER.name) / "cortado.wav"
+        data = self.wav("igual", [tone(0, 2, 200, 0.1)], 2).read_bytes()
+        cut.write_bytes(data[:len(data) // 2])
+        code, said = self.run_main("medir", cut)
+        self.assertEqual(code, 1, said)
+        self.assertIn("no se ha podido medir", said)
+        self.assertIn("está truncado", said)
+
+    def test_what_the_checks_could_not_see_is_not_a_failure_of_the_audio(self):
+        blind = "audio: no se ha podido mirar: sin ffmpeg"
+        good = self.wav("igual", [tone(0, 2, 200, 0.1)], 2)
+        with mock.patch.object(puntuacion.comprobador, "audio_problems", return_value=([blind], {})):
+            why, _, levels = puntuacion.look(good, bare(segundos=2, familia="camara"))          # en este proceso: el parche no llega a los trabajadores
+        self.assertEqual((why, levels), (blind, None))
 
     def test_measure_gives_the_stamp_and_the_timbre(self):
         good = self.wav("igual", [tone(0, 2, 200, 0.1)], 2)

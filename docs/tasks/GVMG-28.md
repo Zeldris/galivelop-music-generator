@@ -19,6 +19,7 @@ python3 prototipo/comprobador.py <encargo> <pieza> <audio.wav> [--huella-audio <
 ## Qué mira
 
 `L` es el volumen integrado del archivo (LUFS). Los umbrales que se ajusten al medir las piezas aprobadas se corrigen aquí, con lo medido.
+Los valores comunes de los umbrales que una familia puede cambiar (GVMG-10) viven ahora en `familias.COMUNES` (`prototipo/familias.py`).
 
 | Medida | Falla si |
 |---|---|

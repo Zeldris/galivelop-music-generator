@@ -108,8 +108,20 @@ class Verdict(base.Audio):
         self.changes(path, bare(segundos=4), {"hueco_db": 55}, "hueco", "en 2")
 
     def test_how_deep_the_edges_of_a_loop_are(self):
+        """Los bordes son iguales para todas: un `hueco_db` propio no los afloja."""
         path = self.wav("borde_flojo", [tone(0, 3.8, 440, 0.1), tone(3.8, 4, 440, 0.0006)], 4)
-        self.changes(path, bare(segundos=4, final="bucle"), {"hueco_db": 55}, "el final no suena")
+        written(self, own(hueco_db=55))
+        for family in ("lo-fi", "camara"):
+            with self.subTest(family):
+                self.assertFails(path, bare(segundos=4, final="bucle", familia=family), "el final no suena")
+
+    def test_an_own_attack_threshold_does_not_loosen_a_tail(self):
+        path = self.wav("golpe_en_cola", [tone(0, 5, 440, 0.1, fall=(2, 5, 0)), tone(3.6, 3.75, 1800, 0.04, tau=0.03)])
+        written(self, own(ataque_db=100))
+        asked = bare(segundos=6, final="cola", silencios=[{"desde_s": 3, "hasta_s": 6, "tipo": "cola"}])
+        for family in ("lo-fi", "camara"):
+            with self.subTest(family):
+                self.assertFails(path, {**asked, "familia": family}, "empieza algo", "en 3.6 s")
 
     def test_how_much_the_level_may_move(self):
         path = self.wav("escalon", [tone(0, 6, 440, 0.1, rise=(2.95, 3.05, 1.41))])
@@ -121,6 +133,10 @@ class Verdict(base.Audio):
         asked = bare(segundos=4, marcas={"golpe": mark(2, "ataque")})
         self.assertPasses(path, {**asked, "familia": "lo-fi"})
         self.assertFails(path, {**asked, "familia": "camara"}, "no hay un ataque")
+
+    def test_a_lower_own_attack_threshold_hears_a_smaller_rise(self):
+        path = self.wav("golpe_flojo", [tone(0, 4, 440, 0.05, rise=(1.995, 2.005, 2.2))], 4)          # sube unos 7 dB: menos que los 9 comunes
+        self.changes(path, bare(segundos=4, marcas={"golpe": mark(2, "ataque")}), {"ataque_db": 5}, "no hay un ataque")
 
     def test_how_much_a_slight_change_rises_or_moves(self):
         path = self.wav("cambio_leve", [tone(0, 4, 440, 0.1, rise=(1.98, 2.02, 1.26))], 4)

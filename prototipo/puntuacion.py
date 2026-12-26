@@ -81,10 +81,17 @@ def look(path, piece):
 
 
 def measured(path):
+    path = Path(path)
     try:
+        broken = comprobador.header_problem(path) if path.is_file() else None
+        if broken:
+            return broken, None
+        comprobador.open_audio(path)
         return None, timbre(path)
     except ValueError as error:
         return str(error), None
+    except OSError as error:
+        return f"no se puede leer: {error}", None
 
 
 def each(function, *values):
