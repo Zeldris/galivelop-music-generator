@@ -88,4 +88,4 @@ que chirrían, que GVMG-10 vio que no se separan de lo aprobado.
 - [x] Cada fila de la tabla tiene un audio sintético que la rompe, con el motivo y el segundo, y uno sano parecido que pasa.
 - [x] Las diez aprobadas pasan los defectos con sus archivos reales, y `P-ghffwg-muestra-A-1` falla por recorte.
 - [x] Un bucle sintético con fundido cruzado pasa sin ningún fallo de defectos; cortado a pelo, no.
-- [ ] Revisado, y en `version/0.2.0` con el CI en verde.
+- [x] Revisado (dos veces, 2026-12-26), y en `version/0.2.0` con el CI en verde.
