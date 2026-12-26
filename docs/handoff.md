@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `feat/GVMG-9-encargo`, desde `version/0.2.0` (`3e890ae`); vuelve a ella por PR |
-| **Fase / tarea** | 0.2.0 «Comprobador»: GVMG-9, el esquema del Encargo (`docs/tasks/GVMG-9.md`) |
+| **Rama** | `feat/GVMG-28-comprobador`, desde `version/0.2.0` (`c2cef0d`); vuelve a ella por PR |
+| **Fase / tarea** | 0.2.0 «Comprobador»: GVMG-28, el comprobador único del audio terminado; sin empezar, sin ficha |
 | **Último punto estable** | 0.1.0 «Primeras Piezas» en `main` (PR #6, `255669d`, 2026-12-24) |
-| **Siguiente paso** | GVMG-9: hecha y revisada; falta fusionar el PR #8 a `version/0.2.0` con el CI en verde (el rojo era un test; arreglado). Luego, GVMG-28 en rama nueva: lee `docs/tasks/GVMG-9.md`, que le deja reglas. **Espera a la persona:** GVMG-83 (`P-nqezbg`, 2 de enero), la Escucha de las cinco palabras en el repo de voces; falta también la locución (pasos 5 y 6 de su ficha). Sin decidir: Encargo de lo-fi (GVMG-39). No rehacer `P-ghffwg` hasta que la persona diga si sirve. `escuchas`, `trabajo` y `models`, en la SD (`/run/media/deck/SD128/galivelop/galivelop-music-generator/`). CPU pesada: `gvrun hold cpu --app gvmg -- <orden>` (nunca delante de `check.sh`: se bloquea). Aviso `A-qhzpb7`: Fable, permitido en trabajo creativo. Presupuesto de compactaciones: 2 |
+| **Siguiente paso** | GVMG-28: escribir su ficha y hacerlo, con los Encargos y las reglas que le deja `docs/tasks/GVMG-9.md` (fusionada, PR #8). **Espera a la persona:** GVMG-83 (`P-nqezbg`, 2 de enero), la Escucha de las cinco palabras en el repo de voces; falta también la locución (pasos 5 y 6 de su ficha). Sin decidir: Encargo de lo-fi (GVMG-39). No rehacer `P-ghffwg` hasta que la persona diga si sirve. `escuchas`, `trabajo` y `models`, en la SD (`/run/media/deck/SD128/galivelop/galivelop-music-generator/`). CPU pesada: `gvrun hold cpu --app gvmg -- <orden>` (nunca delante de `check.sh`: se bloquea). Aviso `A-qhzpb7`: Fable, permitido en trabajo creativo. Presupuesto de compactaciones: 2 |
 | **Check** | `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`, `python3 prototipo/correr_tests.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde |
 
 ## Para la próxima publicación
