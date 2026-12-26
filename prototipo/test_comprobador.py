@@ -311,6 +311,21 @@ class Order(Audio):
         self.fails([order, "una", audio, "--huella-marcas", "0123abcd", "--huella-audio", "0" * 64], "huella del audio")
         self.fails([self.brief(), "una", audio, "--huella-marcas", "0123abcd"], "no lleva `huella_marcas`")
 
+    def test_stamps_ignore_case_and_spaces(self):
+        audio = self.healthy()
+        sha = hashlib.sha256(audio.read_bytes()).hexdigest()
+        code, said = self.run_main(self.brief(huella_marcas="0123abcd"), "una", audio, "--huella-marcas", " 0123ABCD ", "--huella-audio", sha.upper())
+        self.assertEqual(code, 0, said)
+
+    def test_seconds_have_to_be_finite(self):
+        for option in ("--voz-desde", "--borrador-desde"):
+            for value in ("nan", "inf", "-inf"):
+                with self.subTest(option, value=value):
+                    err = io.StringIO()
+                    with contextlib.redirect_stderr(err), self.assertRaises(SystemExit):
+                        comprobador.parse(["e", "p", "a.wav", f"{option}={value}"])
+                    self.assertIn(f"{option}: tiene que ser un número finito", err.getvalue())
+
     def test_bad_brief_unknown_piece_and_bad_audio(self):
         bad = Path(FOLDER.name) / "P-mal.encargo.json"
         bad.write_text("{", encoding="utf-8")
