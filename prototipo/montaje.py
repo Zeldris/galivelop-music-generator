@@ -32,6 +32,8 @@ EDGE_S = 0.3                    # s junto a una pausa en que la música ya puede
 HEARD_V, HEARD_M = -10, -15     # dB respecto de la música (media mientras se habla) desde los que la voz y la música de un trozo se juzgan
 FOREIGN_DB = ((1, 0.0), (2, -5.0), (5, -8.0))     # dB de lo que sobra respecto de la música: un trozo, dos seguidos y la mediana de cinco
 MASKED_DB = -15                 # dB bajo la voz hasta los que lo que sobra no cuenta: ahí están los picos que recorta el limitador
+HEARD_H = -35                   # dB respecto de la música desde los que se juzga lo agudo conocido de un trozo
+LOST_DB = 5.0                   # dB que lo agudo de la mezcla puede quedar por debajo del de la voz y la música, dos trozos seguidos
 MEASURABLE_S = 0.4              # s de voz que necesita el volumen integrado (un bloque de la norma)
 LESS, MORE = 1.0, 2.0           # LU que la distancia puede quedar por debajo y por encima de lo pedido
 SPEECH_BELOW, SPEECH_S, BRIDGE = 25, 0.25, 1.5     # habla: lo que no está 25 dB bajo el volumen de la voz 0,25 s; una pausa de menos de 1,5 s no la corta
@@ -40,7 +42,7 @@ FROM_ZERO = "async=1:first_pts=0" # si la pista empieza tarde dentro del archivo
 
 WIDTH = 480                     # ancho al que se comparan los fotogramas
 SSIM_MIN = 0.98                 # parecido mínimo de un fotograma: recodificado, 0,991 el peor; corrido uno donde se mueve, hasta 0,45
-TILES = "60:34"                 # trozos de 8x8 (a 480 de ancho) en que se mide la diferencia: un cambio pequeño no se pierde en la media
+TILE = 8                        # lado de los trozos (a 480 de ancho) en que se mide la diferencia: un cambio pequeño no se pierde en la media
 LATE_FRAMES = 0.75              # fotogramas que uno puede verse antes o después: menos de uno, y más que los 21 ms de relleno del AAC a 30 por segundo
 TILE_MAX = 16                   # niveles de diferencia media de un trozo: recodificado, 3 como mucho; otra imagen, unos 200
 
@@ -258,7 +260,7 @@ def parts(mix, voice, music):
         x, v, m = (energy(signal[2][2 * scale * i:2 * scale * (i + PART)]) / (2 * scale) for signal in (mix, voice, music))
         # Arriba no se resta la onda, que el AAC no la guarda: se compara la energía.
         known = a * a * v + b * b * m
-        out.append({"a": a, "b": b, "voice": energy(low[0][1]), "music": energy(low[0][2]), "left": left, "high": max(0.0, x - known), "known": known})
+        out.append({"a": a, "b": b, "voice": energy(low[0][1]), "music": energy(low[0][2]), "left": left, "high": max(0.0, x - known), "known": known, "top": x})
     return out
 
 
@@ -279,6 +281,13 @@ def foreign_parts(rows, gain_v, reference):
                 if value > limit:
                     bad |= {i + k for k, v in enumerate(some) if v > limit}
     return bad, worst
+
+
+def lost_parts(rows, reference):
+    """Los trozos, de dos en dos, en que lo agudo de la mezcla se queda muy por debajo del de la voz y la música, y lo peor, en dB."""
+    lost = [-decibels((row["top"] + 1e-12) / (row["known"] + 1e-12)) if row["known"] > reference * 10 ** (HEARD_H / 10) else 0.0 for row in rows]
+    pairs = [min(lost[i:i + 2]) for i in range(len(lost) - 1)]
+    return {i + k for i, value in enumerate(pairs) if value > LOST_DB for k in (0, 1)}, max([0.0, *pairs])
 
 
 def gain_problems(rows, gains, reference, spans, foreign):
@@ -411,6 +420,12 @@ def placed(mix, played, said, size, spans):
     measures["ganancia_db"] = {name: round(db, 1) for name, db in changes.items()}
     found += more
     foreign = {i for i in foreign if not {i - 1, i, i + 1} & wrong}         # el borde de un trozo que falta no es algo ajeno
+    lost, most = lost_parts(rows, reference)
+    measures["agudos_perdidos_db"] = round(most, 1)
+    lost = {i for i in lost if not {i - 1, i, i + 1} & wrong}
+    if lost:
+        found.append(f"la mezcla: le faltan agudos (por encima de {HIGH_HZ // 1000} kHz queda {most:.1f} dB por debajo de la voz y la música; "
+                     f"se admiten {LOST_DB:g}; {len(lost) * PART / RATE:.1f} s en total), en {min(lost) * PART / RATE:.2f} s")
     if foreign:
         found.append(f"la mezcla: lleva algo que no es ni la voz ni la música ({len(foreign) * PART / RATE:.1f} s en total), "
                      f"en {min(foreign) * PART / RATE:.2f} s")
@@ -422,6 +437,13 @@ def placed(mix, played, said, size, spans):
 def packets(path):
     """La huella de los paquetes de vídeo, sin descodificar."""
     return run("ffmpeg", "-v", "error", "-nostdin", "-i", str(path), "-map", "0:v:0", "-c", "copy", "-f", "streamhash", "-hash", "sha256", "-").stdout
+
+
+def header(path):
+    """Cómo dice el archivo que se descodifica la imagen: el códec, su cabecera, el formato y el rango y color."""
+    keys = "stream=codec_name,pix_fmt,extradata_hash,color_range,color_space,color_transfer,color_primaries,chroma_location"
+    found = run("ffprobe", "-v", "error", "-select_streams", "v:0", "-show_data_hash", "sha256", "-show_entries", keys, "-of", "json", str(path))
+    return json.loads(found.stdout)["streams"][0]
 
 
 def look(site, path):
@@ -440,7 +462,8 @@ def look(site, path):
     start = float(found["format"].get("start_time", 0)) if found["format"]["nb_streams"] > 1 else 0.0
     fps = num / den
     turn = next((d for d in this.get("side_data_list", []) if "displaymatrix" in d), {})
-    across, down = (float(v) for v in this.get("sample_aspect_ratio", "1:1").replace("0:1", "1:1").split(":"))
+    aspect = this.get("sample_aspect_ratio", "1:1")
+    across, down = (float(v) for v in ("1:1" if aspect == "0:1" else aspect).split(":"))      # «0:1»: no se sabe
     size = (round(int(this["width"]) * across / down), int(this["height"]))
     return {"fps": fps, "size": size[::-1] if int(turn.get("rotation", 0)) % 180 else size, "turn": turn.get("displaymatrix"),
             "times": [t - start for t, _ in times], "end": times[-1][0] + (times[-1][1] or 1 / fps) - start}
@@ -459,12 +482,19 @@ def out_of_time(mine, theirs, skip, draft_from):
     return []
 
 
-def differences(video, draft, skip, folder):
-    """Por cada fotograma común, (parecido SSIM, mayor diferencia de un trozo), saltando los `skip` primeros del borrador."""
+def differences(video, draft, skip, size, folder, raw=False):
+    """Por cada fotograma común, (parecido SSIM, mayor diferencia de un trozo), saltando los `skip` primeros del borrador. Los dos se escalan al mismo
+    tamaño, sacado del `size` con que se ven, y al mismo rango; con `raw`, los niveles tal
+    como están guardados, sin convertir el rango."""
     ssim, tiles = folder / "ssim.txt", folder / "trozos.txt"
-    same = f"settb=1/1000,setpts=N,scale={WIDTH}:-2:flags=area,format=yuv420p,split"
+    high = max(2, round(WIDTH * size[1] / size[0] / 2) * 2)
+    tiles_of = f"{WIDTH // TILE}:{math.ceil(high / TILE)}"
+    # Para leer lo guardado se dice a ffmpeg que los dos van en el mismo rango: así no convierte ninguno.
+    levels = f"setparams=range=pc,scale={WIDTH}:{high}:flags=area:in_range=pc:out_range=pc,format=yuvj420p" if raw else \
+        f"scale={WIDTH}:{high}:flags=area:out_range=tv,format=yuv420p"
+    same = f"settb=1/1000,setpts=N,{levels},split"
     graph = (f"[0:v:0]{same}[a][c];[1:v:0]trim=start_frame={skip},{same}[b][d];[a][b]ssim=stats_file={ssim}:shortest=1[x];"
-             f"[c][d]blend=all_mode=difference:shortest=1,scale={TILES}:flags=area,signalstats,metadata=print:file={tiles}[y]")
+             f"[c][d]blend=all_mode=difference:shortest=1,scale={tiles_of}:flags=area,signalstats,metadata=print:file={tiles}[y]")
     run("ffmpeg", "-v", "error", "-nostdin", "-threads", "4", "-i", str(video), "-threads", "4", "-i", str(draft), "-filter_complex", graph,
         "-map", "[x]", "-f", "null", "-", "-map", "[y]", "-f", "null", "-")
     alike = [float(v) for v in re.findall(r"All:([\d.]+)", ssim.read_text())]
@@ -514,10 +544,17 @@ def image_checks(video, draft, draft_from):
         found.append(f"la imagen: tiene {count} fotogramas y el borrador desde {draft_from:g} s tiene {expected}, en {common / fps:.2f} s")
         mine, theirs = ({**m, "times": m["times"][:k + common], "end": m["times"][k + common - 1]} for m, k in ((mine, 0), (theirs, skip)))
     found += out_of_time(mine, theirs, skip, draft_from)
-    if not found and not skip and mine["turn"] == theirs["turn"] and packets(video) == packets(draft):
+    if not found and not skip and mine["turn"] == theirs["turn"] and header(video) == header(draft) and packets(video) == packets(draft):
         return [], {**measures, "intacta": True}
     with tempfile.TemporaryDirectory() as folder:
-        frames = differences(video, draft, skip, Path(folder))
+        frames = differences(video, draft, skip, theirs["size"], Path(folder))
+        full = [header(path).get("color_range") == "pc" for path in (video, draft)]
+        if full[0] != full[1] and frames:
+            # Convertido el rango se parece menos que sin convertir: solo ha cambiado la etiqueta, y se ve con otros niveles.
+            stored = differences(video, draft, skip, theirs["size"], Path(folder), raw=True)
+            if stored and min(a for a, _ in stored) > min(a for a, _ in frames):
+                said, was = ("completo" if f else "limitado" for f in full)
+                found.append(f"la imagen: cambia de rango sin convertir los píxeles (el vídeo dice {said} y el borrador {was}), en 0.00 s")
     wrong = [i for i, (alike, worst) in enumerate(frames) if alike < SSIM_MIN or worst > TILE_MAX]
     if len(frames) < common:
         lost = min([*wrong, len(frames)])
@@ -544,6 +581,7 @@ def draft_problems(draft, sha256):
         for block in iter(lambda: file.read(1 << 20), b""):
             found.update(block)
     measures = {"sha256": found.hexdigest()}
-    if measures["sha256"] != sha256.lower():
+    sha256 = sha256.strip().lower()
+    if measures["sha256"] != sha256:
         return [f"el borrador: ha cambiado desde que se hizo la pieza (ahora {measures['sha256'][:12]}, entonces {sha256[:12]}), en 0.00 s"], measures
     return [], measures

@@ -119,6 +119,48 @@ class Picture(unittest.TestCase):
         ffmpeg("-i", self.draft, "-c", "copy", "-aspect", "4:3", path("ancha.mp4"))
         self.assertProblem(montaje.image_problems(path("ancha.mp4"), self.draft)[0], "se ve a 240x180", "en 0.00 s")
 
+    def test_a_narrow_pixel_of_ten_elevenths_is_not_square(self):
+        ffmpeg("-i", self.draft, "-c", "copy", "-aspect", "3200:1980", path("sar.mp4"))
+        self.assertProblem(montaje.image_problems(path("sar.mp4"), self.draft)[0], "se ve a 291x180 y el borrador a 320x180", "en 0.00 s")
+
+    def test_the_same_packets_with_another_codec_header(self):
+        data = bytearray(self.draft.read_bytes())
+        at = data.index(b"avcC")
+        pps = at + 12 + int.from_bytes(data[at + 10:at + 12], "big") + 3
+        data[pps + 1:pps + 4] = bytes(3)
+        path("pps.mp4").write_bytes(data)
+        found, measures = montaje.image_problems(path("pps.mp4"), self.draft)
+        self.assertNotIn("intacta", {k for k, v in measures.items() if v is True})
+        self.assertTrue(found and ("no ha podido leer" in found[-1] or "no se descodifican" in found[-1]), found)
+        self.assertIn(" s", found[-1])
+
+    def test_the_same_packets_with_another_range(self):
+        ffmpeg("-i", self.draft, "-c", "copy", "-bsf:v", "h264_metadata=video_full_range_flag=1", path("rango.mp4"))
+        found, _ = montaje.image_problems(path("rango.mp4"), self.draft)
+        self.assertProblem(found, "cambia de rango sin convertir los píxeles (el vídeo dice completo y el borrador limitado)", "en 0.00 s")
+
+    def test_a_converted_range_passes(self):
+        full = path("completo.mp4")
+        ffmpeg("-i", self.draft, "-vf", "scale=out_range=pc,format=yuvj420p", "-c:v", "libx264", "-preset", "veryfast", "-crf", 18, full)
+        self.assertEqual(montaje.header(full)["color_range"], "pc")
+        self.assertEqual(montaje.image_problems(full, self.draft)[0], [])
+
+    def test_a_small_change_in_any_shape(self):
+        for wide, high, y in ((270, 480, 400), (360, 360, 300)):
+            with self.subTest(f"{wide}x{high}"):
+                grey = video("gris.mp4", "-f", "lavfi", "-i", f"color=c=0x606060:s={wide}x{high}:r=30:d=0.5")
+                side = 8 * wide / 480
+                spot = f"drawbox=x={round(wide / 2)}:y={round(y * wide / 480)}:w={round(side)}:h={round(side)}:color=0xb0b0b0:t=fill"
+                self.assertProblem(montaje.image_problems(video("punto.mp4", "-i", grey, "-vf", spot), grey)[0],
+                                   "15 fotogramas distintos", "en 0.00 s")
+
+    def test_an_anamorphic_draft_delivered_in_square_pixels(self):
+        wide = video("anamorfico.mp4", "-f", "lavfi", "-i", "testsrc2=s=240x180:r=30:d=1", "-vf", "setsar=4/3", crf=14)
+        square = video("cuadrado.mp4", "-i", wide, "-vf", "scale=320:180,setsar=1", crf=14)
+        found, measures = montaje.image_problems(square, wide)
+        self.assertNotIn("no ha podido leer", " ".join(found))
+        self.assertEqual(measures["fotogramas"], 30)
+
     def test_frames_that_cannot_be_decoded(self):
         whole = video("clave-por-segundo.mp4", "-i", self.draft, "-g", "30", "-sc_threshold", "0", "-bf", "0")
         listed = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "packet=pos,size", "-of", "json", whole], capture_output=True, check=True)
@@ -150,6 +192,7 @@ class Draft(unittest.TestCase):
         draft.write_bytes(b"uno")
         stamp = hashlib.sha256(draft.read_bytes()).hexdigest()
         self.assertEqual(montaje.draft_problems(draft, stamp)[0], [])
+        self.assertEqual(montaje.draft_problems(draft, f" {stamp.upper()}\n")[0], [])
         draft.write_bytes(b"otro")
         found, _ = montaje.draft_problems(draft, stamp)
         self.assertEqual(len(found), 1)
