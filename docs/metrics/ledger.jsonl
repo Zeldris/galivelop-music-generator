@@ -623,3 +623,5 @@
 {"agent":"gw-reviewer","branch":"docs/GVMG-83-peticiones","cacheRead":338948,"cacheWrite":6868,"date":"2026-12-25","input":8,"model":"claude-opus-5-6","output":3052,"recorded":"2026-12-26T00:09:24Z","refs":["GVMG-85"],"session":"311a537c"}
 {"agent":"main","branch":"docs/GVMG-83-peticiones","cacheRead":878240,"cacheWrite":70419,"date":"2026-12-25","input":16,"model":"claude-opus-5-6","output":8618,"recorded":"2026-12-26T00:09:24Z","refs":["GVMG-85"],"session":"311a537c"}
 {"agent":"main","branch":"docs/GVMG-83-peticiones","cacheRead":244557,"cacheWrite":10477,"date":"2026-12-26","input":6,"model":"claude-opus-5-6","output":1394,"recorded":"2026-12-26T00:09:24Z","refs":["GVMG-85"],"session":"311a537c"}
+{"agent":"main","branch":"docs/GVMG-83-peticiones","cacheRead":358410,"cacheWrite":5767,"date":"2026-12-26","input":10,"model":"claude-opus-5-6","output":2751,"recorded":"2026-12-26T00:16:10Z","refs":["GVMG-85"],"session":"311a537c"}
+{"agent":"main","branch":"docs/GVMG-83-peticiones","cacheRead":188661,"cacheWrite":1050,"date":"2026-12-26","input":6,"model":"claude-opus-5-6","output":318,"recorded":"2026-12-26T00:19:07Z","refs":["GVMG-85"],"session":"311a537c"}
