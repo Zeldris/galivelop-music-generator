@@ -39,10 +39,10 @@ que no declara no se mira. Las dos medidas que van siempre, la repetición y el 
 | Medida | Falla si | Cuándo |
 |---|---|---|
 | Tonalidad | la declarada queda más de 0,10 de correlación por debajo de la mejor de las 24, o el audio no tiene altura clara | declarada |
-| Tempo | en un tramo no hay pulso claro, su paso se aparta del declarado, o se corre a lo largo del tramo | declarado |
+| Tempo | en un tramo no hay pulso claro (menos de tres de cada cuatro trozos de 8 s casan), el paso es otro, o se corre más de un 0,35 % y 50 ms | declarado |
 | Motivo | las notas, en orden, con sus proporciones (cada una a 50 ms) y sin otra más fuerte en medio, no suenan `veces` veces | declarado |
 | Nota en la marca | en la ventana (con 50 ms de holgura) no **empieza** esa nota: sube 6 dB, es pico entre sus vecinas, se oye y no es un armónico | declarada |
-| Repetición | demasiada parte de la pieza (4 s seguidos) es casi un calco de otra, a 1 s o más | siempre, desde 8 s |
+| Repetición | más del 30 % de las ventanas de 4 s es casi un calco (0,98) de otra a 1 s o más; lo tenido y el silencio no cuentan | siempre, desde 8 s |
 | Sitio para la voz | mientras se habla, de 1 a 4 kHz la voz saca a la música menos de 3 dB en el peor tramo de 2 s hablados (`voz.voz_1a4k_db`) | `bajo-voz` |
 
 ## Lo medido en el tanteo (2026-12-26)
@@ -108,10 +108,30 @@ voz saca a la música de 1 a 4 kHz, con la ganancia que lleva cada una en la mez
 - La excepción es `aceptado.voz_1a4k_db` y solo puede bajar el límite.
 - **Límite conocido:** un tramo suma las energías, así que una palabra tapada dentro de 2 s de habla seguida puede pasar.
 
+## Lo medido en el paso 2 (2026-12-26)
+
+Sobre las diez aprobadas y las cuatro tomas de contraste, con `prototipo/pulso.py`.
+
+- **Tempo:** se miran los ataques leves del comprobador (con los comienzos de nota de cada semitono, que son demasiados, `taller-1-piano` da 0,44 en su paso, y con
+  los claros `B-1-chelo-4-voces` se queda sin ataques). `taller-1-piano`, ajuste 0,99 a 96: pasa a 96 y falla a 93 y a 99 («lo que casa cerca son 96»). `A-5` pasa a
+  105 (mide 104,8). `B-1` pasa a 104 de 0 a 26 s y desde los 11,7 s: tras una pausa de más de 3 s el pulso puede volver en otra fase. Se ve que se corre un 0,5 %
+  en `taller-1-piano` (73 ms) y un 0,7 % en `A-5`.
+- **Límites del tempo:** **el doble del paso pasa** (los ataques caen en una de cada dos líneas), y con más `partes` de las que suenan, igual; la mitad solo se
+  distingue si suenan las subdivisiones. En un tramo de menos de 8 s, o con menos de 8 s seguidos entre pausas, no se ve que se corra (sí otro paso). No dice
+  dónde cae el primer pulso.
+- **Repetición:** ventanas de 4 s con gemela de parecido 0,98 o más: toma 1 de la muestra E, **95 %**; `entera-es`, 5 %; `entera-en`, 1 %; las otras ocho aprobadas
+  y las otras tres tomas, 0 % (`entrada-1` y `cierre-6` no llegan a 8 s). **Límite, 30 %**, entre las dos cosas; no sale de ninguna Escucha.
+- Cada instante se compara frente a su propio máximo (un acorde que se apaga sigue siendo el mismo) y una ventana con todos sus instantes iguales (0,985) no
+  cuenta. Con instantes de 100 ms, un trozo de 7,777 s de `entera-en` puesto tres veces daba 0 %; con distancias cada 50 ms, 39 %.
+- **Límite de la repetición:** una copia que cae a medio instante y se oye pocas veces se escapa (8 pulsos secos a 105 ppm, sintéticos: tres veces, 14 %; seis, más
+  del 30 %). Solo ve la copia casi literal, al mismo tono.
+- **Tiempo:** en `entera-en` (77 s), con todo declarado y carga 2 a 6: 6,0 s en total, de ellos 4,6 la base, 1,2 la repetición y 0,1 el tempo (con carga 8, 8,7 s). Sin nada declarado, desde
+  8 s se calcula la base solo para la repetición.
+
 ## Pasos
 
 1. [x] La base por semitonos, la tonalidad, la nota en la marca y el Motivo, con su parte del esquema y sus tests.
-2. [ ] El tempo y la repetición, con lo mismo.
+2. [x] El tempo y la repetición, con lo mismo, en `prototipo/pulso.py`.
 3. [x] El sitio para la voz, en `montaje.py`.
 4. [ ] Los cuatro Encargos entregados declaran lo que ya dice su Entrega (tonalidad, tempo y Motivo), y las siete piezas siguen en «vale» con las mismas medidas de antes.
 5. [ ] Revisión y sus arreglos.

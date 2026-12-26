@@ -1,6 +1,7 @@
-"""Si la música es la que el propio Encargo declara (GVMG-31): la tonalidad, la nota que empieza en una marca y el Motivo.
+"""Si la música es la que el propio Encargo declara (GVMG-31): la tonalidad, el tempo, la nota que empieza en una marca, el Motivo y
+la repetición (las dos últimas medidas, en `pulso.py`).
 
-`coherence_problems` lo llama `comprobador.py`. No juzga el gusto (Q-10): lo que no se declara no se mira ni se calcula.
+`coherence_problems` lo llama `comprobador.py`. No juzga el gusto (Q-10): lo que no se declara no se mira, salvo la repetición, que va siempre desde 8 s.
 La base es la energía de cada semitono (33 a 96 de MIDI) cada 50 ms. Solo biblioteca estándar y ffmpeg. Lo medido, en `docs/tasks/GVMG-31.md`.
 """
 import array
@@ -12,6 +13,7 @@ import subprocess
 
 import defectos
 import notas
+import pulso
 
 FS, HOP = 8000, 400                          # mono a 8 kHz, un instante cada 50 ms
 STEP_S = HOP / FS
@@ -319,11 +321,16 @@ def coherence_problems(path, piece, levels, attacks, light):
     looks = []
     if "tonalidad" in declared:
         looks.append(("coherencia.tonalidad", "tonalidad", lambda base: key_problems(base, declared["tonalidad"])))
+    if "tempo" in declared and declared["tempo"]:
+        looks.append(("coherencia.tempo", "tempo", lambda base: pulso.tempo_problems(light, declared["tempo"])))
     if "motivo" in declared:
         looks.append(("coherencia.motivo", "motivo", lambda base: motif_problems(base, declared["motivo"])))
     for name, mark in piece["marcas"].items():
         if "nota" in mark:
             looks.append((f"marcas.{name}", name, lambda base, name=name, mark=mark: note_problems(base, name, mark)))
+    if levels is None or levels.count >= pulso.LEAST_S * 100:     # `count`, en centésimas: una pieza corta no calcula la base
+        accepted = piece.get("aceptado", {}).get("repetido_pct", {}).get("valor")
+        looks.append(("la repetición", "repetido_pct", lambda base: pulso.repetition_problems(base.rows[EARLY:-EARLY], STEP_S, accepted)))
     found, measures, base = [], {}, None
     for where, key, look in looks:
         try:
@@ -333,7 +340,7 @@ def coherence_problems(path, piece, levels, attacks, light):
             reason = defectos.failed(error).removeprefix("defectos: no se han podido mirar: ")
             problems, measured = [f"{where}: no se ha podido mirar: {reason}"], {}
         found += problems
-        if measured:
+        if measured not in ({}, [], None):
             if where.startswith("marcas."):
                 measures.setdefault("notas", {})[key] = measured
             else:

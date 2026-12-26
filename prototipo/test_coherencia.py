@@ -4,6 +4,7 @@ import math
 import random
 import sys
 import tempfile
+import types
 import unittest
 import wave
 from pathlib import Path
@@ -289,15 +290,18 @@ class Reviewed(unittest.TestCase):
 
 class Declared(unittest.TestCase):
     def test_nothing_declared_nothing_built(self):
+        short = types.SimpleNamespace(count=300)                     # 3 s: ni la repetición se mira
         with mock.patch.object(coherencia, "Base", side_effect=AssertionError):
             for coherent in (None, {}, {"tempo": []}):
-                self.assertEqual(look("no-existe.wav", coherent, golpe={"s": 1, "margen_s": 0.2, "pide": "ataque"}), ([], {}))
+                piece = {"marcas": {"golpe": {"s": 1, "margen_s": 0.2, "pide": "ataque"}}, "coherencia": coherent or {}}
+                self.assertEqual(coherencia.coherence_problems("no-existe.wav", piece, short, None, None), ([], {}))
 
     def test_an_unreadable_audio_fails_each_thing_declared(self):
         path = Path(FOLDER.name) / "roto.wav"
         path.write_bytes(b"esto no es un audio")
         found, measures = look(path, {**key("do mayor"), **motif(MOTIF)}, golpe=mark(1, "mi4"))
-        self.assertEqual([line.split(": no se ha podido mirar: ")[0] for line in found], ["coherencia.tonalidad", "coherencia.motivo", "marcas.golpe"], found)
+        self.assertEqual([line.split(": no se ha podido mirar: ")[0] for line in found],
+                         ["coherencia.tonalidad", "coherencia.motivo", "marcas.golpe", "la repetición"], found)
         self.assertEqual(measures, {})
 
     def test_the_checker_asks_and_reports(self):
