@@ -363,6 +363,17 @@ class Order(Audio):
         self.assertEqual(calls, [("voz", (audio, Path("v"), Path("c"), 18, 15, 0.0, order_silences)), ("imagen", (Path("i"), Path("b"), 2.0)),
                                  ("borrador", (Path("b"), "h"))])
 
+    def test_what_cannot_be_seen_in_the_mix_is_said_and_it_still_passes(self):
+        order, audio = self.brief(uso="bajo-voz", lu_bajo_la_voz=18), self.healthy()
+        blind = {"defectos": ["clics", "recortes"], "motivo": "va en aac"}
+        for seen, said_it in (({"sin_mirar": blind}, True), ({}, False)):
+            double = types.SimpleNamespace(voice_problems=lambda *_, seen=seen: ([], {"defectos_mezcla": seen}))
+            with self.subTest(said_it), mock.patch.dict(sys.modules, {"montaje": double}):
+                code, said = self.run_main(order, "una", audio, "--voz", "v", "--con-voz", "c")
+                self.assertEqual(code, 0, said)
+                self.assertIn("vale", said)
+                self.assertEqual("aviso: la mezcla: no se puede asegurar que no tenga clics, recortes: va en aac" in said, said_it, said)
+
     def test_without_montaje_it_fails(self):
         with mock.patch.dict(sys.modules, {"montaje": None}):
             self.fails([self.brief(), "una", self.healthy(), "--video", "i", "--borrador", "b"], "imagen: no se ha podido mirar")

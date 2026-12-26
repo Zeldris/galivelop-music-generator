@@ -500,8 +500,8 @@ def audio_problems(path, piece):
     measures["marcas"] = marks
     try:
         said, measures["defectos"] = defectos.defect_problems(path, piece, raw, levels)
-    except (OSError, subprocess.CalledProcessError) as error:
-        said = [f"defectos: no se han podido mirar: {error}"]
+    except defectos.EXPECTED as error:
+        said = [defectos.failed(error)]
     found += said
     return found, measures
 
@@ -630,6 +630,9 @@ def main(argv=None):
             encargo.say(f"  aviso: la familia {piece['familia']} no está calibrada: umbrales comunes")
     except ValueError:
         pass                                 # ya está entre los fallos, con su motivo
+    blind = measures.get("voz", {}).get("defectos_mezcla", {}).get("sin_mirar")
+    if blind:                                # no es un fallo, pero un «vale» a secas diría que se ha mirado
+        encargo.say(f"  aviso: la mezcla: no se puede asegurar que no tenga {', '.join(blind['defectos'])}: {blind['motivo']}")
     for line in found:
         encargo.say(f"  {line}")
     if not found:

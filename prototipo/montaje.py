@@ -14,10 +14,10 @@ import tempfile
 from array import array
 from concurrent.futures import ThreadPoolExecutor
 from itertools import accumulate
-from operator import mul
 from pathlib import Path
 
 import defectos
+from defectos import dot
 
 RATE = 8000                     # Hz a los que se comparan las ondas; el ruido del AAC, que está arriba, se queda fuera
 HIGH_RATE, HIGH_HZ = 48000, 4000        # lo que se queda fuera se mira aparte, solo por su energía
@@ -42,16 +42,15 @@ SPEECH_BELOW, SPEECH_S, BRIDGE = 25, 0.25, 1.5     # habla: lo que no está 25 d
 LENGTH_S = 0.1                  # s que la mezcla puede acabar antes o después que la música
 FROM_ZERO = "async=1:first_pts=0" # si la pista empieza tarde dentro del archivo, el hueco es silencio
 
+LOSSLESS = ("flac", "alac", "wavpack", "tta", "ape", "mlp", "truehd", "wmalossless")     # y los `pcm_`, salvo los que comprimen
+LOSSY_PCM = ("pcm_alaw", "pcm_mulaw", "pcm_vidc")
+BLURRED = ("clics", "recortes", "microcortes")       # lo que se borra al comprimir con pérdidas o al cambiar de frecuencia
+
 WIDTH = 480                     # ancho al que se comparan los fotogramas
 SSIM_MIN = 0.98                 # parecido mínimo de un fotograma: recodificado, 0,991 el peor; corrido uno donde se mueve, hasta 0,45
 TILE = 8                        # lado de los trozos (a 480 de ancho) en que se mide la diferencia: un cambio pequeño no se pierde en la media
 LATE_FRAMES = 0.75              # fotogramas que uno puede verse antes o después: menos de uno, y más que los 21 ms de relleno del AAC a 30 por segundo
 TILE_MAX = 16                   # niveles de diferencia media de un trozo: recodificado, 3 como mucho; otra imagen, unos 200
-
-
-def dot(x, y):
-    """El producto escalar; `math.sumprod` (Python 3.12) es varias veces más rápido."""
-    return math.sumprod(x, y) if hasattr(math, "sumprod") else sum(map(mul, x, y))
 
 
 class Unreadable(Exception):
@@ -331,17 +330,33 @@ def voice_problems(music, voice, mixed, asked_lu, accepted_lu=None, voice_from=0
     return found + [line for line in more if line not in found], measures | defects
 
 
+def unseen(codec, rate):
+    """Lo que no se puede asegurar de una mezcla por cómo está guardada, y el porqué; None si se ve todo."""
+    reasons = []
+    if codec in LOSSY_PCM or not (codec.startswith("pcm_") or codec in LOSSLESS):
+        reasons.append(f"va en {codec}, que comprime con pérdidas")
+    if rate != defectos.RATE:
+        reasons.append(f"está a {rate} Hz y se mira a {defectos.RATE}")
+    return {"defectos": list(BLURRED), "motivo": f"{' y '.join(reasons)}: eso los borra o los suaviza"} if reasons else None
+
+
 def mix_defects(mixed, silences):
-    """Los clics, recortes, microcortes, fase y canal mudo de la mezcla (GVMG-30)."""
+    """Los clics, recortes, microcortes, fase y canal mudo de la mezcla (GVMG-30); en `sin_mirar`, los que ahí no se pueden asegurar."""
     # A la mitad de volumen: los picos con que el AAC pasa de 0 dBFS se recortarían al pasarlos a enteros, y ese recorte no es de la mezcla.
     chain = f"aresample={defectos.RATE}:{FROM_ZERO},aformat=sample_fmts=flt:channel_layouts=stereo,volume=0.5"
+    measures = {}
     try:
-        stream("la mezcla", mixed, "audio")
+        track = stream("la mezcla", mixed, "audio", "stream=codec_name,sample_rate")["streams"][0]
+        blind = unseen(track.get("codec_name", "un códec desconocido"), int(track.get("sample_rate", 0)))
+        if blind:
+            measures["sin_mirar"] = blind
         raw = run("ffmpeg", "-v", "error", "-nostdin", "-i", str(mixed), "-map", "0:a:0", "-af", chain, "-f", "s24le", "-", text=False).stdout
+        found, seen = defectos.common_problems(raw, silences)
     except Unreadable as error:
         return [str(error)], {}
-    found, measures = defectos.common_problems(raw, silences)
-    return [f"la mezcla: {line}" for line in found], {"defectos_mezcla": measures}
+    except defectos.EXPECTED as error:
+        found, seen = [defectos.failed(error)], {}
+    return [f"la mezcla: {line}" for line in found], {"defectos_mezcla": seen | measures}
 
 
 def voice_checks(music, voice, mixed, asked_lu, accepted_lu, voice_from):

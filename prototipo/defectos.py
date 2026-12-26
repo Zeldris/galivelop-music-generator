@@ -9,6 +9,7 @@ import operator
 import re
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 
 RATE, FRAME_BYTES, LSB = 48000, 6, 2 ** -23
 BLOCK = RATE // 100                          # las potencias se suman cada 10 ms
@@ -16,10 +17,17 @@ SIDES = ("izquierdo", "derecho")
 
 CLICK_DB, CLICK_FLOOR_DB = 32, 60            # la tercera diferencia frente a la de su alrededor, y nunca frente a menos de T − 60
 CLICK_N, NEAR_N = 8, 12                      # trozos de 8 muestras y, a cada lado, 12 (2 ms) sin el pegado
+WIDE_N, WIDE_DB = 90, 37                     # y frente a la mediana de los 15 ms de cada lado, que otro clic pegado no puede subir
+TAIL_N = WIDE_N + 128                        # esa mediana no se mira en los últimos 36 ms: un AAC rellena ahí hasta 1.024 muestras tras cortar el sonido
+TRAIN = (13, 50, 4)                          # ni si de 26 a 100 ms, a un lado, hay 4 tramos de 2 ms con la mitad de fuerza: es el timbre (una onda cuadrada)
+CORNER_DB, ENTER_DB, ENTER_N = 4, 4, 30      # una nota que entra dobla la onda sin romperla: ver `is_entry`
 CLICK_APART_S = 0.01                         # dos aciertos más juntos son el mismo clic
 SAME = 2.5 * LSB                             # «iguales»: ±2 del bit 24
 CLIP_N, CLIP_OVER = 5, 0.5                   # muestras planas seguidas por encima de esta parte del pico de su canal
 HOLD_N, HOLD_DB, HOLD_AROUND = 48, 30, 96    # microcorte: 1 ms quieto con sonido por encima de T − 30 en los 2 ms de cada lado
+CUT_N, CUT_AROUND = 48, 480                  # y cortado a los dos lados más de golpe que un fundido de 1 ms hasta el pico de sus 10 ms
+RINGING, RINGING_N = 0.02, 40                # o que uno de 0,83 ms desde que pasa del 2 %: antes puede ir el rizado de un cambio de frecuencia
+ASKED_PART, ASKED_EDGE_S = 0.9, 0.01         # el tramo quieto es un silencio pedido si cubre esta parte de él, o si empieza o acaba con él
 EDGE_DB = 20
 PHASE_DB, BASS_DB = (2.5, 6), (1, 3)         # lo que se puede perder al sumar a mono: en todo y en 1 s
 SOUND_DB = 20                                # fase y graves solo se miran donde suena por encima de T − 20
@@ -28,10 +36,31 @@ MUTE_DB, OTHER_DB, MUTE_N = 36, 25, 20       # un canal bajo T − 36 con el otr
 SEAM_CLICK_S, SEAM_DROP_DB, SEAM_HOLE_DB = 0.005, 12, 20
 SEAM_N = 5                                   # los 50 ms de cada lado de la unión, en pasos de 10 ms
 SEAM_AROUND = (0.3, 1.0)
+EXPECTED = (OSError, subprocess.SubprocessError, ValueError, ArithmeticError, LookupError, MemoryError, RuntimeError)     # lo que puede fallar al mirar
 
 
 def db(power):
     return 10 * math.log10(power) if power > 0 else -200.0
+
+
+def tidy(decibels):
+    """Con un decimal y sin `-0.0`."""
+    return round(decibels, 1) + 0.0
+
+
+def dot(x, y):
+    """El producto escalar; `math.sumprod` (Python 3.12) es varias veces más rápido."""
+    return math.sumprod(x, y) if hasattr(math, "sumprod") else sum(map(operator.mul, x, y))
+
+
+def failed(error):
+    """El fallo que se dice cuando algo de `EXPECTED` no deja mirar los defectos: de una orden, la última línea de su error."""
+    lines = (getattr(error, "stderr", None) or b"").decode(errors="replace").strip().splitlines()
+    if lines:
+        reason = lines[-1][:200]
+    else:
+        reason = "no hay memoria" if isinstance(error, MemoryError) else str(error) or type(error).__name__
+    return f"defectos: no se han podido mirar: {reason}"
 
 
 def at(second):
@@ -60,7 +89,7 @@ def derivatives(raw):
 
 
 def block_sums(a, b):
-    return [math.sumprod(a[k:k + BLOCK], b[k:k + BLOCK]) for k in range(0, len(a), BLOCK)]
+    return [dot(a[k:k + BLOCK], b[k:k + BLOCK]) for k in range(0, len(a), BLOCK)]
 
 
 def running(values):
@@ -84,20 +113,55 @@ class Sound:
         return self.total * 10 ** (-decibels / 10)
 
 
+def is_entry(peak, one, k):
+    """¿Es el trozo `k` el arranque de una nota, y no un clic? Lo que entra desde (casi) nada, como un bombo sin ataque, dobla la onda: su tercera
+    diferencia no pasa de la pendiente que trae. Un escalón la dobla, y una muestra suelta la triplica. Lo de antes se mira a 5 ms: puede llevar rampa."""
+    after = max(map(abs, one[(k + 2) * CLICK_N:(k + 2 + NEAR_N) * CLICK_N]), default=0.0)
+    before = max(map(abs, one[max(k - WIDE_N, 0) * CLICK_N:max(k - ENTER_N, 0) * CLICK_N]), default=0.0)
+    return peak <= after * 10 ** (CORNER_DB / 20) and after >= before * 10 ** (ENTER_DB / 20)
+
+
+def is_timbre(tops, block):
+    """¿Se repite este pico, más allá de lo que dura una ráfaga de clics? `tops` es el mayor de cada 2 ms."""
+    near, far, least = TRAIN
+    sides = tops[max(block - far, 0):max(block - near, 0)], tops[block + near:block + far]
+    return any(sum(value >= tops[block] / 2 for value in side) >= least for side in sides)
+
+
+def middle(values):
+    """La mediana, la de abajo si son pares."""
+    return sorted(values)[(len(values) - 1) // 2] if values else 0.0
+
+
 def click_hits(channels, floor):
-    """([(segundo, canal)], los dB del peor trozo): donde la tercera diferencia sobresale de la de sus dos lados."""
-    hits, worst = [], 0.0
-    for c, (_, _, three) in enumerate(channels):
+    """([(segundo, canal)], los dB del peor trozo frente a los 2 ms y frente a los 15 ms): donde la tercera diferencia sobresale de sus dos lados."""
+    hits, worst = set(), [0.0, 0.0]
+    for c, (_, one, three) in enumerate(channels):
         absolute = map(abs, three + [0.0] * (-len(three) % CLICK_N))
         peaks = list(map(max, *[absolute] * CLICK_N))
         padded = [0.0] * (NEAR_N + 1) + peaks + [0.0] * (NEAR_N + 1)
         around = list(map(max, *(itertools.islice(padded, k, None) for k in range(NEAR_N))))          # el mayor de cada 12 seguidos
         near = map(max, around, itertools.islice(around, NEAR_N + 3, None), itertools.repeat(floor))
-        scores = list(map(operator.truediv, peaks, near))
-        worst = max(worst, max(scores, default=0.0))
-        limit = 10 ** (CLICK_DB / 20)
-        hits += [(k * CLICK_N / RATE, c) for k, score in enumerate(scores) if score >= limit]
-    return sorted(hits), 20 * math.log10(worst) if worst > 0 else 0.0
+        close = enumerate(map(operator.truediv, peaks, near))
+        wide = []                                    # solo el mayor de cada 2 ms: con todos se tardaría doce veces más
+        tops = [max(peaks[start:start + NEAR_N]) for start in range(0, len(peaks), NEAR_N)]
+        for block, peak in enumerate(tops):
+            if peak > floor:
+                k = peaks.index(peak, block * NEAR_N)
+                if k >= len(peaks) - TAIL_N:
+                    break
+                sides = peaks[max(k - 1 - WIDE_N, 0):max(k - 1, 0)], peaks[k + 2:k + 2 + WIDE_N]
+                wide.append((k, peak / max(*map(middle, sides), floor)))
+        for which, (scores, limit) in enumerate(((close, CLICK_DB), (wide, WIDE_DB))):
+            limit = 10 ** (limit / 20)
+            for k, score in scores:
+                if score >= limit:
+                    if is_entry(peaks[k], one, k) or which and is_timbre(tops, k // NEAR_N):
+                        continue
+                    hits.add((k * CLICK_N / RATE, c))
+                if score > worst[which]:
+                    worst[which] = score
+    return sorted(hits), [tidy(20 * math.log10(score)) if score > 0 else 0.0 for score in worst]
 
 
 def events(hits, apart):
@@ -129,7 +193,7 @@ def clicks(sound):
         side, first = where(found)
         many = "un clic" if len(found) == 1 else f"{len(found)} clics"
         problems = [f"clics: {many}{side}, {'' if len(found) == 1 else 'el primero '}{first}"]
-    return problems, {"clic_db": round(worst, 1)}
+    return problems, {"clic_db": worst[0], "clic_15ms_db": worst[1]}
 
 
 def held_runs(one):
@@ -138,8 +202,25 @@ def held_runs(one):
     return [(max(run.start() - 1, 0), run.end() - max(run.start() - 1, 0)) for run in re.finditer(rb"\x01+", flags)]
 
 
+def is_cut(side):
+    """¿Se corta aquí el sonido de golpe? `side` va desde el corte hacia fuera. Con un fundido, ninguna muestra pasa de la rampa; cortado a pelo, la primera
+    ya pasa, salvo en un cruce por cero de un grave de menos de unos 150 Hz, que baja más despacio que la rampa."""
+    peak = max(map(abs, side))
+    first = next(k for k, value in enumerate(side) if abs(value) >= RINGING * peak)
+    return (any(abs(value) * CUT_N > peak * k for k, value in enumerate(side[:CUT_N], 2))
+            or any(abs(value) > peak * (RINGING + k / RINGING_N) for k, value in enumerate(side[first:first + RINGING_N], 2)))
+
+
+def is_asked(begins, ends, begin, end):
+    """¿Es el tramo quieto de `begins` a `ends` el silencio pedido de `begin` a `end`, o lo que la voz deja de él?"""
+    inside = begins >= begin - ASKED_EDGE_S and ends <= end + ASKED_EDGE_S
+    edge = begins <= begin + ASKED_EDGE_S or ends >= end - ASKED_EDGE_S
+    return inside and edge or min(ends, end) - max(begins, begin) >= ASKED_PART * (end - begin)
+
+
 def stillness(sound, silences=()):
-    """Recortes y microcortes: los dos salen de las muestras que no cambian. Un silencio a `cero` del Encargo no es un microcorte."""
+    """Recortes y microcortes: los dos salen de las muestras que no cambian. El silencio a `cero` que pide el Encargo no es un microcorte,
+    pero sí uno más corto que caiga dentro: encima puede sonar la voz. Si la voz acaba o entra a mitad, lo que queda llega a un borde del silencio."""
     asked = [(s["desde_s"], s["hasta_s"]) for s in silences if s["tipo"] == "cero"]
     flats, holds, longest_flat, longest_hold = [], [], 0, 0
     loud = sound.under(HOLD_DB)
@@ -155,8 +236,11 @@ def stillness(sound, silences=()):
                     flats.append(((first + run.start()) / RATE, c, size))
             before = samples[max(first - HOLD_AROUND, 0):first]
             after = samples[first + count:first + count + HOLD_AROUND]
-            if before and after and min(math.sumprod(side, side) / len(side) for side in (before, after)) > loud:
-                if any(first / RATE < end and (first + count) / RATE > begin for begin, end in asked):
+            if before and after and min(dot(side, side) / len(side) for side in (before, after)) > loud:
+                begins, ends = first / RATE, (first + count) / RATE
+                if any(is_asked(begins, ends, *silence) for silence in asked):
+                    continue
+                if not (is_cut(samples[max(first - CUT_AROUND, 0):first][::-1]) and is_cut(samples[first + count:first + count + CUT_AROUND])):
                     continue
                 longest_hold = max(longest_hold, count)
                 if count >= HOLD_N:
@@ -175,32 +259,39 @@ def stillness(sound, silences=()):
 
 
 def mono_loss(sound, powers, limits):
-    """(dB que se pierden en todo, el peor en 1 s, los segundos de las ventanas que pasan el máximo), solo donde suena."""
+    """(dB que se pierden en todo, el peor en 1 s, los segundos de las ventanas que pasan el máximo, el segundo en que empieza), solo donde suena.
+
+    Empieza en los primeros 10 ms de la primera ventana mala que suenan y pierden más del máximo: la ventana puede empezar casi 1 s antes."""
     left, right, cross = (running(values) for values in powers)
     sizes, sound_over = running(sound.sizes), sound.under(SOUND_DB)
 
-    def lost(first, end):
+    def lost(first, end, sound_over=sound_over):
         stereo = (left[end] - left[first] + right[end] - right[first]) / 2
         mono = (left[end] - left[first] + right[end] - right[first] + 2 * (cross[end] - cross[first])) / 4
-        if stereo <= sound_over * (sizes[end] - sizes[first]):
+        if stereo <= max(sound_over * (sizes[end] - sizes[first]), 1e-20):
             return 0.0
         return min(-db(max(mono, 0.0) / stereo), 99.0)
 
     count = len(sound.sizes)
     span = min(RATE // BLOCK, count)
     windows = [lost(t, t + span) for t in range(count - span + 1)]
-    return lost(0, count), max(windows), [t * BLOCK / RATE for t, loss in enumerate(windows) if loss > limits[1]]
+    over = [t for t, loss in enumerate(windows) if loss > limits[1]]
+    blocks, limit = (range(over[0], over[0] + span), limits[1]) if over else (range(count), limits[0])
+    first = next((t for t in blocks if lost(t, t + 1) > limit), blocks[0])
+    if first and lost(first - 1, first, 0.0) > limit:
+        first -= 1                                   # ya empezaba en el de antes, aunque entrando aún no sonara
+    return lost(0, count), max(windows), [t * BLOCK / RATE for t in over], first * BLOCK / RATE
 
 
 def mono_problems(sound, powers, limits, name, part):
-    total, worst, over = mono_loss(sound, powers, limits)
+    total, worst, over, first = mono_loss(sound, powers, limits)
     problems = []
     if total > limits[0]:
-        problems = [f"{name}: al sumar a mono se pierden {total:.1f} dB{part} en todo el audio (máximo {limits[0]:g}), {at(over[0] if over else 0)}"]
+        problems = [f"{name}: al sumar a mono se pierden {total:.1f} dB{part} en todo el audio (máximo {limits[0]:g}), {at(first)}"]
     elif over:
         found = events([(second, 0) for second in over], 1)
-        problems = [f"{name}: al sumar a mono se pierden {worst:.1f} dB{part} en 1 s (máximo {limits[1]:g}), {several(found)}{at(over[0])}"]
-    return problems, {f"{name}_db": [round(total, 1), round(worst, 1)]}
+        problems = [f"{name}: al sumar a mono se pierden {worst:.1f} dB{part} en 1 s (máximo {limits[1]:g}), {several(found)}{at(first)}"]
+    return problems, {f"{name}_db": [tidy(total), tidy(worst)]}
 
 
 def phase(sound):
@@ -231,12 +322,13 @@ def mute(sound):
 
 
 def edges(sound, final):
+    """La primera y la última muestra. En un bucle no se juzgan: suenan pegadas, y de esa unión se ocupa `seam`."""
     limit = math.sqrt(sound.under(EDGE_DB))
     problems, levels = [], []
     for name, index, second in (("empieza", 0, 0), ("acaba", -1, sound.count / RATE)):
         value = max(abs(channel[0][index]) for channel in sound.channels)
-        levels.append(round(max(db(value * value / sound.total), -200.0), 1))
-        if value > limit and not (name == "acaba" and final == "bucle"):
+        levels.append(tidy(max(db(value * value / sound.total), -200.0)))
+        if value > limit and final != "bucle":
             side = [c for c in (0, 1) if abs(sound.channels[c][0][index]) > limit]
             side = f" en el canal {SIDES[side[0]]}" if len(side) == 1 else ""
             problems.append(f"borde: {name} con un chasquido{side}, la muestra está a {levels[-1]:.0f} dB de T (máximo −{EDGE_DB}), {at(second)}")
@@ -246,43 +338,48 @@ def edges(sound, final):
 def seam(sound, piece, levels):
     """El bucle con el final pegado al principio: un clic, una banda que cae o un hueco en la unión."""
     length = sound.count / RATE
-    silences, reach = piece["silencios"], min(length, piece["segundos"])
-    if any(s["desde_s"] <= 1e-6 or (s["desde_s"] < length and s["hasta_s"] >= reach - 1e-6) for s in silences):
-        return [], {}                                # el borde es un silencio declarado: no hay unión que oír
     side = min(sound.count, round(SEAM_AROUND[1] * RATE))
-    if side < (SEAM_AROUND[0] + 0.1) * RATE:
-        return [f"costura: el bucle dura {length:.2f} s, muy poco para mirar la unión, {at(length)}"], {}
-    head, tail = sound.raw[:side * FRAME_BYTES], sound.raw[-side * FRAME_BYTES:]
-    joined = derivatives(tail + head)
+    joined = derivatives(sound.raw[-side * FRAME_BYTES:] + sound.raw[:side * FRAME_BYTES])
     problems, measures = [], {}
 
     hits, _ = click_hits(joined, max(math.sqrt(sound.under(CLICK_FLOOR_DB)), 1e-12))
     if any(abs(second - side / RATE) <= SEAM_CLICK_S for second, _ in hits):
         problems.append(f"costura: hay un clic en la unión, {at(length)}")
 
+    silences, reach = piece["silencios"], min(length, piece["segundos"])
+    if any(s["desde_s"] <= 1e-6 or (s["desde_s"] < length and s["hasta_s"] >= reach - 1e-6) for s in silences):
+        return problems, {}                          # el borde es un silencio declarado: que caiga o que haya un hueco es lo pedido
+    if side < (SEAM_AROUND[0] + 0.1) * RATE:
+        return problems + [f"costura: el bucle dura {length:.2f} s, muy poco para mirar la unión, {at(length)}"], {}
+
     before, after = levels.mean(levels.count - SEAM_N, levels.count), levels.mean(0, SEAM_N)
     drop = max((db((b + levels.floor) / (a + levels.floor)) for k, (b, a) in enumerate(zip(before, after)) if not levels.masked(k, before)), default=0.0)
-    measures["caida_db"] = round(drop, 1)
+    measures["caida_db"] = tidy(drop)
     if drop >= SEAM_DROP_DB:
         problems.append(f"costura: en la unión el sonido cae {drop:.0f} dB de golpe (máximo {SEAM_DROP_DB}), {at(length)}")
 
     def mean(first_s, end_s):
         """La potencia de un tramo, contado en segundos desde la unión."""
         first, end = (min(max(side + round(second * RATE), 0), 2 * side) for second in (first_s, end_s))
-        return sum(math.sumprod(channel[0][first:end], channel[0][first:end]) for channel in joined) / 2 / max(end - first, 1)
+        return sum(dot(channel[0][first:end], channel[0][first:end]) for channel in joined) / 2 / max(end - first, 1)
 
     around = min(mean(-SEAM_AROUND[1], -SEAM_AROUND[0]), mean(*SEAM_AROUND))
     hole = db(around) - db(mean(-0.05, 0.05)) if around > 0 else 0.0
-    measures["hueco_db"] = round(hole, 1)
+    measures["hueco_db"] = tidy(hole)
     if hole >= SEAM_HOLE_DB:
         problems.append(f"costura: en la unión hay un hueco, {hole:.0f} dB por debajo de lo que suena a sus lados (máximo {SEAM_HOLE_DB}), {at(length)}")
     return problems, {"costura": measures}
 
 
-def gather(results):
+def gather(looks):
+    """Todo lo que sale de las medidas; la que no se puede hacer es un fallo más, y no calla los de las otras."""
     found, measures = [], {}
-    for problems, measured in results:
-        found += problems
+    for look in looks:
+        try:
+            problems, measured = look()
+        except EXPECTED as error:
+            problems, measured = [failed(error)], {}
+        found += [line for line in problems if line not in found]
         measures.update(measured)
     return found, measures
 
@@ -295,7 +392,7 @@ def common_problems(raw, silences=()):
     if not raw.strip(b"\0"):
         return SILENT
     sound = Sound(raw)
-    return gather((clicks(sound), stillness(sound, silences), phase(sound), mute(sound)))
+    return gather((partial(clicks, sound), partial(stillness, sound, silences), partial(phase, sound), partial(mute, sound)))
 
 
 def defect_problems(path, piece, raw, levels):
@@ -305,7 +402,8 @@ def defect_problems(path, piece, raw, levels):
     with ThreadPoolExecutor(2) as pool:                  # los graves van por su ffmpeg mientras se mira lo demás
         sound = Sound(raw)
         low = pool.submit(bass, sound)
-        results = [clicks(sound), stillness(sound, piece["silencios"]), edges(sound, piece["final"]), phase(sound), low.result(), mute(sound)]
-    if piece["final"] == "bucle":
-        results.append(seam(sound, piece, levels))
-    return gather(results)
+        looks = [partial(clicks, sound), partial(stillness, sound, piece["silencios"]), partial(edges, sound, piece["final"]), partial(phase, sound),
+                 low.result, partial(mute, sound)]
+        if piece["final"] == "bucle":
+            looks.append(partial(seam, sound, piece, levels))
+        return gather(looks)

@@ -1,8 +1,12 @@
 """Pruebas de los defectos de sonido (defectos.py, GVMG-30): cada uno con un audio que lo tiene y otro sano parecido."""
+import json
 import math
+import random
+import subprocess
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -68,6 +72,57 @@ class Clicks(Case):
     def test_several(self):
         self.one(self.clicked(0.7, 1.5, 2.2), "3 clics", "el primero en 0.7 s")
 
+    def test_clicks_that_hide_each_other(self):
+        for count in (2, 20):
+            with self.subTest(count):
+                self.one(self.clicked(*(1.5 + k / 1000 for k in range(count))), "clics: un clic", "en 1.5 s")
+
+    def test_a_burst_of_noise(self):
+        dice = random.Random(1)
+        for seconds in (0.002, 0.005):
+            with self.subTest(seconds):
+                wave = tone(3)
+                for k in range(at(1), at(1 + seconds)):
+                    wave[k] += dice.uniform(-0.2, 0.2)
+                self.one(said(defectos.clicks, pack(wave)), "clics: un clic", "en 1 s")
+
+    def test_a_hole_too_short_for_a_microcut(self):
+        for samples in (20, 40, 47):
+            with self.subTest(samples):
+                wave = tone(3)
+                wave[at(1.001):at(1.001) + samples] = [0.0] * samples
+                self.one(said(defectos.clicks, pack(wave)), "clics: un clic", "en 1 s")
+
+    def test_a_square_wave_is_a_timbre(self):
+        square = [0.0] * at(2)
+        for n in range(1, 16000 // 55, 2):
+            square = [v + 0.3 / n * math.sin(2 * math.pi * 55 * n * k / RATE) for k, v in enumerate(square)]
+        self.assertEqual(said(defectos.clicks, pack([v * min(1, k / 480, (at(2) - 1 - k) / 480) for k, v in enumerate(square)])), [])
+
+    def kick(self, attack, bed, cut=False):
+        """Bombos de 150 a 50 Hz en fase cero, con `attack` muestras de rampa, sobre un acorde de fuerza `bed`; `cut`, uno se corta a pelo por dentro."""
+        wave = [bed * v for v in music(3)]
+        for start in (0.5, 1.3, 2.1):
+            turn = 0.0
+            for k in range(at(0.4)):
+                value = 0.6 * math.sin(turn) * math.exp(-k / 5000) * min(1, k / attack if attack else 1, (at(0.4) - k) / 480)
+                turn += 2 * math.pi * (50 + 100 * math.exp(-k / 1500)) / RATE
+                if not (cut and start == 1.3 and k >= 4500):
+                    wave[at(start) + k] += value
+        return pack([v * min(1, k / 480, (len(wave) - 1 - k) / 480) for k, v in enumerate(wave)])
+
+    def test_a_kick_without_attack_is_not_a_click(self):
+        for attack in (0, 24, 48, 96):
+            for bed in (0, 0.2):
+                with self.subTest(attack=attack, bed=bed):
+                    raw = self.kick(attack, bed)
+                    self.assertEqual(said(defectos.clicks, raw) + said(defectos.stillness, raw), [])
+
+    def test_a_kick_cut_inside_is(self):
+        for bed in (0, 0.2):
+            with self.subTest(bed):
+                self.one(said(defectos.clicks, self.kick(48, bed, cut=True)), "clics: un clic", "en 1.39 s")
+
 
 class Stillness(Case):
     def clipped(self, limit, volume):
@@ -97,7 +152,34 @@ class Stillness(Case):
 
     def test_dropout(self):
         self.one(self.dropout(96), "microcorte", "2.0 ms", "en 1 s")
-        self.assertEqual(self.dropout(40), [])
+        self.assertEqual(self.dropout(40), [])           # más corto, lo ve `clicks`
+        self.one(self.dropout(49), "microcorte", "en 1 s")
+
+    def staccato(self, enter, leave, freq=220):
+        """Notas de 0,15 s con 100 ms a cero entre una y otra."""
+        note = [0.3 * math.sin(2 * math.pi * freq * k / RATE + 1) * min(1, k / enter if enter else 1, (at(0.15) - k) / leave if leave else 1)
+                for k in range(at(0.15))]
+        return said(defectos.stillness, pack((note + [0.0] * at(0.1)) * 6))
+
+    def test_notes_with_a_fade_are_not_microcuts(self):
+        for freq in (50, 220, 1000):
+            for ms in (2, 5, 20):
+                with self.subTest(freq=freq, ms=ms):
+                    self.assertEqual(self.staccato(ms * 48, ms * 48, freq), [])
+
+    def test_only_cut_at_both_sides_is_a_microcut(self):
+        self.assertEqual(self.staccato(0, 96), [])
+        self.assertEqual(self.staccato(96, 0), [])
+        for freq in (50, 220, 1000):
+            with self.subTest(freq):
+                self.one(self.staccato(0, 0, freq), "microcorte: la onda se queda quieta 100", "5 veces, la primera en 0.15 s")
+
+    def test_a_microcut_that_went_through_another_rate(self):
+        wave = add(*(tone(3, freq, 0.12) for freq in (217.3, 331.7, 1013.9)))
+        wave[at(1):at(1.02)] = [0.0] * at(0.02)
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-f", "s24le", "-ar", "48000", "-ac", "2", "-i", "-", "-af", "aresample=44100,aresample=48000",
+                              "-f", "s24le", "-"], input=pack(wave), capture_output=True, check=True).stdout
+        self.one(said(defectos.stillness, raw), "microcorte", "en 1 s")
 
     def test_digital_silence_next_to_an_entry(self):
         for fade in (0.01, 0):
@@ -111,6 +193,12 @@ class Stillness(Case):
         for other in ([], [asked[0] | {"tipo": "cola"}], [asked[0] | {"desde_s": 1.6, "hasta_s": 2}]):
             with self.subTest(other):
                 self.one(defectos.stillness(defectos.Sound(raw), other)[0], "microcorte: la onda se queda quieta 500", "en 1 s")
+
+    def test_a_hole_inside_a_longer_silence_is_a_microcut(self):
+        wave = tone(3)                                   # la voz, que sigue sonando mientras la música calla
+        wave[at(1):at(1.02)] = [0.0] * at(0.02)
+        asked = [{"desde_s": 0, "hasta_s": 2.5, "tipo": "cero"}]
+        self.one(defectos.stillness(defectos.Sound(pack(wave)), asked)[0], "microcorte: la onda se queda quieta 20.0 ms", "en 1 s")
 
 
 class Edges(Case):
@@ -127,6 +215,7 @@ class Edges(Case):
         end = [a * min(1, k / 480) for k, a in enumerate(crest)]
         self.one(self.edges(end), "borde: acaba", "en 1 s")
         self.assertEqual(self.edges(end, "bucle"), [])
+        self.assertEqual(self.edges(fade, "bucle"), [])
         self.one(self.edges(tone(1), right=end), "en el canal derecho")
 
 
@@ -140,7 +229,17 @@ class Phase(Case):
         wave = tone(12)
         right = list(wave)
         right[at(5):at(6)] = [-v for v in wave[at(5):at(6)]]
-        self.one(said(defectos.phase, pack(wave, right)), "fase", "en 1 s (máximo 6)", "en 4.")
+        self.one(said(defectos.phase, pack(wave, right)), "fase", "en 1 s (máximo 6)", "en 5 s")
+
+    def test_one_second_of_antiphase_in_the_bass(self):
+        high, low = tone(12, 440, 0.2), tone(12, 50, 0.2)
+        right = [-v if at(5) <= k < at(6) else v for k, v in enumerate(low)]
+        self.one(said(defectos.bass, pack(add(high, low), add(high, right))), "graves", "en 1 s (máximo 3)", "en 5")
+
+    def test_no_minus_zero(self):
+        wave = tone(3, 50)
+        _, measures = defectos.common_problems(pack(wave))
+        self.assertNotIn("-0.0", json.dumps([measures, defectos.bass(defectos.Sound(pack(wave)))[1]]))
 
     def test_bass_only(self):
         low, high = tone(3, 50, 0.1), tone(3, 440, 0.3)
@@ -185,11 +284,13 @@ def music(seconds):
 
 class Seam(Case):
     def seam(self, wave, **changes):
+        """(todos los fallos de defectos, medidas); lo demás que diga el comprobador no viene a cuento."""
         name = f"bucle-{self.id()}-{len(list(Path(shared.FOLDER.name).iterdir()))}.wav"
         path = shared.write(name, [max(-8388608, min(8388607, round(v * 8388607))) for v in wave])
         piece = shared.bare(final="bucle", segundos=len(wave) / RATE, **changes)
-        found, measures = comprobador.audio_problems(path, piece)
-        return [line for line in found if line.startswith("costura")], measures["defectos"]
+        with mock.patch.object(defectos, "defect_problems", side_effect=defectos.defect_problems) as asked:
+            _, measures = comprobador.audio_problems(path, piece)
+        return defectos.defect_problems(*asked.call_args.args)[0], measures["defectos"]
 
     def crossfaded(self):
         source, fade = music(4.3), at(0.3)
@@ -201,6 +302,10 @@ class Seam(Case):
         found, measures = self.seam(self.crossfaded())
         self.assertEqual(found, [])
         self.assertLess(measures["costura"]["caida_db"], 12)
+
+    def test_a_loop_that_joins_at_a_crest_passes(self):
+        wave = [0.3 * math.cos(2 * math.pi * 220 * k / RATE) for k in range(at(4))]
+        self.assertEqual(self.seam(wave)[0], [])
 
     def test_cut_raw_has_a_click(self):
         self.one(self.seam(music(4))[0], "un clic en la unión", "en 4 s")
@@ -218,9 +323,11 @@ class Seam(Case):
     def test_a_declared_silence_on_an_edge_is_not_looked_at(self):
         for first, end in ((0, 0.5), (3.5, 4)):
             with self.subTest(first):
-                found, measures = self.seam(music(4), silencios=[{"desde_s": first, "hasta_s": end, "tipo": "cola"}])
+                asked = [{"desde_s": first, "hasta_s": end, "tipo": "cola"}]
+                found, measures = self.seam(tone(4, 220, 0.3, fade=0.3), silencios=asked)       # sin declararlo es un hueco
                 self.assertEqual(found, [])
                 self.assertNotIn("costura", measures)
+                self.one(self.seam(music(4), silencios=asked)[0], "costura: hay un clic en la unión", "en 4 s")
 
     def test_too_short_to_look(self):
         piece = {"final": "bucle", "segundos": 0.3, "silencios": []}
@@ -234,6 +341,33 @@ class Joined(Case):
         found, measures = comprobador.audio_problems(shared.write("con-clic.wav", wave), shared.piece())
         self.assertTrue(any("clics: un clic, en 2 s" in line for line in found), found)
         self.assertGreater(measures["defectos"]["clic_db"], 32)
+
+
+class Broken(Case):
+    """Lo que no se puede mirar es un fallo con su motivo, y no calla los demás."""
+
+    def test_one_look_that_fails_does_not_hide_the_others(self):
+        wave = tone(3)
+        wave[at(1)] += 0.2
+        for error, shown in ((ValueError("x"), "x"), (MemoryError(), "no hay memoria"), (IndexError("y"), "y"), (OSError("z"), "z"),
+                             (subprocess.CalledProcessError(1, ["ffmpeg", "orden larga"], stderr=b"una\notra: el motivo\n"), "otra: el motivo")):
+            with self.subTest(shown), mock.patch.object(defectos, "stillness", side_effect=error):
+                found, measures = defectos.common_problems(pack(wave))
+                self.assertEqual(found, ["clics: un clic, en 1 s", f"defectos: no se han podido mirar: {shown}"])
+                self.assertIn("fase_db", measures)
+
+    def test_the_checker_keeps_what_it_had_found(self):
+        path = shared.write("no-se-mira.wav", shared.samples(6, shared.HEALTHY))
+        piece = shared.piece(segundos=7)
+        before = comprobador.audio_problems(path, piece)[0]
+        self.assertTrue(before)
+        for error in (MemoryError(), ValueError("x"), subprocess.CalledProcessError(1, ["ffmpeg"], stderr=b"No such filter\n")):
+            with self.subTest(error), mock.patch.object(defectos, "Sound", side_effect=error):
+                self.assertEqual(comprobador.audio_problems(path, piece)[0], before + [defectos.failed(error)])
+
+    def test_without_sumprod(self):
+        with mock.patch.object(defectos, "math", mock.Mock(spec=["log10"])):
+            self.assertEqual(defectos.dot([1.0, 2.0], [3.0, 4.0]), 11.0)
 
 
 if __name__ == "__main__":
