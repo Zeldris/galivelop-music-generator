@@ -28,7 +28,7 @@ python3 prototipo/comprobador.py <encargo> <pieza> <audio.wav> [--huella-audio <
 | Pico | Pico real por encima de `pico_dbtp`, con 0,05 dB de holgura; mira también el último tramo de menos de 0,1 s; dice el segundo del primero |
 | Huecos | 0,5 s o más por debajo de L − 36, fuera de `silencios`, sin contar lo que hay por debajo de 20 Hz (se mide cada 10 ms: falla ya desde 0,49 s); en el tramo que se apaga en el último segundo antes de una `cola`, por debajo de L − 63. Con `final` cola, 1 s como mucho al final |
 | Silencio `cero` | Alguna muestra distinta de 0, con 0,02 s de holgura en cada borde; o no queda ninguna que mirar |
-| Silencio `cola` | Empieza algo dentro, el nivel resube más de 6 dB, o sus últimos 0,1 s pasan de L − 50 (con 0,02 s de holgura al final, salvo si acaba con el audio). Se mira solo lo que cae dentro del audio; si no queda nada, falla |
+| Silencio `cola` | Empieza algo dentro, el nivel resube más de 6 dB, o sus últimos 0,1 s pasan de L − 50 (con 0,02 s de holgura al final, salvo si acaba con el audio), o lo que suena se corta en seco antes de ella o dentro: el mismo límite que en `final`, sin mirar más atrás del silencio anterior. Se mira solo lo que cae dentro del audio; si no queda nada, falla |
 | Marca `ataque` | No hay un ataque a `margen_s` o menos; dice dónde está el más cercano. No lo es lo que queda tapado ni un fundido de entrada de 0,4 s o más |
 | Marca `cambio` | No hay ni un ataque, aunque sea leve, ni un cambio de nivel o de timbre a `margen_s` o menos: el punto donde más cambia tiene que caer dentro. Dentro de una `cola` no se recorta con ella. Si ahí empieza un silencio, basta el silencio |
 | Marca `sigue` | El nivel de los 3 s de después se aparta más de 1,5 dB del de los 3 s de antes |
@@ -58,7 +58,8 @@ Lo medido en las siete piezas aprobadas (2026-12-26), de donde salen los umbrale
   debajo de L − 63, 0,43 s.
 - **Huecos por canal:** no se miran; los mira GVMG-30. Con los mismos umbrales, P-ghffwg fallaría: su canal derecho lleva 0,55 s por debajo antes de los
   58,8 s (el izquierdo, 0,42 s; los dos juntos, 0,43 s). En las otras seis, 0,45 s como mucho.
-- **Dentro de una `cola`:** las dos de P-ghffwg resuben 0,2 y 0 dB (en 0,1 s, sin contar lo que no llega a L − 45).
+- **Dentro de una `cola`:** las dos de P-ghffwg resuben 0,2 y 0 dB (en 0,1 s, sin contar lo que no llega a L − 45), y los 0,1 s de antes de callar están a
+  L − 35,9 y L − 44,4.
 - **`final` cola:** los últimos 0,1 s de `entrada-1` y `cierre-8` están a L − 30,8 y L − 45,8; sus últimos 0,01 s, a L − 74 o menos, como los de las demás.
   Los 0,1 s de antes de callar están de L − 27,9 (`entrada-1`) a L − 44,6; en un corte en seco, a unos L − 3.
 

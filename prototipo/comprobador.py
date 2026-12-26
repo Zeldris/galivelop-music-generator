@@ -306,6 +306,13 @@ def swell(levels, first_s, end_s):
     return None
 
 
+def cut(levels, first_s, end_s):
+    """(segundo, nivel) de los TAIL_S de antes de callar del todo entre dos instantes, si es un corte en seco y no algo que se apaga; o None."""
+    last = max((t + 1 for t in range(round(first_s * PER_S), min(round(end_s * PER_S), levels.count)) if levels.level(t, t + 1) > -QUIET_DB), default=0)
+    level = levels.level(last - round(TAIL_S * PER_S), last)
+    return (last / PER_S, level) if level > -CUT_DB else None
+
+
 def silence_problems(piece, raw, levels, attacks):
     found = []
     length = len(raw) // FRAME_BYTES / RATE
@@ -338,6 +345,12 @@ def silence_problems(piece, raw, levels, attacks):
         level = db(power(raw, max(last - TAIL_S, first), last)) - levels.loud
         if level > -QUIET_DB:
             found.append(f"{where}: la cola no se ha apagado: acaba a {level:.0f} dB del volumen y tiene que bajar de −{QUIET_DB}, {at(last - TAIL_S)}")
+        elif last < length or piece["final"] != "cola":                       # la que acaba con el audio la mira `ending_problems`
+            before = max((other["hasta_s"] for other in piece["silencios"] if other["hasta_s"] <= first + 1e-6), default=0)
+            dry = cut(levels, before, last)
+            if dry:
+                found.append(f"{where}: antes de la cola de {first:g} a {end:g}, o dentro, la música se corta en seco: justo antes de callar está a "
+                             f"{dry[1]:.0f} dB del volumen (tiene que bajar de −{CUT_DB}), {at(dry[0])}")
     return found
 
 
@@ -412,11 +425,10 @@ def ending_problems(piece, raw, levels):
         if level > -QUIET_DB:
             found.append(f"final: pide cola y acaba sonando, a {level:.0f} dB del volumen (tiene que bajar de −{QUIET_DB}), {at(length)}")
             return found
-        last = max((t + 1 for t in range(levels.count) if levels.level(t, t + 1) > -QUIET_DB), default=0)
-        level = levels.level(last - round(TAIL_S * PER_S), last)
-        if level > -CUT_DB:
-            found.append(f"final: pide cola y se corta en seco: justo antes de callar está a {level:.0f} dB del volumen (tiene que bajar de −{CUT_DB}), "
-                         f"{at(last / PER_S)}")
+        dry = cut(levels, 0, length)
+        if dry:
+            found.append(f"final: pide cola y se corta en seco: justo antes de callar está a {dry[1]:.0f} dB del volumen (tiene que bajar de −{CUT_DB}), "
+                         f"{at(dry[0])}")
         return found
     edges = [("final", length - TAIL_S, length)]
     if piece["final"] == "bucle":

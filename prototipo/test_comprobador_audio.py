@@ -33,7 +33,10 @@ class Gaps(base.Audio):
         found, _ = comprobador.audio_problems(path, bare(segundos=4, silencios=quiet))
         self.assertEqual([line for line in found if "hueco" in line], [], found)
         hole = self.wav("hueco_antes", [tone(0, 1, 440, 0.2), tone(3, 4, 440, 0.2)], 4)
-        self.assertFails(hole, bare(segundos=4, silencios=quiet), "hueco", "0.79 s", "en 1.01 s")
+        found, _ = comprobador.audio_problems(hole, bare(segundos=4, silencios=quiet))
+        self.assertEqual(len(found), 2, found)                  # el hueco, y que lo de antes se corta en seco
+        self.assertIn("hueco: 0.79 s sin nada que se oiga fuera de los silencios, en 1.01 s", found)
+        self.assertRegex(found[1], r"silencios\[0\].*se corta en seco.*, en 1 s$")
 
     def test_only_the_last_second_before_a_tail_may_die_that_deep(self):
         path = self.wav("residuo", [tone(0, 1, 440, 0.2), tone(1, 4, 440, 0.0008), tone(5, 6, 440, 0.2)])
@@ -82,6 +85,20 @@ class Silences(base.Audio):
         path = self.wav("crecida", [swell])
         asked = bare(final="cola", silencios=[{"desde_s": 2, "hasta_s": 6, "tipo": "cola"}])
         self.assertFails(path, asked, "silencios[0]", "vuelve a crecer", "en 2.68 s")
+
+    def test_music_cut_dry_where_a_tail_starts_or_inside_it(self):
+        for cut in (1.8, 2, 2.4):
+            with self.subTest(cut):
+                path = self.wav(f"seco_{cut}", [tone(0, cut, 440, 0.1), tone(3, 4, 440, 0.1)], 4)
+                asked = bare(segundos=4, silencios=[{"desde_s": 2, "hasta_s": 3, "tipo": "cola"}])
+                self.assertFails(path, asked, "silencios[0]", "se corta en seco", f"en {cut:g} s")
+        dies = self.wav("se_apaga", [tone(0, 2.6, 440, 0.1, fall=(1.9, 2.5, 0.001)), tone(3, 4, 440, 0.1)], 4)
+        self.assertPasses(dies, bare(segundos=4, silencios=[{"desde_s": 2, "hasta_s": 3, "tipo": "cola"}]))
+
+    def test_a_cut_into_a_zero_silence_is_not_of_the_tail_after_it(self):
+        path = self.wav("cero_y_cola", [tone(0, 2, 440, 0.1), tone(3, 4, 440, 0.1)], 4)
+        quiet = [{"desde_s": 2, "hasta_s": 2.5, "tipo": "cero"}, {"desde_s": 2.5, "hasta_s": 3, "tipo": "cola"}]
+        self.assertPasses(path, bare(segundos=4, silencios=quiet))
 
     def test_the_next_note_may_come_in_the_edge_of_the_tail(self):
         path = self.wav("borde_cola", [tone(0, 1, 440, 0.2, fall=(0.5, 0.9, 0.02)), tone(2.985, 4, 440, 0.2)], 4)
