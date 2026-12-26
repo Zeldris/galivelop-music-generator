@@ -47,4 +47,4 @@ Fuera de la versión 1: umbrales por familia (GVMG-10), costura del bucle (GVMG-
 - [x] Los cuatro Encargos pasan `encargo.py comprobar`, y sus duraciones, volúmenes y picos cuadran con los de su entrega.
 - [x] Cada regla tiene un test que la rompe y comprueba el motivo.
 - [x] Revisado (2026-12-26: 7 medias y 6 leves, todas arregladas).
-- [ ] En `version/0.2.0` con el CI en verde.
+- [x] En `version/0.2.0` con el CI en verde (PR #8, `c2cef0d`).

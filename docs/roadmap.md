@@ -47,7 +47,7 @@ La validación determinista, que es la más importante. Todo lo demás se apoya 
 | ID | Tarea | Estado |
 |---|---|---|
 | GVMG-9 | Encargo con esquema versionado: familia, uso (solo o bajo voz), duración exacta, cola o bucle, volumen y marcas | hecho (2026-12-26) |
-| GVMG-28 | Comprobador único del audio terminado, aparte del código que lo toca: recibe archivo y Encargo y dice «vale» o qué falla y en qué segundo (formato, duración, volumen, pico, huecos, marcas, colas, distancia y desfase con la voz, imagen intacta, huellas y borrador vigente) (pedido por la persona, 2026-12-24) | pendiente |
+| GVMG-28 | Comprobador único del audio terminado, aparte del código que lo toca: recibe archivo y Encargo y dice «vale» o qué falla y en qué segundo (formato, duración, volumen, pico, huecos, marcas, colas, distancia y desfase con la voz, imagen intacta, huellas y borrador vigente) (pedido por la persona, 2026-12-24) | hecho (2026-12-26) |
 | GVMG-10 | Umbrales por familia; medidas que bloquean, separadas de la Puntuación que solo ordena | pendiente |
 | GVMG-30 | Defectos de sonido: clics, recortes, cortes al inicio y al final, fase, graves en mono y costura del bucle | pendiente |
 | GVMG-31 | Coherencia: tonalidad, tempo estable, Motivo presente, repetición excesiva, golpes en sus marcas y sitio para la voz | pendiente |

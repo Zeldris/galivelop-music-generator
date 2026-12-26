@@ -41,3 +41,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - `prototipo/relevo.py` (revisión del 2026-12-26, observaciones): `takes` e `inside` solo se prueban al tocar de verdad; el arpa, con fuerza 72, cruza la frontera entre dos capas de grabación. (GVMG-85)
 - `prototipo/taller.py` (revisión del 2026-12-25, leves): `check_folder` acepta como suyos nombres de `bases.py` que `taller.py` nunca escribe (`tiempos.json`, `-musica.wav`, `-golpe.wav`), y `--rehacer` los sustituiría;
   los archivos de marca están escritos en `make` y en `on_picture`; ningún test ejecuta `inside`, `on_picture` ni el rechazo por pico o volumen. (GVMG-84)
+- GVMG-28 (revisión del conjunto, 2026-12-26, leve): ningún test pasa por `main` del comprobador con el `montaje.py` real; falta uno de punta a punta con voz, mezcla, vídeo y borrador cortos.
+- GVMG-28 (revisión del conjunto, 2026-12-26, leve): los fallos de volumen, duración, formato, huellas y opciones que faltan no dicen el segundo; decirlo en la ficha o ponerlo.
+- GVMG-28 (revisión del conjunto, 2026-12-26): el comprobador no mira el sonido del `--video` ni avisa de ello. Una mezcla que deja en mono una música casi mono (lateral a −16 dB) pasa: decidir si toca aquí o a GVMG-30.
