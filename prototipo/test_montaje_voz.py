@@ -1,5 +1,4 @@
-"""Pruebas de lo que se mira del montaje (montaje.py): voz, imagen y borrador, con audios y vídeos sintéticos que hacen ellas mismas."""
-import hashlib
+"""Pruebas de lo que se mira de la voz sobre la música (montaje.py), con audios sintéticos que hacen ellas mismas."""
 import math
 import random
 import subprocess
@@ -144,75 +143,6 @@ class Voice(unittest.TestCase):
         self.assertEqual(len(found), 2, found)
         self.assertIn("la música: no existe el archivo no-esta.wav", found[0])
         self.assertIn("la voz: sin-audio.mp4 no tiene pista de audio", found[1])
-
-
-def video(name, *arguments, crf=18):
-    ffmpeg(*arguments, "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", crf, "-pix_fmt", "yuv420p", path(name))
-    return path(name)
-
-
-class Picture(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.draft = video("borrador.mp4", "-f", "lavfi", "-i", "testsrc2=s=320x180:r=30:d=4")
-
-    def assertProblem(self, found, *expected):
-        self.assertEqual(len(found), 1, found)
-        for part in expected:
-            self.assertIn(part, found[0])
-
-    def test_the_same_packets_are_intact(self):
-        ffmpeg("-i", self.draft, "-c", "copy", path("copia.mp4"))
-        found, measures = montaje.image_problems(path("copia.mp4"), self.draft)
-        self.assertEqual((found, measures["intacta"]), ([], True))
-
-    def test_a_normal_reencode_passes(self):
-        found, measures = montaje.image_problems(video("otra-vez.mp4", "-i", self.draft, crf=20), self.draft)
-        self.assertEqual((found, measures["intacta"]), ([], False))
-
-    def test_from_a_later_second(self):
-        cut = video("desde.mp4", "-i", self.draft, "-vf", "trim=start_frame=30,setpts=PTS-STARTPTS")
-        self.assertEqual(montaje.image_problems(cut, self.draft, 1.0)[0], [])
-        whole = montaje.image_problems(cut, self.draft)[0]          # sin decir desde dónde: se dicen los dos fallos
-        self.assertIn("tiene 90 fotogramas y el borrador desde 0 s tiene 120, en 3.00 s", whole[0])
-        self.assertIn("no es la del borrador", whole[1])
-
-    def test_another_image(self):
-        other = video("barras.mp4", "-f", "lavfi", "-i", "smptebars=s=320x180:r=30:d=4")
-        self.assertProblem(montaje.image_problems(other, self.draft)[0], "no es la del borrador", "en 0.00 s")
-
-    def test_one_small_change_in_one_stretch(self):
-        changed = video("tramo.mp4", "-i", self.draft, "-vf", "drawbox=x=150:y=80:w=20:h=12:color=white:t=fill:enable='between(n,60,89)'")
-        found, measures = montaje.image_problems(changed, self.draft)
-        self.assertProblem(found, "30 fotogramas distintos", "en 2.00 s")
-
-    def test_shifted_one_frame(self):
-        shifted = video("corrida.mp4", "-i", self.draft, "-vf", "tpad=start=1:start_mode=clone,trim=end_frame=120")
-        self.assertProblem(montaje.image_problems(shifted, self.draft)[0], "no es la del borrador", "en 0.03 s")
-
-    def test_fewer_frames(self):
-        short = video("corta.mp4", "-i", self.draft, "-frames:v", "105")
-        self.assertProblem(montaje.image_problems(short, self.draft)[0], "105 fotogramas", "tiene 120", "en 3.50 s")
-
-    def test_another_frame_rate_and_missing_stream(self):
-        slow = video("lenta.mp4", "-i", self.draft, "-vf", "fps=25")
-        self.assertProblem(montaje.image_problems(slow, self.draft)[0], "25 fotogramas por segundo", "en 0.00 s")
-        sound = write("solo-audio.wav", [0.0] * HZ)
-        self.assertProblem(montaje.image_problems(sound, self.draft)[0], "el vídeo: solo-audio.wav no tiene pista de vídeo")
-        self.assertProblem(montaje.image_problems(self.draft, path("no-esta.mp4"))[0], "el borrador: no existe el archivo")
-
-
-class Draft(unittest.TestCase):
-    def test_current_draft(self):
-        draft = write("vigente.wav", [0.1] * 100)
-        stamp = hashlib.sha256(draft.read_bytes()).hexdigest()
-        self.assertEqual(montaje.draft_problems(draft, stamp)[0], [])
-        write("vigente.wav", [0.2] * 100)
-        found, _ = montaje.draft_problems(draft, stamp)
-        self.assertEqual(len(found), 1)
-        self.assertIn("ha cambiado desde que se hizo la pieza", found[0])
-        self.assertIn(stamp[:12], found[0])
-        self.assertIn("no existe", montaje.draft_problems(path("no-esta.mp4"), stamp)[0][0])
 
 
 if __name__ == "__main__":

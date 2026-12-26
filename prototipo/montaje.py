@@ -33,6 +33,7 @@ LENGTH_S = 0.1                  # s que la mezcla puede acabar antes que la mús
 WIDTH = 480                     # ancho al que se comparan los fotogramas
 SSIM_MIN = 0.98                 # parecido mínimo de un fotograma: recodificado, 0,991 el peor; corrido uno donde se mueve, hasta 0,45
 TILES = "60:34"                 # trozos de 8x8 (a 480 de ancho) en que se mide la diferencia: un cambio pequeño no se pierde en la media
+LATE_FRAMES = 0.75              # fotogramas que uno puede verse antes o después: menos de uno, y más que los 21 ms de relleno del AAC a 30 por segundo
 TILE_MAX = 16                   # niveles de diferencia media de un trozo: recodificado, 3 como mucho; otra imagen, unos 200
 
 
@@ -46,27 +47,30 @@ class Unreadable(Exception):
 
 
 def run(*arguments, text=True):
-    done = subprocess.run(arguments, capture_output=True, text=text)
+    """La orden, con su salida en texto (`text`) o en bytes; un título en otra codificación no la estropea."""
+    done = subprocess.run(arguments, capture_output=True)
+    error = done.stderr.decode(errors="replace")
     if done.returncode:
-        error = done.stderr if text else done.stderr.decode(errors="replace")
         raise Unreadable(f"{arguments[0]}: no ha podido leer los archivos ({(error.strip().splitlines() or ['sin mensaje'])[-1][:200]}), en 0.00 s")
-    return done
+    return subprocess.CompletedProcess(arguments, 0, done.stdout.decode(errors="replace") if text else done.stdout, error)
 
 
-def streams(site, path, kind):
-    """La primera pista `kind` del archivo, contados sus paquetes; si no hay archivo o pista, el fallo."""
+def probed(path, kind, *entries):
+    """Lo que `ffprobe` dice de la primera pista `kind`. Las etiquetas pueden venir en cualquier codificación: no se leen, y no estorban."""
+    done = subprocess.run(["ffprobe", "-v", "error", "-select_streams", f"{kind[0]}:0", "-show_entries", ":".join(entries), "-of", "json", str(path)],
+                          capture_output=True)
+    return json.loads(done.stdout.decode(errors="replace") or "{}") if not done.returncode else {}
+
+
+def stream(site, path, kind, *entries):
+    """La primera pista `kind` del archivo y lo que se pida en `entries`; si no hay archivo o pista, el fallo."""
     if not Path(path).is_file():
         raise Unreadable(f"{site}: no existe el archivo {Path(path).name}, en 0.00 s")
-    probe = subprocess.run(["ffprobe", "-v", "error", "-select_streams", f"{kind[0]}:0", "-count_packets", "-show_entries",
-                            "stream=codec_type,width,height,r_frame_rate,nb_read_packets:stream=duration:format=duration", "-of", "json", str(path)],
-                           capture_output=True, text=True)
-    found = json.loads(probe.stdout or "{}") if not probe.returncode else {}
+    found = probed(path, kind, *(entries or ("stream=codec_type",)))
     if not found.get("streams"):
         name = {"audio": "audio", "video": "vídeo"}[kind]
         raise Unreadable(f"{site}: {Path(path).name} no tiene pista de {name} que se pueda leer, en 0.00 s")
-    stream = found["streams"][0]
-    stream.setdefault("duration", found.get("format", {}).get("duration", 0))
-    return stream
+    return found
 
 
 # --- El sonido ------------------------------------------------------------------------------------------------------------------------------------
@@ -212,7 +216,7 @@ def voice_checks(music, voice, mixed, asked_lu, accepted_lu, voice_from):
     found = []
     for site, path in (("la música", music), ("la voz", voice), ("la mezcla", mixed)):
         try:
-            streams(site, path, "audio")
+            stream(site, path, "audio")
         except Unreadable as error:
             found.append(str(error))
     if found:
@@ -280,9 +284,39 @@ def packets(path):
     return run("ffmpeg", "-v", "error", "-nostdin", "-i", str(path), "-map", "0:v:0", "-c", "copy", "-f", "streamhash", "-hash", "sha256", "-").stdout
 
 
-def rate(stream):
-    num, den = (float(v) for v in stream["r_frame_rate"].split("/"))
-    return num / den if den else 0.0
+def look(site, path):
+    """Cómo se enseña la imagen del archivo: fotogramas por segundo, tamaño ya girado, matriz de giro, y cuándo sale cada fotograma y acaba el último.
+
+    Los tiempos son los de los paquetes, contados desde que empieza el archivo si lleva también sonido, y desde 0 si no: `-c copy` conserva los
+    paquetes aunque la imagen salga tarde. No se usa la duración de la pista, que en un MKV es la del archivo entero."""
+    found = stream(site, path, "video", "stream=width,height,r_frame_rate,sample_aspect_ratio", "stream_side_data=displaymatrix,rotation",
+                   "packet=pts_time,duration_time,flags", "format=start_time,nb_streams")
+    this = found["streams"][0]
+    num, den = (float(v) for v in this["r_frame_rate"].split("/"))
+    times = sorted((float(p["pts_time"]), float(p.get("duration_time", 0))) for p in found.get("packets", [])
+                   if "pts_time" in p and "D" not in p.get("flags", ""))           # «D»: el recorte del archivo no lo enseña
+    if not times or not num or not den:
+        raise Unreadable(f"{site}: {Path(path).name} no dice cuándo se ve cada fotograma, en 0.00 s")
+    start = float(found["format"].get("start_time", 0)) if found["format"]["nb_streams"] > 1 else 0.0
+    fps = num / den
+    turn = next((d for d in this.get("side_data_list", []) if "displaymatrix" in d), {})
+    across, down = (float(v) for v in this.get("sample_aspect_ratio", "1:1").replace("0:1", "1:1").split(":"))
+    size = (round(int(this["width"]) * across / down), int(this["height"]))
+    return {"fps": fps, "size": size[::-1] if int(turn.get("rotation", 0)) % 180 else size, "turn": turn.get("displaymatrix"),
+            "times": [t - start for t, _ in times], "end": times[-1][0] + (times[-1][1] or 1 / fps) - start}
+
+
+def out_of_time(mine, theirs, skip, draft_from):
+    """El fallo del primer fotograma que no se ve cuando en el borrador, o del final. El primero puede ir en 0 o donde caiga tras el corte."""
+    shown, wanted = ([*m["times"][k:], m["end"]] for m, k in ((mine, 0), (theirs, skip)))
+    first = wanted[0]
+    margin = LATE_FRAMES / mine["fps"]
+    for i, (a, b) in enumerate(zip(shown, wanted)):
+        off = a - (b - first)
+        if not -margin <= off <= first - draft_from + margin:
+            what = "acaba" if i == len(shown) - 1 else "se ve"
+            return [f"la imagen: {what} {abs(off):.3f} s {'tarde' if off > 0 else 'pronto'} respecto del borrador, en {max(0.0, b - first):.2f} s"]
+    return []
 
 
 def differences(video, draft, skip, folder):
@@ -315,32 +349,41 @@ def image_checks(video, draft, draft_from):
     found, both = [], []
     for site, path in (("el vídeo", video), ("el borrador", draft)):
         try:
-            both.append(streams(site, path, "video"))
+            both.append(look(site, path))
         except Unreadable as error:
             found.append(str(error))
     if found:
         return found, {}
     mine, theirs = both
-    fps, their_fps = rate(mine), rate(theirs)
-    if abs(fps - their_fps) > 0.001:
-        return [f"la imagen: va a {fps:g} fotogramas por segundo y el borrador a {their_fps:g}, en 0.00 s"], {}
-    if (mine["width"], mine["height"]) != (theirs["width"], theirs["height"]):
-        return [f"la imagen: mide {mine['width']}x{mine['height']} y el borrador {theirs['width']}x{theirs['height']}, en 0.00 s"], {}
-    skip = round(draft_from * fps)
-    count, expected = int(mine["nb_read_packets"]), int(theirs["nb_read_packets"]) - skip
+    fps = mine["fps"]
+    if not 0 <= draft_from < theirs["end"]:
+        return [f"el borrador: se pide desde {draft_from:g} s, y va de 0 a {theirs['end']:.2f} s, en {min(max(0.0, draft_from), theirs['end']):.2f} s"], {}
+    if abs(fps - theirs["fps"]) > 0.001:
+        return [f"la imagen: va a {fps:g} fotogramas por segundo y el borrador a {theirs['fps']:g}, en 0.00 s"], {}
+    if mine["size"] != theirs["size"]:
+        wide, high = theirs["size"]
+        return [f"la imagen: se ve a {mine['size'][0]}x{mine['size'][1]} y el borrador a {wide}x{high}, en 0.00 s"], {}
+    # Como `ffmpeg -ss`: el primer fotograma que no empieza antes del corte, con 1 ms de holgura.
+    skip = sum(t < draft_from - 0.001 for t in theirs["times"])
+    count, expected = len(mine["times"]), len(theirs["times"]) - skip
+    if not expected:
+        return [f"el borrador: no empieza ningún fotograma desde {draft_from:g} s, en {draft_from:.2f} s"], {}
+    common = min(count, expected)
     measures = {"fotogramas": count, "fotogramas_del_borrador": expected}
     if count != expected:
-        found.append(f"la imagen: tiene {count} fotogramas y el borrador desde {draft_from:g} s tiene {expected}, en {min(count, expected) / fps:.2f} s")
-    elif abs(float(mine["duration"]) - (float(theirs["duration"]) - draft_from)) > 1.5 / fps:
-        found.append(f"la imagen: dura {float(mine['duration']):.3f} s y el borrador desde {draft_from:g} s, "
-                     f"{float(theirs['duration']) - draft_from:.3f} s, en {min(float(mine['duration']), float(theirs['duration']) - draft_from):.2f} s")
-    if not found and not skip and packets(video) == packets(draft):
+        found.append(f"la imagen: tiene {count} fotogramas y el borrador desde {draft_from:g} s tiene {expected}, en {common / fps:.2f} s")
+        mine, theirs = ({**m, "times": m["times"][:k + common], "end": m["times"][k + common - 1]} for m, k in ((mine, 0), (theirs, skip)))
+    found += out_of_time(mine, theirs, skip, draft_from)
+    if not found and not skip and mine["turn"] == theirs["turn"] and packets(video) == packets(draft):
         return [], {**measures, "intacta": True}
     with tempfile.TemporaryDirectory() as folder:
         frames = differences(video, draft, skip, Path(folder))
-    if not frames:
-        return found + ["la imagen: no hay ningún fotograma que comparar, en 0.00 s"], measures
     wrong = [i for i, (alike, worst) in enumerate(frames) if alike < SSIM_MIN or worst > TILE_MAX]
+    if len(frames) < common:
+        lost = min([*wrong, len(frames)])
+        found.append(f"la imagen: solo se han podido comparar {len(frames)} fotogramas de {common}; los demás no se descodifican, en {lost / fps:.2f} s")
+    if not frames:
+        return found, measures
     measures.update({"intacta": False, "parecido_minimo": min(a for a, _ in frames), "diferencia_maxima": max(w for _, w in frames),
                      "fotogramas_distintos": len(wrong)})
     if wrong:
