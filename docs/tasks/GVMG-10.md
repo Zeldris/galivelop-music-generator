@@ -58,7 +58,7 @@ Nivel de cada banda respecto del total, en dB, de 36 audios de `escuchas` y `tra
 
 - Los graves de lo rechazado se solapan con los de lo aprobado, y la C3 está entre lo rechazado: un tope de graves tiraría música buena.
 - Las 12 tomas de ACE-Step son las del Motor, antes de masterizar; la persona oyó cuatro, ya masterizadas.
-- Dentro de `camara` sí ordena: la A-5 elegida queda a cerca de 1 dB de `taller-1-piano`; las tres descartadas por agudas, a unos 4.
+- Dentro de `camara` sí ordena: sin contarse a sí misma, la A-5 elegida queda a 1,0 dB de `taller-1-piano`; las tres descartadas por agudas, a 3,9, 4,0 y 6,4.
 - **No ve por qué se rechazaron las `eco`:** su timbre es el de lo aprobado. Tampoco el número de ataques por segundo las separa (0,6 a 1,6; lo aprobado, 0,4 a 1,6).
 
 Fuera: medir sonidos de menos de 0,4 s, que hoy fallan siempre por volumen (GVMG-56); defectos (GVMG-30); tempo y repetición (GVMG-31); calibrar un juez con
@@ -68,13 +68,13 @@ las Escuchas (GVMG-37).
 
 1. [x] `familias.json`, `familias.py` y el comprobador con los umbrales de la familia, con sus tests.
 2. [x] `puntuacion.py`, con sus tests.
-3. [ ] Las siete piezas entregadas, otra vez «vale» con las mismas medidas; y el orden de las candidatas reales de `camara`.
+3. [x] Las siete piezas entregadas, otra vez «vale» con las mismas medidas; y el orden de las candidatas reales de `camara`.
 
 ## Hecho cuando
 
-- [ ] Las siete piezas de los cuatro Encargos salen «vale» con sus archivos reales y las mismas medidas que antes.
-- [ ] Un umbral propio cambia el veredicto de un audio sintético en su familia y no en otra; uno sin `fuente`, desconocido o en una familia sin aprobadas, falla
+- [x] Las siete piezas de los cuatro Encargos salen «vale» con sus archivos reales y las mismas medidas que antes.
+- [x] Un umbral propio cambia el veredicto de un audio sintético en su familia y no en otra; uno sin `fuente`, desconocido o en una familia sin aprobadas, falla
   diciendo por qué.
-- [ ] Ninguna Puntuación cambia el veredicto ni la salida del comprobador: no se importa desde él, y un test lo mira.
-- [ ] Sin la A-5 entre las aprobadas, la A-5 queda por delante de A-1, A-2 y A-3.
+- [x] Ninguna Puntuación cambia el veredicto ni la salida del comprobador: no se importa desde él, y un test lo mira.
+- [x] Sin la A-5 entre las aprobadas, la A-5 queda por delante de A-1, A-2 y A-3.
 - [ ] Revisado, y en `version/0.2.0` con el CI en verde.
