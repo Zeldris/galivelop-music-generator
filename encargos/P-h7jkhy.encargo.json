@@ -5,7 +5,7 @@
     "es": {
       "familia": "clasica",
       "uso": "bajo-voz",
-      "lu_bajo_la_voz": 15,
+      "lu_bajo_la_voz": 18,
       "segundos": 76.2,
       "margen_s": 0,
       "final": "cola",
@@ -22,7 +22,7 @@
         "no_sube": {
           "s": 11.64,
           "margen_s": 0.2,
-          "pide": "cambio"
+          "pide": "sigue"
         },
         "se_abre": {
           "s": 59.52,
@@ -42,13 +42,18 @@
           "tipo": "cero"
         }
       ],
-      "aceptado": {},
+      "aceptado": {
+        "lu_bajo_la_voz": {
+          "valor": 15,
+          "fuente": "Q-22"
+        }
+      },
       "huella_marcas": "473df50c"
     },
     "en": {
       "familia": "clasica",
       "uso": "bajo-voz",
-      "lu_bajo_la_voz": 15,
+      "lu_bajo_la_voz": 18,
       "segundos": 77.1,
       "margen_s": 0,
       "final": "cola",
@@ -65,7 +70,7 @@
         "no_sube": {
           "s": 11.73,
           "margen_s": 0.2,
-          "pide": "cambio"
+          "pide": "sigue"
         },
         "se_abre": {
           "s": 60.18,
@@ -85,7 +90,12 @@
           "tipo": "cero"
         }
       ],
-      "aceptado": {},
+      "aceptado": {
+        "lu_bajo_la_voz": {
+          "valor": 15,
+          "fuente": "Q-24"
+        }
+      },
       "huella_marcas": "45b2f6b6"
     }
   }

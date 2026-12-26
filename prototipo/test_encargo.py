@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -118,7 +119,7 @@ class Schema(unittest.TestCase):
         self.assertProblem(order(marcas={}, silencios=[quiet(1, 3), quiet(2, 4)]), "silencios[1]", "pisa")
         self.assertProblem(order(marcas={}, silencios=[quiet(1, 3, "suave")]), "silencios[0].tipo", "tiene que ser")
         self.assertProblem(order(marcas={}, silencios={}), "piezas.una.silencios", "no es una lista")
-        self.assertEqual(encargo.problems(order(marcas={}, silencios=[quiet(1, 3), quiet(3, 4)])), [])
+        self.assertEqual(encargo.problems(order(marcas={}, silencios=[quiet(1, 3), quiet(3, 4, "cola")])), [])
 
     def test_accepted_exceptions_say_who_accepted_them(self):
         self.assertEqual(encargo.problems(order(aceptado={"lufs": {"valor": -15.2, "fuente": "Q-31"}})), [])
@@ -128,6 +129,102 @@ class Schema(unittest.TestCase):
         self.assertProblem(order(aceptado={"lufs": {"valor": -14.5, "fuente": "Q-31"}}), "aceptado.lufs.valor", "ya entra")
         self.assertProblem(order(volumen={"lufs": None, "pico_dbtp": -1}, aceptado={"lufs": {"valor": -15.2, "fuente": "Q-31"}}),
                            "aceptado.lufs", "no fija")
+
+    def test_a_mark_can_ask_the_music_to_stay(self):
+        self.assertEqual(encargo.problems(order(marcas={"x": {"s": 3, "margen_s": 0.1, "pide": "sigue"}})), [])
+
+    def test_the_silences_cannot_cover_the_whole_piece(self):
+        for silences in ([(0, 30, "cero")], [(0, 10, "cero"), (10, 30, "cero")], [(10, 30, "cero"), (0, 10, "cero")],
+                         [(0, 10, "cero"), (10, 30, "cola")], [(0, 5, "cero"), (5, 10, "cola"), (10, 30, "cero")]):
+            quiets = [{"desde_s": a, "hasta_s": b, "tipo": kind} for a, b, kind in silences]
+            for final in ("cola", "corte"):
+                self.assertProblem(order(final=final, marcas={}, silencios=quiets), "piezas.una.silencios", "tapan la pieza entera")
+        gap = [{"desde_s": 0, "hasta_s": 10, "tipo": "cero"}, {"desde_s": 11, "hasta_s": 30, "tipo": "cero"}]
+        self.assertEqual(encargo.problems(order(marcas={}, silencios=gap)), [])
+
+    def test_a_tail_needs_something_before_it(self):
+        for end in (3, 30):
+            quiets = [{"desde_s": 0, "hasta_s": end, "tipo": "cola"}]
+            self.assertProblem(order(final="corte", marcas={}, silencios=quiets), "silencios[0]", "nada antes que se apague")
+
+    def test_music_cannot_be_asked_inside_a_zero_silence(self):
+        for asks in ("cambio", "sigue"):
+            def marked(second, kind="cero"):
+                return order(silencios=[{"desde_s": 5, "hasta_s": 6, "tipo": kind}], marcas={"x": {"s": second, "margen_s": 0.1, "pide": asks}})
+            self.assertProblem(marked(5.5), "marcas.x.s", f"`{asks}`", "silencio a cero de 5 a 6")
+            for good in (marked(5), marked(6), marked(5.5, "cola")):
+                self.assertEqual(encargo.problems(good), [])
+
+    def test_an_attack_cannot_be_asked_when_the_piece_ends(self):
+        self.assertProblem(order(marcas={"x": {"s": 30, "margen_s": 0.1, "pide": "ataque"}}), "marcas.x.s", "justo cuando la pieza acaba")
+
+    def test_a_hard_cut_needs_sound_at_the_end(self):
+        for kind in ("cero", "cola"):
+            quiets = [{"desde_s": 25, "hasta_s": 30, "tipo": kind}]
+            self.assertProblem(order(final="corte", marcas={}, silencios=quiets), "piezas.una.silencios", "cortar en seco")
+            self.assertEqual(encargo.problems(order(final="cola", marcas={}, silencios=quiets)), [])
+        self.assertEqual(encargo.problems(order(final="corte")), [])
+
+    def test_two_touching_silences_of_a_kind_are_one(self):
+        for kind in ("cero", "cola"):
+            pair = [{"desde_s": 1, "hasta_s": 3, "tipo": kind}, {"desde_s": 3, "hasta_s": 4, "tipo": kind}]
+            for quiets in (pair, pair[::-1]):
+                self.assertProblem(order(marcas={}, silencios=quiets), "silencios[1]", "son uno solo")
+        # Sin un `tipo` bueno no se sabe si son del mismo: ya se acusa al tipo.
+        odd = [{"desde_s": 1, "hasta_s": 3, "tipo": "x"}, {"desde_s": 3, "hasta_s": 4, "tipo": "x"}]
+        self.assertEqual(len(encargo.problems(order(marcas={}, silencios=odd))), 2)
+
+    def test_the_accepted_voice_margin(self):
+        def voiced(value, source="Q-22", **changes):
+            accepted = {"lu_bajo_la_voz": {"valor": value, "fuente": source}}
+            return order(**{"uso": "bajo-voz", "lu_bajo_la_voz": 18, "aceptado": accepted, **changes})
+        self.assertEqual(encargo.problems(voiced(15)), [])
+        self.assertProblem(voiced(18), "aceptado.lu_bajo_la_voz.valor", "sobra")
+        self.assertProblem(voiced(0), "aceptado.lu_bajo_la_voz.valor", "mayor que 0")
+        self.assertProblem(voiced(15, "el agente"), "aceptado.lu_bajo_la_voz.fuente", "Q-n")
+        solo = order(aceptado={"lu_bajo_la_voz": {"valor": 15, "fuente": "Q-22"}})
+        self.assertProblem(solo, "aceptado.lu_bajo_la_voz", "no es `bajo-voz`")
+
+    def test_a_peak_too_low_for_the_loudness(self):
+        def volume(lufs, peak, tolerance=1):
+            return order(volumen={"lufs": lufs, "tolerancia_lu": tolerance, "pico_dbtp": peak})
+        self.assertEqual(encargo.problems(volume(-14, -22)), [])
+        self.assertProblem(volume(-14, -22.1), "volumen.pico_dbtp", "no hay audio así")
+        for bad in (volume(-14, -40, 0), volume(3, -40), volume(-14, "x")):
+            self.assertEqual(len(encargo.problems(bad)), 1)
+
+    def test_a_mark_margin_is_shorter_than_the_piece(self):
+        mark = {"s": 1, "margen_s": 30, "pide": "cambio"}
+        self.assertProblem(order(marcas={"x": mark}), "marcas.x.margen_s", "menor que")
+
+    def test_names_carry_no_outer_spaces(self):
+        mark = PIECE["marcas"]["entra"]
+        for name in (" x", "x ", "x\n"):
+            self.assertProblem(order(marcas={name: mark}), "piezas.una.marcas", "espacios en los extremos")
+            self.assertProblem({**order(), "piezas": {name: PIECE}}, "piezas", "espacios en los extremos")
+            self.assertProblem({**order(), "id": name}, "id", "espacios en los extremos")
+
+    def test_pieces_and_marks_have_a_name(self):
+        for name in ("", " "):
+            self.assertProblem({**order(), "piezas": {name: PIECE}}, "piezas", "pieza sin nombre")
+            self.assertProblem(order(marcas={name: PIECE["marcas"]["entra"]}), "piezas.una.marcas", "marca sin nombre")
+
+    def test_pieces_is_an_object(self):
+        for value in ([], [1], "una"):
+            self.assertProblem({**order(), "piezas": value}, "piezas", "no es un objeto")
+
+    def test_limits(self):
+        self.assertProblem(order(marcas={}, silencios=[{"desde_s": -1, "hasta_s": 3, "tipo": "cero"}]), "silencios[0].desde_s", "0 o más")
+        self.assertProblem(order(segundos=1e9, marcas={}, silencios=[]), "piezas.una.segundos")
+        self.assertEqual(encargo.problems(order(volumen={**PIECE["volumen"], "lufs": -7, "pico_dbtp": 0})), [])
+        for value in (0, 3):
+            self.assertProblem(order(aceptado={"lufs": {"valor": value, "fuente": "Q-31"}}), "aceptado.lufs.valor", "menor que 0")
+
+    def test_nothing_trails_a_fingerprint_or_a_source(self):
+        for value in ("c4b9baf6x", "c4b9baf6\n"):
+            self.assertProblem(order(huella_marcas=value), "piezas.una.huella_marcas", "hexadecimales")
+        for source in ("Q-31 ", "Q-31\n", "Q-\u0663\u0661"):
+            self.assertProblem(order(aceptado={"lufs": {"valor": -15.2, "fuente": source}}), "aceptado.lufs.fuente", "Q-n")
 
     def test_several_problems_come_out_together(self):
         self.assertEqual(len(encargo.problems(order(familia="x", final="x", margen_s=-1))), 3)
@@ -156,6 +253,41 @@ class Files(unittest.TestCase):
             code, text = self.check(Path(folder) / "P-no.encargo.json")
             self.assertEqual(code, 1)
             self.assertIn("no se puede leer", text)
+
+    def test_a_repeated_key_shows_both_values(self):
+        with tempfile.TemporaryDirectory() as folder:
+            bad = Path(folder) / "P-x.encargo.json"
+            bad.write_text(json.dumps({"a": 1})[:-1] + ', "a": "' + "z" * 100 + '"}')
+            text = self.check(bad)[1]
+            self.assertIn("«a» está repetido, con 1 y con \"zzz", text)
+            self.assertIn("z…", text)
+            self.assertNotIn("z" * 60, text)
+
+    def test_a_bad_file_does_not_stop_the_rest(self):
+        lone = "\\ud800"          # escrito así en el JSON: al leerlo queda un sustituto suelto
+        bad_contents = ("[" * 100000, '{"%s": 1}' % lone, '{"%s": 1, "%s": 2}' % (lone, lone),
+                        json.dumps(order()).replace("P-abc123", lone))
+        with tempfile.TemporaryDirectory() as folder:
+            good, bad = Path(folder) / "P-abc123.encargo.json", Path(folder) / "P-malo.encargo.json"
+            good.write_text(json.dumps(order()))
+            for content in bad_contents:
+                bad.write_text(content)
+                for encoding in ("utf-8", "ascii"):
+                    raw = io.BytesIO()
+                    out = io.TextIOWrapper(raw, encoding=encoding)
+                    with contextlib.redirect_stdout(out):
+                        code = encargo.main(["comprobar", str(bad), str(good)])
+                    out.flush()
+                    written = raw.getvalue().decode(encoding)
+                    self.assertEqual(code, 1)
+                    self.assertIn(f"vale  {good}".encode(encoding, "backslashreplace").decode(encoding), written)
+                    self.assertIn("demasiado anidado" if content.startswith("[") else "ud800", written)
+
+    def test_no_orders_is_a_failure(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(encargo, "FOLDER", Path(folder)):
+            code, text = self.check()
+            self.assertEqual(code, 1)
+            self.assertIn("no hay ningún", text)
 
     def test_every_order_of_the_repo_is_valid(self):
         self.assertEqual({path.name.split(".")[0] for path in encargo.orders()}, {"P-h7jkhy", "P-afnkdj", "P-ghffwg", "P-rcq2hn"})

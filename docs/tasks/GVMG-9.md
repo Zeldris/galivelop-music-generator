@@ -23,15 +23,22 @@ campos, salvo `lu_bajo_la_voz` y `huella_marcas`; uno desconocido o que falte es
 | `segundos`, `margen_s` | Duración pedida y cuánto puede desviarse; 0 es exacta |
 | `final` | `cola` (se apaga sola), `corte` (en seco) o `bucle` (vuelve a empezar sin costura) |
 | `volumen` | `lufs` y `tolerancia_lu`, o `lufs: null` si la Petición no fija volumen; y `pico_dbtp`, el máximo |
-| `marcas` | Por nombre: `s`, `margen_s` y `pide`: `ataque` (ahí empieza un sonido que se oye) o `cambio` (cambia la música, sin exigir un golpe) |
+| `marcas` | Por nombre: `s`, `margen_s` y `pide`: `ataque` (ahí empieza un sonido que se oye), `cambio` (cambia la música, sin exigir un golpe) o `sigue` (sigue igual: no cambia ni sube) |
 | `silencios` | `desde_s`, `hasta_s` y `tipo`: `cero` (silencio digital entero) o `cola` (no empieza nada; lo anterior se apaga dentro) |
-| `aceptado` | Excepciones de la persona, por medida (`lufs`): `valor` y `fuente` (`Q-n` o `D-n`) |
+| `aceptado` | Excepciones de la persona, por medida (`lufs` o `lu_bajo_la_voz`): `valor` y `fuente` (`Q-n` o `D-n`) |
 
-No se escribe porque vale para todos: WAV estéreo de 48 kHz, y ningún otro hueco fuera de `silencios`. Los umbrales de eso (qué es un hueco, qué es un
+No se escribe porque vale para todos: WAV estéreo de 48 kHz y 24 bits, y ningún otro hueco fuera de `silencios`. Los umbrales de eso (qué es un hueco, qué es un
 ataque) son del comprobador, no del Encargo.
+
+Si el margen de una marca se mete en un silencio, manda el silencio: la ventana de la marca se recorta a lo que queda fuera. La excepción es una marca
+justo donde empieza una `cola`: su golpe es el último y vale en toda su ventana. Lo aplica GVMG-28.
+
+Tampoco se comprueba que la `Q-n` o `D-n` de `fuente` exista.
 
 En `P-afnkdj`, los márgenes de `apoyo` de los cierres son criterio propio: el Origen dio el segundo (3,9 y 4,1), no cuánto podía moverse. El de la
 entrada sí es suyo: el tramo de 1,65 a 2,4.
+
+En `P-ghffwg`, el ±1 LU es la medida de `docs/ddd.md`; la Petición solo dice −14. La tolerancia de `lu_bajo_la_voz` la pone GVMG-28.
 
 Fuera de la versión 1: umbrales por familia (GVMG-10), costura del bucle (GVMG-30), licencias (GVMG-32) y el motor o la petición al modelo, que son de la Ficha.
 
