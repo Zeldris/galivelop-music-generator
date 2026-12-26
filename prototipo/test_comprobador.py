@@ -37,22 +37,27 @@ def tone(start, end, freq, amp, tau=None, rise=None, fall=None):
     return start, end, freq, amp, tau, rise, fall
 
 
-def ramp(second, change):
-    first, last, gain = change
-    return 1 + (gain - 1) * min(max((second - first) / (last - first), 0), 1)
+def change(values, first, last, gain):
+    """Multiplica por una rampa de 1 a `gain` entre las muestras `first` y `last`; después se queda en `gain`."""
+    low, high = max(first, 0), max(min(last, len(values)), 0)
+    values[low:high] = [v * (1 + (gain - 1) * (k - first) / (last - first)) for k, v in enumerate(values[low:high], low)]
+    values[high:] = [v * gain for v in values[high:]]
 
 
 def samples(seconds, parts):
+    """Muestras de 24 bits de la suma de los tonos. Las frecuencias son enteras: se calcula un periodo y se repite."""
     mono = [0.0] * round(seconds * RATE)
     for start, end, freq, amp, tau, *changes in parts:
-        step, first = 2 * math.pi * freq / RATE, round(start * RATE)
-        values = [amp * math.sin(step * k) for k in range(min(round(end * RATE), len(mono)) - first)]
+        first = round(start * RATE)
+        count = min(round(end * RATE), len(mono)) - first
+        period = RATE // math.gcd(freq, RATE)
+        values = ([amp * math.sin(2 * math.pi * freq * k / RATE) for k in range(period)] * (count // period + 1))[:count]
         if tau:
             values = [v * math.exp(-k / RATE / tau) for k, v in enumerate(values)]
-        for change in filter(None, changes):
-            values = [v * ramp(start + k / RATE, change) for k, v in enumerate(values)]
-        mono[first:first + len(values)] = [a + b for a, b in zip(mono[first:], values)]
-    return [round(max(min(value, 1), -1) * 8388607) for value in mono]
+        for begin, stop, gain in filter(None, changes):
+            change(values, round(begin * RATE) - first, round(stop * RATE) - first, gain)
+        mono[first:first + count] = [a + b for a, b in zip(mono[first:first + count], values)]
+    return [round(v * 8388607) if -1 < v < 1 else 8388607 * (1 if v > 0 else -1) for v in mono]
 
 
 def write(name, mono, width=3, channels=2, rate=RATE):

@@ -18,6 +18,7 @@ import re
 import struct
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -364,11 +365,13 @@ def audio_problems(path, piece):
         measures.update(formato={"codec": codec, "hz": rate, "canales": channels}, segundos=round(samples / RATE, 5))
         if not raw.strip(b"\0"):
             return found + ["audio: todas las muestras son 0: no suena nada, y lo demás no se ha podido mirar"], measures
-        loud, peak, peak_s = loudness(path, piece["volumen"]["pico_dbtp"])
+        with ThreadPoolExecutor() as pool:           # las dos pasadas de ffmpeg, a la vez
+            meter, bands = pool.submit(loudness, path, piece["volumen"]["pico_dbtp"]), pool.submit(envelope, path)
+            (loud, peak, peak_s), frames = meter.result(), bands.result()
         measures.update(lufs=round(loud, 2), pico_dbtp=round(peak, 2))
         if loud <= NO_LOUDNESS:
             return found + ["volumen: no se puede medir (dura menos de 0,4 s o casi no suena), y lo demás no se ha podido mirar"], measures
-        levels = Levels(envelope(path), loud)
+        levels = Levels(frames, loud)
     except ValueError as error:
         return [f"audio: {error}"], measures
     except (OSError, subprocess.CalledProcessError) as error:
