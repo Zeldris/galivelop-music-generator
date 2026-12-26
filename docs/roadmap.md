@@ -59,6 +59,7 @@ La validación determinista, que es la más importante. Todo lo demás se apoya 
 | GVMG-83 | `P-nqezbg`: dos bocetos distintos de unos 40 s para el nuevo vídeo de Tarkor, **para el 2 de enero de 2027** (registro: `docs/tasks/P-nqezbg.md`) | pendiente |
 | GVMG-84 | `P-rcq2hn`: música de 25 s sin voz para el vídeo del taller, sin fecha (registro: `docs/tasks/P-rcq2hn.md`) | hecho (2026-12-25) |
 | GVMG-85 | `P-b9n7r3`: dos bases cortas para clips, la A **antes del 7 de enero** y la B **para el 18** (registro: `docs/tasks/P-b9n7r3.md`) | hecho (2026-12-26) |
+| GVMG-86 | `P-bmtc0n`: tres músicas de 8 s sin voz (traviesa, inquietante y triste) para «Solo cambia la música», **antes del 18 de enero de 2027** y después de Tarkor (GVMG-83) | pendiente |
 
 ## `0.3.0` «Taller»
 
