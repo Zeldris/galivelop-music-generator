@@ -8,23 +8,23 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `chore/GVMG-29-cierre-0.1.0`, desde `origin/version/0.1.0` con el PR #4 fusionado (2026-12-24) |
-| **Fase / tarea** | GVMG-29, cierre de la 0.1.0: retro aprobada y aplicada (2026-12-24, `docs/records/retro-2026-12-24-0.1.0.md`) |
-| **Último punto estable** | 0.0.0 en `main` (PR #1, `e6bea2d`); Piezas y roadmap en `version/0.1.0` (PR #4, `1092e3b`) |
-| **Siguiente paso** | `correr_tests.py` revisado dos veces y arreglado, marca de revisión puesta. Quedan el PR de esta rama a `version/0.1.0` y el PR a `main` (la persona lo confirmó el 2026-12-24, con el CI en verde). Después, 0.2.0 «Comprobador». `P-ghffwg` (Tarkor) **entregada**, sin cerrar: no rehacer nada hasta que la persona diga si la toma sirve. `escuchas`, `trabajo` y `models` de `~/.local/share/galivelop-audio` pasan a `/run/media/deck/SD128/galivelop/galivelop-music-generator/`, con un enlace en la ruta antigua: sin la SD montada no se leen. Sin `gvrun` en la máquina, vaciar `checkWrapper` en `.claude/gw.json`. CPU pesada: `gvrun hold cpu --app gvmg -- <orden>`. Presupuesto de compactaciones: 2 |
+| **Rama** | `docs/GVMG-83-peticiones`, desde `version/0.1.0` (`9ce1efd`); va a `version/0.2.0` |
+| **Fase / tarea** | Tres Peticiones aceptadas por la persona y con tarea: GVMG-83, 84 y 85 |
+| **Último punto estable** | 0.1.0 «Primeras Piezas» en `main` (PR #6, `255669d`, 2026-12-24) |
+| **Siguiente paso** | GVMG-84 (`P-rcq2hn`) y GVMG-85 (`P-b9n7r3`) **entregadas**: no rehacer. Aviso `A-qhzpb7`: según él, la persona permite Fable en trabajo creativo si hace falta. GVMG-83 (`P-nqezbg`, 2 de enero): elegida `marcha-B2`; las cinco palabras de `P-2fqf5g` están generadas (60 tomas) y esperan la Escucha de la persona en el repo de voces; falta también la locución (pasos 5 y 6 de su ficha). Mientras: esta rama, por PR a `version/0.2.0`, y luego GVMG-9 en una rama nueva. Sin decidir: Encargo de la familia lo-fi (GVMG-39). `P-ghffwg` **entregada**: no rehacer hasta que la persona diga si sirve. `escuchas`, `trabajo` y `models`, en la SD (`/run/media/deck/SD128/galivelop/galivelop-music-generator/`). CPU pesada: `gvrun hold cpu --app gvmg -- <orden>` (nunca delante de `check.sh`, que ya lo pide: se bloquea). Presupuesto de compactaciones: 2 |
 | **Check** | `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`, `python3 prototipo/correr_tests.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde |
 
 ## Para la próxima publicación
 
-0.1.0: la primera Pieza y el roadmap por versiones.
+0.2.0: el comprobador, y los tres encargos con tarea (GVMG-83 a 85).
 
 ## Hecho (5 últimas)
 
-1. 2026-12-24 — Roadmap hasta la 1.0.0 aprobado (Q-32 a Q-50, D-12 a D-24); 5,2 GB de este repo, en la SD.
-2. 2026-12-24 — GVMG-5: música de Tarkor (`P-ghffwg`): `pieza-1` aprobada (Q-30) y con su volumen aceptado (Q-31); código en `prototipo/tarkor.py`.
-3. 2026-12-24 — GVMG-5: cierres de 6 s y 8 s del sonido de marca (`P-afnkdj`) sobre `entrada-1`; aprobados (Q-26).
-4. 2026-12-23 — GVMG-5: revisión de bloque de `prototipo/`; arreglados los 2 hallazgos medios, los 3 leves en pendientes.
-5. 2026-12-23 — GVMG-5: prueba de las escenas 5 a 7 del guion aprobado, en el estilo de la B, con y sin golpe; pasa las medidas, sin Escucha.
+1. 2026-12-26 — GVMG-85: dos bases para clips (`P-b9n7r3`), `A-5` y `B-1-chelo`, elegidas por la persona, revisadas y entregadas.
+2. 2026-12-25 — GVMG-84: música del taller (`P-rcq2hn`), `taller-1-piano`, elegida por la persona (Q-74), revisada y entregada.
+3. 2026-12-24 — GVMG-29: retro de la 0.1.0 aplicada y 0.1.0 en `main` (PR #6), confirmado por la persona y con el CI en verde.
+4. 2026-12-24 — Roadmap hasta la 1.0.0 aprobado (Q-32 a Q-50, D-12 a D-24); 5,2 GB de este repo, en la SD.
+5. 2026-12-24 — GVMG-5: música de Tarkor (`P-ghffwg`): `pieza-1` aprobada (Q-30) y con su volumen aceptado (Q-31); código en `prototipo/tarkor.py`.
 
 ## Pendiente
 
@@ -35,4 +35,5 @@ Lo pendiente está en [`docs/records/pending.md`](records/pending.md); se añade
 - Últimos commits: `git fetch origin <rama> && git log --oneline -5 origin/<rama>`.
 - El check: `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`, `python3 prototipo/correr_tests.py`, `python3 .claude/gw/scripts/ci-local.py --validate`.
 - Flujo bien montado: `python3 .claude/gw/scripts/doctor.py`.
+- Sin `gvrun` en la máquina, vaciar `checkWrapper` en `.claude/gw.json`.
 - Estado de la bitácora tal como lo recibe una sesión nueva: `python3 .claude/gw/scripts/recover.py --state`.

@@ -452,3 +452,291 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí: orden gmusic en Python, sobre gvrun, y una página local para escuchar y comparar
 - Answer: no es gmusic, es gvmg, y es gvig; pero sí, como dices
 - Answered: 2026-12-24
+
+## Q-51
+- Refs: GVMG-83
+- Status: answered
+- Asked: 2026-12-25
+- Question: Función de los bocetos: ¿la música va en serio y nunca hace el chiste?
+- Recommendation: Sí: la música se toma el peligro en serio y la gracia la pone el silencio
+- Answer: sí (seguimos tus recomendaciones)
+- Answered: 2026-12-25
+
+## Q-52
+- Refs: GVMG-83
+- Status: answered
+- Asked: 2026-12-25
+- Question: ¿El vídeo nuevo sigue sonando a la tribu de la pieza-1 aprobada?
+- Recommendation: Sí: el sonido de la pieza-1 de Tarkor es la base, y una de las tres propuestas se sale de él
+- Answer: sí (seguimos tus recomendaciones)
+- Answered: 2026-12-25
+
+## Q-53
+- Refs: GVMG-83
+- Status: answered
+- Asked: 2026-12-25
+- Question: ¿Se hacen estas tres muestras de unos 40 s y la persona elige las dos que se mandan?
+- Recommendation: Sí: las tres, A (tribu en guardia), B (disimulo, cuerda pulsada y madera) y C (el valle contesta, fuera de lo conocido)
+- Answer: sí (seguimos tus recomendaciones)
+- Answered: 2026-12-25
+
+## Q-54
+- Refs: GVMG-83
+- Status: answered
+- Asked: 2026-12-25
+- Question: ¿Se reserva el motivo de tres golpes fuera de las escenas 7 y 8?
+- Recommendation: Sí: el motivo de tres golpes no suena entero en las escenas 7 y 8; se guarda para su sitio
+- Answer: sí (seguimos tus recomendaciones)
+- Answered: 2026-12-25
+
+## Q-55
+- Refs: GVMG-83
+- Status: answered
+- Asked: 2026-12-25
+- Question: ¿Quién hace los pasos y los dados?
+- Recommendation: Sí: los pasos los toca un tambor dentro de la música, en pista aparte; los dados los pone el montaje y la música les deja hueco
+- Answer: sí (seguimos tus recomendaciones)
+- Answered: 2026-12-25
+
+## Q-56
+- Refs: GVMG-83
+- Status: answered
+- Asked: 2026-12-25
+- Question: ¿Levantas el veto de coros del Origen para los gritos orcos?
+- Recommendation: Sí: solo gritos y gruñidos cortos en los huecos del narrador, sin coro cantado; se avisa a social-manage
+- Answer: sí: levanta el veto; los gritos acompañan al tambor al nivel de la música y suenan cuando la voz no narra
+- Answered: 2026-12-25
+
+## Q-57
+- Refs: GVMG-83
+- Status: answered
+- Asked: 2026-12-25
+- Question: ¿Valen las dos palabras orcas propuestas?
+- Recommendation: Sí: las dos de ~/.local/share/galivelop-audio/textos/P-nqezbg-gritos.json (fuera del repo, como el guion)
+- Answer: no solo esas dos: «se pueden mezclar con otras o palabras en castellano/ingles»; el resto se pide en P-2fqf5g
+- Answered: 2026-12-25
+
+## Q-58
+- Refs: GVMG-83
+- Status: answered
+- Asked: 2026-12-25
+- Question: ¿Hacemos las voces orcas con el generador local?
+- Recommendation: Sí: voces hechas aquí con Qwen3-TTS (Apache 2.0) desde la ficha de guerrero orco y una orca nueva; si no convencen, se graban voces de verdad
+- Answer: sí: se hacen con el generador pero pidiéndoselas a su repo (galivelop-voice-generator); esta tanda se acaba aquí y se le manda para que la valore y diga si puede mejorarla
+- Answered: 2026-12-25
+
+## Q-59
+- Refs: GVMG-83
+- Status: answered
+- Asked: 2026-12-25
+- Question: ¿Vale ese recorrido para la marcha?
+- Recommendation: Sí: marcha a unos 110 golpes por minuto que se corta en seco, vuelve como tambores que se acercan y acaba en triunfo
+- Answer: sí: eligió marcha-B, con ese recorrido
+- Answered: 2026-12-25
+
+## Q-60
+- Refs: GVMG-83
+- Status: answered
+- Asked: 2026-12-25
+- Question: ¿Qué gritos te gustan más: los de marcha-B2 (dos palabras, llamada y respuesta) o los de marcha-B (una sola)?
+- Recommendation: marcha-B2: es la misma música y ya no se repite siempre la misma palabra
+- Answer: ok: marcha-B2
+- Answered: 2026-12-25
+
+## Q-61
+- Refs: GVMG-85
+- Status: answered
+- Asked: 2026-12-25
+- Question: Base A: ¿la decidimos con dos fragmentos cortos de instrumentos distintos?
+- Recommendation: Sí: dos fragmentos de unos 12 s con la misma melodía, para elegir de oído. Uno con marimba, strumstick (cuerda pulsada) y contrabajo pellizcado; otro con arpa, salterio pulsado y contrabajo, más cerca de sonido-4, que te gustó
+- Answer: ok
+- Answered: 2026-12-25
+
+## Q-62
+- Refs: GVMG-85
+- Status: answered
+- Asked: 2026-12-25
+- Question: Base A: ¿vale un paso vivo y ligero?
+- Recommendation: Sí: andando con gracia, a unos 105 golpes por minuto y sin batería; lo lento ya te sonó lúgubre en otra pieza
+- Answer: si
+- Answered: 2026-12-25
+
+## Q-63
+- Refs: GVMG-85
+- Status: answered
+- Asked: 2026-12-25
+- Question: Base A: ¿abrimos con un golpe metálico suave seguido de silencio?
+- Recommendation: Sí: un metal redondo grabado de verdad (banco libre VCSL, CC0), sin estridencia, y silencio de verdad detrás. Lo pide la petición, aunque en otros vídeos preferiste las versiones sin golpes
+- Answer: ok
+- Answered: 2026-12-25
+
+## Q-64
+- Refs: GVMG-85
+- Status: answered
+- Asked: 2026-12-25
+- Question: Base A: ¿cómo suena la vez que la pregunta sale torcida?
+- Recommendation: Con una nota equivocada, tocada muy en serio y afinada; nada de desafinar el instrumento ni de efectos de dibujos animados
+- Answer: ok
+- Answered: 2026-12-25
+
+## Q-65
+- Refs: GVMG-85
+- Status: answered
+- Asked: 2026-12-25
+- Question: Base A: ¿qué instrumentos prefieres, base-A-madera (marimba, strumstick y contrabajo) o base-A-cuerda (arpas, salterio y contrabajo)?
+- Recommendation: De oído, sin recomendación: madera es más de taller y juguete; cuerda, más cerca de sonido-4. Dime también si el golpe, la nota torcida y el paso van bien
+- Answer: madera
+- Answered: 2026-12-25
+
+## Q-66
+- Refs: GVMG-85
+- Status: answered
+- Asked: 2026-12-25
+- Question: Base A de 26 s: ¿cuáles de las tres te gustan (A-1, A-2, A-3) y cuáles descarto?
+- Recommendation: Mandar A-1 y A-2 si te gustan las dos: piden dos o tres para escoger. Ninguna, si ninguna te convence
+- Answer: ninguna: demasiado agudas, parecen un xilófono; busca más piano de cola
+- Answered: 2026-12-25
+
+## Q-67
+- Refs: GVMG-85
+- Status: answered
+- Asked: 2026-12-25
+- Question: Base A con piano de cola: ¿te gustan A-4 (piano y contrabajo) y A-5 (con arpa)? ¿El registro y el golpe van bien ahora?
+- Recommendation: Mandar las dos si te gustan las dos: piden dos o tres para escoger
+- Answer: me quedo con A-5; el silencio entre el primer golpe y la música choca un poco, pero entiende que tiene sentido
+- Answered: 2026-12-25
+
+## Q-68
+- Refs: GVMG-85
+- Status: answered
+- Asked: 2026-12-25
+- Question: Base A: ¿entrego la A-5 corregida (la nota equivocada ya no suena más fuerte de la cuenta), con el silencio del principio como está?
+- Recommendation: Sí, si te suena igual o mejor que la que elegiste: solo cambia el equilibrio entre algunas notas del piano
+- Answer: si
+- Answered: 2026-12-25
+
+## Q-69
+- Refs: GVMG-84
+- Status: answered
+- Asked: 2026-12-25
+- Question: Música del taller: ¿piano de cola, arpa y contrabajo pellizcado?
+- Recommendation: Sí: piano de cola en registro medio, arpa y contrabajo pellizcado, los de sonido-4 y la A-5. Sin campana ni ningún golpe. El piano obliga a poner su crédito en cada publicación
+- Answer: si
+- Answered: 2026-12-25
+
+## Q-70
+- Refs: GVMG-84
+- Status: answered
+- Asked: 2026-12-25
+- Question: Música del taller: ¿usa la melodía de la entrada y el cierre del faro?
+- Recommendation: Sí: la melodía nace de las cuatro notas de la entrada (sol, do, si, mi), en do mayor, para que entrada, música y cierre suenen a una sola pieza
+- Answer: si
+- Answered: 2026-12-25
+
+## Q-71
+- Refs: GVMG-84
+- Status: answered
+- Asked: 2026-12-25
+- Question: Música del taller: ¿qué paso lleva?
+- Recommendation: Tranquilo pero andando: unos 96 golpes por minuto con notas largas, en mayor. Las cinco marcas caen justas en ese pulso, y lo muy lento ya te sonó lúgubre
+- Answer: ok
+- Answered: 2026-12-25
+
+## Q-72
+- Refs: GVMG-84
+- Status: answered
+- Asked: 2026-12-25
+- Question: Música del taller: ¿cómo suena el humor seco?
+- Recommendation: En serio, y que la gracia salga de quedarse en poco: hacia la mitad pasa a menor y a notas cortas y secas, luego queda casi un instrumento solo, y al final se abre y resuelve. Sin notas equivocadas, que eso ya es la base A
+- Answer: ok
+- Answered: 2026-12-25
+
+## Q-73
+- Refs: GVMG-84
+- Status: answered
+- Asked: 2026-12-25
+- Question: Música del taller: ¿qué te preparo para escuchar?
+- Recommendation: Dos candidatas enteras de 25 s, montadas sobre el borrador entre la entrada y el cierre: una con el piano delante y otra con el arpa delante. Es corta y un fragmento no enseñaría los cambios
+- Answer: ok
+- Answered: 2026-12-25
+
+## Q-74
+- Refs: GVMG-84
+- Status: answered
+- Asked: 2026-12-25
+- Question: Música del taller: ¿cuál prefieres, taller-1-piano o taller-2-arpa?
+- Recommendation: De oído, sin recomendación: en la primera el piano canta y el arpa contesta; la segunda es más regular y se parece más al sonido del faro. Dime también si algo sobra o suena raro, sobre todo el tramo seco de la mitad
+- Answer: me quedo con piano
+- Answered: 2026-12-25
+
+## Q-75
+- Refs: GVMG-85
+- Status: answered
+- Asked: 2026-12-25
+- Question: Base B: ¿la compongo ya, sin esperar a saber cuántas voces son?
+- Recommendation: No esperar: el dato puede llegar el 20 de enero y la base es para el 18. Cuatro voces en pistas sueltas, escritas para que suene completa también con dos o con tres
+- Answer: ok
+- Answered: 2026-12-25
+
+## Q-76
+- Refs: GVMG-85
+- Status: answered
+- Asked: 2026-12-25
+- Question: Base B: ¿qué instrumentos?
+- Recommendation: Graves y cálidos, todos grabados: contrabajo pellizcado para el pulso; las voces, de grave a menos grave: chelo con arco, piano de cola en registro medio-grave, arpa y trombón suave. Nada agudo
+- Answer: ok
+- Answered: 2026-12-25
+
+## Q-77
+- Refs: GVMG-85
+- Status: answered
+- Asked: 2026-12-25
+- Question: Base B: ¿cómo suena el principio, el pulso que tropieza y se apaga?
+- Recommendation: Unos 100 golpes por minuto, sin batería, para que no suene lúgubre: el pulso arranca decidido, se le cruza otro que no encaja, tropiezan y se paran los dos. Sin golpe fuerte
+- Answer: ok
+- Answered: 2026-12-25
+
+## Q-78
+- Refs: GVMG-85
+- Status: answered
+- Asked: 2026-12-25
+- Question: Base B: ¿qué queda en el tramo de casi nada, del segundo 5 al 12?
+- Recommendation: Una sola nota grave y larga que se apaga, y después silencio casi total. Sin ruidos de ambiente ni fuego
+- Answer: ok
+- Answered: 2026-12-25
+
+## Q-79
+- Refs: GVMG-85
+- Status: answered
+- Asked: 2026-12-25
+- Question: Base B: ¿las voces se reparten una sola melodía y cierran juntas?
+- Recommendation: Sí: cada voz empieza cuando acaba la anterior y continúa la misma melodía; al final la tocan juntas, en mayor y con final propio, sin fundido
+- Answer: ok
+- Answered: 2026-12-25
+
+## Q-80
+- Refs: GVMG-85
+- Status: answered
+- Asked: 2026-12-25
+- Question: Base B: ¿qué te preparo para escuchar?
+- Recommendation: Dos candidatas enteras de 26 s: una con el chelo como primera voz y otra con el piano. Un fragmento no enseñaría la parada ni la entrada de las voces
+- Answer: ok
+- Answered: 2026-12-25
+
+## Q-81
+- Refs: GVMG-85
+- Status: answered
+- Asked: 2026-12-25
+- Question: Base B: ¿con cuál te quedas, B-1-chelo o B-2-piano? ¿Se nota que el pulso tropieza y se para, y suena completa también con dos voces?
+- Recommendation: Sin haberlas oído, B-2-piano: abre con el piano de cola en registro medio, que es lo que te ha gustado hasta ahora. Decide de oído
+- Answer: sin elegir: «son muchas y solo con el sonido cuesta mucho saber si los silencios encajan»; todas suenan claras y «bien»
+- Answered: 2026-12-26
+
+## Q-82
+- Refs: GVMG-85
+- Status: answered
+- Asked: 2026-12-26
+- Question: Base B, vista con el boceto animado: ¿1-chelo o 2-piano?
+- Recommendation: La que te apetezca volver a ver; si te dan igual, la del piano
+- Answer: 1-chelo: «así sí! me quedo con chelo»
+- Answered: 2026-12-26
