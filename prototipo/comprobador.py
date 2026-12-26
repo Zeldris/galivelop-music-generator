@@ -24,6 +24,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import coherencia  # noqa: E402
 import defectos  # noqa: E402
 import encargo  # noqa: E402
 import familias  # noqa: E402
@@ -502,6 +503,13 @@ def audio_problems(path, piece):
         said, measures["defectos"] = defectos.defect_problems(path, piece, raw, levels)
     except defectos.EXPECTED as error:
         said = [defectos.failed(error)]
+    found += said
+    try:
+        said, coherent = coherencia.coherence_problems(path, piece, levels, attacks, light)
+    except defectos.EXPECTED as error:
+        said, coherent = [f"coherencia: no se ha podido mirar: {error}"], {}
+    if coherent:
+        measures["coherencia"] = coherent
     found += said
     return found, measures
 

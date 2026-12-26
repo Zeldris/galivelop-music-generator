@@ -37,10 +37,10 @@ que no declara no se mira. Las dos medidas que van siempre, la repetición y el 
 
 | Medida | Falla si | Cuándo |
 |---|---|---|
-| Tonalidad | la declarada se parece bastante menos que la mejor de las 24 (diferencia de correlación; límite por medir, de partida 0,15) | declarada |
+| Tonalidad | la declarada queda más de 0,10 de correlación por debajo de la mejor de las 24, o el audio no tiene altura clara | declarada |
 | Tempo | en un tramo no hay pulso claro, su paso se aparta del declarado, o se corre a lo largo del tramo | declarado |
-| Motivo | las notas, en orden y con sus proporciones, no suenan `veces` veces | declarado |
-| Nota en la marca | en la ventana de la marca no **empieza** esa nota: tiene que subir, ser más que sus semitonos vecinos y oírse | declarada |
+| Motivo | las notas, en orden, con sus proporciones (cada una a 50 ms) y sin otra en medio, no suenan `veces` veces | declarado |
+| Nota en la marca | en la ventana (con 50 ms de holgura) no **empieza** esa nota: sube 6 dB, es pico entre sus vecinas, se oye y no es un armónico | declarada |
 | Repetición | demasiada parte de la pieza (4 s seguidos) es casi un calco de otra, a 1 s o más | siempre, desde 8 s |
 | Sitio para la voz | mientras se habla, de 1 a 4 kHz la música queda demasiado cerca de la voz | `bajo-voz` |
 
@@ -58,11 +58,24 @@ Sobre las diez aprobadas de `familias.json` y, de contraste, cuatro tomas de ACE
   `entera-es` y `entera-en` (Bach repite compases). La persona rechazó las muestras por «simple, ruidoso y repetitivo»: esto solo ve la copia casi literal, no un
   ritmo pobre.
 
+## Lo medido en el paso 1 (2026-12-26)
+
+Sobre las diez aprobadas, con `prototipo/coherencia.py`.
+
+- **Tonalidad:** la verdadera queda a 0,05 como mucho de la mejor; con el límite en 0,10 pasan 11 de 230 tonalidades falsas (sobre todo la quinta). Altura clara (fuerza en
+  picos que aguantan 0,3 s): 13 a 54 % en las diez, 1 % o menos en ruido y percusión sintéticos; mínimo, 5 %.
+- **Nota en la marca:** se ven las 16 de marca y 36 de las 37 de la melodía del taller, a 36 ms como mucho de su sitio. La floja verdadera, 23 dB bajo el instante más
+  fuerte (límite 35). La octava de arriba: con los armónicos (5 dB) salen 0 a 2 falsas en los sonidos de marca, pero **35 de 37 en el piano: ahí no se distingue**.
+- **Motivo:** `sol3-do4-si3-mi4` suena 2 veces en `taller-1-piano`, de 3 escritas (la primera tiene la nota que falta); los tres de marca, una vez, **una octava arriba**
+  (`sol4-do5-si4-mi5`); de 15 trozos de 4 y 6 notas de la melodía se hallan 12. Falsos: 11 de 450 pares de Motivo y pieza (otra nota 4 de 160, otro orden 7 de 230,
+  otro ritmo 0 de 60); sin exigir que no haya otra nota en medio y con 80 ms de holgura, 21 %.
+- **Tiempo:** con las tres declaradas, 6,2 s en `entera-en`, con la máquina cargada (carga 10).
+
 Fuera: decir si una melodía o un ritmo gustan (la Escucha), el Motivo transportado o variado (GVMG-37 y la Biblioteca), y las listas de audios rotos por comprobación (GVMG-33).
 
 ## Pasos
 
-1. [ ] La base por semitonos, la tonalidad, la nota en la marca y el Motivo, con su parte del esquema y sus tests.
+1. [x] La base por semitonos, la tonalidad, la nota en la marca y el Motivo, con su parte del esquema y sus tests.
 2. [ ] El tempo y la repetición, con lo mismo.
 3. [ ] El sitio para la voz, en `montaje.py`.
 4. [ ] Los cuatro Encargos entregados declaran lo que ya dice su Entrega (tonalidad, tempo y Motivo), y las siete piezas siguen en «vale» con las mismas medidas de antes.
