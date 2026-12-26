@@ -39,6 +39,14 @@ python3 prototipo/comprobador.py <encargo> <pieza> <audio.wav> [--huella-audio <
 | Huellas | El audio no es el de `--huella-audio`, o las marcas vigentes no son las de `huella_marcas` |
 | Borrador vigente | El borrador de ahora no es el de `--huella-borrador`, con el que se hizo la pieza |
 
+Umbrales del montaje (`montaje.py`), medidos el 2026-12-26 sobre `entera-es` y `entera-en` de `P-h7jkhy`:
+
+- Distancia: 15,06 y 15,07 LU con 15 aceptado. Con `aceptado`, vale de 1 LU menos que el menor de lo pedido y lo aceptado a 2 más que el mayor.
+- Desfase: 0 s la voz y la música en las dos. Lo ajeno falla si, en ventanas de 0,5 s, lo que sobra pasa de −8 dB respecto de la música (mediana de trozos
+  de 0,1 s, para que no cuente un pico recortado por el limitador); el peor de las piezas, −16,7 y −24,7 dB.
+- Imagen: un fotograma es distinto si su SSIM baja de 0,98 o algún trozo de 8x8 (a 480 de ancho) difiere en más de 16 niveles. Recodificado: SSIM 0,991
+  el peor y 3 niveles; corrido un fotograma, hasta 0,45 y 202; el borrador del otro idioma, 204.
+
 La ventana de una marca se recorta con los silencios como dice `GVMG-9.md`. Que haya un ataque no dice **qué** nota suena: en un arpegio seguido siempre
 hay uno cerca. Eso lo saben los eventos de cada script y lo mirará GVMG-31.
 
