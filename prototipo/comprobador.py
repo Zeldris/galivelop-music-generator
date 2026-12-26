@@ -7,6 +7,7 @@
 
 <encargo> es un archivo o su id (`P-…`, en `encargos/`). Sale con 0 («vale», con la huella y las medidas) o con 1, con todos los fallos.
 Aquí se mide el audio solo y se atiende la orden; la voz, la imagen y el borrador los mira `montaje.py`. No importa nada de lo que compone.
+Algunos umbrales cambian con la familia de la pieza (`familias.py`, GVMG-10).
 Solo biblioteca estándar y ffmpeg. La tabla de medidas y los umbrales, con lo medido en las piezas aprobadas, en `docs/tasks/GVMG-28.md`.
 """
 import argparse
@@ -24,29 +25,29 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import encargo  # noqa: E402
+import familias  # noqa: E402
 
 RATE, FRAME_BYTES = 48000, 6                # lo que se pide: 48 kHz, 24 bits y estéreo
 ENV_RATE, HOP = 24000, 240                  # la envolvente: un valor cada 10 ms
 PER_S = ENV_RATE // HOP
-BANDS = ((40, 150), (150, 300), (300, 600), (600, 1200), (1200, 2400), (2400, 4800), (4800, 9600), (9600, None))
+BANDS = familias.BANDS
 NO_LOUDNESS = -69.9                         # ebur128 da -70 cuando no hay nada que medir
 LOUDNESS_SLACK = 0.3
 UNKNOWN_SIZE = 0xFFFFFFFF                   # lo que pone en la cabecera quien escribe por una tubería
 PEAK_SLACK, PAD_S = 0.05, 0.1               # holgura del pico; ebur128 solo escribe tramos enteros de PAD_S
 HEARD_HZ = 20                               # lo que hay por debajo no se oye: no tapa un hueco
-GAP_S, GAP_DB, END_GAP_S = 0.5, 36, 1.0     # hueco: GAP_S por debajo de L − GAP_DB
+END_GAP_S = 1.0                             # el hueco del final de una `cola`; los demás, `hueco_s` por debajo de L − `hueco_db`
 DYING_DB, DYING_S = 63, 1                   # el último DYING_S que se apaga antes de una `cola` solo es hueco por debajo de L − DYING_DB
 EDGE_S = 0.02                               # holgura en los bordes de un silencio
 QUIET_DB, TAIL_S, END_S = 50, 0.1, 0.01     # L − QUIET_DB: los últimos TAIL_S de una `cola` y los últimos END_S del archivo
 CUT_DB, SWELL_DB = 20, 6                    # `cola`: los TAIL_S antes de callar, por debajo de L − CUT_DB; y dentro no resube más de SWELL_DB
-ATTACK_DB, LIGHT_DB = 9, 5                  # cuánto sube una banda de 50 ms a los 50 ms siguientes
 FELL_N = 2                                  # `cola`: los pasos del final donde un corte en seco todavía suena
 RISE_N, FLOOR_DB = 5, 45                    # por debajo de L − FLOOR_DB, lo que sube no cuenta
 SETTLED_DB, STILL_DB = 5, 0.4               # un ataque deja de crecer en los 0,2 s siguientes o, si es blando, a los 0,3 s; un fundido, no
 MASKED_DB = 15                              # la banda que sube no se oye si queda más de esto por debajo del total
-CHANGE_N, CHANGE_DB, TIMBRE = 30, 3, 0.25   # cambio de nivel o de reparto entre bandas, con 0,3 s a cada lado
+CHANGE_N, TIMBRE = 30, 0.25                 # cambio de nivel o de reparto entre bandas, con 0,3 s a cada lado
 PLATEAU = 0.98                              # el cambio está donde es el mayor de su alrededor, con un 2 % de holgura
-STEADY_S, STEADY_DB, LEAST_S = 3, 1.5, 0.5
+STEADY_S, LEAST_S = 3, 0.5
 
 
 def db(power):
@@ -142,8 +143,8 @@ def envelope(path):
 class Levels:
     """La envolvente, con las sumas acumuladas para sacar la potencia media de cualquier tramo sin recorrerlo."""
 
-    def __init__(self, frames, loud):
-        self.count, self.loud = len(frames), loud
+    def __init__(self, frames, loud, limits=familias.COMUNES):
+        self.count, self.loud, self.limits = len(frames), loud, limits
         self.heard = [db(min(frame[0], frame[-1])) for frame in frames]
         self.sums = [[0.0] * (len(BANDS) + 1)]
         for frame in frames:
@@ -188,7 +189,7 @@ class Levels:
             up = [db((a + self.floor) / (b + self.floor)) for a, b in zip(after, before)]
             every.append(max(up))
             heard.append(max(rise for band, rise in enumerate(up) if not self.masked(band, after)))        # el total nunca lo está
-            clear.append(max((rise for band, rise in enumerate(up) if rise >= ATTACK_DB and self.is_attack(t, band, after)), default=0.0))
+            clear.append(max((rise for band, rise in enumerate(up) if rise >= self.limits["ataque_db"] and self.is_attack(t, band, after)), default=0.0))
         return every, heard, clear
 
     def score(self, t):
@@ -201,7 +202,7 @@ class Levels:
         if t < 1 or self.count - t < CHANGE_N // 3:
             return 0.0
         after, before = self.mean(t, t + CHANGE_N), self.mean(t - CHANGE_N, t)
-        level = abs(db(after[0] + self.floor) - db(before[0] + self.floor)) / CHANGE_DB
+        level = abs(db(after[0] + self.floor) - db(before[0] + self.floor)) / self.limits["cambio_db"]
         if min(after[0], before[0]) <= self.floor:
             return level
         a, b = sum(after[1:]) or 1, sum(before[1:]) or 1
@@ -277,7 +278,7 @@ def quiet_runs(flags):
 
 def quiet_flags(piece, levels):
     """Por cada 10 ms, si no se oye nada y ningún silencio lo explica."""
-    quiet = [value < levels.loud - GAP_DB for value in levels.heard]
+    quiet = [value < levels.loud - levels.limits["hueco_db"] for value in levels.heard]
     for silence in piece["silencios"]:
         if silence["tipo"] == "cola":
             start = min(math.ceil(silence["desde_s"] * PER_S), levels.count)
@@ -297,7 +298,7 @@ def gap_problems(piece, levels):
         closing = piece["final"] == "cola" and end >= levels.count / PER_S
         if closing and end - first > END_GAP_S + 1e-9:
             found.append(f"hueco: al final hay {end - first:.2f} s sin nada que se oiga y como mucho son {END_GAP_S:g}, {at(first)}")
-        elif not closing and end - first >= GAP_S - 1 / PER_S - 1e-9:          # uno que no empieza en la rejilla llena un paso menos
+        elif not closing and end - first >= levels.limits["hueco_s"] - 1 / PER_S - 1e-9:          # uno que no empieza en la rejilla llena un paso menos
             found.append(f"hueco: {end - first:.2f} s sin nada que se oiga fuera de los silencios, {at(first)}")
     return found
 
@@ -402,8 +403,9 @@ def mark_problems(piece, levels, attacks, light, measures):
                 continue
             step = db(after) - db(before)
             measures[name] = {"escalon_db": round(step, 2)}
-            if abs(step) > STEADY_DB:
-                found.append(f"{where}: pide que siga igual y el nivel cambia {step:+.1f} dB (máximo {STEADY_DB:g}), {at(second)}")
+            most = levels.limits["sigue_db"]
+            if abs(step) > most:
+                found.append(f"{where}: pide que siga igual y el nivel cambia {step:+.1f} dB (máximo {most:g}), {at(second)}")
             continue
         if asks == "cambio" and any(abs(s["desde_s"] - second) < 1e-6 for s in piece["silencios"]):
             measures[name] = {"silencio_desde_s": second}
@@ -449,7 +451,7 @@ def ending_problems(piece, raw, levels):
                    "principio": any(s["desde_s"] <= 1e-6 for s in silences)}
         edges = [edge for edge in edges if not covered[edge[0]]]
     for name, first, end in edges:
-        if db(power(raw, first, end)) - levels.loud < -GAP_DB:
+        if db(power(raw, first, end)) - levels.loud < -familias.COMUNES["hueco_db"]:          # los bordes, iguales para todas
             found.append(f"final: pide {piece['final']} y el {name} no suena, {at(max(first, 0))}")
     return found
 
@@ -457,6 +459,10 @@ def ending_problems(piece, raw, levels):
 def audio_problems(path, piece):
     """(fallos, medidas) del audio solo contra una pieza de un Encargo ya validado."""
     path, measures = Path(path), {}
+    try:
+        limits = familias.limits(piece["familia"])
+    except ValueError as error:
+        return [f"familias: {familias.PATH.name}: {line}" for line in str(error).splitlines()], measures
     try:
         broken = header_problem(path) if path.is_file() else None
         if broken:
@@ -476,13 +482,14 @@ def audio_problems(path, piece):
         measures.update(lufs=round(loud, 2), pico_dbtp=round(peak, 2))
         if loud <= NO_LOUDNESS:
             return found + ["volumen: no se puede medir (dura menos de 0,4 s o casi no suena), y lo demás no se ha podido mirar"], measures
-        levels = Levels(frames, loud)
+        levels = Levels(frames, loud, limits)
     except ValueError as error:
         return [f"audio: {error}"], measures
     except (OSError, subprocess.CalledProcessError) as error:
         return [f"audio: no se ha podido mirar: {error}"], measures
     every, heard, clear = levels.rises()
-    attacks, light, starts = onsets(clear, ATTACK_DB), onsets(heard, LIGHT_DB), onsets(every, ATTACK_DB)
+    attack, slight = limits["ataque_db"], limits["leve_db"]
+    attacks, light, starts = onsets(clear, attack), onsets(heard, slight), onsets(every, familias.COMUNES["ataque_db"])     # las colas, iguales para todas
     marks = {}
     found += volume_problems(piece, loud, peak, peak_s)
     found += gap_problems(piece, levels)
@@ -611,6 +618,11 @@ def main(argv=None):
     found += said
     measures.update(others)
     encargo.say(f"{'FALLA' if found else 'vale '} {order['id']} {args.pieza} {args.audio}")
+    try:
+        if not familias.calibrated(piece["familia"]):
+            encargo.say(f"  aviso: la familia {piece['familia']} no está calibrada: umbrales comunes")
+    except ValueError:
+        pass                                 # ya está entre los fallos, con su motivo
     for line in found:
         encargo.say(f"  {line}")
     if not found:

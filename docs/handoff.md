@@ -8,23 +8,23 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `feat/GVMG-28-comprobador`, desde `version/0.2.0` (`c2cef0d`); vuelve a ella por PR |
-| **Fase / tarea** | 0.2.0 «Comprobador»: GVMG-28, el comprobador único del audio terminado, hecho y revisado por ramas y en conjunto; las siete piezas entregadas dan «vale». Falta su PR a `version/0.2.0` |
+| **Rama** | `agent/GVMG-10-familias`, con todo lo de `feat/GVMG-10-umbrales`; vuelve a `version/0.2.0` por PR. La siguiente tarea, rama nueva desde `version/0.2.0` |
+| **Fase / tarea** | 0.2.0 «Comprobador»: GVMG-28 (PR #9) y GVMG-10, hechas y revisadas. Toca GVMG-30, defectos de sonido; sin empezar y sin ficha |
 | **Último punto estable** | 0.1.0 «Primeras Piezas» en `main` (PR #6, `255669d`, 2026-12-24) |
-| **Siguiente paso** | Fusionar el PR de GVMG-28 a `version/0.2.0` con el CI en verde; después, la siguiente fila `pendiente` de la 0.2.0 en `docs/roadmap.md`. **Espera a la persona:** GVMG-83 (`P-nqezbg`, 2 de enero), la Escucha de las cinco palabras en el repo de voces; falta también la locución (pasos 5 y 6 de su ficha). Sin decidir: Encargo de lo-fi (GVMG-39). No rehacer `P-ghffwg` hasta que la persona diga si sirve. `escuchas`, `trabajo` y `models`, en la SD (`/run/media/deck/SD128/galivelop/galivelop-music-generator/`). CPU pesada: `gvrun hold cpu --app gvmg -- <orden>` (nunca delante de `check.sh`: se bloquea). Aviso `A-qhzpb7`: Fable, permitido en trabajo creativo. Presupuesto de compactaciones: 2 |
+| **Siguiente paso** | Fusionar el PR de GVMG-10 en `version/0.2.0` con el CI en verde; luego, GVMG-30: escribir su ficha (`docs/tasks/GVMG-30.md`), desde `docs/tasks/GVMG-28.md` y lo de GVMG-28 en `docs/records/pending.md`. Aceptada `P-bmtc0n` (Q-83; GVMG-86, antes del 18 de enero, después de Tarkor), sin ficha. **Espera a la persona:** GVMG-83 (`P-nqezbg`, 2 de enero), la Escucha de las cinco palabras en el repo de voces; falta también la locución (pasos 5 y 6 de su ficha). Sin decidir: Encargo de lo-fi (GVMG-39). No rehacer `P-ghffwg` hasta que la persona diga si sirve. `escuchas`, `trabajo` y `models`, en la SD (`/run/media/deck/SD128/galivelop/galivelop-music-generator/`). CPU pesada: `gvrun hold cpu --app gvmg -- <orden>` (nunca delante de `check.sh`: se bloquea). Aviso `A-qhzpb7`: Fable, permitido en trabajo creativo. Presupuesto de compactaciones: 2 |
 | **Check** | `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`, `python3 prototipo/correr_tests.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde |
 
 ## Para la próxima publicación
 
-0.2.0: el comprobador, y los tres encargos con tarea (GVMG-83 a 85).
+0.2.0: el comprobador, y los cuatro encargos con tarea (GVMG-83 a 86).
 
 ## Hecho (5 últimas)
 
-1. 2026-12-26 — GVMG-28: el comprobador único del audio terminado (`prototipo/comprobador.py` y `montaje.py`), revisado; las siete piezas entregadas, «vale».
-2. 2026-12-26 — GVMG-9: el Encargo, con esquema versionado (`prototipo/encargo.py`), y los de cuatro Peticiones; revisado.
-3. 2026-12-26 — GVMG-85: dos bases para clips (`P-b9n7r3`), `A-5` y `B-1-chelo`, elegidas por la persona, revisadas y entregadas.
-4. 2026-12-25 — GVMG-84: música del taller (`P-rcq2hn`), `taller-1-piano`, elegida por la persona (Q-74), revisada y entregada.
-5. 2026-12-24 — GVMG-29: retro de la 0.1.0 aplicada y 0.1.0 en `main` (PR #6), confirmado por la persona y con el CI en verde.
+1. 2026-12-26 — GVMG-10: umbrales por familia (`prototipo/familias.json`) y la Puntuación aparte (`prototipo/puntuacion.py`), que solo ordena; revisado, con las siete piezas en «vale» y las mismas medidas.
+2. 2026-12-26 — GVMG-28: el comprobador único del audio terminado (`prototipo/comprobador.py` y `montaje.py`), revisado; las siete piezas entregadas, «vale».
+3. 2026-12-26 — GVMG-9: el Encargo, con esquema versionado (`prototipo/encargo.py`), y los de cuatro Peticiones; revisado.
+4. 2026-12-26 — GVMG-85: dos bases para clips (`P-b9n7r3`), `A-5` y `B-1-chelo`, elegidas por la persona, revisadas y entregadas.
+5. 2026-12-25 — GVMG-84: música del taller (`P-rcq2hn`), `taller-1-piano`, elegida por la persona (Q-74), revisada y entregada.
 
 ## Pendiente
 

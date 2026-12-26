@@ -44,3 +44,8 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVMG-28 (revisión del conjunto, 2026-12-26, leve): ningún test pasa por `main` del comprobador con el `montaje.py` real; falta uno de punta a punta con voz, mezcla, vídeo y borrador cortos.
 - GVMG-28 (revisión del conjunto, 2026-12-26, leve): los fallos de volumen, duración, formato, huellas y opciones que faltan no dicen el segundo; decirlo en la ficha o ponerlo.
 - GVMG-28 (revisión del conjunto, 2026-12-26): el comprobador no mira el sonido del `--video` ni avisa de ello. Una mezcla que deja en mono una música casi mono (lateral a −16 dB) pasa: decidir si toca aquí o a GVMG-30.
+- GVMG-10 (revisión del 2026-12-26, leves), **antes de que una familia escriba su primer umbral propio**: `familias.py` no rechaza `leve_db` mayor que `ataque_db` (el mismo golpe pasa como `ataque` y falla como `cambio`),
+  no pone tope a los umbrales (`hueco_db: 200` deja pasar 3 s de silencio) y admite cualquier texto en `fuente`, no solo una de las `aprobadas`.
+- GVMG-10 (revisión del 2026-12-26, leve): un `timbre` mal escrito en `familias.json`, que solo usa la Puntuación, hace fallar el comprobador en todas las familias y calla los demás fallos del audio.
+- GVMG-10 (revisión del 2026-12-26, leves), en `prototipo/puntuacion.py`: si muere un proceso del grupo (unos 270 MB por minuto de audio, cuatro a la vez), `ordenar` acaba en un traceback y pierde todas las candidatas;
+  de un WAV truncado no da el motivo exacto, y descodifica dos veces cada candidata. En los tests, con Python 3.14 (`forkserver`) el `familias.PATH` cambiado no llega a los trabajadores.

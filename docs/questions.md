@@ -740,3 +740,12 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: La que te apetezca volver a ver; si te dan igual, la del piano
 - Answer: 1-chelo: «así sí! me quedo con chelo»
 - Answered: 2026-12-26
+
+## Q-83
+- Refs: P-bmtc0n
+- Status: answered
+- Asked: 2026-12-26
+- Question: ¿Aceptamos la Petición P-bmtc0n de social-manage? Tres músicas de 8 s (traviesa, inquietante y triste) para el vídeo «Solo cambia la música», para el 18 de enero
+- Recommendation: Sí, aceptarla: son tres piezas cortas de piano y cuerda grabados, la vía que ya te gusta, sin GPU. Se harían después de Tarkor (P-nqezbg, 2 de enero) y antes del 18 de enero
+- Answer: sí, después de Tarkor
+- Answered: 2026-12-26
