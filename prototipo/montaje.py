@@ -17,6 +17,8 @@ from itertools import accumulate
 from operator import mul
 from pathlib import Path
 
+import defectos
+
 RATE = 8000                     # Hz a los que se comparan las ondas; el ruido del AAC, que está arriba, se queda fuera
 HIGH_RATE, HIGH_HZ = 48000, 4000        # lo que se queda fuera se mira aparte, solo por su energía
 FRAME = 80                      # muestras (10 ms) de cada punto de la envolvente
@@ -316,12 +318,30 @@ def gain_problems(rows, gains, reference, spans, foreign):
     return found, wrong, worst
 
 
-def voice_problems(music, voice, mixed, asked_lu, accepted_lu=None, voice_from=0.0):
-    """La distancia con la voz y el desfase de la mezcla `mixed`, hecha con la pieza `music` y la voz sola de `voice` desde `voice_from`."""
+def voice_problems(music, voice, mixed, asked_lu, accepted_lu=None, voice_from=0.0, silences=()):
+    """La distancia con la voz, el desfase y los defectos de sonido de la mezcla `mixed`, hecha con la pieza `music`, que lleva los silencios
+    `silences`, y la voz sola de `voice` desde `voice_from`."""
+    with ThreadPoolExecutor(1) as pool:
+        broken = pool.submit(mix_defects, mixed, silences)
+        try:
+            found, measures = voice_checks(music, voice, mixed, asked_lu, accepted_lu, voice_from)
+        except Unreadable as error:
+            found, measures = [str(error)], {}
+        more, defects = broken.result()
+    return found + [line for line in more if line not in found], measures | defects
+
+
+def mix_defects(mixed, silences):
+    """Los clics, recortes, microcortes, fase y canal mudo de la mezcla (GVMG-30)."""
+    # A la mitad de volumen: los picos con que el AAC pasa de 0 dBFS se recortarían al pasarlos a enteros, y ese recorte no es de la mezcla.
+    chain = f"aresample={defectos.RATE}:{FROM_ZERO},aformat=sample_fmts=flt:channel_layouts=stereo,volume=0.5"
     try:
-        return voice_checks(music, voice, mixed, asked_lu, accepted_lu, voice_from)
+        stream("la mezcla", mixed, "audio")
+        raw = run("ffmpeg", "-v", "error", "-nostdin", "-i", str(mixed), "-map", "0:a:0", "-af", chain, "-f", "s24le", "-", text=False).stdout
     except Unreadable as error:
         return [str(error)], {}
+    found, measures = defectos.common_problems(raw, silences)
+    return [f"la mezcla: {line}" for line in found], {"defectos_mezcla": measures}
 
 
 def voice_checks(music, voice, mixed, asked_lu, accepted_lu, voice_from):

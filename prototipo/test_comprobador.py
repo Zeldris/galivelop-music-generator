@@ -359,7 +359,8 @@ class Order(Audio):
         with mock.patch.dict(sys.modules, {"montaje": double}):
             self.fails([order, "una", audio, "--voz", "v", "--con-voz", "c", "--video", "i", "--borrador", "b", "--borrador-desde", "2",
                         "--huella-borrador", "h"], "voz: falla en 1 s", "imagen: falla en 1 s", "borrador: falla en 1 s")
-        self.assertEqual(calls, [("voz", (audio, Path("v"), Path("c"), 18, 15, 0.0)), ("imagen", (Path("i"), Path("b"), 2.0)),
+        order_silences = encargo.load(order)["piezas"]["una"]["silencios"]
+        self.assertEqual(calls, [("voz", (audio, Path("v"), Path("c"), 18, 15, 0.0, order_silences)), ("imagen", (Path("i"), Path("b"), 2.0)),
                                  ("borrador", (Path("b"), "h"))])
 
     def test_without_montaje_it_fails(self):

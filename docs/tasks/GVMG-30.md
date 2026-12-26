@@ -9,7 +9,8 @@ un canal mudo y la costura del bucle. Bloquea, igual para todas las familias. No
   las medidas salen en `defectos`. Solo biblioteca estándar y `ffmpeg`; no importa nada de lo que compone.
 - El comprobador no pasa a tardar más de 10 s más en la pieza más larga (77 s): lo que va muestra a muestra lo hace `ffmpeg` o una función en C.
 - Cada fallo dice el segundo del primero, el canal si es de uno solo y, si hay varios, cuántos.
-- Sirve igual para la mezcla con la voz: con `--con-voz`, se le pasan clics, recortes, microcortes, fase y canal mudo (sitio `la mezcla`).
+- Sirve igual para la mezcla con la voz: con `--con-voz`, se le pasan clics, recortes, microcortes, fase y canal mudo (sitio `la mezcla`,
+  medidas en `defectos_mezcla`). Se lee a la mitad de volumen: los picos con que el AAC pasa de 0 dBFS no son un recorte.
 
 ## Qué mira
 
@@ -19,10 +20,10 @@ un canal mudo y la costura del bucle. Bloquea, igual para todas las familias. No
 |---|---|---|
 | Clic | La tercera diferencia de un canal, en un trozo de 8 muestras, pasa en 32 dB o más de la mayor de los 2 ms de cada lado (sin contar los trozos pegados), y de T − 60 | 28,8 el peor (`taller-1-piano`) |
 | Recorte | 5 o más muestras seguidas iguales (±2 del bit 24) por encima de la mitad del pico de su canal | 2 |
-| Microcorte | 48 o más muestras seguidas iguales (1 ms), con sonido por encima de T − 30 en los 2 ms de antes y en los de después | 19 (`marcha-B2`, 22,1 s) |
+| Microcorte | 48 o más muestras seguidas iguales (1 ms), con sonido por encima de T − 30 en los 2 ms de antes y en los de después. Un silencio `cero` declarado no cuenta | 19 (`marcha-B2`, 22,1 s) |
 | Borde | La primera muestra pasa de T − 20 o, salvo en `bucle`, la última: empieza o acaba con un chasquido. En `corte` basta un fundido de unos ms | −34,5 la primera; 0 la última |
 | Fase | Al sumar a mono se pierden más de 2,5 dB en todo el audio, o más de 6 en 1 s (solo donde suena por encima de T − 20) | 1,0 y 3,0 |
-| Graves | Lo mismo por debajo de 120 Hz: más de 1 dB en todo, o más de 3 en 1 s | 0,2 y 1,3 |
+| Graves | Lo mismo por debajo de 120 Hz: más de 1 dB en todo, o más de 3 en 1 s (solo donde esos graves suenan por encima de T − 20) | 0,2 y 1,3 |
 | Canal mudo | 0,2 s o más con un canal por debajo de T − 36 y el otro por encima de T − 25 | nunca |
 | Costura (solo `bucle`) | Con el final pegado al principio: hay un clic a 5 ms o menos de la unión; alguna banda que se oye cae 12 dB o más de los 50 ms de antes a los de después; o los 0,1 s de la unión quedan 20 dB o más por debajo de lo que suena de 0,3 a 1 s a cada lado. No se mira si un silencio declarado cubre un borde | no hay ningún bucle aprobado |
 
@@ -39,6 +40,8 @@ Sobre las diez piezas de `familias.json`, y de contraste una toma de ACE-Step re
   la persona apruebe un bucle (GVMG-53): **la Escucha de tres vueltas seguidas manda**.
 - **Con `defectos.py`** (2026-12-26) salen los mismos números, salvo los graves en 1 s: 1,1 como mucho, porque el corte es un filtro de `ffmpeg`.
 - **Tonos puros muy bajos:** un seno de 30 Hz por debajo de unos −40 dBFS repite muestras en la cresta y puede dar recorte; en música no se ha visto.
+- **La mezcla:** en las dos entregadas de P-h7jkhy (AAC), clic 20,2 y 22,6 dB, 2 muestras planas, 3 quietas, 0 dB en mono (1,3 el peor segundo) y ningún canal
+  mudo; mirarlas cuesta unos 6 s más. Lo que ya falla por otra cosa puede salir dos veces: un canal apagado es ajeno, pierde en mono y es un canal mudo.
 - **Canal mudo:** cierra lo que GVMG-28 dejó aquí («huecos por canal»). El canal derecho de P-ghffwg antes de los 58,8 s no falla: el otro también se está apagando.
 
 Fuera: el sonido del `--video` y la música dejada en mono dentro de la mezcla (son del montaje; siguen en `docs/records/pending.md`), y la aspereza o los agudos
@@ -48,8 +51,9 @@ que chirrían, que GVMG-10 vio que no se separan de lo aprobado.
 
 1. [x] `defectos.py` con clics, recortes, microcortes, bordes, fase, graves y canal mudo; unido al comprobador, con sus tests.
 2. [x] La costura del bucle, con sus tests.
-3. [ ] La mezcla con la voz, con sus tests.
-4. [ ] Las siete piezas entregadas, otra vez «vale» con las mismas medidas de antes; y las otras tres aprobadas, sin defectos.
+3. [x] La mezcla con la voz, con sus tests.
+4. [x] Las siete piezas entregadas, otra vez «vale» con las mismas medidas de antes; y las otras tres aprobadas, sin defectos (2026-12-26; las dos de
+   P-h7jkhy, también con voz, mezcla e imagen).
 
 ## Hecho cuando
 

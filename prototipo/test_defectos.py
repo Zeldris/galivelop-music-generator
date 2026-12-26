@@ -104,6 +104,14 @@ class Stillness(Case):
             with self.subTest(fade=fade):
                 self.assertEqual(said(defectos.stillness, pack([0.0] * at(1) + tone(1, fade=fade) + [0.0] * at(1))), [])
 
+    def test_a_silence_the_brief_asks_for_is_not_a_microcut(self):
+        raw = pack(tone(1, fade=0) + [0.0] * at(0.5) + tone(1, fade=0))
+        asked = [{"desde_s": 1, "hasta_s": 1.5, "tipo": "cero"}]
+        self.assertEqual(defectos.stillness(defectos.Sound(raw), asked)[0], [])
+        for other in ([], [asked[0] | {"tipo": "cola"}], [asked[0] | {"desde_s": 1.6, "hasta_s": 2}]):
+            with self.subTest(other):
+                self.one(defectos.stillness(defectos.Sound(raw), other)[0], "microcorte: la onda se queda quieta 500", "en 1 s")
+
 
 class Edges(Case):
     def edges(self, wave, final="corte", right=None):

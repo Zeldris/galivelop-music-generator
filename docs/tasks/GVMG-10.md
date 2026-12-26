@@ -77,4 +77,4 @@ las Escuchas (GVMG-37).
   diciendo por qué.
 - [x] Ninguna Puntuación cambia el veredicto ni la salida del comprobador: no se importa desde él, y un test lo mira.
 - [x] Sin la A-5 entre las aprobadas, la A-5 queda por delante de A-1, A-2 y A-3.
-- [ ] Revisado, y en `version/0.2.0` con el CI en verde.
+- [x] Revisado, y en `version/0.2.0` con el CI en verde (PR #10, 2026-12-26).

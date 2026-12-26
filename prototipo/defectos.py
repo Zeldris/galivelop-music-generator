@@ -138,8 +138,9 @@ def held_runs(one):
     return [(max(run.start() - 1, 0), run.end() - max(run.start() - 1, 0)) for run in re.finditer(rb"\x01+", flags)]
 
 
-def stillness(sound):
-    """Recortes y microcortes: los dos salen de las muestras que no cambian."""
+def stillness(sound, silences=()):
+    """Recortes y microcortes: los dos salen de las muestras que no cambian. Un silencio a `cero` del Encargo no es un microcorte."""
+    asked = [(s["desde_s"], s["hasta_s"]) for s in silences if s["tipo"] == "cero"]
     flats, holds, longest_flat, longest_hold = [], [], 0, 0
     loud = sound.under(HOLD_DB)
     for c, (samples, one, _) in enumerate(sound.channels):
@@ -155,6 +156,8 @@ def stillness(sound):
             before = samples[max(first - HOLD_AROUND, 0):first]
             after = samples[first + count:first + count + HOLD_AROUND]
             if before and after and min(math.sumprod(side, side) / len(side) for side in (before, after)) > loud:
+                if any(first / RATE < end and (first + count) / RATE > begin for begin, end in asked):
+                    continue
                 longest_hold = max(longest_hold, count)
                 if count >= HOLD_N:
                     holds.append((first / RATE, c, count))
@@ -287,12 +290,12 @@ def gather(results):
 SILENT = ["defectos: todas las muestras son 0: no hay nada que mirar, en 0 s"], {}
 
 
-def common_problems(raw):
-    """(fallos, medidas) de clics, recortes, microcortes, fase y canal mudo."""
+def common_problems(raw, silences=()):
+    """(fallos, medidas) de clics, recortes, microcortes, fase y canal mudo; `silences`, los del Encargo."""
     if not raw.strip(b"\0"):
         return SILENT
     sound = Sound(raw)
-    return gather(look(sound) for look in (clicks, stillness, phase, mute))
+    return gather((clicks(sound), stillness(sound, silences), phase(sound), mute(sound)))
 
 
 def defect_problems(path, piece, raw, levels):
@@ -302,7 +305,7 @@ def defect_problems(path, piece, raw, levels):
     with ThreadPoolExecutor(2) as pool:                  # los graves van por su ffmpeg mientras se mira lo demás
         sound = Sound(raw)
         low = pool.submit(bass, sound)
-        results = [clicks(sound), stillness(sound), edges(sound, piece["final"]), phase(sound), low.result(), mute(sound)]
+        results = [clicks(sound), stillness(sound, piece["silencios"]), edges(sound, piece["final"]), phase(sound), low.result(), mute(sound)]
     if piece["final"] == "bucle":
         results.append(seam(sound, piece, levels))
     return gather(results)
