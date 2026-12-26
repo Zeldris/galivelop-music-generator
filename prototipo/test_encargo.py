@@ -281,7 +281,27 @@ class Files(unittest.TestCase):
                     written = raw.getvalue().decode(encoding)
                     self.assertEqual(code, 1)
                     self.assertIn(f"vale  {good}".encode(encoding, "backslashreplace").decode(encoding), written)
-                    self.assertIn("demasiado anidado" if content.startswith("[") else "ud800", written)
+                    # Si 100.000 niveles caben o no depende de la pila de la máquina: vale cualquiera de los dos motivos.
+                    self.assertRegex(written, "demasiado anidado|no es JSON" if content.startswith("[") else "ud800")
+
+    def test_too_deep_to_read_is_a_failure(self):
+        with tempfile.TemporaryDirectory() as folder:
+            good, deep = Path(folder) / "P-abc123.encargo.json", Path(folder) / "P-hondo.encargo.json"
+            good.write_text(json.dumps(order()))
+            deep.write_text(json.dumps({**order(), "id": "P-hondo"}))
+            # La recursión se agota al leer el JSON o al recorrerlo; se provoca aquí para que no dependa de la máquina.
+            for where, name in ((encargo.json, "loads"), (encargo, "problems")):
+                real = getattr(where, name)
+
+                def exhausted(data, *rest, real=real, **options):
+                    if "P-hondo" in str(data):
+                        raise RecursionError
+                    return real(data, *rest, **options)
+                with mock.patch.object(where, name, exhausted):
+                    code, text = self.check(deep, good)
+                self.assertEqual(code, 1)
+                self.assertIn("demasiado anidado", text)
+                self.assertIn(f"vale  {good}", text)
 
     def test_no_orders_is_a_failure(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(encargo, "FOLDER", Path(folder)):
