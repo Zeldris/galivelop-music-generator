@@ -67,7 +67,7 @@ las Escuchas (GVMG-37).
 ## Pasos
 
 1. [x] `familias.json`, `familias.py` y el comprobador con los umbrales de la familia, con sus tests.
-2. [ ] `puntuacion.py`, con sus tests.
+2. [x] `puntuacion.py`, con sus tests.
 3. [ ] Las siete piezas entregadas, otra vez «vale» con las mismas medidas; y el orden de las candidatas reales de `camara`.
 
 ## Hecho cuando
