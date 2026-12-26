@@ -99,6 +99,26 @@ class Clicks(Case):
             square = [v + 0.3 / n * math.sin(2 * math.pi * 55 * n * k / RATE) for k, v in enumerate(square)]
         self.assertEqual(said(defectos.clicks, pack([v * min(1, k / 480, (at(2) - 1 - k) / 480) for k, v in enumerate(square)])), [])
 
+    def saw(self, freq, seconds):
+        """Una sierra con armónicos hasta 12 kHz: un solo flanco por periodo."""
+        return add(*(tone(seconds, freq * n, 0.2 / n, 0.002) for n in range(1, int(12000 / freq) + 1)))
+
+    def test_a_low_sawtooth_is_a_timbre(self):
+        for freq in (31, 41.2):
+            with self.subTest(freq):
+                self.assertEqual(said(defectos.clicks, pack(self.saw(freq, 1))), [])
+
+    def test_short_notes_of_a_sawtooth(self):
+        for freq, seconds in ((41.2, 0.09), (55, 0.06), (82.4, 0.06)):
+            with self.subTest(freq):
+                self.assertEqual(said(defectos.clicks, pack((self.saw(freq, seconds) + [0.0] * at(0.14)) * 4)), [])
+
+    def test_clicks_that_repeat_are_not_a_timbre(self):
+        for count, gap in ((60, 0.001), (30, 0.002)):
+            with self.subTest(count):
+                self.one(self.clicked(*(1.5 + k * gap for k in range(count))), "clics: un clic", "en 1.5")
+        self.one(self.clicked(*(1 + k * 0.05 + d for k in range(3) for d in (0, 0.001))), "3 clics", "el primero en 1 s")
+
     def kick(self, attack, bed, cut=False):
         """Bombos de 150 a 50 Hz en fase cero, con `attack` muestras de rampa, sobre un acorde de fuerza `bed`; `cut`, uno se corta a pelo por dentro."""
         wave = [bed * v for v in music(3)]
@@ -214,9 +234,17 @@ class Edges(Case):
         self.one(self.edges(fade), "borde: empieza", "en 0 s")
         end = [a * min(1, k / 480) for k, a in enumerate(crest)]
         self.one(self.edges(end), "borde: acaba", "en 1 s")
-        self.assertEqual(self.edges(end, "bucle"), [])
-        self.assertEqual(self.edges(fade, "bucle"), [])
         self.one(self.edges(tone(1), right=end), "en el canal derecho")
+
+    def test_a_loop_with_only_one_faded_end(self):
+        crest = [0.3 * math.cos(2 * math.pi * 220 * k / RATE) for k in range(RATE)]
+        self.assertEqual(self.edges(crest, "bucle"), [])                 # se une en la cresta
+        for fade in (0.02, 0.1):
+            with self.subTest(fade):
+                begins = [v * min(1, (RATE - 1 - k) / at(fade)) for k, v in enumerate(crest)]
+                self.one(self.edges(begins, "bucle"), "borde: empieza", "en 0 s")
+                self.one(self.edges(begins[::-1], "bucle"), "borde: acaba", "en 1 s")
+                self.one(self.edges(crest, "bucle", begins), "borde: empieza", "en el canal derecho")
 
 
 class Phase(Case):

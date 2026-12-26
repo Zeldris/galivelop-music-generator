@@ -20,6 +20,7 @@ CLICK_N, NEAR_N = 8, 12                      # trozos de 8 muestras y, a cada la
 WIDE_N, WIDE_DB = 90, 37                     # y frente a la mediana de los 15 ms de cada lado, que otro clic pegado no puede subir
 TAIL_N = WIDE_N + 128                        # esa mediana no se mira en los últimos 36 ms: un AAC rellena ahí hasta 1.024 muestras tras cortar el sonido
 TRAIN = (13, 50, 4)                          # ni si de 26 a 100 ms, a un lado, hay 4 tramos de 2 ms con la mitad de fuerza: es el timbre (una onda cuadrada)
+ALONE, PERIOD = 2, (5, 17)                   # ni si está solo a 4 ms y se repite a distancia pareja, de 10 a 34 ms: los flancos de una sierra
 CORNER_DB, ENTER_DB, ENTER_N = 4, 4, 30      # una nota que entra dobla la onda sin romperla: ver `is_entry`
 CLICK_APART_S = 0.01                         # dos aciertos más juntos son el mismo clic
 SAME = 2.5 * LSB                             # «iguales»: ±2 del bit 24
@@ -29,6 +30,7 @@ CUT_N, CUT_AROUND = 48, 480                  # y cortado a los dos lados más de
 RINGING, RINGING_N = 0.02, 40                # o que uno de 0,83 ms desde que pasa del 2 %: antes puede ir el rizado de un cambio de frecuencia
 ASKED_PART, ASKED_EDGE_S = 0.9, 0.01         # el tramo quieto es un silencio pedido si cubre esta parte de él, o si empieza o acaba con él
 EDGE_DB = 20
+QUIET_N, QUIET_DB = 12, 6                    # en un bucle, el otro borde calla si sus 12 últimas muestras no llegan a 6 dB por debajo de ese máximo
 PHASE_DB, BASS_DB = (2.5, 6), (1, 3)         # lo que se puede perder al sumar a mono: en todo y en 1 s
 SOUND_DB = 20                                # fase y graves solo se miran donde suena por encima de T − 20
 BASS_HZ = 120
@@ -124,8 +126,14 @@ def is_entry(peak, one, k):
 def is_timbre(tops, block):
     """¿Se repite este pico, más allá de lo que dura una ráfaga de clics? `tops` es el mayor de cada 2 ms."""
     near, far, least = TRAIN
-    sides = tops[max(block - far, 0):max(block - near, 0)], tops[block + near:block + far]
-    return any(sum(value >= tops[block] / 2 for value in side) >= least for side in sides)
+    strong = [k - block for k in range(max(block - far, 0), min(block + far, len(tops))) if tops[k] >= tops[block] / 2]
+    if any(sum(near <= side * k for k in strong) >= least for side in (-1, 1)):
+        return True
+    if -ALONE in strong or ALONE in strong:
+        return False                                 # clics seguidos: entre dos flancos hay calma
+    first, last = PERIOD
+    periods = [k for k in strong if first <= abs(k) <= last]
+    return any(abs(other + k) <= 1 or abs(other - 2 * k) <= 1 for k in periods for other in strong)
 
 
 def middle(values):
@@ -322,16 +330,21 @@ def mute(sound):
 
 
 def edges(sound, final):
-    """La primera y la última muestra. En un bucle no se juzgan: suenan pegadas, y de esa unión se ocupa `seam`."""
+    """La primera y la última muestra. En un bucle suenan pegadas, y de esa unión se ocupa `seam`: solo se juzga la que cae junto a un borde que calla."""
     limit = math.sqrt(sound.under(EDGE_DB))
+    quiet = limit * 10 ** (-QUIET_DB / 20)
     problems, levels = [], []
     for name, index, second in (("empieza", 0, 0), ("acaba", -1, sound.count / RATE)):
         value = max(abs(channel[0][index]) for channel in sound.channels)
         levels.append(tidy(max(db(value * value / sound.total), -200.0)))
-        if value > limit and final != "bucle":
-            side = [c for c in (0, 1) if abs(sound.channels[c][0][index]) > limit]
-            side = f" en el canal {SIDES[side[0]]}" if len(side) == 1 else ""
-            problems.append(f"borde: {name} con un chasquido{side}, la muestra está a {levels[-1]:.0f} dB de T (máximo −{EDGE_DB}), {at(second)}")
+        side = []
+        for c, (samples, *_) in enumerate(sound.channels):
+            other = samples[:QUIET_N] if index else samples[-QUIET_N:]
+            if abs(samples[index]) > limit and (final != "bucle" or max(map(abs, other)) < quiet):
+                side.append(c)
+        if side:
+            one = f" en el canal {SIDES[side[0]]}" if len(side) == 1 else ""
+            problems.append(f"borde: {name} con un chasquido{one}, la muestra está a {levels[-1]:.0f} dB de T (máximo −{EDGE_DB}), {at(second)}")
     return problems, {"borde_db": levels}
 
 

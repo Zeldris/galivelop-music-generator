@@ -52,3 +52,4 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVMG-30 (revisión del 2026-12-26, leve): en `events` de `prototipo/defectos.py`, los clics encadenados a menos de 10 ms cuentan como uno, y los recortes de los dos canales desfasados se suman.
 - GVMG-30 (revisión del 2026-12-26, leve): un canal mudo de 0,200 s justos que no empieza en la rejilla de 10 ms da 0,19 y pasa (`mute`, en `prototipo/defectos.py`).
 - GVMG-30 (revisión del 2026-12-26): el pico de memoria del comprobador en la pieza de 77 s sube de 326 MB a 1,27 GB, porque `Sound` guarda enteras las muestras y dos diferencias de cada canal.
+- GVMG-30 (segunda revisión del 2026-12-26; de antes de ella): el audio muy flojo da recortes y microcortes falsos, porque «iguales» (`SAME`, en `prototipo/defectos.py`) es una diferencia fija: `B-1-chelo-4-voces` a 16 bits y 0,05 de volumen da 110 recortes; a 24 bits y 0,004, 2.
