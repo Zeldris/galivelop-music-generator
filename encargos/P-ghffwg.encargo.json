@@ -92,6 +92,35 @@
           "tipo": "cola"
         }
       ],
+      "coherencia": {
+        "tonalidad": "re menor",
+        "tempo": [
+          {
+            "desde_s": 0,
+            "hasta_s": 9.9,
+            "ppm": 97,
+            "partes": 2
+          },
+          {
+            "desde_s": 9.9,
+            "hasta_s": 15.8,
+            "ppm": 101.7,
+            "partes": 2
+          },
+          {
+            "desde_s": 28.2,
+            "hasta_s": 37.8,
+            "ppm": 100,
+            "partes": 2
+          },
+          {
+            "desde_s": 44.8,
+            "hasta_s": 58.8,
+            "ppm": 102.9,
+            "partes": 2
+          }
+        ]
+      },
       "aceptado": {
         "lufs": {
           "valor": -15.2,
