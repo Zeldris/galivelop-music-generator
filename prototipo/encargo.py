@@ -4,13 +4,16 @@
   python3 encargo.py comprobar [archivo.encargo.json…]     sin archivos, todos los de `encargos/`
 
 Dice «vale» o cada fallo con su sitio, y sale con 1 si hay alguno. Aquí solo se mira el formato y que lo pedido no se contradiga; el audio no
-se abre. El esquema, campo a campo, en `docs/tasks/GVMG-9.md`.
+se abre. El esquema, campo a campo, en `docs/tasks/GVMG-9.md`;
+`coherencia`, `nota` y sus excepciones, en `docs/tasks/GVMG-31.md`.
 """
 import argparse
 import json
 import re
 import sys
 from pathlib import Path
+
+import notas
 
 FOLDER = Path(__file__).resolve().parent.parent / "encargos"
 SUFFIX = ".encargo.json"
@@ -32,6 +35,11 @@ PIECE = ("familia", "uso", "segundos", "margen_s", "final", "volumen", "marcas",
 SOURCE = re.compile(r"[QD]-[0-9]+")
 STAMP = re.compile(r"[0-9a-f]{8}")
 OVER_PEAK = 7           # una onda cuadrada estéreo, lo más fuerte que hay, llega a unos +6 LU sobre su pico
+HEARD = (33, 96)        # las notas de MIDI entre las que se mira el audio: de la1 a do7
+BEAT_PARTS = (2, 3, 4)  # en cuántas se divide el pulso
+PPM = (30, 300)
+MIN_BEATS = 8           # con menos pulsos en un tramo no se mide un pulso
+MIN_MOTIF = 3           # notas de un Motivo, como poco
 MISSING = object()
 
 
@@ -96,7 +104,7 @@ class Checker:
         return None
 
     def piece(self, where, piece):
-        if not self.fields(where, piece, PIECE, ("lu_bajo_la_voz", "huella_marcas")):
+        if not self.fields(where, piece, PIECE, ("lu_bajo_la_voz", "huella_marcas", "coherencia")):
             return
         self.take_choice(where, piece, "familia", FAMILIES)
         ending = self.take_choice(where, piece, "final", ENDINGS)
@@ -117,6 +125,8 @@ class Checker:
         self.volume(where, piece, use, under)
         quiets = self.silences(f"{where}.silencios", piece.get("silencios", []), seconds, ending)
         self.marks(f"{where}.marcas", piece.get("marcas", {}), seconds, quiets)
+        if "coherencia" in piece:
+            self.coherence(f"{where}.coherencia", piece["coherencia"], seconds, quiets)
 
     def volume(self, where, piece, use, under):
         """El volumen y las excepciones aceptadas, que solo tienen sentido si lo pedido no se cumple."""
@@ -138,7 +148,7 @@ class Checker:
                     self.fail(f"{at}.pico_dbtp", f"no hay audio así: con un pico de {peak:g} no se llega a {asked - tolerance:g} LUFS, "
                                                  f"más de {OVER_PEAK} LU por encima")
         at, accepted = f"{where}.aceptado", piece.get("aceptado", {})
-        if not self.fields(at, accepted, (), ("lufs", "lu_bajo_la_voz")):
+        if not self.fields(at, accepted, (), ("lufs", "lu_bajo_la_voz", "repetido_pct", "voz_1a4k_db")):
             return
         if "lufs" in accepted:
             if not fixed:
@@ -156,8 +166,15 @@ class Checker:
                     if under is not None and abs(value - under) <= 1e-9:
                         return f"{value:g} es lo pedido: sobra la excepción"
                 self.exception(f"{at}.lu_bajo_la_voz", accepted["lu_bajo_la_voz"], lambda v: v > 0, "un número mayor que 0", same)
+        if "repetido_pct" in accepted:
+            self.exception(f"{at}.repetido_pct", accepted["repetido_pct"], lambda v: 0 < v <= 100, "un número mayor que 0 y hasta 100")
+        if "voz_1a4k_db" in accepted:
+            if use == "solo":
+                self.fail(f"{at}.voz_1a4k_db", "la pieza no es `bajo-voz`: no hay nada que exceptuar")
+            else:
+                self.exception(f"{at}.voz_1a4k_db", accepted["voz_1a4k_db"], lambda v: True, "un número")
 
-    def exception(self, at, exception, good, rule, needless):
+    def exception(self, at, exception, good, rule, needless=lambda value: None):
         """Lo que aceptó la persona de una medida: el valor y quién lo decidió."""
         if not self.fields(at, exception, ("valor", "fuente")):
             return
@@ -222,12 +239,17 @@ class Checker:
         for name, mark in marks.items():
             at = f"{where}.{name}"
             self.name(where, "marca", name)
-            if not self.fields(at, mark, ("s", "margen_s", "pide")):
+            if not self.fields(at, mark, ("s", "margen_s", "pide"), ("nota",)):
                 continue
             second = self.take_number(at, mark, "s", lambda v: v >= 0 and (seconds is None or v <= seconds),
                                       "un número, 0 o más" if seconds is None else f"un número de 0 a {seconds:g} (lo que dura la pieza)")
             self.shorter(at, self.take_number(at, mark, "margen_s", lambda v: v > 0, "un número mayor que 0"), seconds)
             asks = self.take_choice(at, mark, "pide", MARKS)
+            if "nota" in mark:
+                if asks not in (None, "ataque"):
+                    self.fail(f"{at}.nota", "solo va con `pide` ataque")
+                else:
+                    self.note(f"{at}.nota", mark["nota"])
             if asks is None or second is None:
                 continue
             if asks == "ataque" and second == seconds:
@@ -240,6 +262,88 @@ class Checker:
                         self.fail(f"{at}.s", f"pide un ataque en {second:g}, dentro del silencio de {begin:g} a {end:g}")
                 elif kind == "cero" and begin < second < end:
                     self.fail(f"{at}.s", f"pide `{asks}` en {second:g}, dentro del silencio a cero de {begin:g} a {end:g}: ahí no hay música")
+
+    def note(self, where, name):
+        value = notas.midi(name)
+        if value is None:
+            self.fail(where, f"tiene que ser una nota como la4, fa#3 o sib2 y es {name!r}")
+        elif not HEARD[0] <= value <= HEARD[1]:
+            self.fail(where, f"{name} está fuera de lo que se mira en el audio, de {notas.spoken(HEARD[0])} a {notas.spoken(HEARD[1])}")
+
+    def coherence(self, where, coherence, seconds, quiets):
+        """Lo que se declara de la música para comprobarlo en el audio."""
+        if not self.fields(where, coherence, (), ("tonalidad", "tempo", "motivo")):
+            return
+        if not coherence:
+            self.fail(where, "está vacío: no pide nada")
+        if "tonalidad" in coherence and notas.key(coherence["tonalidad"]) is None:
+            self.fail(f"{where}.tonalidad", f"tiene que ser como «do mayor» o «sib menor» y es {coherence['tonalidad']!r}")
+        if "tempo" in coherence:
+            self.tempo(f"{where}.tempo", coherence["tempo"], seconds, quiets)
+        if "motivo" in coherence:
+            self.motif(f"{where}.motivo", coherence["motivo"])
+
+    def tempo(self, where, stretches, seconds, quiets):
+        if not isinstance(stretches, list):
+            self.fail(where, "no es una lista")
+            return
+        if not stretches:
+            self.fail(where, "está vacía: no pide nada")
+        good = []
+        for index, stretch in enumerate(stretches):
+            at = f"{where}[{index}]"
+            if not self.fields(at, stretch, ("desde_s", "hasta_s", "ppm", "partes")):
+                continue
+            begin = self.take_number(at, stretch, "desde_s", lambda v: v >= 0, "un número, 0 o más")
+            end = self.take_number(at, stretch, "hasta_s", lambda v: seconds is None or v <= seconds,
+                                   "un número" if seconds is None else f"un número, {seconds:g} como mucho (lo que dura la pieza)")
+            pace = self.take_number(at, stretch, "ppm", lambda v: PPM[0] <= v <= PPM[1], f"un número de {PPM[0]} a {PPM[1]}")
+            self.take_number(at, stretch, "partes", lambda v: isinstance(v, int) and v in BEAT_PARTS, "el entero 2, 3 o 4")
+            if begin is None or end is None:
+                continue
+            if end <= begin:
+                self.fail(at, f"acaba antes de empezar, o a la vez: de {begin:g} a {end:g}")
+                continue
+            over = next((other for other in good if begin < other[1] and other[0] < end), None)
+            if over:
+                self.fail(at, f"pisa el tramo de {over[0]:g} a {over[1]:g}")
+                continue
+            good.append((begin, end))
+            if pace is not None and (end - begin) * pace / 60 < MIN_BEATS - 1e-9:
+                self.fail(at, f"dura {end - begin:g} s, y a {pace:g} ppm hacen falta {MIN_BEATS} pulsos, {MIN_BEATS * 60 / pace:.6g} s, para medirlo")
+            for start, stop, kind in quiets:
+                if begin < stop and start < end:
+                    self.fail(at, f"pisa el silencio ({kind or 'sin tipo'}) de {start:g} a {stop:g}: ahí no hay pulso que medir")
+
+    def motif(self, where, motif):
+        if not self.fields(where, motif, ("notas", "veces")):
+            return
+        self.take_number(where, motif, "veces", lambda v: isinstance(v, int) and v >= 1, "un entero, 1 o más")
+        notes = motif.get("notas", MISSING)
+        if notes is MISSING:
+            return
+        if not isinstance(notes, list):
+            self.fail(f"{where}.notas", "no es una lista")
+            return
+        if len(notes) < MIN_MOTIF:
+            self.fail(f"{where}.notas", f"tiene {len(notes)} y hacen falta {MIN_MOTIF} como poco")
+        previous = None
+        for index, pair in enumerate(notes):
+            at = f"{where}.notas[{index}]"
+            if not isinstance(pair, list) or len(pair) != 2:
+                self.fail(at, f"tiene que ser [nota, tiempo] y es {short(pair)}")
+                continue
+            name, time = pair
+            self.note(f"{at}[0]", name)
+            if not number(time):
+                self.fail(f"{at}[1]", f"tiene que ser un número y es {time!r}")
+                continue
+            if index == 0 and time != 0:
+                self.fail(f"{at}[1]", f"el primer tiempo tiene que ser 0 y es {time:g}")
+                time = 0
+            elif previous is not None and time <= previous:
+                self.fail(f"{at}[1]", f"los tiempos van en orden creciente, y {time:g} no va después de {previous:g}")
+            previous = time
 
 
 def problems(data):
