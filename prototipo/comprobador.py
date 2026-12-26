@@ -562,9 +562,9 @@ def montage_problems(args, piece):
     """La voz, la imagen y el borrador, que mira `montaje.py`."""
     wanted = []
     if piece["uso"] == "bajo-voz" and args.voz and args.con_voz:
-        accepted = piece["aceptado"].get("lu_bajo_la_voz", {}).get("valor")
+        accepted, room = (piece["aceptado"].get(key, {}).get("valor") for key in ("lu_bajo_la_voz", "voz_1a4k_db"))
         wanted.append(("voz", "voice_problems", (args.audio, args.voz, args.con_voz, piece["lu_bajo_la_voz"], accepted, args.voz_desde or 0.0,
-                                                 piece["silencios"])))
+                                                 piece["silencios"], *([] if room is None else [room]))))
     if args.video and args.borrador:
         wanted.append(("imagen", "image_problems", (args.video, args.borrador, args.borrador_desde or 0.0)))
     if args.borrador and args.huella_borrador is not None:

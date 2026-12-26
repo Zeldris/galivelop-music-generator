@@ -24,7 +24,7 @@ que no declara no se mira. Las dos medidas que van siempre, la repetición y el 
   "motivo": {"notas": [["sol3", 0], ["do4", 0.5], ["si3", 1], ["mi4", 1.5]], "veces": 2}
 },
 "marcas": {"cambio-1": {"s": 1.88, "margen_s": 0.2, "pide": "ataque", "nota": "mi4"}},
-"aceptado": {"repetido_pct": {"valor": 70, "fuente": "Q-n"}, "voz_1a4k_db": {"valor": 6, "fuente": "Q-n"}}
+"aceptado": {"repetido_pct": {"valor": 70, "fuente": "Q-n"}, "voz_1a4k_db": {"valor": 1, "fuente": "Q-n"}}
 ```
 
 - Notas en español, con sostenidos o bemoles y octava (`la4` = 440 Hz; `do4` = MIDI 60).
@@ -43,7 +43,7 @@ que no declara no se mira. Las dos medidas que van siempre, la repetición y el 
 | Motivo | las notas, en orden, con sus proporciones (cada una a 50 ms) y sin otra más fuerte en medio, no suenan `veces` veces | declarado |
 | Nota en la marca | en la ventana (con 50 ms de holgura) no **empieza** esa nota: sube 6 dB, es pico entre sus vecinas, se oye y no es un armónico | declarada |
 | Repetición | demasiada parte de la pieza (4 s seguidos) es casi un calco de otra, a 1 s o más | siempre, desde 8 s |
-| Sitio para la voz | mientras se habla, de 1 a 4 kHz la música queda demasiado cerca de la voz | `bajo-voz` |
+| Sitio para la voz | mientras se habla, de 1 a 4 kHz la voz saca a la música menos de 3 dB en el peor tramo de 2 s hablados (`voz.voz_1a4k_db`) | `bajo-voz` |
 
 ## Lo medido en el tanteo (2026-12-26)
 
@@ -83,11 +83,36 @@ Sobre las diez aprobadas, con `prototipo/coherencia.py`.
 
 Fuera: decir si una melodía o un ritmo gustan (la Escucha), el Motivo transportado o variado (GVMG-37 y la Biblioteca), y las listas de audios rotos por comprobación (GVMG-33).
 
+## Lo medido en el paso 3: el sitio para la voz (2026-12-26)
+
+Sobre `entera-es` y `entera-en` (aprobadas) con su mezcla y su voz sola (`borrador-es.mp4` y `borrador-en.mp4` desde el segundo 3,2), y con otra música puesta
+en su sitio al mismo volumen integrado mientras se habla (repetida si es más corta; el ruido es blanco, filtrado de 1 a 4 kHz con `ffmpeg`). Cifras en dB que la
+voz saca a la música de 1 a 4 kHz, con la ganancia que lleva cada una en la mezcla; en cada celda, español e inglés. Los tramos se cuentan en trozos de 0,1 s
+**con voz**, no en reloj.
+
+| Música | Todo lo hablado | Peor tramo de 1 s hablado | de 2 s | de 3 s |
+|---|---|---|---|---|
+| La aprobada | 14,1 y 13,8 | 3,8 y 2,0 | **7,1 y 6,6** | 7,4 y 8,1 |
+| Piano `A-5` | 12,8 y 12,4 | 1,1 y 2,1 | 4,2 y 5,8 | 6,6 y 6,2 |
+| `B-1-chelo-4-voces` | 16,7 y 16,5 | 4,4 y 2,5 | 9,2 y 5,6 | 10,9 y 9,4 |
+| `pieza-1` (guerra) | 11,0 y 10,2 | -0,7 y -2,6 | 2,4 y 1,4 | 3,3 y 1,7 |
+| Ruido de 1 a 4 kHz | 1,8 y 1,4 | -4,4 y -7,9 | -3,5 y -4,4 | -2,9 y -3,0 |
+
+- **Se juzga el peor tramo de 2 s hablados** (la media de toda la pieza esconde una frase que no se entiende): con 1 s las aprobadas bajan según la palabra y el
+  idioma, y con 3 s `pieza-1` en español pasa. Una pausa o una palabra corta entre pausas no queda sin juzgar: se junta con los trozos hablados de al lado.
+- **Límite, 3 dB:** las aprobadas lo pasan por 3,6 como poco; el ruido falla por 6,5 como poco, y `pieza-1` también falla. No sale de ninguna Escucha: es el
+  hueco entre las dos cosas.
+- Solo cuentan los trozos en que suena la voz (hasta 20 dB bajo su media) y tiene algo de 1 a 4 kHz (más de 40 dB bajo su total); los que no, una interjección o
+  una respiración, se dicen en `voz.voz_1a4k_sin_juzgar_s` (0,5 s en la española, 0 en la inglesa).
+- La música va con la ganancia de cada trozo donde se oye lo bastante para fiarse de ella, y con la de toda la pieza donde no.
+- La excepción es `aceptado.voz_1a4k_db` y solo puede bajar el límite.
+- **Límite conocido:** un tramo suma las energías, así que una palabra tapada dentro de 2 s de habla seguida puede pasar.
+
 ## Pasos
 
 1. [x] La base por semitonos, la tonalidad, la nota en la marca y el Motivo, con su parte del esquema y sus tests.
 2. [ ] El tempo y la repetición, con lo mismo.
-3. [ ] El sitio para la voz, en `montaje.py`.
+3. [x] El sitio para la voz, en `montaje.py`.
 4. [ ] Los cuatro Encargos entregados declaran lo que ya dice su Entrega (tonalidad, tempo y Motivo), y las siete piezas siguen en «vale» con las mismas medidas de antes.
 5. [ ] Revisión y sus arreglos.
 

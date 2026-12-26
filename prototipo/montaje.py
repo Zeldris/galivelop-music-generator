@@ -3,7 +3,7 @@
 
 Cada `*_problems` devuelve `(fallos, medidas)`: todos los fallos, como «sitio: qué falla, en X s», y lo medido. Lo que no se puede mirar (un archivo
 que falta, sin la pista que hace falta o una voz muda) es un fallo, no una excepción. Solo biblioteca estándar y `ffmpeg`; no importa nada de lo
-que compone, y mide desde cero. La tabla de umbrales, en `docs/tasks/GVMG-28.md`.
+que compone, y mide desde cero. La tabla de umbrales, en `docs/tasks/GVMG-28.md`; la del sitio para la voz, en `docs/tasks/GVMG-31.md`.
 """
 import hashlib
 import json
@@ -41,6 +41,14 @@ LESS, MORE = 1.0, 2.0           # LU que la distancia puede quedar por debajo y 
 SPEECH_BELOW, SPEECH_S, BRIDGE = 25, 0.25, 1.5     # habla: lo que no está 25 dB bajo el volumen de la voz 0,25 s; una pausa de menos de 1,5 s no la corta
 LENGTH_S = 0.1                  # s que la mezcla puede acabar antes o después que la música
 FROM_ZERO = "async=1:first_pts=0" # si la pista empieza tarde dentro del archivo, el hueco es silencio
+
+# El sitio para la voz (GVMG-31). Cada límite sale de separar las mezclas aprobadas de un ruido en la banda: las cifras, en `docs/tasks/GVMG-31.md`.
+BAND_RATE, BAND_HZ = 16000, (1000, 4000)        # donde se entienden las consonantes
+WINDOW = 20                     # trozos de `PART` con voz (2 s hablados) de cada tramo que se juzga: con reloj, las pausas dejaban palabras sin juzgar
+ROOM_DB = 3.0                   # dB que la voz saca a la música en el peor tramo; una excepción solo puede bajarlo
+VOICED_DB = 20                  # un trozo suena a voz hasta 20 dB bajo su media mientras se habla
+NO_BAND_DB = -40                # de 1 a 4 kHz respecto del total por debajo de lo cual un trozo, o la voz, no tiene consonantes que juzgar
+ROOM_CAP = 99.0                 # dB que se dicen si la música no tiene nada en la banda
 
 LOSSLESS = ("flac", "alac", "wavpack", "tta", "ape", "mlp", "truehd", "wmalossless")     # y los `pcm_`, salvo los que comprimen
 LOSSY_PCM = ("pcm_alaw", "pcm_mulaw", "pcm_vidc")
@@ -317,13 +325,13 @@ def gain_problems(rows, gains, reference, spans, foreign):
     return found, wrong, worst
 
 
-def voice_problems(music, voice, mixed, asked_lu, accepted_lu=None, voice_from=0.0, silences=()):
-    """La distancia con la voz, el desfase y los defectos de sonido de la mezcla `mixed`, hecha con la pieza `music`, que lleva los silencios
-    `silences`, y la voz sola de `voice` desde `voice_from`."""
+def voice_problems(music, voice, mixed, asked_lu, accepted_lu=None, voice_from=0.0, silences=(), accepted_room=None):
+    """La distancia con la voz (en volumen y de 1 a 4 kHz), el desfase y los defectos de sonido de la mezcla `mixed`, hecha con la pieza `music`,
+    que lleva los silencios `silences`, y la voz sola de `voice` desde `voice_from`. `accepted_room`: los dB de 1 a 4 kHz que acepta la persona."""
     with ThreadPoolExecutor(1) as pool:
         broken = pool.submit(mix_defects, mixed, silences)
         try:
-            found, measures = voice_checks(music, voice, mixed, asked_lu, accepted_lu, voice_from)
+            found, measures = voice_checks(music, voice, mixed, asked_lu, accepted_lu, voice_from, accepted_room)
         except Unreadable as error:
             found, measures = [str(error)], {}
         more, defects = broken.result()
@@ -359,7 +367,7 @@ def mix_defects(mixed, silences):
     return [f"la mezcla: {line}" for line in found], {"defectos_mezcla": seen | measures}
 
 
-def voice_checks(music, voice, mixed, asked_lu, accepted_lu, voice_from):
+def voice_checks(music, voice, mixed, asked_lu, accepted_lu, voice_from, accepted_room):
     with ThreadPoolExecutor(3) as pool:         # lo que se tarda es esperar a ffmpeg: se lanza a la vez lo que no depende de lo anterior
         found = [error for error in pool.map(readable, ("la música", "la voz", "la mezcla"), (music, voice, mixed)) if error]
         if found:
@@ -382,7 +390,7 @@ def voice_checks(music, voice, mixed, asked_lu, accepted_lu, voice_from):
         found += more
         if not sound:
             return found, measures
-        gain_v, gain_m, lag_s = sound
+        gain_v, gain_m, lag_s, gains_m = sound
         measures["tramos_con_voz_s"] = [[round(a, 2), round(b, 2)] for a, b in spans]
         spoken = sum(b - a for a, b in spans)
         if spoken < MEASURABLE_S:
@@ -399,7 +407,62 @@ def voice_checks(music, voice, mixed, asked_lu, accepted_lu, voice_from):
         asked = f"{asked_lu:g}" + ("" if accepted_lu is None else f", con {accepted_lu:g} aceptado")
         found.append(f"la distancia con la voz: mientras se habla, la música queda {distance:.1f} LU bajo la voz y se pedían {asked} "
                      f"(se admite de {low:g} a {high:g}), en {spans[0][0]:.2f} s")
-    return found, measures
+    try:
+        more, room = voice_room(music, voice, voice_from, spans, (gain_v, gains_m, lag_s), size // PART, accepted_room)
+    except Unreadable as error:
+        more, room = [str(error)], {}
+    return found + more, measures | room
+
+
+def band_parts(path, start):
+    """La energía de cada trozo de 0,1 s del archivo desde `start`, sumados los dos canales: la de todo el sonido y la de `BAND_HZ`."""
+    low, high = BAND_HZ
+    cut = f"aresample={BAND_RATE}:{FROM_ZERO},aformat=sample_fmts=flt:channel_layouts=stereo,atrim=start={start:.6f},asetpts=PTS-STARTPTS"
+    band = ",".join([f"highpass=f={low}"] * 3 + [f"lowpass=f={high}"] * 3)        # tres veces: lo de fuera cae deprisa
+    size = 2 * BAND_RATE * PART // RATE
+    with tempfile.TemporaryDirectory() as folder:
+        files = [Path(folder) / f"{i}.f32" for i in range(2)]
+        run("ffmpeg", "-v", "error", "-nostdin", "-i", str(path), "-filter_complex", f"[0:a:0]{cut},asplit[a][b];[b]{band}[c]",
+            "-map", "[a]", "-f", "f32le", str(files[0]), "-map", "[c]", "-f", "f32le", str(files[1]))
+        signals = [array("f", file.read_bytes()) for file in files]
+    return [[energy(x[i:i + size]) for i in range(0, len(x), size)] for x in signals]
+
+
+def voice_room(music, voice, voice_from, spans, sound, count, accepted):
+    """(fallos, medidas): los dB que la voz saca a la música de 1 a 4 kHz mientras se habla, cada una con la ganancia que lleva en la mezcla (la
+    música, la de cada trozo), en todo lo hablado y en el peor tramo de `WINDOW` trozos con voz, que es el que se juzga: la media de toda la pieza
+    esconde una frase que no se entiende. Los tramos se cuentan en trozos con voz, no en reloj: una pausa o una palabra corta no queda sin juzgar."""
+    gain_v, gains_m, lag_s = sound
+    with ThreadPoolExecutor(2) as pool:
+        (said, said_band), (_, played_band) = pool.map(band_parts, (voice, music), (voice_from, 0.0))
+    late = round(lag_s * RATE / PART)
+    said, said_band = ((x + [0.0] * count)[:count] for x in (said, said_band))
+    played_band = ([0.0] * max(0, late) + played_band[max(0, -late):] + [0.0] * count)[:count]
+    inside = [i for a, b in spans for i in range(round(a * RATE / PART), min(count, round(b * RATE / PART)))]
+    floor = sum(said[i] for i in inside) / max(1, len(inside)) * 10 ** (-VOICED_DB / 10)
+    voiced = [i for i in inside if said[i] > floor]
+    total = sum(said[i] for i in voiced)
+    if not total or sum(said_band[i] for i in voiced) < total * 10 ** (NO_BAND_DB / 10):
+        return [f"el sitio para la voz: la voz no tiene casi nada de 1 a 4 kHz, y no se puede medir, en {spans[0][0]:.2f} s"], {}
+    # Una interjección o una respiración sin nada en la banda no tiene qué tapar: ni se juzga ni cuenta, y se dice cuánto es.
+    judged = [i for i in voiced if said_band[i] >= said[i] * 10 ** (NO_BAND_DB / 10)]
+
+    def room(some):
+        v, m = sum(said_band[i] for i in some) * gain_v ** 2, sum(played_band[i] * gains_m[i] ** 2 for i in some)
+        return min(ROOM_CAP, 10 * math.log10(v / m)) if m > 0 else ROOM_CAP
+
+    size = min(WINDOW, len(judged))
+    windows = (judged[k:k + size] for k in range(len(judged) - size + 1))
+    worst, at, end = min((room(some), some[0] * PART / RATE, (some[-1] + 1) * PART / RATE) for some in windows)
+    whole = room(judged)
+    measures = {"voz_1a4k_db": round(worst, 1), "voz_1a4k_global_db": round(whole, 1), "voz_1a4k_peor_s": round(at, 2),
+                "voz_1a4k_sin_juzgar_s": round((len(voiced) - len(judged)) * PART / RATE, 2)}
+    limit = ROOM_DB if accepted is None else min(ROOM_DB, accepted)
+    if round(worst, 1) >= limit:
+        return [], measures
+    asked = f"{limit:g}" + (f", lo aceptado (sin la excepción, {ROOM_DB:g})" if limit < ROOM_DB else "")
+    return [f"el sitio para la voz: de 1 a 4 kHz la voz saca {worst:.1f} dB a la música en el peor tramo (de hasta {WINDOW * PART / RATE:g} s "
+            f"hablados) y hacen falta {asked}; en todo lo hablado, {whole:.1f} dB, entre {at:.2f} y {end:.2f} s de la mezcla"], measures
 
 
 def readable(site, path):
@@ -412,8 +475,8 @@ def readable(site, path):
 
 
 def placed(mix, played, said, size, spans):
-    """(fallos, medidas, (ganancia de la voz, de la música y desfase de la música en s)): si cada una está en su sitio, entera y sin nada más. Sin lo
-    último si no se han podido separar."""
+    """(fallos, medidas, (ganancia de la voz, de la música, desfase de la música en s y ganancia de la música en cada trozo)): si cada una está en su
+    sitio, entera y sin nada más. Sin lo último si no se han podido separar."""
     high = 2 * HIGH_RATE // RATE
 
     def moved(signal, lag):
@@ -464,7 +527,9 @@ def placed(mix, played, said, size, spans):
     if foreign:
         found.append(f"la mezcla: lleva algo que no es ni la voz ni la música ({len(foreign) * PART / RATE:.1f} s en total), "
                      f"en {min(foreign) * PART / RATE:.2f} s")
-    return found, measures, (gain_v, gain_m, music_lag / RATE)
+    # La de cada trozo donde la música se oye lo bastante para fiarse de ella; donde no, la de toda la pieza.
+    gains_m = [max(0.0, r["b"]) if decibels(r["music"] * gain_m ** 2 / reference) >= HEARD_M else gain_m for r in rows]
+    return found, measures, (gain_v, gain_m, music_lag / RATE, gains_m)
 
 
 # --- La imagen ------------------------------------------------------------------------------------------------------------------------------------
