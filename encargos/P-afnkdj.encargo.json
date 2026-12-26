@@ -1,0 +1,66 @@
+{
+  "esquema": "gvmg.encargo/1",
+  "id": "P-afnkdj",
+  "piezas": {
+    "entrada-1": {
+      "familia": "marca",
+      "uso": "solo",
+      "segundos": 3.2,
+      "margen_s": 0,
+      "final": "cola",
+      "volumen": {
+        "lufs": null,
+        "pico_dbtp": -1
+      },
+      "marcas": {
+        "apoyo": {
+          "s": 2.025,
+          "margen_s": 0.375,
+          "pide": "ataque"
+        }
+      },
+      "silencios": [],
+      "aceptado": {}
+    },
+    "cierre-6": {
+      "familia": "marca",
+      "uso": "solo",
+      "segundos": 6.0,
+      "margen_s": 0,
+      "final": "cola",
+      "volumen": {
+        "lufs": null,
+        "pico_dbtp": -1
+      },
+      "marcas": {
+        "apoyo": {
+          "s": 3.9,
+          "margen_s": 0.4,
+          "pide": "ataque"
+        }
+      },
+      "silencios": [],
+      "aceptado": {}
+    },
+    "cierre-8": {
+      "familia": "marca",
+      "uso": "solo",
+      "segundos": 8.0,
+      "margen_s": 0,
+      "final": "cola",
+      "volumen": {
+        "lufs": null,
+        "pico_dbtp": -1
+      },
+      "marcas": {
+        "apoyo": {
+          "s": 4.1,
+          "margen_s": 0.2,
+          "pide": "ataque"
+        }
+      },
+      "silencios": [],
+      "aceptado": {}
+    }
+  }
+}

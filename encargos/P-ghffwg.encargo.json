@@ -1,0 +1,103 @@
+{
+  "esquema": "gvmg.encargo/1",
+  "id": "P-ghffwg",
+  "piezas": {
+    "pieza-1": {
+      "familia": "tambores",
+      "uso": "solo",
+      "segundos": 70.4,
+      "margen_s": 0,
+      "final": "cola",
+      "volumen": {
+        "lufs": -14,
+        "tolerancia_lu": 1,
+        "pico_dbtp": -1
+      },
+      "marcas": {
+        "idea": {
+          "s": 0,
+          "margen_s": 0.3,
+          "pide": "ataque"
+        },
+        "balanza1": {
+          "s": 9.9,
+          "margen_s": 0.3,
+          "pide": "ataque"
+        },
+        "balanza2": {
+          "s": 15.8,
+          "margen_s": 0.3,
+          "pide": "ataque"
+        },
+        "balanza3": {
+          "s": 18.7,
+          "margen_s": 0.3,
+          "pide": "ataque"
+        },
+        "juntas": {
+          "s": 21.2,
+          "margen_s": 0.3,
+          "pide": "ataque"
+        },
+        "reescribe": {
+          "s": 28.2,
+          "margen_s": 0.3,
+          "pide": "ataque"
+        },
+        "moneda": {
+          "s": 37.8,
+          "margen_s": 0.3,
+          "pide": "ataque"
+        },
+        "detras": {
+          "s": 42.4,
+          "margen_s": 0.3,
+          "pide": "ataque"
+        },
+        "pregunta": {
+          "s": 44.8,
+          "margen_s": 0.3,
+          "pide": "ataque"
+        },
+        "pausa": {
+          "s": 58.8,
+          "margen_s": 0.3,
+          "pide": "cambio"
+        },
+        "cita": {
+          "s": 59.9,
+          "margen_s": 0.3,
+          "pide": "ataque"
+        },
+        "resolucion": {
+          "s": 63.6,
+          "margen_s": 0.3,
+          "pide": "ataque"
+        },
+        "cierre": {
+          "s": 67.0,
+          "margen_s": 0.3,
+          "pide": "ataque"
+        }
+      },
+      "silencios": [
+        {
+          "desde_s": 42.4,
+          "hasta_s": 44.8,
+          "tipo": "cola"
+        },
+        {
+          "desde_s": 58.8,
+          "hasta_s": 59.9,
+          "tipo": "cola"
+        }
+      ],
+      "aceptado": {
+        "lufs": {
+          "valor": -15.2,
+          "fuente": "Q-31"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "esquema": "gvmg.encargo/1",
+  "id": "P-rcq2hn",
+  "piezas": {
+    "es": {
+      "familia": "camara",
+      "uso": "solo",
+      "segundos": 25.0,
+      "margen_s": 0,
+      "final": "cola",
+      "volumen": {
+        "lufs": null,
+        "pico_dbtp": -1
+      },
+      "marcas": {
+        "cambio-1": {
+          "s": 1.88,
+          "margen_s": 0.2,
+          "pide": "cambio"
+        },
+        "cambio-2": {
+          "s": 6.25,
+          "margen_s": 0.2,
+          "pide": "cambio"
+        },
+        "cambio-3": {
+          "s": 12.5,
+          "margen_s": 0.2,
+          "pide": "cambio"
+        },
+        "cambio-4": {
+          "s": 17.5,
+          "margen_s": 0.2,
+          "pide": "cambio"
+        },
+        "cambio-5": {
+          "s": 21.25,
+          "margen_s": 0.2,
+          "pide": "cambio"
+        }
+      },
+      "silencios": [],
+      "aceptado": {},
+      "huella_marcas": "c4b9baf6"
+    }
+  }
+}

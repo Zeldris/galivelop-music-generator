@@ -1,0 +1,102 @@
+{
+  "esquema": "gvmg.encargo/1",
+  "id": "P-h7jkhy",
+  "piezas": {
+    "es": {
+      "familia": "clasica",
+      "uso": "bajo-voz",
+      "lu_bajo_la_voz": 18,
+      "segundos": 76.2,
+      "margen_s": 0,
+      "final": "cola",
+      "volumen": {
+        "lufs": null,
+        "pico_dbtp": -1
+      },
+      "marcas": {
+        "entra": {
+          "s": 4.72,
+          "margen_s": 0.2,
+          "pide": "ataque"
+        },
+        "no_sube": {
+          "s": 11.64,
+          "margen_s": 0.2,
+          "pide": "sigue"
+        },
+        "se_abre": {
+          "s": 59.52,
+          "margen_s": 0.2,
+          "pide": "cambio"
+        },
+        "voz_acabada": {
+          "s": 68.14,
+          "margen_s": 0.2,
+          "pide": "cambio"
+        }
+      },
+      "silencios": [
+        {
+          "desde_s": 0,
+          "hasta_s": 4.72,
+          "tipo": "cero"
+        }
+      ],
+      "aceptado": {
+        "lu_bajo_la_voz": {
+          "valor": 15,
+          "fuente": "Q-22"
+        }
+      },
+      "huella_marcas": "473df50c"
+    },
+    "en": {
+      "familia": "clasica",
+      "uso": "bajo-voz",
+      "lu_bajo_la_voz": 18,
+      "segundos": 77.1,
+      "margen_s": 0,
+      "final": "cola",
+      "volumen": {
+        "lufs": null,
+        "pico_dbtp": -1
+      },
+      "marcas": {
+        "entra": {
+          "s": 5.34,
+          "margen_s": 0.2,
+          "pide": "ataque"
+        },
+        "no_sube": {
+          "s": 11.73,
+          "margen_s": 0.2,
+          "pide": "sigue"
+        },
+        "se_abre": {
+          "s": 60.18,
+          "margen_s": 0.2,
+          "pide": "cambio"
+        },
+        "voz_acabada": {
+          "s": 69.05,
+          "margen_s": 0.2,
+          "pide": "cambio"
+        }
+      },
+      "silencios": [
+        {
+          "desde_s": 0,
+          "hasta_s": 5.34,
+          "tipo": "cero"
+        }
+      ],
+      "aceptado": {
+        "lu_bajo_la_voz": {
+          "valor": 15,
+          "fuente": "Q-24"
+        }
+      },
+      "huella_marcas": "45b2f6b6"
+    }
+  }
+}
