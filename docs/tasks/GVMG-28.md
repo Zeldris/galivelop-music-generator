@@ -113,4 +113,4 @@ cerrar la batería, GVMG-33).
 - [x] Cada fila de la tabla tiene un audio o vídeo sintético que la rompe y un test que comprueba el motivo y el segundo. Salvo el segundo en formato,
   duración, volumen y huellas, que hoy no lo dicen (apuntado en `docs/records/pending.md`).
 - [x] Revisado: por ramas y en conjunto; de esta última, 11 hallazgos arreglados y 2 leves apuntados como pendientes.
-- [ ] En `version/0.2.0` con el CI en verde.
+- [x] En `version/0.2.0` con el CI en verde (PR #9, 2026-12-26).

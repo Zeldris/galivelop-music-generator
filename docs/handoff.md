@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `feat/GVMG-28-comprobador`, desde `version/0.2.0` (`c2cef0d`); vuelve a ella por PR |
-| **Fase / tarea** | 0.2.0 «Comprobador»: GVMG-28, el comprobador único del audio terminado, hecho y revisado por ramas y en conjunto; las siete piezas entregadas dan «vale». Falta su PR a `version/0.2.0` |
+| **Rama** | `feat/GVMG-10-umbrales`, desde `version/0.2.0` (`7ff5624`); vuelve a ella por PR |
+| **Fase / tarea** | 0.2.0 «Comprobador»: GVMG-28, en `version/0.2.0` (PR #9). Toca GVMG-10, umbrales por familia; sin empezar y sin ficha |
 | **Último punto estable** | 0.1.0 «Primeras Piezas» en `main` (PR #6, `255669d`, 2026-12-24) |
-| **Siguiente paso** | Fusionar el PR de GVMG-28 a `version/0.2.0` con el CI en verde; después, la siguiente fila `pendiente` de la 0.2.0 en `docs/roadmap.md`. **Espera a la persona:** GVMG-83 (`P-nqezbg`, 2 de enero), la Escucha de las cinco palabras en el repo de voces; falta también la locución (pasos 5 y 6 de su ficha). Sin decidir: Encargo de lo-fi (GVMG-39). No rehacer `P-ghffwg` hasta que la persona diga si sirve. `escuchas`, `trabajo` y `models`, en la SD (`/run/media/deck/SD128/galivelop/galivelop-music-generator/`). CPU pesada: `gvrun hold cpu --app gvmg -- <orden>` (nunca delante de `check.sh`: se bloquea). Aviso `A-qhzpb7`: Fable, permitido en trabajo creativo. Presupuesto de compactaciones: 2 |
+| **Siguiente paso** | GVMG-10: escribir su ficha (`docs/tasks/GVMG-10.md`): umbrales por familia, y las medidas que bloquean aparte de la Puntuación que solo ordena; partir de `docs/tasks/GVMG-28.md`, que lleva los umbrales medidos, y de lo de GVMG-28 en `docs/records/pending.md`. **Espera a la persona:** GVMG-83 (`P-nqezbg`, 2 de enero), la Escucha de las cinco palabras en el repo de voces; falta también la locución (pasos 5 y 6 de su ficha). Sin decidir: Encargo de lo-fi (GVMG-39). No rehacer `P-ghffwg` hasta que la persona diga si sirve. `escuchas`, `trabajo` y `models`, en la SD (`/run/media/deck/SD128/galivelop/galivelop-music-generator/`). CPU pesada: `gvrun hold cpu --app gvmg -- <orden>` (nunca delante de `check.sh`: se bloquea). Aviso `A-qhzpb7`: Fable, permitido en trabajo creativo. Presupuesto de compactaciones: 2 |
 | **Check** | `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`, `python3 prototipo/correr_tests.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde |
 
 ## Para la próxima publicación
