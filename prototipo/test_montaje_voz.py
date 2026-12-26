@@ -344,7 +344,7 @@ class Voice(unittest.TestCase):
         worst, whole = measures["voz_1a4k_db"], measures["voz_1a4k_global_db"]
         self.assertLess(worst, montaje.ROOM_DB)
         self.assertProblem(found, f"de 1 a 4 kHz la voz saca {worst:.1f} dB a la música en el peor tramo", "y hacen falta 3;",
-                           f"en todo lo hablado, {whole:.1f} dB", f"en {measures['voz_1a4k_peor_s']:.2f} s")
+                           f"en todo lo hablado, {whole:.1f} dB", f"entre {measures['voz_1a4k_peor_s']:.2f} y ", "s de la mezcla")
 
     def test_one_loaded_stretch_fails_although_the_whole_passes(self):
         mixed = self.loaded("un-tramo.wav", 0.2, 2.8, 4.4)
@@ -352,7 +352,7 @@ class Voice(unittest.TestCase):
         worst, whole = measures["voz_1a4k_db"], measures["voz_1a4k_global_db"]
         self.assertGreater(whole, worst + 0.5)
         self.assertProblem(self.room(*mixed, accepted=round((worst + whole) / 2, 1))[0], "el sitio para la voz",
-                           f"en {measures['voz_1a4k_peor_s']:.2f} s")
+                           f"entre {measures['voz_1a4k_peor_s']:.2f} y ")
         self.assertGreater(measures["voz_1a4k_peor_s"], 1.0)
 
     def test_the_accepted_room(self):
@@ -361,6 +361,7 @@ class Voice(unittest.TestCase):
         self.assertEqual(self.room(*mixed, accepted=worst)[0], [])
         self.assertProblem(self.room(*mixed, accepted=worst + 1)[0], f"saca {worst:.1f} dB",
                            f"hacen falta {worst + 1:g}, lo aceptado (sin la excepción, 3)")
+        self.assertProblem(self.room(*mixed, accepted=6)[0], "y hacen falta 3;")     # una excepción no endurece el límite
 
     def test_a_voice_with_nothing_from_1_to_4_khz(self):
         low = path("voz-grave.wav")
@@ -386,13 +387,57 @@ class Voice(unittest.TestCase):
         music, mixed, voice = self.loaded("entrada.wav", 0.5)
         lead = self.spoken("voz-con-entrada-1a4k.wav", lead=1.0)[0]
         found, measures = self.room(music, mixed, lead, voice_from=1.0)
-        self.assertProblem(found, "el sitio para la voz", f"en {measures['voz_1a4k_peor_s']:.2f} s")
+        self.assertProblem(found, "el sitio para la voz", f"entre {measures['voz_1a4k_peor_s']:.2f} y ")
         self.assertAlmostEqual(measures["voz_1a4k_db"], self.room(music, mixed, voice)[1]["voz_1a4k_db"], delta=0.3)
 
     def test_speech_shorter_than_the_window(self):
         found, measures = self.room(*self.loaded("habla-corta.wav", 0.5, until=1.9))
-        self.assertProblem(found, "el sitio para la voz", "en 0.50 s")
+        self.assertProblem(found, "el sitio para la voz", "entre 0.50 y 1.90 s de la mezcla")
         self.assertEqual(measures["voz_1a4k_db"], measures["voz_1a4k_global_db"])
+
+    # Palabras sueltas: habla seguida hasta los 3,5 s; dos palabras con pausas que no cortan el tramo; una sola y un «mm» grave, con pausas que sí.
+    WORDS = ((0.5, 3.5), (4.9, 5.3), (6.7, 7.1), (8.7, 9.1))
+    HUM = (10.8, 11.3)
+
+    def words(self, name, force=0.02, tone=None, boost=None, hum=False):
+        """La voz de `WORDS` (y de `HUM`, con `hum`) y una música con un pitido de 2000 Hz de fuerza `force`, o `tone` (desde, hasta, fuerza) además. `boost`
+        (desde, hasta, veces) es lo que sube la música en la mezcla, a 15 LU bajo la voz. Devuelve (música, mezcla, voz)."""
+        dice, size = random.Random(7), 2 * SECONDS * HZ
+        said = [0.0] * size
+        for a, b in self.WORDS:
+            for i in range(round(a * HZ), round(b * HZ)):
+                said[i] = 0.06 * dice.uniform(-1, 1) + 0.3 * math.sin(2 * math.pi * 250 * i / HZ)
+        first, last = (round(t * HZ) for t in self.HUM) if hum else (0, 0)
+        for i in range(first, last):
+            said[i] = 0.3 * min(1, (i - first) / 800, (last - i) / 800) * math.sin(2 * math.pi * 250 * i / HZ)
+        a, b, more = tone or (0, 0, 0)
+        played = [v + (force + (more if a <= i / HZ < b else 0)) * math.sin(2 * math.pi * 2000 * i / HZ) for i, v in enumerate(self.played * 2)]
+        voice, music = write("palabras-voz.wav", said), write(name, played)
+        heard = [*self.WORDS, *([self.HUM] if hum else [])]
+        gain = 10 ** ((montaje.loudness(voice, heard) - montaje.loudness(music, heard) - 15) / 20)
+        a, b, times = boost or (0, 0, 1)
+        mixed = [v + gain * (times if a <= i / HZ < b else 1) * m for i, (v, m) in enumerate(zip(said, played))]
+        return music, write("mezcla-" + name, mixed), voice
+
+    def test_a_short_word_between_pauses_is_judged(self):
+        found, measures = self.room(*self.words("palabra-tapada.wav", tone=(6.2, 7.6, 0.6)))
+        self.assertLess(measures["voz_1a4k_db"], montaje.ROOM_DB, found)
+        said_so = [line for line in found if "el sitio para la voz" in line]
+        self.assertEqual(len(said_so), 1, found)
+        start, end = map(float, said_so[0].split("entre ")[1].split(" s de la mezcla")[0].split(" y "))
+        self.assertTrue(start < 6.7 < end, said_so)
+
+    def test_a_hum_with_nothing_in_the_band_is_not_judged_alone(self):
+        found, measures = self.room(*self.words("mm.wav", tone=(10.3, 11.8, 0.3), hum=True))
+        self.assertEqual([line for line in found if "el sitio para la voz" in line], [], found)
+        self.assertGreater(measures["voz_1a4k_db"], montaje.ROOM_DB)
+        self.assertAlmostEqual(measures["voz_1a4k_sin_juzgar_s"], self.HUM[1] - self.HUM[0], delta=0.11)
+
+    def test_the_music_counts_with_the_gain_it_has_in_each_part(self):
+        plain = self.room(*self.words("igual.wav"))[1]["voz_1a4k_db"]
+        found, measures = self.room(*self.words("subida.wav", boost=(8.2, 9.6, 4)))
+        self.assertGreater(plain, measures["voz_1a4k_db"] + 3, found)
+        self.assertIn("el sitio para la voz", " ".join(found))
 
     def test_the_checker_passes_the_accepted_room(self):
         args = types.SimpleNamespace(voz="v", con_voz="c", audio="a", voz_desde=None, video=None, borrador=None, huella_borrador=None)
