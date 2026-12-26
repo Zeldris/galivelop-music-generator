@@ -34,7 +34,7 @@ def once(function):
         if not path.is_file():
             return function(path, *args)
         stat = path.stat()
-        key = (str(path), stat.st_mtime_ns, stat.st_size, *args)
+        key = (str(path), stat.st_mtime_ns, stat.st_size, repr(args))
         if key not in known:
             known[key] = function(path, *args)
         return known[key]

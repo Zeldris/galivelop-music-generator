@@ -8,10 +8,12 @@ import unittest
 import wave
 from array import array
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import montaje  # noqa: E402
+from test_comprobador import once  # noqa: E402
 
 HZ, SECONDS = 16000, 6
 BURSTS = ((0.5, 1.9), (2.8, 4.4))          # cuándo «habla» la voz
@@ -22,6 +24,10 @@ FOLDER = None
 def setUpModule():
     global FOLDER
     FOLDER = tempfile.TemporaryDirectory()
+    for name in ("probed", "samples", "loudness", "speech"):         # la voz y la música son las mismas en casi todas
+        patch = mock.patch.object(montaje, name, once(getattr(montaje, name)))
+        patch.start()
+        unittest.addModuleCleanup(patch.stop)
 
 
 def tearDownModule():

@@ -18,8 +18,8 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-# Los más lentos primero (62, 44, 41 y 27 s el 2026-12-24): si uno empieza el último, todos lo esperan.
-SLOW = ("test_prueba", "test_tomas", "test_prueba2", "test_plan")
+# Los más lentos primero (134, 82, 74, 59 y 51 s el 2026-12-26, con la máquina cargada): si uno empieza el último, todos lo esperan.
+SLOW = ("test_prueba2", "test_prueba", "test_montaje_voz", "test_plan", "test_tomas")
 
 
 def modules(folder):
