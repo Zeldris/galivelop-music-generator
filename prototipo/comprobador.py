@@ -31,13 +31,20 @@ PER_S = ENV_RATE // HOP
 BANDS = ((40, 150), (150, 300), (300, 600), (600, 1200), (1200, 2400), (2400, 4800), (4800, 9600), (9600, None))
 NO_LOUDNESS = -69.9                         # ebur128 da -70 cuando no hay nada que medir
 LOUDNESS_SLACK = 0.3
+UNKNOWN_SIZE = 0xFFFFFFFF                   # lo que pone en la cabecera quien escribe por una tubería
+PEAK_SLACK, PAD_S = 0.05, 0.1               # holgura del pico; ebur128 solo escribe tramos enteros de PAD_S
+HEARD_HZ = 20                               # lo que hay por debajo no se oye: no tapa un hueco
 GAP_S, GAP_DB, END_GAP_S = 0.5, 36, 1.0     # hueco: GAP_S por debajo de L − GAP_DB
-DYING_DB = 63                               # lo que se apaga justo antes de una `cola` solo es hueco por debajo de L − DYING_DB
+DYING_DB, DYING_S = 63, 1                   # el último DYING_S que se apaga antes de una `cola` solo es hueco por debajo de L − DYING_DB
 EDGE_S = 0.02                               # holgura en los bordes de un silencio
 QUIET_DB, TAIL_S, END_S = 50, 0.1, 0.01     # L − QUIET_DB: los últimos TAIL_S de una `cola` y los últimos END_S del archivo
+CUT_DB, SWELL_DB = 20, 6                    # `cola`: los TAIL_S antes de callar, por debajo de L − CUT_DB; y dentro no resube más de SWELL_DB
 ATTACK_DB, LIGHT_DB = 9, 5                  # cuánto sube una banda de 50 ms a los 50 ms siguientes
 RISE_N, FLOOR_DB = 5, 45                    # por debajo de L − FLOOR_DB, lo que sube no cuenta
+SETTLED_DB, STILL_DB = 5, 0.4               # un ataque deja de crecer en los 0,2 s siguientes o, si es blando, a los 0,3 s; un fundido, no
+MASKED_DB = 15                              # la banda que sube no se oye si queda más de esto por debajo del total
 CHANGE_N, CHANGE_DB, TIMBRE = 30, 3, 0.25   # cambio de nivel o de reparto entre bandas, con 0,3 s a cada lado
+PLATEAU = 0.98                              # el cambio está donde es el mayor de su alrededor, con un 2 % de holgura
 STEADY_S, STEADY_DB, LEAST_S = 3, 1.5, 0.5
 
 
@@ -53,20 +60,23 @@ def run(args):
     return subprocess.run(args, capture_output=True, check=True).stdout
 
 
-def data_is_cut(path):
-    """¿Es un WAV cuyo bloque de datos promete más de lo que hay en el archivo?"""
+def header_problem(path):
+    """Qué le pasa a un WAV cuyo bloque de datos no dice lo que hay en el archivo, o None."""
+    cut = "está truncado: promete más muestras de las que tiene"
     size = path.stat().st_size
     with path.open("rb") as file:
         head = file.read(12)
         if head[:4] != b"RIFF" or head[8:] != b"WAVE":
-            return False
+            return None
         while True:
             chunk = file.read(8)
             if len(chunk) < 8:
-                return True                  # se acaba sin haber llegado a los datos
+                return cut                   # se acaba sin haber llegado a los datos
             name, length = struct.unpack("<4sI", chunk)
             if name == b"data":
-                return file.tell() + length > size
+                if length == UNKNOWN_SIZE:
+                    return "la cabecera no lleva el tamaño (se escribió por una tubería): no se puede saber si está entero"
+                return cut if file.tell() + length > size else None
             file.seek(length + length % 2, 1)
 
 
@@ -90,29 +100,32 @@ def open_audio(path):
 
 
 def loudness(path, ceiling):
-    """(volumen integrado, pico real en dBTP, segundo del primer pico por encima de `ceiling` o None)."""
+    """(volumen integrado, pico real en dBTP, segundo del primer pico por encima de `ceiling` o None).
+
+    Se añade un tramo de silencio para que salga el último, aunque no esté entero; el volumen es el de antes de añadirlo."""
     out = run(["ffmpeg", "-v", "error", "-nostdin", "-i", str(path), "-map", "0:a:0", "-af",
-               "ebur128=peak=true:metadata=1,ametadata=print:file=-", "-f", "null", "-"]).decode()
-    integrated, peak, first, second = -70.0, 0.0, None, 0.0
+               f"apad=pad_dur={PAD_S},ebur128=peak=true:metadata=1,ametadata=print:file=-", "-f", "null", "-"]).decode()
+    integrated, peak, first, second = [-70.0, -70.0], 0.0, None, 0.0
     for line in out.splitlines():
         if line.startswith("frame:"):
             second = float(line.rsplit("pts_time:", 1)[1])
         elif line.startswith("lavfi.r128.I="):
-            integrated = float(line.split("=")[1])
+            integrated.append(float(line.split("=")[1]))
         elif line.startswith("lavfi.r128.true_peak="):
             peak = float(line.split("=")[1])
-            if first is None and db(peak * peak) > ceiling + 0.05:
+            if first is None and db(peak * peak) > ceiling + PEAK_SLACK:
                 first = second
-    return integrated, db(peak * peak), first
+    return integrated[-2], db(peak * peak), first
 
 
 def envelope(path):
-    """Por cada 10 ms, la potencia media de los dos canales: entera y por cada banda de `BANDS`."""
-    count = len(BANDS) + 1
+    """Por cada 10 ms, la potencia media de los dos canales, entera, por cada banda de `BANDS` y, al final, sin lo que no se oye."""
+    count = len(BANDS) + 2
     graph = f"[0:a:0]aresample={ENV_RATE},aformat=channel_layouts=stereo:sample_fmts=flt,asplit={count}" + "".join(f"[i{k}]" for k in range(count))
     for k, (low, high) in enumerate(BANDS):
         graph += f";[i{k + 1}]highpass=f={low}" + (f",lowpass=f={high}" if high else "") + f"[b{k}]"
-    graph += ";[i0]" + "".join(f"[b{k}]" for k in range(len(BANDS))) + f"amerge=inputs={count}[out]"
+    graph += f";[i{count - 1}]highpass=f={HEARD_HZ},highpass=f={HEARD_HZ}[b{len(BANDS)}]"
+    graph += ";[i0]" + "".join(f"[b{k}]" for k in range(count - 1)) + f"amerge=inputs={count}[out]"
     raw = run(["ffmpeg", "-v", "error", "-nostdin", "-i", str(path), "-filter_complex", graph, "-map", "[out]", "-c:a", "pcm_f32le", "-f", "f32le", "-"])
     channels = 2 * count
     view = memoryview(raw).cast("f")
@@ -130,36 +143,67 @@ class Levels:
 
     def __init__(self, frames, loud):
         self.count, self.loud = len(frames), loud
+        self.heard = [db(min(frame[0], frame[-1])) for frame in frames]
         self.sums = [[0.0] * (len(BANDS) + 1)]
         for frame in frames:
             self.sums.append([total + value for total, value in zip(self.sums[-1], frame)])
+        self.scores = {}
         self.floor = 10 ** ((loud - FLOOR_DB) / 10)
 
     def mean(self, first, end, size=None):
         """La potencia por columna de [first, end); con `size`, lo que caiga fuera del audio cuenta como silencio."""
-        low, high = max(first, 0), min(max(end, 0), self.count)
+        low, high = min(max(first, 0), self.count), min(max(end, 0), self.count)
         size = size or max(high - low, 1)
         return [(b - a) / size for a, b in zip(self.sums[low], self.sums[max(high, low)])]
 
+    def level(self, first, end):
+        """El nivel de [first, end) respecto al volumen."""
+        return db(self.mean(first, end, end - first)[0]) - self.loud
+
+    def grows(self, band, first, second):
+        """Cuánto sube una banda de un tramo a otro, sin contar lo que queda bajo el suelo."""
+        before, after = (self.mean(a, b, b - a)[band] + self.floor for a, b in (first, second))
+        return db(after / before)
+
+    def is_attack(self, t, band, after):
+        """¿Lo que sube aquí en esta banda se oye y deja de crecer, o está tapado o es un fundido que sigue subiendo?"""
+        if db(after[band]) < db(after[0]) - MASKED_DB:
+            return False
+        here = (t, t + RISE_N)
+        if all(self.grows(band, here, (t + k * RISE_N, t + (k + 1) * RISE_N)) <= SETTLED_DB for k in range(1, 5)):
+            return True
+        return self.grows(band, (t + 20, t + 30), (t + 30, t + 40)) <= STILL_DB
+
     def rises(self):
-        """Cuánto sube, en cada instante, la banda que más sube de los 50 ms de antes a los 50 ms de después."""
-        found = []
+        """Cuánto sube, en cada instante, la banda que más sube de los 50 ms de antes a los 50 ms de después: (todo, solo lo que es un ataque)."""
+        every, clear = [], []
         for t in range(self.count):
             after, before = self.mean(t, t + RISE_N, RISE_N), self.mean(t - RISE_N, t, RISE_N)
-            found.append(max(db((a + self.floor) / (b + self.floor)) for a, b in zip(after, before)))
-        return found
+            up = [db((a + self.floor) / (b + self.floor)) for a, b in zip(after, before)]
+            every.append(max(up))
+            clear.append(max((rise for band, rise in enumerate(up) if rise >= ATTACK_DB and self.is_attack(t, band, after)), default=0.0))
+        return every, clear
+
+    def score(self, t):
+        """Cuánto cambia aquí el nivel o el timbre, de los 0,3 s de antes a los de después; desde 1, es un cambio."""
+        if t not in self.scores:
+            self.scores[t] = self.measure_change(t)
+        return self.scores[t]
+
+    def measure_change(self, t):
+        if t < 1 or self.count - t < CHANGE_N // 3:
+            return 0.0
+        after, before = self.mean(t, t + CHANGE_N), self.mean(t - CHANGE_N, t)
+        level = abs(db(after[0] + self.floor) - db(before[0] + self.floor)) / CHANGE_DB
+        if min(after[0], before[0]) <= self.floor:
+            return level
+        a, b = sum(after[1:]) or 1, sum(before[1:]) or 1
+        return max(level, sum(abs(x / a - y / b) for x, y in zip(after[1:], before[1:])) / 2 / TIMBRE)
 
     def changes(self, t):
-        """¿Cambia aquí el nivel o el timbre, comparando los 0,3 s de antes con los de después?"""
-        if t < 1 or self.count - t < CHANGE_N // 3:
-            return False
-        after, before = self.mean(t, t + CHANGE_N), self.mean(t - CHANGE_N, t)
-        if abs(db(after[0] + self.floor) - db(before[0] + self.floor)) >= CHANGE_DB:
-            return True
-        if min(after[0], before[0]) <= self.floor:
-            return False
-        a, b = sum(after[1:]) or 1, sum(before[1:]) or 1
-        return sum(abs(x / a - y / b) for x, y in zip(after[1:], before[1:])) / 2 >= TIMBRE
+        """¿Está aquí el cambio? No basta con que se note: a menos de 0,3 s no puede haber un sitio donde cambie más."""
+        score = self.score(t)
+        return score >= 1 and score >= PLATEAU * max(self.score(near) for near in range(t - CHANGE_N, t + CHANGE_N + 1))
 
 
 def onsets(rises, threshold):
@@ -224,26 +268,42 @@ def quiet_runs(flags):
     return runs
 
 
-def gap_problems(piece, levels):
-    total = [db(levels.sums[t + 1][0] - levels.sums[t][0]) for t in range(levels.count)]
-    quiet = [value < levels.loud - GAP_DB for value in total]
+def quiet_flags(piece, levels):
+    """Por cada 10 ms, si no se oye nada y ningún silencio lo explica."""
+    quiet = [value < levels.loud - GAP_DB for value in levels.heard]
     for silence in piece["silencios"]:
         if silence["tipo"] == "cola":
-            t = min(math.ceil(silence["desde_s"] * PER_S), levels.count) - 1
-            while t >= 0 and quiet[t]:
-                quiet[t] = total[t] < levels.loud - DYING_DB
-                t -= 1
+            start = min(math.ceil(silence["desde_s"] * PER_S), levels.count)
+            for t in range(start - 1, max(start - DYING_S * PER_S, 0) - 1, -1):
+                if not quiet[t]:
+                    break
+                quiet[t] = levels.heard[t] < levels.loud - DYING_DB
     for silence in piece["silencios"]:
         for t in range(int(silence["desde_s"] * PER_S), min(math.ceil(silence["hasta_s"] * PER_S), levels.count)):
             quiet[t] = False
+    return quiet
+
+
+def gap_problems(piece, levels):
     found = []
-    for first, end in quiet_runs(quiet):
+    for first, end in quiet_runs(quiet_flags(piece, levels)):
         closing = piece["final"] == "cola" and end >= levels.count / PER_S
         if closing and end - first > END_GAP_S + 1e-9:
             found.append(f"hueco: al final hay {end - first:.2f} s sin nada que se oiga y como mucho son {END_GAP_S:g}, {at(first)}")
-        elif not closing and end - first >= GAP_S - 1e-9:
+        elif not closing and end - first >= GAP_S - 1 / PER_S - 1e-9:          # uno que no empieza en la rejilla llena un paso menos
             found.append(f"hueco: {end - first:.2f} s sin nada que se oiga fuera de los silencios, {at(first)}")
     return found
+
+
+def swell(levels, first_s, end_s):
+    """El segundo donde el nivel (de 0,1 s) resube más de SWELL_DB sobre lo más bajo a lo que había llegado, o None."""
+    size, lowest = round(TAIL_S * PER_S), math.inf
+    for t in range(math.ceil(first_s * PER_S - 1e-6), math.floor(end_s * PER_S + 1e-6) - size + 1):
+        level = max(levels.level(t, t + size), -FLOOR_DB)
+        lowest = min(lowest, level)
+        if level > lowest + SWELL_DB:
+            return (t + size) / PER_S
+    return None
 
 
 def silence_problems(piece, raw, levels, attacks):
@@ -255,17 +315,26 @@ def silence_problems(piece, raw, levels, attacks):
         if silence["tipo"] == "cero":
             start = math.ceil((first + EDGE_S) * RATE - 1e-6)
             inside = raw[start * FRAME_BYTES:max(math.floor((end - EDGE_S) * RATE + 1e-6), start) * FRAME_BYTES]
+            if not inside:
+                found.append(f"{where}: del silencio a cero de {first:g} a {end:g} no queda nada que mirar (es muy corto o cae fuera del audio), {at(first)}")
             sounding = inside.lstrip(b"\0")
             if sounding:
                 second = (start + (len(inside) - len(sounding)) // FRAME_BYTES) / RATE
                 found.append(f"{where}: el silencio a cero de {first:g} a {end:g} no es silencio digital, {at(second)}")
+            continue
+        last = length if end >= length - 1e-6 else end - EDGE_S
+        if last <= first + 1e-9:
+            found.append(f"{where}: de la cola de {first:g} a {end:g} no queda nada que mirar (es muy corta o cae fuera del audio), {at(first)}")
             continue
         allowed = max([mark["margen_s"] for mark in piece["marcas"].values() if mark["pide"] == "ataque" and abs(mark["s"] - first) < 1e-6],
                       default=RISE_N / PER_S)
         inside = [second for second in attacks if first + allowed + 1e-9 < second < end - EDGE_S - 1e-9]
         if inside:
             found.append(f"{where}: en la cola de {first:g} a {end:g} empieza algo, {at(inside[0])}")
-        last = end if end >= length - 1e-6 else end - END_S
+        else:
+            second = swell(levels, first + allowed, last)
+            if second is not None:
+                found.append(f"{where}: la cola de {first:g} a {end:g} vuelve a crecer más de {SWELL_DB} dB en vez de apagarse, {at(second)}")
         level = db(power(raw, max(last - TAIL_S, first), last)) - levels.loud
         if level > -QUIET_DB:
             found.append(f"{where}: la cola no se ha apagado: acaba a {level:.0f} dB del volumen y tiene que bajar de −{QUIET_DB}, {at(last - TAIL_S)}")
@@ -281,6 +350,8 @@ def window(piece, mark, levels):
     for silence in piece["silencios"]:
         if mark["pide"] == "ataque" and silence["tipo"] == "cola" and abs(silence["desde_s"] - second) < 1e-6:
             continue
+        if mark["pide"] == "cambio" and silence["tipo"] == "cola" and silence["desde_s"] <= second < silence["hasta_s"]:
+            continue                         # lo que se apaga también puede cambiar
         inside = [t for t in inside if not silence["desde_s"] + EDGE_S + 1e-9 < t / PER_S < silence["hasta_s"] - EDGE_S - 1e-9]
     return list(inside)
 
@@ -340,10 +411,19 @@ def ending_problems(piece, raw, levels):
         level = db(power(raw, length - END_S, length)) - levels.loud
         if level > -QUIET_DB:
             found.append(f"final: pide cola y acaba sonando, a {level:.0f} dB del volumen (tiene que bajar de −{QUIET_DB}), {at(length)}")
+            return found
+        last = max((t + 1 for t in range(levels.count) if levels.level(t, t + 1) > -QUIET_DB), default=0)
+        level = levels.level(last - round(TAIL_S * PER_S), last)
+        if level > -CUT_DB:
+            found.append(f"final: pide cola y se corta en seco: justo antes de callar está a {level:.0f} dB del volumen (tiene que bajar de −{CUT_DB}), "
+                         f"{at(last / PER_S)}")
         return found
     edges = [("final", length - TAIL_S, length)]
     if piece["final"] == "bucle":
         edges.append(("principio", 0, TAIL_S))
+        silences = piece["silencios"]                    # si el borde es un silencio declarado, no tiene que sonar
+        covered = {"final": any(s["desde_s"] < length <= s["hasta_s"] + 1e-6 for s in silences), "principio": any(s["desde_s"] <= 1e-6 for s in silences)}
+        edges = [edge for edge in edges if not covered[edge[0]]]
     for name, first, end in edges:
         if db(power(raw, first, end)) - levels.loud < -GAP_DB:
             found.append(f"final: pide {piece['final']} y el {name} no suena, {at(max(first, 0))}")
@@ -354,8 +434,9 @@ def audio_problems(path, piece):
     """(fallos, medidas) del audio solo contra una pieza de un Encargo ya validado."""
     path, measures = Path(path), {}
     try:
-        if path.is_file() and data_is_cut(path):
-            return ["audio: está truncado: promete más muestras de las que tiene"], measures
+        broken = header_problem(path) if path.is_file() else None
+        if broken:
+            return [f"audio: {broken}"], measures
         (container, codec, rate, channels), raw = open_audio(path)
         samples = len(raw) // FRAME_BYTES
         found = []
@@ -376,12 +457,12 @@ def audio_problems(path, piece):
         return [f"audio: {error}"], measures
     except (OSError, subprocess.CalledProcessError) as error:
         return [f"audio: no se ha podido mirar: {error}"], measures
-    rises = levels.rises()
-    attacks, light = onsets(rises, ATTACK_DB), onsets(rises, LIGHT_DB)
+    every, clear = levels.rises()
+    attacks, light, starts = onsets(clear, ATTACK_DB), onsets(every, LIGHT_DB), onsets(every, ATTACK_DB)
     marks = {}
     found += volume_problems(piece, loud, peak, peak_s)
     found += gap_problems(piece, levels)
-    found += silence_problems(piece, raw, levels, attacks)
+    found += silence_problems(piece, raw, levels, starts)          # en un silencio no empieza nada, tampoco un fundido
     found += mark_problems(piece, levels, attacks, light, marks)
     found += ending_problems(piece, raw, levels)
     measures["marcas"] = marks
