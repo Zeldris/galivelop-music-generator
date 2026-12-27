@@ -48,9 +48,20 @@ En cada pieza de `encargos/P-….entrega.json`: `"fuentes": ["vsco2", "vcsl"]` y
 
 ## Hecho cuando
 
-1. [ ] `procedencia.py`, con un test por cada fallo de arriba que mira el motivo, y uno sano.
-2. [ ] Los datos de `sonido.BANKS`, `marca.SOURCES`, las partituras y `arreglos.CREDIT` coinciden con el catálogo, comprobado por un test.
-3. [ ] Las cuatro entregas declaran `fuentes` y `composicion`, y un test las comprueba sin el audio.
-4. [ ] `--entrega` y `--ficha` en el comprobador.
-5. [ ] Las siete piezas entregadas dan «vale» con su entrega y su ficha, y quitar `salamander` de `P-rcq2hn` falla por ese motivo.
+1. [x] `procedencia.py`, con un test por cada fallo de arriba que mira el motivo, y uno sano.
+2. [x] Los datos de `sonido.BANKS`, `marca.SOURCES`, las partituras y `arreglos.CREDIT` coinciden con el catálogo, comprobado por un test.
+3. [x] Las cuatro entregas declaran `fuentes` y `composicion`, y un test las comprueba sin el audio.
+4. [x] `--entrega` y `--ficha` en el comprobador.
+5. [x] Las siete piezas entregadas dan «vale» con su entrega y su ficha, y quitar `salamander` de `P-rcq2hn` falla por ese motivo.
 6. [ ] Revisado, con el check en verde y en `version/0.2.0`.
+
+## Medido (2026-12-27)
+
+- Las siete piezas salen «vale» con `--entrega` y `--ficha`. Las fichas: `marca/fuentes.json` (entrada-1), `marca/cierre/fuentes.json` (cierres), `taller/fuentes.json`,
+  `presentacion/entera-es/` y `entera-en/fuentes.json` y `tarkor-pieza/ficha.json`, en `~/.local/share/galivelop-audio/escuchas/`. P-rcq2hn pide además
+  `--huella-marcas c4b9baf6`; las de P-h7jkhy, `473df50c` (es) y `45b2f6b6` (en), la voz (`video/voice.wav` del proyecto de vídeo), la mezcla y la imagen
+  (`…-con-voz.mp4`) y el borrador de la ficha con `--borrador-desde 3.2` (está en la tarjeta, en `temporales-movidos-2026-12-26/`, no en el proyecto de vídeo).
+- Quitando `salamander` de una copia de la entrega de P-rcq2hn falla por dos motivos: `creditos` tendría que ser `null`, y la ficha usa el banco y la pieza no lo nombra.
+- Sin `--entrega`, el veredicto es el de antes y sale «procedencia: sin mirar: falta --entrega» (sin «aviso:» delante: `test_familias.py` cuenta con que una familia calibrada no dé ninguno).
+- `procedencia.py disco` sale «vale» en el Deck: los tres bancos, en su commit, limpios y con su licencia, y los siete archivos con su huella.
+- El crédito incluye la partitura si su licencia lo pide; hoy las cinco son de dominio público.
