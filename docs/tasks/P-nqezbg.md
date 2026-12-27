@@ -168,7 +168,7 @@ Q-56 contestada (veto levantado, avisado en el hilo de gvsd). Q-57, contestada (
      `qwen-talker-1.7b-base-Q8_0.gguf` (sha256 `4b9a33a2…`) y `qwen-tokenizer-12hz-Q8_0.gguf` (`1883beee…`), iguales a los publicados en
      [Serveurperso/Qwen3-TTS-GGUF](https://huggingface.co/Serveurperso/Qwen3-TTS-GGUF); modelo de origen
      [Qwen3-TTS 1.7B Base](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base), Apache-2.0 (comprobado el 2026-12-27).
-   - [x] (2026-12-27) Obra `marcha-B3` con las cinco palabras, en `agent/GVMG-83-cinco-palabras` (`0e50f03`, sin revisar ni fusionar). Las tomas las eligió el agente:
+   - [x] (2026-12-27) Obra `marcha-B3` con las cinco palabras, (`0e50f03`, revisada: dos leves en `docs/records/pending.md`). Las tomas las eligió el agente:
      la persona aprobó las palabras y las tomas en bruto, no este reparto. Las nuevas sustituyen los `Rokthar` de los pulsos 2, 4 y 21 y el `Tugh` de 22.
    - [ ] La Escucha de la persona: `escuchas/marcha-cinco-palabras/`, `1-dos-palabras.mp4` (B2) frente a `2-siete-palabras.mp4` (B3).
 6. [ ] Con la locución definitiva: ajustar `SCENES` a sus tiempos y hacer la entrega.
