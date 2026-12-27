@@ -398,6 +398,13 @@ class Disk(Folder):
         self.catalogue["fuentes"]["dos"] = bank()
         self.said("dos: falta el banco")
 
+    @unittest.skipIf(os.name != "posix" or os.geteuid() == 0, "sin permisos de lectura que quitar")
+    def test_unreadable_file(self):
+        path = self.base / "ambiente/olas.wav"
+        path.chmod(0)
+        self.addCleanup(path.chmod, 0o600)
+        self.said("olas: no se puede leer el archivo: [Errno 13]")
+
     def test_changed_file(self):
         self.write("base/ambiente/olas.wav", "otras")
         self.said("olas: cambia la huella: el archivo")

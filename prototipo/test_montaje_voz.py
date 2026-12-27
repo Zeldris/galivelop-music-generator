@@ -155,6 +155,11 @@ class Voice(unittest.TestCase):
         quiet = write("muda.wav", [0.0] * (SECONDS * HZ))
         self.assertProblem(self.check(self.music, voice=quiet)[0], "la voz: está en silencio", "en 0.00 s")
 
+    def test_under_a_tenth_of_a_second_there_is_nothing_to_measure(self):
+        short = write("corta.wav", self.said[HZ:HZ + HZ // 20])            # 0,05 s
+        found, _ = montaje.voice_problems(short, short, short, 15, None, 0.0)
+        self.assertEqual(found, ["la mezcla: ni ella ni la música llegan a 0,1 s, y no se puede medir, en 0.00 s"])
+
     def test_missing_files_and_streams(self):
         ffmpeg("-f", "lavfi", "-i", "color=s=64x64:d=1", "-c:v", "libx264", path("sin-audio.mp4"))
         found, _ = montaje.voice_problems(path("no-esta.wav"), path("sin-audio.mp4"), self.music, 15)

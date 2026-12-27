@@ -288,6 +288,24 @@ class Reviewed(unittest.TestCase):
         self.assertEqual((coherencia.LOW, coherencia.HIGH), notas.HEARD)
 
 
+class Tempo(unittest.TestCase):
+    """El tempo con muy pocos ataques, sobre un audio que pasa por el comprobador."""
+
+    def said(self, name, count):
+        notes = [tone(("do4", "mi4", "sol4")[k % 3], 0.2 + k * 0.3125, 0.25, 0.3) for k in range(count)]        # corcheas a 96
+        path = write(name, mix(12.5, notes, 48000), 48000, width=3)
+        piece = base.bare(segundos=12.5, coherencia={"tempo": [{"desde_s": 0, "hasta_s": 12.5, "ppm": 96, "partes": 2}]})
+        return [line for line in comprobador.audio_problems(path, piece)[0] if line.startswith("coherencia.tempo")]
+
+    def test_under_eight_attacks_there_is_nothing_to_look_at(self):
+        self.assertEqual(self.said("cinco-ataques.wav", 5), ["coherencia.tempo[0]: se pide 96 ppm en 2 partes de 0 a 12.5 s y no se puede mirar: "
+                                                             "hay 5 ataques, y hacen falta 8, en 0 s"])
+
+    def test_a_chunk_with_hardly_any_attack_has_no_pulse(self):
+        self.assertEqual(self.said("solo-al-principio.wav", 12), ["coherencia.tempo[0]: se pide 96 ppm en 2 partes de 0 a 12.5 s y no hay un "
+                                                                  "pulso claro: hay pocos ataques, en 4 s"])
+
+
 class Declared(unittest.TestCase):
     def test_nothing_declared_nothing_built(self):
         short = types.SimpleNamespace(count=300)                     # 3 s: ni la repetición se mira
