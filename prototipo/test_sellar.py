@@ -101,6 +101,46 @@ class Sealing(unittest.TestCase):
             self.write_delivery(sha256=stamp, mezcla={"sha256": sha(self.audio)})
             self.refuses("el `sha256` de la pieza no es el de su `archivo`")
 
+    def test_delivery_edited_during_the_check_is_kept(self):
+        real = sellar.comprobador.main
+
+        def check_and_edit(argv):
+            code = real(argv)
+            self.write_delivery(nota="otra edición")
+            return code
+
+        with mock.patch.object(sellar.comprobador, "main", check_and_edit):
+            code, said = self.seal()
+        self.assertEqual(code, 1, said)
+        self.assertIn("la entrega ha cambiado mientras se comprobaba", said)
+        self.assertEqual(self.piece()["nota"], "otra edición")
+        self.assertNotIn("comprobado", self.piece())
+        self.assertEqual(list(self.folder.glob("*.tmp")), [])
+
+    def test_the_delivery_given_in_the_options_is_ignored(self):
+        code, said = self.seal(ID, "una", "--entrega", str(self.folder / "no.json"))
+        self.assertEqual(code, 0, said)
+        self.assertIn(f"sellada {ID} una", said)
+
+    def test_missing_order(self):
+        self.order.unlink()
+        self.refuses("el Encargo no vale")
+        self.assertIn(f"{ID}: encargo: no se puede leer", "\n".join(sellar.seal_problems(self.folder)))
+
+    def test_unreadable_delivery(self):
+        self.delivery.write_text("{")
+        self.assertIn(f"{ID}: entrega: no es JSON", "\n".join(sellar.seal_problems(self.folder)))
+
+    def test_piece_that_is_not_an_object(self):
+        self.delivery.write_text(json.dumps({"piezas": {"una": 3}}))
+        self.refuses("la pieza «una» no es un objeto")
+        self.assertEqual(sellar.seal_problems(self.folder), [f"{ID} una: no es un objeto"])
+
+    def test_invented_piece(self):
+        self.assertEqual(self.seal()[0], 0)
+        self.delivery.write_text(json.dumps({"piezas": {"una": self.piece(), "otra": self.piece()}}))
+        self.assertEqual(sellar.seal_problems(self.folder), [f"{ID} otra: no está en el Encargo"])
+
     def test_changes_after_sealing(self):
         self.assertEqual(self.seal()[0], 0)
         self.write_order(margen_s=0.5)

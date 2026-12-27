@@ -6,7 +6,6 @@
 El sello, `comprobado`, lleva la huella del audio y la del archivo del Encargo: si cambia cualquiera, hay que sellar otra vez. El audio no está
 en git, así que el CI no repite la comprobación: `test_sellar.py` exige el sello. Se entrega (`gvsd deliver`) con la `entrega.json` sellada subida.
 """
-import hashlib
 import json
 import os
 import sys
@@ -16,7 +15,6 @@ import comprobador
 import encargo
 import procedencia
 
-SUFFIX = ".entrega.json"
 # Las Entregas de antes del sello. Esta lista no crece.
 OLD = frozenset({"P-afnkdj", "P-ghffwg", "P-h7jkhy", "P-rcq2hn"})
 
@@ -24,13 +22,15 @@ OLD = frozenset({"P-afnkdj", "P-ghffwg", "P-h7jkhy", "P-rcq2hn"})
 def seal_problems(folder):
     """Lo que le falta de sello a cada Entrega de la carpeta, menos a las de antes."""
     found = []
-    for path in sorted(Path(folder).glob(f"*{SUFFIX}")):
-        name = path.name.removesuffix(SUFFIX)
+    for path in sorted(Path(folder).glob(f"*{procedencia.DELIVERY}")):
+        name = path.name.removesuffix(procedencia.DELIVERY)
         if name in OLD:
             continue
         try:
             pieces = procedencia.read_json(path, "entrega").get("piezas")
-            order = comprobador.sha256_of(Path(folder) / f"{name}{encargo.SUFFIX}")
+            brief = Path(folder) / f"{name}{encargo.SUFFIX}"
+            asked = procedencia.read_json(brief, "encargo").get("piezas")
+            order = comprobador.sha256_of(brief)
         except (ValueError, OSError) as error:
             found.append(f"{name}: {error}")
             continue
@@ -38,7 +38,13 @@ def seal_problems(folder):
             found.append(f"{name}: no tiene piezas")
             continue
         for title, piece in pieces.items():
-            seal = piece.get("comprobado") if isinstance(piece, dict) else None
+            if not isinstance(asked, dict) or title not in asked:
+                found.append(f"{name} {title}: no está en el Encargo")
+                continue
+            if not isinstance(piece, dict):
+                found.append(f"{name} {title}: no es un objeto")
+                continue
+            seal = piece.get("comprobado")
             if not isinstance(seal, dict):
                 found.append(f"{name} {title}: sin sello")
                 continue
@@ -62,13 +68,16 @@ def main(argv=None):
     name, title, *options = argv
     path = procedencia.delivery_path(name)
     try:
+        before = path.read_bytes() if path.is_file() else None      # para no pisar lo que se guarde mientras se comprueba
         delivery = procedencia.read_json(path, "entrega")
-    except ValueError as error:
+    except (ValueError, OSError) as error:
         return refuse(name, error)
     pieces = delivery.get("piezas")
     piece = pieces.get(title) if isinstance(pieces, dict) else None
-    if not isinstance(piece, dict):
+    if not isinstance(pieces, dict) or title not in pieces:
         return refuse(name, f"la entrega no tiene la pieza «{title}»")
+    if not isinstance(piece, dict):
+        return refuse(name, f"la pieza «{title}» no es un objeto")
     if not encargo.text(piece.get("archivo")):
         return refuse(name, f"la pieza «{title}» no lleva `archivo`")
     audio = Path(piece["archivo"]).expanduser()
@@ -83,8 +92,11 @@ def main(argv=None):
     if piece.get("sha256") != sha256:     # al comprobador le basta con la de la `mezcla`
         return refuse(name, f"el `sha256` de la pieza no es el de su `archivo`, que es {sha256}")
     piece["comprobado"] = {"sha256": sha256, "encargo_sha256": order}
-    draft = path.with_name(path.name + ".tmp")
+    draft = path.with_name(f"{path.name}.{os.getpid()}.tmp")
     draft.write_text(json.dumps(delivery, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if not path.is_file() or path.read_bytes() != before:
+        draft.unlink()
+        return refuse(name, "la entrega ha cambiado mientras se comprobaba: vuelve a sellar")
     os.replace(draft, path)
     encargo.say(f"sellada {name} {title}")
     return 0
