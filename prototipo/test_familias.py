@@ -86,9 +86,11 @@ class File(unittest.TestCase):
         self.fails({"camara": {"umbrales": []}}, "camara.umbrales: no es un objeto")
 
     def test_too_deep(self):
-        written(self, "[" * 100_000 + "]" * 100_000)
-        with self.assertRaisesRegex(ValueError, "^el JSON está demasiado anidado para leerlo$"):
-            familias.load()
+        written(self, "{}")
+        # Con un doble: hasta dónde llega un anidado de verdad depende del tamaño de la pila.
+        with mock.patch.object(familias.json, "loads", side_effect=RecursionError):
+            with self.assertRaisesRegex(ValueError, "^el JSON está demasiado anidado para leerlo$"):
+                familias.load()
 
     def test_unreadable_broken_or_repeated(self):
         for content, said in (("{", "no es JSON"), ('{"camara": {}, "camara": {}}', "«camara» está repetido")):
