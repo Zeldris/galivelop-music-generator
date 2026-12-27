@@ -89,6 +89,15 @@ class Picture(unittest.TestCase):
         self.assertEqual(found, ["el vídeo: solo-audio.wav no tiene pista de vídeo que se pueda leer, en 0.00 s",
                                  "el borrador: no existe el archivo no-esta.mp4, en 0.00 s"])
 
+    def test_frames_without_times(self):
+        ffmpeg("-i", self.draft, "-c", "copy", path("sin-tiempos.h264"))          # el flujo suelto no lleva tiempos
+        found, _ = montaje.image_problems(path("sin-tiempos.h264"), self.draft)
+        self.assertEqual(found, ["el vídeo: sin-tiempos.h264 no dice cuándo se ve cada fotograma, en 0.00 s"])
+
+    def test_no_frame_starts_from_the_cut(self):
+        found, _ = montaje.image_problems(self.draft, self.draft, 3.99)          # el último empieza en 3,967 s y acaba en 4
+        self.assertEqual(found, ["el borrador: no empieza ningún fotograma desde 3.99 s, en 3.99 s"])
+
     def test_another_size(self):
         small = video("menor.mp4", "-i", self.draft, "-vf", "scale=160:90")
         self.assertProblem(montaje.image_problems(small, self.draft)[0], "se ve a 160x90 y el borrador a 320x180", "en 0.00 s")
