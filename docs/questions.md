@@ -758,3 +758,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí, aceptarla para después de Tarkor (2 de enero) y a la vez que las tres de 8 s: es una pieza corta de tambores y graves grabados, la vía que ya funciona, sin GPU, y no trae fecha
 - Answer: sí: después de Tarkor y a la vez que las tres de 8 s
 - Answered: 2026-12-27
+
+## Q-85
+- Refs: P-tdb30k
+- Status: open
+- Asked: 2026-12-27
+- Question: ¿Aceptamos P-tdb30k (entrada del faro en 3D: el mismo sonido alargado de 3,2 s a 5 s, para el 29 de diciembre) y la hacemos antes que GVMG-13?
+- Recommendation: sí: aceptarla y hacerla primero
