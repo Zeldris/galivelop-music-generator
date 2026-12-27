@@ -399,9 +399,10 @@ class Voice(unittest.TestCase):
     WORDS = ((0.5, 3.5), (4.9, 5.3), (6.7, 7.1), (8.7, 9.1))
     HUM = (10.8, 11.3)
 
-    def words(self, name, force=0.02, tone=None, boost=None, hum=False):
+    def words(self, name, force=0.02, tone=None, boost=None, hum=False, soft=None):
         """La voz de `WORDS` (y de `HUM`, con `hum`) y una música con un pitido de 2000 Hz de fuerza `force`, o `tone` (desde, hasta, fuerza) además. `boost`
-        (desde, hasta, veces) es lo que sube la música en la mezcla, a 15 LU bajo la voz. Devuelve (música, mezcla, voz)."""
+        (desde, hasta, veces) es lo que sube la música en la mezcla, a 15 LU bajo la voz, y `soft` (desde, hasta, dB) lo que baja ahí la voz en ella.
+        Devuelve (música, mezcla, voz)."""
         dice, size = random.Random(7), 2 * SECONDS * HZ
         said = [0.0] * size
         for a, b in self.WORDS:
@@ -416,7 +417,9 @@ class Voice(unittest.TestCase):
         heard = [*self.WORDS, *([self.HUM] if hum else [])]
         gain = 10 ** ((montaje.loudness(voice, heard) - montaje.loudness(music, heard) - 15) / 20)
         a, b, times = boost or (0, 0, 1)
-        mixed = [v + gain * (times if a <= i / HZ < b else 1) * m for i, (v, m) in enumerate(zip(said, played))]
+        c, d, down = soft or (0, 0, 0)
+        mixed = [v * 10 ** (-(down if c <= i / HZ < d else 0) / 20) + gain * (times if a <= i / HZ < b else 1) * m
+                 for i, (v, m) in enumerate(zip(said, played))]
         return music, write("mezcla-" + name, mixed), voice
 
     def test_a_short_word_between_pauses_is_judged(self):
@@ -438,6 +441,16 @@ class Voice(unittest.TestCase):
         found, measures = self.room(*self.words("subida.wav", boost=(8.2, 9.6, 4)))
         self.assertGreater(plain, measures["voz_1a4k_db"] + 3, found)
         self.assertIn("el sitio para la voz", " ".join(found))
+
+    def test_the_voice_counts_with_the_gain_it_has_in_each_part(self):
+        for more, fails in ((0.018, True), (0.005, False)):
+            with self.subTest(more):
+                loud = {"tone": (1.5, 3.5, more)}
+                plain = self.room(*self.words("frase-igual.wav", **loud))[1]["voz_1a4k_db"]
+                found, measures = self.room(*self.words("frase-floja.wav", soft=(1.5, 3.5, 2.5), **loud))
+                self.assertGreater(plain, montaje.ROOM_DB)
+                self.assertAlmostEqual(measures["voz_1a4k_db"], plain - 2.5, delta=0.3)
+                self.assertEqual([line.split(":")[0] for line in found], ["el sitio para la voz"] if fails else [], measures)
 
     def test_the_checker_passes_the_accepted_room(self):
         args = types.SimpleNamespace(voz="v", con_voz="c", audio="a", voz_desde=None, video=None, borrador=None, huella_borrador=None)

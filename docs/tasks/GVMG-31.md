@@ -106,7 +106,9 @@ voz saca a la música de 1 a 4 kHz, con la ganancia que lleva cada una en la mez
   hueco entre las dos cosas.
 - Solo cuentan los trozos en que suena la voz (hasta 20 dB bajo su media) y tiene algo de 1 a 4 kHz (más de 40 dB bajo su total); los que no, una interjección o
   una respiración, se dicen en `voz.voz_1a4k_sin_juzgar_s` (0,5 s en la española, 0 en la inglesa).
-- La música va con la ganancia de cada trozo donde se oye lo bastante para fiarse de ella, y con la de toda la pieza donde no.
+- La voz y la música van cada una con la ganancia de cada trozo donde se oye lo bastante para estimarla, y con la de toda la pieza donde no. Con la voz a la
+  ganancia global, una frase hasta 3 dB más floja en la mezcla salía con más sitio del que tiene: sintética, 2 dB más floja, daba 3,5 dB y «vale»; da 1,5 y falla,
+  como con esa voz sola ya bajada. En `entera-es` y `entera-en`, con su mezcla en AAC, el peor tramo sigue en 7,1 y 6,6.
 - La excepción es `aceptado.voz_1a4k_db` y solo puede bajar el límite.
 - **Límite conocido:** un tramo suma las energías, así que una palabra tapada dentro de 2 s de habla seguida puede pasar.
 
@@ -120,7 +122,12 @@ Sobre las diez aprobadas y las cuatro tomas de contraste, con `prototipo/pulso.p
 - **Se corre:** el paso se estima con todos los ataques del tramo a la vez (a un 4 % del declarado, la fase libre tras cada pausa; una parte de menos de 3 ataques
   no cuenta). Se ve un 0,5 % en `taller-1-piano` (115 ms) y en `A-5` (88 ms), y un 1 % en `B-1`. Sintéticos a 96, de 5 a 40 s, de −3 a +3 %, exactos o con los
   ataques desviados 8 ms (100 sorteos por caso): ninguno de los pasos que se pasan de 0,7 % y 100 ms pasa, y ningún paso exacto falla.
-- **Límites del tempo:** **el doble del paso pasa** (los ataques caen en una de cada dos líneas), y con más `partes` de las que suenan, igual; la mitad solo se
+- **Ataques muy separados:** con una nota cada 2 s, otro paso a un 3 % los alinea casi igual. Entre los máximos a menos de un 2 % del mejor vale el más
+  cercano al declarado: ataques cada 1,6 a 2,3 s con 4 ms de desvío, en 40 s, a su paso o corridos de un 0,7 a un 1,5 % (3840 corridos), no pasa ningún corrido;
+  los exactos rechazados bajan de 323 a 161 de 640 (el resto es por los trozos de 8 s: música lenta). En los sintéticos densos de arriba no cambia nada. Si el
+  otro paso cae casi en el declarado (corrido cerca de un 3 %), los ataques no lo distinguen y pasa.
+- **Límites del tempo:** **las frases cortas con pausas largas** y otra fase en cada una se rechazan a veces aun a su paso: con frases de 2 s y pausas de 3,3 s o
+  más, 8 de 40, porque un trozo de 8 s mezcla dos frases. **El doble del paso pasa** (los ataques caen en una de cada dos líneas), y con más `partes` de las que suenan, igual; la mitad solo se
   distingue si suenan las subdivisiones. Con menos de 50 ms de error en lo mirado no se ve que se corra. No dice dónde cae el primer pulso.
   **Música lenta:** hacen falta 4 ataques en cada trozo de 8 s, así que a 40 o 50 ppm con una nota cada 2 pulsos falla siempre por pocos ataques.
 - **Repetición:** ventanas de 4 s con gemela de parecido 0,98 o más: toma 1 de la muestra E, **95 %**; `entera-es`, 5 %; `entera-en`, 1 %; las otras ocho aprobadas

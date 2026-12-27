@@ -13,6 +13,7 @@ NEAR = 0.10                          # otro paso se busca a un 10 % del declarad
 PAUSE_S = 3.0                        # sin ataques tanto rato, el pulso se ha parado (`B-1`: 6 s), y vuelve en otra fase
 DRIFT, DRIFT_S = 0.0035, 0.05        # se corre: más de un 0,35 % de paso y 50 ms en lo mirado
 PACE_REACH, PACE_STEP = 0.04, 0.0002         # el paso que suena se busca a un 4 % del declarado, de 0,02 en 0,02 %
+TIE = 0.02                           # los pasos que alinean a menos de un 2 % del mejor empatan, y vale el más cercano al declarado
 PACE_ATTACKS = 3                             # con menos ataques entre dos pausas, esa parte no dice a qué paso va
 
 WINDOW_S, LAG_S, LEAST_S = 4.0, 1.0, 8.0     # ventanas de 4 s con la copia a 1 s o más, en piezas de 8 s o más
@@ -59,7 +60,7 @@ def best_pace(attacks, begin, end, ppm, parts):
 def drift(attacks, step):
     """(cuánto se aparta el paso que suena del declarado, en partes de este, y los segundos que abarca lo mirado), o None si no
     hay con qué estimarlo. Cuentan todos los ataques a la vez: el paso es el que mejor los alinea dentro de cada parte entre
-    pausas. Tras una pausa de `PAUSE_S` el pulso puede volver en otra fase, y eso no es correrse."""
+    pausas; con ataques muy separados y regulares hay varios casi iguales, y vale el más cercano al declarado. Tras una pausa de `PAUSE_S` el pulso puede volver en otra fase, y eso no es correrse."""
     parts = [[]]
     for t in attacks:
         if parts[-1] and t - parts[-1][-1] > PAUSE_S:
@@ -75,8 +76,16 @@ def drift(attacks, step):
 
     fine = min(PACE_STEP, step / span / 10)                  # en un tramo muy largo el máximo es estrecho
     reach = math.ceil(PACE_REACH / fine)
-    best = max((k * fine for k in range(-reach, reach + 1)), key=aligned)
-    return max((best + k * fine / 10 for k in range(-10, 11)), key=aligned), span
+    scores = [aligned(k * fine) for k in range(-reach, reach + 1)]
+
+    def refined(index):
+        return max(((index - reach + k / 10) * fine for k in range(-10, 11)), key=aligned)
+
+    top = max(scores)
+    peaks = [refined(i) for i, score in enumerate(scores)             # cada máximo local alto, afinado antes de compararlos
+             if score >= 0.9 * top and score >= max(scores[max(i - 1, 0):i + 2])]
+    best = max(map(aligned, peaks))
+    return min((off for off in peaks if aligned(off) >= (1 - TIE) * best), key=abs), span
 
 
 def stretch_problems(attacks, where, stretch):

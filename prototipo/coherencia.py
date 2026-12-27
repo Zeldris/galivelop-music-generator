@@ -44,10 +44,6 @@ INTRUDER_DB, INTRUDER_REACH = 2.5, 2         # entre dos notas del Motivo no emp
 SLOW_S, SLOW_INTRUDER_DB = 2.0, -3           # con las notas a más de 2 s, ni 3 dB más floja: con el margen de arriba, los falsos se doblan
 
 
-def db(power):
-    return 10 * math.log10(power) if power > 0 else -200.0
-
-
 class Base:
     """La energía de cada semitono cada 50 ms de un audio."""
 
@@ -117,7 +113,7 @@ class Base:
             if top <= max(bottom * rise, least):
                 return
             near = [sum(row[q] for row in self.rows[crest:crest + 3]) for q in range(max(k - 1, 0), min(k + 2, len(self.rows[0])))]
-            level = db(top / self.totals[crest])
+            level = defectos.db(top / self.totals[crest])
             if near[k - max(k - 1, 0)] < max(near) or level < NOTE_DB:
                 return
             half = ((math.sqrt(top) + math.sqrt(bottom)) / 2) ** 2       # la mitad de la subida en amplitud: el centro de la ventana en el ataque
@@ -263,7 +259,7 @@ def melody(base, values, times, found):
     loud = {}
     for note in range(max(min(values) - INTRUDER_REACH, LOW), min(max(values) + INTRUDER_REACH, HIGH) + 1):
         kept = {second for second, _ in base.onsets(note)}          # por su energía y no frente al total, que crece con lo que aún suena
-        loud[note] = {second: db(power) for second, _, power in base.starts(note) if second in kept}
+        loud[note] = {second: defectos.db(power) for second, _, power in base.starts(note) if second in kept}
     others = sorted((second, level, note) for note, starts in loud.items() for second, level in starts.items())
     order = sorted(range(len(times)), key=times.__getitem__)
 

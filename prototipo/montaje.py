@@ -390,7 +390,7 @@ def voice_checks(music, voice, mixed, asked_lu, accepted_lu, voice_from, accepte
         found += more
         if not sound:
             return found, measures
-        gain_v, gain_m, lag_s, gains_m = sound
+        gain_v, gain_m, lag_s, gains_v, gains_m = sound
         measures["tramos_con_voz_s"] = [[round(a, 2), round(b, 2)] for a, b in spans]
         spoken = sum(b - a for a, b in spans)
         if spoken < MEASURABLE_S:
@@ -408,7 +408,7 @@ def voice_checks(music, voice, mixed, asked_lu, accepted_lu, voice_from, accepte
         found.append(f"la distancia con la voz: mientras se habla, la música queda {distance:.1f} LU bajo la voz y se pedían {asked} "
                      f"(se admite de {low:g} a {high:g}), en {spans[0][0]:.2f} s")
     try:
-        more, room = voice_room(music, voice, voice_from, spans, (gain_v, gains_m, lag_s), size // PART, accepted_room)
+        more, room = voice_room(music, voice, voice_from, spans, (gains_v, gains_m, lag_s), size // PART, accepted_room)
     except Unreadable as error:
         more, room = [str(error)], {}
     return found + more, measures | room
@@ -429,10 +429,10 @@ def band_parts(path, start):
 
 
 def voice_room(music, voice, voice_from, spans, sound, count, accepted):
-    """(fallos, medidas): los dB que la voz saca a la música de 1 a 4 kHz mientras se habla, cada una con la ganancia que lleva en la mezcla (la
-    música, la de cada trozo), en todo lo hablado y en el peor tramo de `WINDOW` trozos con voz, que es el que se juzga: la media de toda la pieza
+    """(fallos, medidas): los dB que la voz saca a la música de 1 a 4 kHz mientras se habla, cada una con la ganancia que lleva en la mezcla en
+    cada trozo, en todo lo hablado y en el peor tramo de `WINDOW` trozos con voz, que es el que se juzga: la media de toda la pieza
     esconde una frase que no se entiende. Los tramos se cuentan en trozos con voz, no en reloj: una pausa o una palabra corta no queda sin juzgar."""
-    gain_v, gains_m, lag_s = sound
+    gains_v, gains_m, lag_s = sound
     with ThreadPoolExecutor(2) as pool:
         (said, said_band), (_, played_band) = pool.map(band_parts, (voice, music), (voice_from, 0.0))
     late = round(lag_s * RATE / PART)
@@ -448,7 +448,7 @@ def voice_room(music, voice, voice_from, spans, sound, count, accepted):
     judged = [i for i in voiced if said_band[i] >= said[i] * 10 ** (NO_BAND_DB / 10)]
 
     def room(some):
-        v, m = sum(said_band[i] for i in some) * gain_v ** 2, sum(played_band[i] * gains_m[i] ** 2 for i in some)
+        v, m = sum(said_band[i] * gains_v[i] ** 2 for i in some), sum(played_band[i] * gains_m[i] ** 2 for i in some)
         return min(ROOM_CAP, 10 * math.log10(v / m)) if m > 0 else ROOM_CAP
 
     size = min(WINDOW, len(judged))
@@ -475,7 +475,8 @@ def readable(site, path):
 
 
 def placed(mix, played, said, size, spans):
-    """(fallos, medidas, (ganancia de la voz, de la música, desfase de la música en s y ganancia de la música en cada trozo)): si cada una está en su
+    """(fallos, medidas, (ganancia de la voz, de la música, desfase de la música en s y ganancias de la voz y de la
+    música en cada trozo)): si cada una está en su
     sitio, entera y sin nada más. Sin lo último si no se han podido separar."""
     high = 2 * HIGH_RATE // RATE
 
@@ -527,9 +528,10 @@ def placed(mix, played, said, size, spans):
     if foreign:
         found.append(f"la mezcla: lleva algo que no es ni la voz ni la música ({len(foreign) * PART / RATE:.1f} s en total), "
                      f"en {min(foreign) * PART / RATE:.2f} s")
-    # La de cada trozo donde la música se oye lo bastante para fiarse de ella; donde no, la de toda la pieza.
-    gains_m = [max(0.0, r["b"]) if decibels(r["music"] * gain_m ** 2 / reference) >= HEARD_M else gain_m for r in rows]
-    return found, measures, (gain_v, gain_m, music_lag / RATE, gains_m)
+    # La de cada trozo donde la voz o la música se oyen lo bastante para fiarse de ella; donde no, la de toda la pieza.
+    gains_v, gains_m = ([max(0.0, r[key]) if decibels(r[name] * gain ** 2 / reference) >= heard else gain for r in rows]
+                        for key, name, gain, heard in (("a", "voice", gain_v, HEARD_V), ("b", "music", gain_m, HEARD_M)))
+    return found, measures, (gain_v, gain_m, music_lag / RATE, gains_v, gains_m)
 
 
 # --- La imagen ------------------------------------------------------------------------------------------------------------------------------------

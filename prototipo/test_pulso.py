@@ -75,6 +75,17 @@ class Tempo(unittest.TestCase):
         two = [t + STEP / 2 if (t < 4 or t >= 16) and k % 2 else t for k, t in enumerate(grid(64))]
         self.fails(two, r"no hay un pulso claro: los ataques no caen en la rejilla", end=20)
 
+    def test_with_sparse_regular_attacks_the_nearest_pace_is_the_one(self):
+        for seed in range(6):
+            with self.subTest(seed):                          # una nota cada 2 s: a 232,5 ppm caen casi igual de bien
+                chance = random.Random(seed)
+                attacks = [0.1 + k * 2 + chance.gauss(0, 0.004) for k in range(10)]
+                found, measures = tempo(attacks, ppm=240, end=20, parts=4)
+                self.assertEqual(found, [])
+                self.assertAlmostEqual(measures[0]["ppm"], 240, delta=0.5)
+        late = [0.1 + k * 2 * 1.004 for k in range(10)]       # corrido de verdad, un 0,4 %: sigue fallando
+        self.fails(late, r"el pulso se corre: va a 239\.\d ppm", ppm=240, end=20, parts=4)
+
     def test_without_three_attacks_between_pauses_there_is_no_pace_to_give(self):
         pairs = [at + k * STEP for at in grid(6, STEP * 12, 0.1) for k in (0, 1)]
         found, measures = tempo(pairs, end=23)
@@ -107,13 +118,22 @@ class Tempo(unittest.TestCase):
         self.assertEqual(len(measures), 2)
 
     def test_the_checker_hands_over_the_attacks_of_the_audio(self):
-        notes = [tone(("do4", "mi4", "sol4")[k % 3], 0.2 + k * 0.625, 0.3, 0.3) for k in range(14)]
-        path = write("pulsos.wav", mix(9, notes, 48000), 48000, width=3)
-        for ppm, fails in ((96, False), (103, True)):
-            with self.subTest(ppm):
-                piece = base.bare(segundos=9, coherencia={"tempo": [{"desde_s": 0, "hasta_s": 9, "ppm": ppm, "partes": 2}]})
+        def played(name, step, count, jitter=0.0):
+            chance = random.Random(1)
+            notes = [tone(("do4", "mi4", "sol4")[k % 3], 0.2 + k * step + chance.uniform(0, jitter), 0.25, 0.3) for k in range(count)]
+            return write(name, mix(12.5, notes, 48000), 48000, width=3)
+
+        for name, path, ppm, reason in (("a su paso", played("a-su-paso.wav", STEP, 38), 96, None),
+                                        ("otro paso", played("otro-paso.wav", STEP, 38), 103, "el paso no es ese: lo que casa cerca son 96"),
+                                        ("se corre", played("se-corre.wav", 30 / 95.2, 38), 96, "el pulso se corre: va a 95"),
+                                        ("sin pulso", played("sin-pulso.wav", STEP, 36, 0.3), 96, "no hay un pulso claro")):
+            with self.subTest(name):
+                piece = base.bare(segundos=12.5, coherencia={"tempo": [{"desde_s": 0, "hasta_s": 12.5, "ppm": ppm, "partes": 2}]})
                 found, measures = comprobador.audio_problems(path, piece)
-                self.assertEqual(any(line.startswith("coherencia.tempo[0]: ") for line in found), fails, found)
+                said_so = [line for line in found if line.startswith("coherencia.tempo")]
+                self.assertEqual(len(said_so), 0 if reason is None else 1, found)
+                if reason:
+                    self.assertRegex(said_so[0], r"^coherencia\.tempo\[0\]: se pide .*" + reason)
                 self.assertIn("tempo", measures["coherencia"])
 
 
