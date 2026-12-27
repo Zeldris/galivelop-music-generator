@@ -1,0 +1,131 @@
+"""Pruebas del sello de la Entrega (sellar.py), con el comprobador de verdad y audio sintético."""
+import contextlib
+import hashlib
+import io
+import json
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import encargo  # noqa: E402
+import sellar  # noqa: E402
+import test_comprobador as helpers  # noqa: E402
+
+ID = "P-prueba1"
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+class Sealing(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        for patch in (mock.patch.object(helpers, "FOLDER", folder), mock.patch.object(encargo, "FOLDER", self.folder),
+                      mock.patch.dict(os.environ, {"HOME": folder.name})):
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.audio = helpers.write("pieza.wav", helpers.samples(2, [helpers.tone(0, 2, 440, 0.1)]))
+        self.order = self.folder / f"{ID}.encargo.json"
+        self.delivery = self.folder / f"{ID}.entrega.json"
+        self.write_order()
+        self.write_delivery()
+
+    def write_order(self, **changes):
+        data = {"esquema": encargo.SCHEMA, "id": ID, "piezas": {"una": helpers.bare(segundos=2, **changes)}}
+        self.order.write_text(json.dumps(data), encoding="utf-8")
+
+    def write_delivery(self, **changes):
+        piece = {"fuentes": ["vsco2"], "composicion": "propia", "archivo": "~/pieza.wav", "sha256": sha(self.audio), **changes}
+        piece = {key: value for key, value in piece.items() if value is not None}
+        self.delivery.write_text(json.dumps({"creditos": None, "piezas": {"una": piece}}), encoding="utf-8")
+
+    def seal(self, *args):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = sellar.main(list(args) or [ID, "una"])
+        return code, out.getvalue()
+
+    def refuses(self, expected, *args):
+        before = self.delivery.read_bytes()
+        code, said = self.seal(*args)
+        self.assertEqual(code, 1, said)
+        self.assertIn(expected, said)
+        self.assertEqual(self.delivery.read_bytes(), before)
+
+    def piece(self):
+        return json.loads(self.delivery.read_text(encoding="utf-8"))["piezas"]["una"]
+
+    def test_good_piece_is_sealed(self):
+        code, said = self.seal()
+        self.assertEqual(code, 0, said)
+        self.assertEqual(self.piece()["comprobado"], {"sha256": sha(self.audio), "encargo_sha256": sha(self.order)})
+        self.assertEqual(self.piece()["archivo"], "~/pieza.wav")
+        self.assertEqual(sellar.seal_problems(self.folder), [])
+
+    def test_failed_verdict_leaves_the_file_alone(self):
+        self.write_order(volumen={"lufs": None, "pico_dbtp": -40})
+        self.refuses("pico: ")
+
+    def test_checker_options_pass_through(self):
+        self.refuses("huella del audio: ", ID, "una", "--huella-audio", "0" * 64)
+
+    def test_unknown_delivery_and_piece(self):
+        self.refuses("entrega: no se puede leer", "P-otra", "una")
+        self.refuses("no tiene la pieza «dos»", ID, "dos")
+
+    def test_missing_audio(self):
+        self.audio.unlink()
+        self.delivery.write_text(json.dumps({"creditos": None, "piezas": {"una": {"archivo": "~/pieza.wav", "sha256": "0" * 64,
+                                                                                   "fuentes": ["vsco2"], "composicion": "propia"}}}))
+        self.refuses("no existe el archivo")
+
+    def test_piece_without_archivo(self):
+        self.write_delivery(archivo=None)
+        self.refuses("no lleva `archivo`")
+
+    def test_piece_stamp_of_another_audio(self):
+        self.write_delivery(sha256="0" * 64)
+        self.refuses("tienen la huella del audio")
+
+    def test_piece_stamp_that_only_the_mix_matches(self):
+        """El comprobador se conforma con la `mezcla`; el sello, no: es el de la pieza."""
+        for stamp in ("0" * 64, None):
+            self.write_delivery(sha256=stamp, mezcla={"sha256": sha(self.audio)})
+            self.refuses("el `sha256` de la pieza no es el de su `archivo`")
+
+    def test_changes_after_sealing(self):
+        self.assertEqual(self.seal()[0], 0)
+        self.write_order(margen_s=0.5)
+        self.assertEqual(sellar.seal_problems(self.folder), [f"{ID} una: el Encargo ha cambiado desde que se selló"])
+        self.write_order()
+        piece = self.piece()
+        piece["sha256"] = "0" * 64
+        self.delivery.write_text(json.dumps({"piezas": {"una": piece}}))
+        self.assertEqual(sellar.seal_problems(self.folder), [f"{ID} una: el sello es de otro audio"])
+
+    def test_unsealed_delivery(self):
+        self.assertEqual(sellar.seal_problems(self.folder), [f"{ID} una: sin sello"])
+        self.delivery.write_text(json.dumps({"piezas": {}}))
+        self.assertEqual(sellar.seal_problems(self.folder), [f"{ID}: no tiene piezas"])
+
+
+class Repository(unittest.TestCase):
+    def test_old_deliveries_are_exactly_these(self):
+        self.assertEqual(sellar.OLD, {"P-afnkdj", "P-ghffwg", "P-h7jkhy", "P-rcq2hn"})
+        for name in sellar.OLD:
+            self.assertTrue((encargo.FOLDER / f"{name}.entrega.json").is_file(), name)
+
+    def test_every_delivery_is_sealed(self):
+        self.assertEqual(sellar.seal_problems(encargo.FOLDER), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
