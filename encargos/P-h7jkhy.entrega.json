@@ -8,6 +8,8 @@
   "creditos": "Salamander Grand Piano, Alexander Holm, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), modificado: ecualizado y mezclado",
   "piezas": {
     "es": {
+      "fuentes": ["salamander", "vsco2", "vcsl"],
+      "composicion": "bach-bwv846",
       "archivo": "~/.local/share/galivelop-audio/escuchas/presentacion/entera-es/entera-es.wav",
       "sha256": "7701855534a7681e06344e455287c2f4d28b2266b0ef0063c2e6f0aa1c4c8086",
       "segundos": 76.2,
@@ -20,6 +22,8 @@
       "pico_dbtp": -4.0
     },
     "en": {
+      "fuentes": ["salamander", "vsco2", "vcsl"],
+      "composicion": "bach-bwv846",
       "archivo": "~/.local/share/galivelop-audio/escuchas/presentacion/entera-en/entera-en.wav",
       "sha256": "edbfdf69bf258a3e79ebee48357901380aea6a68070facfe3d7e77c54066e027",
       "segundos": 77.1,

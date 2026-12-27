@@ -374,6 +374,49 @@ class Order(Audio):
                 self.assertIn("vale", said)
                 self.assertEqual("aviso: la mezcla: no se puede asegurar que no tenga clics, recortes: va en aac" in said, said_it, said)
 
+    def provenance(self, sources=("vsco2",), stamp=None):
+        audio = self.healthy()
+        sha = stamp or hashlib.sha256(audio.read_bytes()).hexdigest()
+        delivery, card = (Path(FOLDER.name) / name for name in ("P-prueba1.entrega.json", "ficha.json"))
+        delivery.write_text(json.dumps({"creditos": None, "piezas": {"una": {"sha256": sha, "fuentes": list(sources), "composicion": "propia"}}}),
+                            encoding="utf-8")
+        card.write_text(json.dumps({"sha256": sha, "muestras": ["vsco2/a.wav"]}), encoding="utf-8")
+        return [self.brief(), "una", audio], delivery, card
+
+    def test_without_delivery_the_verdict_stays_and_it_is_said(self):
+        args, _, _ = self.provenance()
+        code, said = self.run_main(*args)
+        self.assertEqual(code, 0, said)
+        self.assertIn("vale", said)
+        self.assertIn("  procedencia: sin mirar: falta --entrega\n", said)
+
+    def test_card_without_delivery(self):
+        args, _, card = self.provenance()
+        self.fails([*args, "--ficha", card], "procedencia: --ficha sin --entrega", "falta --entrega")
+
+    def test_provenance_counts_in_the_verdict(self):
+        args, delivery, card = self.provenance()
+        code, said = self.run_main(*args, "--entrega", delivery, "--ficha", card)
+        self.assertEqual(code, 0, said)
+        self.assertIn('"procedencia"', said)
+        self.assertNotIn("sin mirar: falta", said)
+        args, delivery, _ = self.provenance(("vsco2", "ace-step"))
+        self.fails([*args, "--entrega", delivery], "procedencia: piezas.una.fuentes: «ace-step» no está en el catálogo")
+        args, delivery, _ = self.provenance(stamp="0" * 64)
+        self.fails([*args, "--entrega", delivery], "tienen la huella del audio")
+        args, delivery, card = self.provenance(("vcsl",))
+        self.fails([*args, "--entrega", delivery, "--ficha", card], "procedencia: ficha: usa el banco «vsco2»")
+
+    def test_provenance_files_that_cannot_be_read(self):
+        args, delivery, card = self.provenance()
+        card.write_text("{", encoding="utf-8")
+        self.fails([*args, "--entrega", delivery, "--ficha", card], "procedencia: ficha: no es JSON")
+        delivery.write_text("[]", encoding="utf-8")
+        self.fails([*args, "--entrega", delivery], "procedencia: entrega: no es un objeto")
+        self.fails([*args, "--entrega", delivery.parent / "no.json"], "procedencia: entrega: no se puede leer")
+        with mock.patch.object(comprobador.procedencia, "load", side_effect=ValueError("catálogo: roto")):
+            self.fails([*args, "--entrega", delivery], "procedencia: catálogo: roto")
+
     def test_without_montaje_it_fails(self):
         with mock.patch.dict(sys.modules, {"montaje": None}):
             self.fails([self.brief(), "una", self.healthy(), "--video", "i", "--borrador", "b"], "imagen: no se ha podido mirar")
