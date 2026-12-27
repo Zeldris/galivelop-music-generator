@@ -70,6 +70,8 @@ Sobre las diez aprobadas, con `prototipo/coherencia.py`.
   fuerte (límite 35). Es armónico (2.º a 5.º) si la nota grave empieza a la vez, 5 dB más fuerte, y la pedida no pasa de lo que daría un timbre corriente
   comparado con otro armónico de la grave: así no se descarta una nota tocada sobre un bajo de pocos armónicos. La octava de arriba: en los sonidos de marca salen
   0 a 3 de más, y **36 de 37 en el piano: ahí no se distingue**. Tampoco un armónico más fuerte que su fundamental (graves de piano).
+- **En un golpe de tambor casi no discrimina:** en las marcas de ataque de `pieza-1` de `P-ghffwg` «empiezan» a la vez de 12 a 26 de los 64 semitonos (3 en `cita`), y una nota
+  falsa puede pasar (`do#4` en el segundo 0). `nota` solo dice algo donde la nota suena sin percusión.
 - **Nota repetida:** si vuelve a tocarse mientras aún suena (caída de 1,5 s o más, o a 0,25 s), no sube 6 dB y **no cuenta**; el fallo dice que ya sonaba. No se
   separa con los ataques del comprobador: en 24 de 27 casos no ve ninguno, y una nota tenida sube hasta 9 dB cuando empieza otra.
 - **Motivo:** `sol3-do4-si3-mi4` suena 2 veces en `taller-1-piano`, de 3 escritas (la primera tiene la nota que falta); los tres de marca, una vez, **una octava
@@ -135,14 +137,16 @@ Sobre las diez aprobadas y las cuatro tomas de contraste, con `prototipo/pulso.p
 1. [x] La base por semitonos, la tonalidad, la nota en la marca y el Motivo, con su parte del esquema y sus tests.
 2. [x] El tempo y la repetición, con lo mismo, en `prototipo/pulso.py`.
 3. [x] El sitio para la voz, en `montaje.py`.
-4. [ ] Los cuatro Encargos entregados declaran lo que ya dice su Entrega (tonalidad, tempo y Motivo), y las siete piezas siguen en «vale» con las mismas medidas de antes.
-   Ya dicho en sus fichas: do mayor en `P-afnkdj`, `P-h7jkhy` y `P-rcq2hn`; el Motivo de `P-afnkdj`, a la altura que suena (`sol4 do5 si4 mi5`). Falta mirar `P-ghffwg`.
+4. [x] Los cuatro Encargos entregados declaran su tonalidad, el Motivo (`P-afnkdj` y `P-rcq2hn`) y el tempo donde hay pulso, y las siete piezas siguen en «vale» con las
+   mismas medidas de antes. Sin tempo: `P-afnkdj` (demasiado corto), `P-ghffwg` de 21,2 a 28,2 y de 37,8 a 42,4 s (1 y 4 ataques; hacen falta 8) y `P-h7jkhy` desde que el
+   paso cede (56,6 s en español, 57,2 en inglés).
 5. [ ] Revisión y sus arreglos.
 
 ## Hecho cuando
 
 - [ ] Cada fila de la tabla tiene un audio sintético que la rompe, con su motivo, y uno sano parecido que pasa.
-- [ ] Las siete piezas entregadas, «vale» con lo declarado; declarando otra cosa (tonalidad lejana, otro paso, otro Motivo u otra nota), fallan por eso.
-- [ ] `P-ghffwg-muestra-E-1` falla por repetición, y ninguna de las diez aprobadas.
+- [x] Las siete piezas entregadas, «vale» con lo declarado; declarando otra cosa (tonalidad lejana, otro paso, otro Motivo u otra nota), fallan por eso, salvo la nota en un
+  golpe de tambor (el límite de arriba).
+- [x] `P-ghffwg-muestra-E-1` falla por repetición, y ninguna de las diez aprobadas.
 - [ ] Un Encargo sin `coherencia` da el mismo veredicto que antes, salvo por la repetición y el sitio para la voz.
 - [ ] Revisado, y en `version/0.2.0` con el CI en verde.
