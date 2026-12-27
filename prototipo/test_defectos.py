@@ -5,6 +5,7 @@ import random
 import subprocess
 import sys
 import unittest
+import wave
 from pathlib import Path
 from unittest import mock
 
@@ -371,6 +372,54 @@ class Joined(Case):
         self.assertGreater(measures["defectos"]["clic_db"], 32)
 
 
+class Files(Case):
+    """Cada defecto en un WAV que pasa por el comprobador entero, con todo lo que este dice de él."""
+
+    def checked(self, left, right=None, **changes):
+        path = Path(shared.FOLDER.name) / f"archivo-{self._testMethodName}.wav"
+        with wave.open(str(path), "wb") as out:
+            out.setnchannels(2)
+            out.setsampwidth(3)
+            out.setframerate(RATE)
+            out.writeframes(pack(left, right))
+        return comprobador.audio_problems(path, shared.bare(segundos=len(left) / RATE, **changes))[0]
+
+    def test_clipping(self):
+        wave_ = tone(3, 440, 0.5)
+        wave_[at(1):] = [max(-0.45, min(0.45, v)) for v in wave_[at(1):]]
+        self.assertEqual(self.checked(wave_), ["recorte: la onda está plana (16 muestras iguales), 1752 veces, la primera en 1 s"])
+
+    def test_dropout(self):
+        wave_ = tone(3)
+        wave_[at(1):at(1) + 96] = [0.0] * 96
+        self.assertEqual(self.checked(wave_), ["clics: un clic, en 1 s",             # el hueco, además, rompe la onda al volver
+                                               "microcorte: la onda se queda quieta 2.0 ms en medio del sonido, en 1 s"])
+
+    def test_antiphase(self):
+        wave_ = tone(3)
+        self.assertEqual(self.checked(wave_, [-v for v in wave_]), ["fase: al sumar a mono se pierden 99.0 dB en todo el audio (máximo 2.5), en 0 s"])
+
+    def test_antiphase_in_the_bass(self):
+        high, low = tone(3, 440, 0.3), tone(3, 50, 0.1)
+        self.assertEqual(self.checked(add(high, low), add(high, [-v for v in low])),
+                         ["graves: al sumar a mono se pierden 67.5 dB por debajo de 120 Hz en todo el audio (máximo 1), en 0 s"])
+
+    def test_mute_channel(self):
+        right = tone(3)
+        right[at(2):at(2.5)] = [0.0] * (at(2.5) - at(2))
+        self.assertEqual(self.checked(tone(3), right),
+                         ["clics: un clic en el canal derecho, en 2 s",
+                          "microcorte: la onda se queda quieta 500.0 ms en el canal derecho en medio del sonido, en 2 s",
+                          "canal mudo: el canal derecho no suena durante 0.50 s y el otro sí, en 2 s"])
+
+    def test_edge_with_a_snap(self):
+        crest = [0.3 * math.cos(2 * math.pi * 220 * k / RATE) for k in range(RATE)]
+        for name, wave_, second in (("empieza", [v * min(1, (RATE - 1 - k) / 480) for k, v in enumerate(crest)], "0"),
+                                    ("acaba", [v * min(1, k / 480) for k, v in enumerate(crest)], "1")):
+            with self.subTest(name):
+                self.assertEqual(self.checked(wave_), [f"borde: {name} con un chasquido, la muestra está a 3 dB de T (máximo −20), en {second} s"])
+
+
 class Broken(Case):
     """Lo que no se puede mirar es un fallo con su motivo, y no calla los demás."""
 
@@ -392,6 +441,18 @@ class Broken(Case):
         for error in (MemoryError(), ValueError("x"), subprocess.CalledProcessError(1, ["ffmpeg"], stderr=b"No such filter\n")):
             with self.subTest(error), mock.patch.object(defectos, "Sound", side_effect=error):
                 self.assertEqual(comprobador.audio_problems(path, piece)[0], before + [defectos.failed(error)])
+
+    def test_a_failing_ffmpeg_says_its_reason(self):
+        path = shared.write("sin-graves.wav", shared.samples(6, shared.HEALTHY))
+        real = defectos.ffmpeg
+
+        def broken(raw, graph):
+            if "acrossover" in graph:
+                raise subprocess.CalledProcessError(1, ["ffmpeg"], stderr=b"aviso\nNo such filter: 'acrossover'\n")
+            return real(raw, graph)
+        with mock.patch.object(defectos, "ffmpeg", broken):
+            found = comprobador.audio_problems(path, shared.piece())[0]
+        self.assertEqual(found, ["defectos: no se han podido mirar: No such filter: 'acrossover'"])
 
     def test_without_sumprod(self):
         with mock.patch.object(defectos, "math", mock.Mock(spec=["log10"])):
