@@ -14,8 +14,8 @@ si una pieza usa el piano y su entrega olvida el crédito.
   - `credits(ids, catalogue) -> str | None`: los créditos, escritos solos; `None` si ninguna fuente lo pide.
   - `source_problems(delivery, piece, sha256, catalogue, card=None) -> (fallos, medidas)`: lo que mira de una entrega.
   - `disk_problems(catalogue, base) -> fallos`: lo instalado es lo del catálogo.
-- **Órdenes:** `procedencia.py catalogo` · `procedencia.py creditos <id>…` · `procedencia.py disco` · `procedencia.py entrega <P-…|archivo> [--ficha <json>]`.
-  Salen con 0 o con 1 y todos los fallos.
+- **Órdenes:** `procedencia.py catalogo` · `procedencia.py creditos <id>…` · `procedencia.py disco` · `procedencia.py entrega <P-…|archivo> [--ficha <json>]…`.
+  `entrega` admite varias `--ficha`; el comprobador, una. Salen con 0 o con 1 y todos los fallos.
 - **Comprobador:** `--entrega <archivo>` y `--ficha <json>`. Con `--entrega`, los fallos de procedencia cuentan en el veredicto y sus medidas salen en `procedencia`. Sin ella, un
   aviso («procedencia: sin mirar: falta --entrega») que no cambia el veredicto: una Toma todavía no tiene entrega.
 
@@ -35,9 +35,23 @@ En cada pieza de `encargos/P-….entrega.json`: `"fuentes": ["vsco2", "vcsl"]` y
 
 - falta alguno de los dos, la lista está vacía, repite un id o lleva uno que no está en el catálogo; o `composicion` no es `propia` ni una partitura;
 - ningún audio de la pieza (ella misma o su `mezcla`) tiene la huella del que se comprueba;
-- `creditos` de la entrega no es, letra por letra, el que sale de las fuentes de todas sus piezas (`null` si no hay);
-- con `--ficha`: el audio no está en la ficha, o la ficha usa un banco que la entrega no nombra, o al revés. Se busca el nodo más hondo cuyo `sha256` (texto o tabla) lleva la huella, y
-  en él las rutas `banco/…`. Es lo que caza un piano sin acreditar. Las grabaciones no salen en las fichas como rutas: no se cruzan, y se dice en las medidas.
+- `sha256` o `mezcla.sha256` no son 64 cifras hexadecimales, `mezcla` no es un objeto o la pieza no lleva ninguna de las dos huellas, con audio o sin él;
+- `creditos` de la entrega no es, letra por letra, el que sale de las fuentes de todas sus piezas (`null` si no hay).
+
+### La ficha (`--ficha`)
+
+Se buscan los nodos más hondos cuyo `sha256` (texto o tabla) lleva la huella; si no hay ninguno, falla. De cada uno se mira su cadena hasta la raíz:
+
+- **Bancos:** las rutas del nodo más cercano de la cadena que tenga alguna (`banco/…`, o `…/bancos/<id>/…` en una ruta absoluta, con `~` o con separadores de Windows). Falla si
+  usa un banco que la entrega no nombra o al revés, si el banco no está en el catálogo, o si ningún nodo tiene rutas («no dice qué muestras usa la pieza»).
+- **Grabaciones, partitura y voces generadas:** en todo el nodo de la huella y, de sus antecesores, solo en sus claves directas (nunca en un hermano: una ficha lleva varias candidatas).
+  - `fondo`: cada objeto con `sha256` es una grabación. Falla si no está en el catálogo, si la entrega no la nombra, o si la entrega nombra una cuya huella no está.
+  - `fuente`: un objeto con `sha256` es una partitura. Falla si no está en el catálogo, si no es la de `composicion` (tampoco vale `propia`), o si `composicion` es una partitura y la ficha no la trae.
+  - `gritos` no vacío: falla salvo que `fuentes` nombre una de `tipo` `modelo`. El catálogo no tiene ninguna hasta GVMG-7: hoy una pieza con voces generadas no pasa.
+  - Un `fondo` o un `fuente` de otra forma (texto, lista, booleano, `null`, objeto sin `sha256`) no cuenta; lo que la entrega nombra se sigue exigiendo.
+- **Lo que no se cruza**, y se dice en las medidas (`cruzado` y `sin_cruzar`): la voz de la narración, que pone otro, y lo que la ficha no enumera.
+
+Con varias `--ficha` (`entrega`), cada pieza tiene que estar en alguna (se cruza con todas las que la lleven) y cada ficha tiene que llevar alguna pieza.
 
 ## Comprobado en su fuente (2026-12-27)
 
@@ -61,6 +75,8 @@ En cada pieza de `encargos/P-….entrega.json`: `"fuentes": ["vsco2", "vcsl"]` y
   `presentacion/entera-es/` y `entera-en/fuentes.json` y `tarkor-pieza/ficha.json`, en `~/.local/share/galivelop-audio/escuchas/`. P-rcq2hn pide además
   `--huella-marcas c4b9baf6`; las de P-h7jkhy, `473df50c` (es) y `45b2f6b6` (en), la voz (`video/voice.wav` del proyecto de vídeo), la mezcla y la imagen
   (`…-con-voz.mp4`) y el borrador de la ficha con `--borrador-desde 3.2` (está en la tarjeta, en `temporales-movidos-2026-12-26/`, no en el proyecto de vídeo).
+- `procedencia.py entrega` da «vale» en las cuatro entregas con sus fichas (P-afnkdj y P-h7jkhy, con dos cada una), sin el audio.
+- Con las fichas de verdad fallan: `marcha-B2` sin modelo de voz, P-afnkdj sin `olas` ni `gaviota`, P-h7jkhy como `propia`, `social-2027-01/b` sin el piano, y P-afnkdj con solo la ficha de `entrada-1`.
 - Quitando `salamander` de una copia de la entrega de P-rcq2hn falla por dos motivos: `creditos` tendría que ser `null`, y la ficha usa el banco y la pieza no lo nombra.
 - Sin `--entrega`, el veredicto es el de antes y sale «procedencia: sin mirar: falta --entrega» (sin «aviso:» delante: `test_familias.py` cuenta con que una familia calibrada no dé ninguno).
 - `procedencia.py disco` sale «vale» en el Deck: los tres bancos, en su commit, limpios y con su licencia, y los siete archivos con su huella.

@@ -31,14 +31,14 @@ def bank(licence="CC0-1.0", **extra):
             "licencia_en": "https://ejemplo.org/l", "licencia_sha256": SHA, "comprobada": "2026-01-01", **extra}
 
 
-def filed(kind="grabacion", archivo="ambiente/olas.wav"):
-    return {"tipo": kind, "nombre": "Olas", "autor": "Otro", "url": "https://ejemplo.org/o", "archivo": archivo, "sha256": SHA,
+def filed(kind="grabacion", archivo="ambiente/olas.wav", stamp=SHA):
+    return {"tipo": kind, "nombre": "Olas", "autor": "Otro", "url": "https://ejemplo.org/o", "archivo": archivo, "sha256": stamp,
             "licencia": "PDM-1.0", "licencia_en": "https://ejemplo.org/l", "comprobada": "2026-01-01"}
 
 
 CATALOGUE = {"esquema": "gvmg.fuentes/1", "fuentes": {
     "uno": bank(), "dos": bank(), "piano": bank("CC-BY-3.0", nombre="Piano", autor="Holm", cambios="ecualizado"),
-    "olas": filed(), "obra": filed("partitura", "muestreado/obra/o.mid")}}
+    "olas": filed(), "obra": filed("partitura", "muestreado/obra/o.mid", OTHER)}}
 CREDIT = "Piano, Holm, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), modificado: ecualizado"
 
 
@@ -167,8 +167,10 @@ class Delivery(unittest.TestCase):
         data = delivery()
         data["piezas"]["es"] = {"mezcla": {"sha256": SHA}, "fuentes": ["uno", "piano"], "composicion": "propia"}
         self.said(data)
-        _, measures = self.said(delivery(("uno", "piano", "olas"), "obra"), CARD)
-        self.assertEqual(measures["sin_cruzar"]["fuentes"], ["olas"])
+        card = {**CARD, "fondo": {"olas": {"sha256": SHA}}, "fuente": {"sha256": OTHER}}
+        _, measures = self.said(delivery(("uno", "piano", "olas"), "obra"), card)
+        self.assertEqual((measures["sin_cruzar"]["fuentes"], measures["cruzado"]), ([], list(procedencia.CROSSED)))
+        self.assertIn("la voz de la narración", measures["sin_cruzar"]["motivo"])
 
     def test_sources_and_work(self):
         self.with_piece("fuentes", None, "fuentes: falta")
@@ -233,6 +235,93 @@ class Delivery(unittest.TestCase):
         self.said(delivery(), {**CARD, "nota": ["a / b", "https://x.org/a.wav", "/abs/a.wav", "obra/o.mid", "ambiente/olas.wav"]})
 
 
+class Card(unittest.TestCase):
+    """Lo que la ficha enumera, con las formas de las fichas de verdad."""
+
+    def said(self, card, sources=("uno",), work="propia", expected=(), catalogue=CATALOGUE, sha256=SHA):
+        data = delivery(sources, work, procedencia.credits([n for n in [*sources, work] if n in catalogue["fuentes"]], catalogue))
+        found, measures = procedencia.source_problems(data, "es", sha256, catalogue, card)
+        self.assertEqual(len(found), len(expected), found)
+        for line, part in zip(found, expected):
+            self.assertIn(part, line)
+        return measures
+
+    card = {"sha256": SHA, "muestras": ["uno/a.wav"]}
+
+    def test_banks_of_the_nearest_ancestor(self):
+        # `relevo.py`: la huella en `muestras.X.repartos.N` y las rutas en `muestras.X.muestras_de_banco`.
+        card = {"golpe": ["dos/a.wav"], "muestras": {"X": {"muestras_de_banco": {"arpa": ["uno/a.wav"]}, "repartos": {"4": {"sha256": SHA}}},
+                                                     "Y": {"muestras_de_banco": {"arpa": ["piano/a.wav"]}}}}
+        self.assertEqual(self.said(card)["ficha"], {"bancos": ["uno"]})
+        self.said(card, ("olas",), expected=["usa el banco «uno»", "nombra la grabación «olas»"])
+
+    def test_no_samples(self):
+        self.said({"sha256": SHA, "nota": "a / b"}, expected=["no dice qué muestras usa la pieza"])
+
+    def test_recordings(self):
+        card = {"fondo": {"olas": {"archivo": "olas.wav", "sha256": SHA}}, "piezas": {"a": self.card}}
+        self.said(card, ("uno", "olas"))
+        self.said(card, expected=["usa la grabación «olas» y piezas.es.fuentes no la nombra"])
+        self.said(self.card, ("uno", "olas"), expected=["nombra la grabación «olas» y la ficha no la usa"])
+        for stamp in (OTHER, 3):
+            self.said({**self.card, "fondo": {"x": {"sha256": stamp}}}, expected=["la grabación de `fondo` con huella"])
+        # El de un hermano no cuenta.
+        self.said({"a": self.card, "b": {"fondo": {"x": {"sha256": "d" * 64}}, "sha256": OTHER}})
+
+    def test_score(self):
+        card = {**self.card, "fuente": {"obra": "x", "sha256": OTHER}}
+        self.said(card, work="obra")
+        self.said(card, expected=["nace de la partitura «obra» y piezas.es.composicion dice «propia»"])
+        self.said(self.card, work="obra", expected=["no trae esa partitura"])
+        self.said({**self.card, "fuente": {"sha256": "d" * 64}}, expected=["la partitura de `fuente` con huella"])
+        two = copy.deepcopy(CATALOGUE)
+        two["fuentes"]["otra"] = filed("partitura", "muestreado/obra/p.mid", "d" * 64)
+        self.said(card, work="otra", expected=["nace de la partitura «obra»", "no trae esa partitura"], catalogue=two)
+
+    def test_shouts(self):
+        card = {**self.card, "gritos": {"licencia": "sin comprobar", "sha256": {"orco-1": OTHER}}}
+        self.said(card, expected=["la licencia del modelo de voz está sin comprobar"])
+        self.said({"muestras": {"a": self.card}, "gritos": ["orco"]}, expected=["(GVMG-7)"])
+        model = copy.deepcopy(CATALOGUE)
+        model["fuentes"]["voz"] = {**bank(), "tipo": "modelo"}
+        measures = self.said(card, ("uno", "voz"), catalogue=model)
+        self.assertEqual(measures["sin_cruzar"]["fuentes"], ["voz"])
+
+    def test_odd_types(self):
+        for value in (None, True, False, "olas.wav", [], ["x"], {}, 3):
+            with self.subTest(value=value):
+                self.said({**self.card, "fondo": value})
+                self.said({**self.card, "fuente": value})
+                self.said({**self.card, "gritos": value}, expected=["`gritos`"] if value else [])
+        for key in ("fondo", "fuente"):
+            for stamp in (None, ["x"], {"a": SHA}):
+                self.said({**self.card, key: {"sha256": stamp}}, expected=[f"de `{key}` con huella"])
+
+    def test_paths(self):
+        for path in ("/home/x/muestreado/bancos/piano/S/a.flac", "~/x/bancos/piano/a.flac", "C:\\x\\bancos\\piano\\a.flac", "bancos/piano/a.flac",
+                     "piano\\a.flac"):
+            with self.subTest(path=path):
+                self.said({**self.card, "m": path}, expected=["usa el banco «piano»"])
+        self.said({**self.card, "m": "/x/bancos/raro/a.flac"}, expected=["usa «raro/…»"])
+        for name in ("a.wav", "a.flac", "a.aif", "a.aiff", "a.ogg", "a.mp3", "a.m4a", "a.sf2", "a.sfz", "a.WAV (2 veces)"):
+            with self.subTest(name=name):
+                self.said({**self.card, "m": f"raro/{name}"}, expected=["usa «raro/…»"])
+        # Ni una ruta de usuario, ni una absoluta, ni una dirección, ni la salida de otra cosa.
+        self.said({**self.card, "m": ["~/salida/a.wav", "/x/a.wav", "https://x.org/bancos/raro/a.wav", "obra/a.wavx"]})
+
+    def test_card_hash_in_capitals(self):
+        self.said({**self.card, "sha256": SHA.upper()})
+
+    def test_credit_of_the_score(self):
+        data = copy.deepcopy(CATALOGUE)
+        data["fuentes"]["obra"].update(licencia="CC-BY-4.0", cambios="arreglada")
+        line = "Olas, Otro, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), modificado: arreglada"
+        said = delivery(("uno",), "obra", line)
+        self.assertEqual(procedencia.source_problems(said, "es", SHA, data)[0], [])
+        said["creditos"] = None
+        self.assertIn("creditos: tiene que ser", procedencia.source_problems(said, "es", SHA, data)[0][0])
+
+
 class Disk(Folder):
     def git(self, folder, *args):
         env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
@@ -295,6 +384,11 @@ class Disk(Folder):
         self.catalogue["fuentes"]["uno"]["licencia_sha256"] = SHA
         self.said("uno: cambia la huella: la licencia")
 
+    def test_status_fails(self):
+        real = procedencia.git
+        with mock.patch.object(procedencia, "git", lambda folder, *args: None if args[0] == "status" else real(folder, *args)):
+            self.said("uno: no se le puede preguntar a git si tiene cambios")
+
     def test_not_a_clone(self):
         (self.base / "muestreado/bancos/uno/.git").rename(self.folder / "fuera")
         self.said("no es un clon de git")
@@ -327,7 +421,7 @@ class Orders(Folder):
         path = self.write("e.json", delivery())
         code, out = self.run_main("entrega", path, "--ficha", self.write("c.json", CARD))
         self.assertEqual((code, "cruzadas con la ficha: es" in out), (0, True), out)
-        for card, expected in (({"sha256": OTHER}, "ninguna pieza de la entrega está en la ficha"), ("{", "ficha: no es JSON"),
+        for card, expected in (({"sha256": OTHER}, "ninguna pieza de la entrega está en ella"), ("{", "c.json: no es JSON"),
                                ('{"a": 1, "a": 2}', "«a» está repetido")):
             code, out = self.run_main("entrega", path, "--ficha", self.write("c.json", card))
             self.assertEqual(code, 1)
@@ -337,6 +431,30 @@ class Orders(Folder):
             code, out = self.run_main("entrega", self.write("m.json", content))
             self.assertEqual(code, 1)
             self.assertIn(expected, out)
+        two = delivery()
+        two["piezas"]["en"] = {"sha256": OTHER, "fuentes": ["uno", "piano"], "composicion": "propia"}
+        path = self.write("dos.json", two)
+        first, second = self.write("c.json", CARD), self.write("d.json", {**CARD, "sha256": OTHER})
+        code, out = self.run_main("entrega", path, "--ficha", first)
+        self.assertEqual((code, "la pieza «en» no está en ninguna de las fichas dadas" in out), (1, True), out)
+        code, out = self.run_main("entrega", path, "--ficha", first, "--ficha", second)
+        self.assertEqual((code, "cruzadas con la ficha: es, en" in out, "sin cruzar: la voz" in out), (0, True, True), out)
+        code, out = self.run_main("entrega", self.write("e.json", delivery()), "--ficha", first, "--ficha", second)
+        self.assertEqual((code, "d.json: ninguna pieza de la entrega está en ella" in out), (1, True), out)
+        for value in ("", "x", "PENDIENTE", None, 3, SHA + "\n"):
+            for piece in ({"sha256": value}, {"sha256": SHA, "mezcla": {"sha256": value}}):
+                with self.subTest(piece=piece):
+                    bad = delivery()
+                    del bad["piezas"]["es"]["sha256"]
+                    bad["piezas"]["es"].update(piece)
+                    code, out = self.run_main("entrega", self.write("h.json", bad))
+                    self.assertEqual((code, "sha256: tiene que ser 64 cifras" in out), (1, True), out)
+        for piece, expected in (({"mezcla": "x"}, "mezcla: no es un objeto"), ({}, "no hay huella ni en la pieza ni en su `mezcla`")):
+            bad = delivery()
+            del bad["piezas"]["es"]["sha256"]
+            bad["piezas"]["es"].update(piece)
+            code, out = self.run_main("entrega", self.write("h.json", bad))
+            self.assertEqual((code, expected in out), (1, True), out)
         code, out = self.run_main("entrega", "P-noexiste")
         self.assertEqual((code, "no se puede leer" in out), (1, True))
 

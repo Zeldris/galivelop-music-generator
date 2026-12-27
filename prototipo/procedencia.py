@@ -4,7 +4,7 @@
   python3 procedencia.py catalogo                            el catálogo, `fuentes.json`, está bien
   python3 procedencia.py creditos <id>…                      los créditos de esas fuentes
   python3 procedencia.py disco [--base <carpeta>]            lo instalado es lo del catálogo
-  python3 procedencia.py entrega <P-…|archivo> [--ficha <json>]   lo que declara una entrega
+  python3 procedencia.py entrega <P-…|archivo> [--ficha <json>]…  lo que declara una entrega
 
 Dice «vale» o cada fallo con su sitio, y sale con 1 si hay alguno. Todo está en `docs/tasks/GVMG-32.md`. Solo biblioteca estándar y no importa
 nada de lo que compone.
@@ -35,7 +35,11 @@ PINNED = ("banco", "modelo", "programa")         # se instalan de un repositorio
 FILED = ("grabacion", "partitura")               # un archivo: su ruta desde `BASE` y su huella
 COMMON = ("tipo", "nombre", "autor", "url", "licencia", "licencia_en", "comprobada")
 HEX = {"commit": 40, "licencia_sha256": 64, "sha256": 64}
-AUDIO = re.compile(r"\.(wav|flac|aif|aiff|ogg|mp3|sfz)$", re.IGNORECASE)
+AUDIO = re.compile(r"\.(wav|flac|aif|aiff|ogg|mp3|m4a|sf2|sfz)(?![0-9a-z])", re.IGNORECASE)
+IN_BANKS = re.compile(r"(?:^|/)bancos/([^/]+)/")
+STAMP = re.compile(r"[0-9a-fA-F]{64}")
+CROSSED = ("bancos", "grabaciones", "partitura", "voces generadas")
+NOT_CROSSED = "la voz de la narración, que pone otro, y lo que la ficha no enumera"
 
 
 def read_json(path, what):
@@ -149,11 +153,27 @@ def credits(ids, catalogue):
     return "; ".join(lines) or None
 
 
+def stamp_problems(where, piece, found):
+    """Las huellas que declara una pieza, la suya y la de su `mezcla`: de 64 cifras, y al menos una."""
+    stamps = [("sha256", piece["sha256"])] if "sha256" in piece else []
+    mix = piece.get("mezcla", {})
+    if not isinstance(mix, dict):
+        found.append(f"{where}.mezcla: no es un objeto")
+    elif "sha256" in mix:
+        stamps.append(("mezcla.sha256", mix["sha256"]))
+    for key, value in stamps:
+        if not (isinstance(value, str) and STAMP.fullmatch(value)):
+            found.append(f"{where}.{key}: tiene que ser 64 cifras hexadecimales y es {encargo.short(value)}")
+    if not stamps:
+        found.append(f"{where}.sha256: falta: no hay huella ni en la pieza ni en su `mezcla`")
+
+
 def declared(where, piece, sources, found):
     """(fuentes, composición) de una pieza de la entrega; None en lo que no vale, con su fallo apuntado."""
     if not isinstance(piece, dict):
         found.append(f"{where}: no es un objeto")
         return None, None
+    stamp_problems(where, piece, found)
     ids, work, good = piece.get("fuentes"), piece.get("composicion"), None
     if "fuentes" not in piece:
         found.append(f"{where}.fuentes: falta")
@@ -190,27 +210,47 @@ def hashes(piece):
     return [value.lower() for value in values if isinstance(value, str)]
 
 
-def holders(card, sha256):
-    """Los nodos más hondos de la ficha cuyo `sha256`, texto o tabla, lleva la huella."""
-    found = []
+def chains(card, sha256):
+    """Por cada nodo más hondo de la ficha cuyo `sha256`, texto o tabla, lleva la huella: [él, su padre, …, la raíz]."""
+    found, above = [], []
 
     def walk(node):
+        above.append(node)
         below = False
         for child in node.values() if isinstance(node, dict) else node if isinstance(node, list) else ():
             below = walk(child) or below
         stamp = node.get("sha256") if isinstance(node, dict) else None
         values = stamp.values() if isinstance(stamp, dict) else [stamp]
-        if any(isinstance(value, str) and value.lower() == sha256 for value in values):
-            if not below:
-                found.append(node)
-            return True
-        return below
+        holds = any(isinstance(value, str) and value.lower() == sha256 for value in values)
+        if holds and not below:
+            found.append(above[::-1])
+        above.pop()
+        return holds or below
 
     try:
         walk(card)
     except RecursionError:
         raise ValueError("ficha: está demasiado anidada para leerla") from None
     return found
+
+
+def objects(node):
+    """Todos los objetos de un nodo, él incluido."""
+    pending = [node]
+    while pending:
+        item = pending.pop()
+        if isinstance(item, dict):
+            yield item
+            pending += item.values()
+        elif isinstance(item, list):
+            pending += item
+
+
+def keyed(chain, key):
+    """Los valores de esa clave: en todo el nodo de la huella y, de sus antecesores, solo los suyos (nunca los de un hermano)."""
+    for node in (*objects(chain[0]), *chain[1:]):
+        if isinstance(node, dict) and key in node:
+            yield node[key]
 
 
 def strings(node):
@@ -226,20 +266,75 @@ def strings(node):
             pending += item
 
 
-def card_banks(nodes, sources):
-    """(bancos del catálogo, otros) de las rutas `banco/…` de esos nodos. Una ruta de audio de otra carpeta es un banco sin catalogar."""
+def card_banks(node, sources):
+    """(bancos del catálogo, otros) de las rutas de ese nodo: `…/bancos/<id>/…` o `banco/…`. Una ruta de audio de otra carpeta es un banco sin catalogar."""
     used, unknown = set(), set()
     files = {entry["archivo"] for entry in sources.values() if "archivo" in entry}
-    for node in nodes:
-        for value in strings(node):
-            first, slash, rest = value.partition("/")
-            if not slash or not first or first == "~" or "://" in value or value in files:
-                continue
-            if sources.get(first, {}).get("tipo") == "banco":
-                used.add(first)
-            elif rest and AUDIO.search(value):
-                unknown.add(first)
+    for value in strings(node):
+        value = value.replace("\\", "/")
+        if "://" in value:
+            continue
+        inside = IN_BANKS.search(value)
+        first, slash, rest = value.partition("/")
+        if inside:
+            first = inside[1]
+        elif not slash or not first or first == "~" or value in files:
+            continue
+        if sources.get(first, {}).get("tipo") == "banco":
+            used.add(first)
+        elif inside or rest and AUDIO.search(value):
+            unknown.add(first)
     return used, unknown
+
+
+def stamped(value):
+    """La huella de un objeto de la ficha en minúsculas; None si no es un texto."""
+    stamp = value["sha256"]
+    return stamp.lower() if isinstance(stamp, str) else None
+
+
+def card_problems(card_chains, piece, ids, work, sources):
+    """(fallos, bancos usados) de lo que la ficha enumera: bancos, grabaciones de `fondo`, partitura de `fuente` y `gritos`."""
+    found, used, unknown, recordings, scores, shouts, silent = [], set(), set(), set(), set(), False, False
+    for chain in card_chains:
+        for node in chain:                        # los bancos, del nodo más cercano que tenga rutas
+            banks, others = card_banks(node, sources)
+            if banks or others:
+                used |= banks
+                unknown |= others
+                break
+        else:
+            silent = True
+        recordings |= {stamped(one) for value in keyed(chain, "fondo") for one in objects(value) if "sha256" in one}
+        scores |= {stamped(value) for value in keyed(chain, "fuente") if isinstance(value, dict) and "sha256" in value}
+        shouts = shouts or any(keyed(chain, "gritos"))
+    if silent:
+        found.append("ficha: no dice qué muestras usa la pieza")
+    found += [f"ficha: usa «{name}/…», un banco que no está en el catálogo" for name in sorted(unknown)]
+
+    def matched(stamps, kind, what):
+        by_stamp = {entry["sha256"]: name for name, entry in sources.items() if entry["tipo"] == kind}
+        found.extend(f"ficha: {what} con huella {encargo.short(stamp)} no está en el catálogo" for stamp in sorted(stamps - set(by_stamp), key=str))
+        return {by_stamp[stamp] for stamp in stamps if stamp in by_stamp}
+
+    played = matched(recordings, "grabacion", "la grabación de `fondo`")
+    born = matched(scores, "partitura", "la partitura de `fuente`")
+    found += [f"ficha: la pieza nace de la partitura «{name}» y piezas.{piece}.composicion dice «{work}»" for name in sorted(born) if work not in (None, name)]
+    if work not in (None, OWN) and work not in born:
+        found.append(f"ficha: piezas.{piece}.composicion dice «{work}» y la ficha no trae esa partitura en `fuente`")
+    if ids is None:
+        return found, used
+    for kind, inside, what in (("banco", None if silent else used, "el banco"), ("grabacion", played, "la grabación")):
+        if inside is None:
+            continue
+        named = {name for name in ids if sources[name]["tipo"] == kind}
+        article = "lo" if kind == "banco" else "la"
+        found += [f"ficha: usa {what} «{name}» y piezas.{piece}.fuentes no {article} nombra" for name in sorted(inside - named)]
+        found += [f"ficha: piezas.{piece}.fuentes nombra {what} «{name}» y la ficha no {article} usa" for name in sorted(named - inside)]
+    if shouts and not any(sources[name]["tipo"] == "modelo" for name in ids):
+        found.append(f"ficha: la pieza lleva voces generadas (`gritos`) y la licencia del modelo de voz está sin comprobar: piezas.{piece}.fuentes "
+                     "no nombra ningún modelo del catálogo (GVMG-7)")
+    return found, used
 
 
 def source_problems(delivery, piece, sha256, catalogue, card=None):
@@ -279,22 +374,16 @@ def source_problems(delivery, piece, sha256, catalogue, card=None):
     if sha256 is None:
         return found + ["ficha: sin huella del audio no se puede cruzar"], measures
     try:
-        nodes = holders(card, sha256)
+        card_chains = chains(card, sha256)
     except ValueError as error:
         return found + [str(error)], measures
-    if not nodes:
+    if not card_chains:
         return found + ["ficha: el audio no está en la ficha: ningún `sha256` es el suyo"], measures
-    used, unknown = card_banks(nodes, sources)
-    found += [f"ficha: usa «{name}/…», un banco que no está en el catálogo" for name in sorted(unknown)]
-    if ids is not None:
-        named = {name for name in ids if sources[name]["tipo"] == "banco"}
-        found += [f"ficha: usa el banco «{name}» y piezas.{piece}.fuentes no lo nombra" for name in sorted(used - named)]
-        found += [f"ficha: piezas.{piece}.fuentes nombra el banco «{name}» y la ficha no lo usa" for name in sorted(named - used)]
-        apart = [name for name in ids if sources[name]["tipo"] != "banco"]
-        if apart:
-            measures["sin_cruzar"] = {"fuentes": apart, "motivo": "no salen en las fichas como rutas"}
+    said_by_card, used = card_problems(card_chains, piece, ids, work, sources)
     measures["ficha"] = {"bancos": sorted(used)}
-    return found, measures
+    measures["cruzado"] = list(CROSSED)
+    measures["sin_cruzar"] = {"fuentes": [name for name in ids or () if sources[name]["tipo"] not in ("banco", "grabacion")], "motivo": NOT_CROSSED}
+    return found + said_by_card, measures
 
 
 def git(folder, *args):
@@ -366,26 +455,35 @@ def delivery_path(value):
     return Path(value)
 
 
-def delivery_problems(delivery, catalogue, card=None):
-    """(fallos, piezas cruzadas con la ficha) de una entrega entera, sin el audio: cada pieza con la huella que declara."""
+def delivery_problems(delivery, catalogue, cards=None):
+    """(fallos, piezas cruzadas con su ficha) de una entrega entera, sin el audio; `cards` es {nombre: ficha}, y con alguna, cada pieza tiene que estar."""
     pieces = delivery.get("piezas")
     names = list(pieces) if isinstance(pieces, dict) else []
-    in_card = {}
-    if card is not None:
-        for name in names:
-            for stamp in hashes(pieces[name]):
-                if holders(card, stamp):
-                    in_card[name] = stamp
-                    break
-    found = []
+    cards = cards or {}
+    found, crossed, holding = [], [], set()
+
+    def look(name, stamp, card):
+        said, _ = source_problems(delivery, name, stamp, catalogue, card)
+        found.extend(line for line in said if line not in found)
+
     for name in names or [None]:
         stamps = hashes(pieces[name]) if name is not None else []
-        said, _ = source_problems(delivery, name, in_card.get(name, stamps[0] if stamps else None), catalogue,
-                                  card if name in in_card else None)
-        found += [line for line in said if line not in found]
-    if card is not None and names and not in_card:
-        found.append("ficha: ninguna pieza de la entrega está en la ficha")
-    return found, list(in_card)
+        held = False
+        for title, card in cards.items():
+            stamp = next((one for one in stamps if chains(card, one)), None)
+            if stamp is not None:
+                held = True
+                holding.add(title)
+                look(name, stamp, card)
+        if held:
+            crossed.append(name)
+            continue
+        look(name, stamps[0] if stamps else None, None)
+        if cards and name is not None:
+            found.append(f"ficha: la pieza «{name}» no está en ninguna de las fichas dadas")
+    if names:
+        found += [f"ficha: {title}: ninguna pieza de la entrega está en ella" for title in cards if title not in holding]
+    return found, crossed
 
 
 def main(argv=None):
@@ -396,7 +494,7 @@ def main(argv=None):
     commands.add_parser("disco", help="lo instalado es lo del catálogo").add_argument("--base", type=Path, default=BASE)
     delivery = commands.add_parser("entrega", help="lo que declara una entrega")
     delivery.add_argument("entrega")
-    delivery.add_argument("--ficha", type=Path)
+    delivery.add_argument("--ficha", type=Path, action="append", default=[])
     args = parser.parse_args(argv)
     title, found, notes = args.command, [], []
     try:
@@ -409,9 +507,11 @@ def main(argv=None):
         elif args.command == "entrega":
             title = str(delivery_path(args.entrega))
             data = read_json(title, "entrega")
-            card = None if args.ficha is None else read_json(args.ficha, "ficha")
-            found, crossed = delivery_problems(data, catalogue, card)
+            cards = {str(path): read_json(path, f"ficha {path}") for path in args.ficha}
+            found, crossed = delivery_problems(data, catalogue, cards)
             notes = [f"cruzadas con la ficha: {', '.join(crossed)}" if crossed else "sin cruzar con ninguna ficha"]
+            if crossed:
+                notes.append(f"cruzado: {', '.join(CROSSED)}; sin cruzar: {NOT_CROSSED}")
     except ValueError as error:
         found = str(error).splitlines()
     encargo.say(f"{'FALLA' if found else 'vale '} {title}")
