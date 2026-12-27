@@ -98,6 +98,20 @@ class Music(unittest.TestCase):
         self.assertEqual({k: v for k, v in chosen.items() if k != "gritos"}, {k: v for k, v in words.items() if k != "gritos"})
         self.assertTrue(set(marcha.ONE_SYLLABLE) & {v for v, *_ in words["gritos"]})
 
+    def test_seven_words_change_the_shouts_and_not_the_music(self):
+        chosen, words = marcha.march_b(), marcha.march_b_seven_words()
+        self.assertEqual({k: v for k, v in chosen.items() if k != "gritos"}, {k: v for k, v in words.items() if k not in ("gritos", "patron")})
+        self.assertEqual(words["patron"], [c for c in marcha.march_b_two_words()["gritos"] if c[2] == 0])     # el mismo volumen que en B2
+
+    def test_seven_words_are_all_said_by_male_and_female_voices_and_rokthar_keeps_the_cut(self):
+        shouts = marcha.march_b_seven_words()["gritos"]
+        said = [voice.split("-")[0] for voice, *_ in sorted(shouts, key=lambda c: c[1])]
+        turns = [word for i, word in enumerate(said) if not i or word != said[i - 1]]
+        self.assertEqual(turns, ["kortikar", "sektar", "enmarcha", "tugh", "colmillo", "veku", "rokthar", "orco", "orca", "orco", "orca"])
+        self.assertEqual({voice.split("-")[1] for voice, *_ in shouts if voice.count("-") == 2}, {"m", "f"})
+        self.assertEqual({beat for voice, beat, *_ in shouts if voice.startswith("rokthar")}, {28})
+        self.assertLessEqual({c for c in marcha.march_b_two_words()["gritos"] if c[1] in (28, 72)}, set(shouts))
+
     def test_only_the_shouts_that_sound_are_needed(self):
         with tempfile.TemporaryDirectory() as shouts, mock.patch.object(sonido, "missing", return_value=[]), \
                 mock.patch.object(marcha.tribu, "takes", return_value=[1]):
@@ -105,6 +119,8 @@ class Music(unittest.TestCase):
                 (Path(shouts) / f"{voice}-grave.wav").write_text("x")
             self.assertEqual(marcha.problems(marcha.march_b(), shouts, shouts), [])
             self.assertIn(f"falta el grito {Path(shouts) / 'rokthar-m-01-grave.wav'}", marcha.problems(marcha.march_b_two_words(), shouts, shouts))
+            self.assertIn(f"falta el grito {Path(shouts) / 'kortikar-m-05-grave.wav'}", marcha.problems(marcha.march_b_seven_words(), shouts, shouts))
+            self.assertIn(f"falta el grito {Path(shouts) / 'rokthar-m-01-grave.wav'}", marcha.problems(marcha.march_b_seven_words(), shouts, shouts))
 
     def test_nothing_played_starts_in_the_silence_or_in_a_gap(self):
         for name, build in marcha.WORKS.items():
@@ -273,6 +289,18 @@ class Syllables(unittest.TestCase):
             wavfile.write(Path(folder) / f"{voice}-grave.wav", rate, x.astype(np.float32))
             bus = marcha.shout_bus(work, folder, at + rate, np.zeros((1, 2)))
         self.assertEqual(float(np.abs(bus[:at - 1]).max()), 0)
+        self.assertAlmostEqual(float(np.sqrt(np.mean(bus[at:at + rate // 4] ** 2))), 1, delta=0.05)
+
+    def test_a_shout_stressed_at_its_onset_is_levelled_whole(self):
+        from scipy.io import wavfile
+        rate, voice = marcha.RATE, "veku-f-01"
+        hit = round(marcha.SHOUTS[voice] * rate)
+        x = np.concatenate([np.zeros(hit), np.sin(np.arange(rate // 4) * 0.1) * 0.2])
+        work = {**marcha.march_b_seven_words(), "gritos": [(voice, 4, 0, 0)]}
+        at = round(marcha.clock_of(work)(4) * rate)
+        with tempfile.TemporaryDirectory() as folder:
+            wavfile.write(Path(folder) / f"{voice}-grave.wav", rate, x.astype(np.float32))
+            bus = marcha.shout_bus(work, folder, at + rate, np.zeros((1, 2)))
         self.assertAlmostEqual(float(np.sqrt(np.mean(bus[at:at + rate // 4] ** 2))), 1, delta=0.05)
 
     def test_the_strong_syllable_falls_on_its_hit(self):

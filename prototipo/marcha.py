@@ -32,15 +32,20 @@ DRUM_GAIN = {"bombo": 5, "maza": 1, "mano": 0, "palos": -1}
 WEIGHT = {"canto": 6, "coro": -4, "ronco": 2, "suelo": 0}
 PARTS = [("canto", "trombones", 1, 0.2), ("coro", "trombones", -5, -0.3), ("ronco", "tuba", -3, 0.0), ("suelo", "contrabajo con arco", -5, 0.0)]
 
-# Grito: segundo en el que rompe la segunda sílaba, medido en su archivo; ahí cae el golpe. Con otra toma hay que medirlo otra vez.
-# Las cuatro primeras y las `rokthar` dicen la misma palabra; en `tugh`, de una sílaba, es donde rompe la vocal.
+# Grito: segundo en el que rompe la sílaba acentuada, medido en su archivo; ahí cae el golpe. Con otra toma hay que medirlo otra vez.
+# Las cuatro primeras y las `rokthar` dicen la misma palabra; en `tugh`, de una sílaba, es donde rompe la vocal. Las de `WORDS` son las del INFORME de sus tomas.
 ONE_SYLLABLE = {"tugh-m-01": 0.04, "tugh-m-02": 0.04, "tugh-m-03": 0.07, "tugh-m-04": 0.04, "tugh-f-01": 0.04, "tugh-f-02": 0.05, "tugh-f-03": 0.08, "tugh-f-04": 0.13}
+AT_ONSET = {"veku-f-01": 0.04, "veku-m-05": 0.04, "veku-f-04": 0.04, "veku-m-04": 0.07, "veku-f-05": 0.04}       # la fuerte es la primera sílaba
+WHOLE = {**ONE_SYLLABLE, **AT_ONSET}                # sin nada antes del acento que igualar: se nivelan enteras
+WORDS = {"kortikar-m-05": 0.44, "sektar-m-01": 0.43, "sektar-f-02": 0.50, "sektar-m-02": 0.59, "sektar-f-06": 0.41, "enmarcha-f-05": 0.23,
+         "colmillo-m-04": 0.34, **AT_ONSET}
 SHOUTS = {"orco-1": 0.60, "orco-2": 0.36, "orca-1": 0.54, "orca-2": 0.44,
           "rokthar-m-01": 0.52, "rokthar-m-02": 0.53, "rokthar-m-03": 0.42, "rokthar-m-04": 0.40,
-          "rokthar-f-01": 0.42, "rokthar-f-02": 0.41, "rokthar-f-03": 0.35, "rokthar-f-04": 0.35, **ONE_SYLLABLE}
-SHOUTS_LICENCE = ("modelo Qwen3-TTS 1.7B VoiceDesign (https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign) y pesos Serveurperso/Qwen3-TTS-GGUF, "
-                  "Apache-2.0; motor qwentts.cpp, MIT; comprobado el 2026-12-25. Según voice-generator, voces de una descripción escrita, sin clonar a nadie; "
-                  "de las tomas nuevas falta que confirme el archivo de pesos en su entrega")
+          "rokthar-f-01": 0.42, "rokthar-f-02": 0.41, "rokthar-f-03": 0.35, "rokthar-f-04": 0.35, **ONE_SYLLABLE, **WORDS}
+SHOUTS_LICENCE = ("Las cuatro voces base (orco-1, orco-2, orca-1, orca-2): modelo Qwen3-TTS 1.7B VoiceDesign (https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign) "
+                  "y pesos Serveurperso/Qwen3-TTS-GGUF, Apache-2.0 (comprobado el 2026-12-25). Las demás tomas: qwen-talker-1.7b-base-Q8_0.gguf, Apache-2.0, pesos "
+                  "comprobados iguales a los de Serveurperso/Qwen3-TTS-GGUF el 2026-12-27, modelo de origen https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base. "
+                  "Motor qwentts.cpp, MIT. Según voice-generator, voces de una descripción escrita, sin clonar a nadie")
 GROUP = (("orco-1", -0.2), ("orca-1", 0.5), ("orco-2", -0.55), ("orca-2", 0.25))
 
 
@@ -94,7 +99,7 @@ def blow(beat, less=0):
 
 # --- Las obras -------------------------------------------------------------------------------------------------------------------------------
 # anclas: (pulso, segundo). silencio y huecos, en pulsos: en el silencio todo es cero; en un hueco (los dados) no empieza nada. nivel: pulsos con los que se
-# igualan tambores, notas y gritos. gritos: (voz, pulso en el que rompe, dB, posición).
+# igualan tambores, notas y gritos. gritos: (voz, pulso en el que rompe, dB, posición); patron: gritos de otra obra para fijar el volumen de los propios.
 
 def excerpt():
     """Seis compases que crecen y se cortan. El metal contesta a cada grito."""
@@ -190,7 +195,21 @@ def march_b_two_words():
     return {**march_b(), "gritos": [("rokthar-m-01", 2, 0, -.15), ("rokthar-f-01", 4, 0, .3), *answer, ("rokthar-f-03", 21, -5, .2), *limp, *cut, *together(72, -3)]}
 
 
-WORKS = {"marcha": excerpt, "marcha-A": march_a, "marcha-B": march_b, "marcha-B2": march_b_two_words}
+def march_b_seven_words():
+    """La música de marcha-B, igual, con la llamada y respuesta de marcha-B2 y cinco palabras más: uno llama con Kort'ikar y todos contestan Sek'tar, una llama
+    ¡En marcha! y contestan con Tugh; uno llama ¡Colmillo! y contestan Veku, que vuelve suelto antes del corte. Rokthar queda para el corte y para el final."""
+    third = 1 / 3
+    two = march_b_two_words()["gritos"]
+    sektar = [("sektar-m-01", 2 + 2 * third, -8, -.2), ("sektar-f-02", 2 + 2 * third, -8, .5), ("sektar-m-02", 2 + 2 * third, -8, -.55), ("sektar-f-06", 2 + 2 * third, -8, .25)]
+    tugh = [c for c in two if c[0] in ONE_SYLLABLE and c[1] == 5]
+    veku = [("veku-f-01", 22, -3, .45), ("veku-m-05", 22, -3, -.45), ("veku-f-04", 22 + third, -6, .15), ("veku-m-04", 22 + third, -6, -.15)]
+    short = [("veku-m-05", 26 + 2 * third, -4, -.3), ("veku-f-05", 26 + 2 * third, -4, .3)]
+    end = [c for c in two if c[1] in (28, 72)]
+    reference = [c for c in two if c[2] == 0]          # el volumen de los gritos se fija como en marcha-B2: así lo común suena igual en las dos
+    return {**march_b(), "patron": reference, "gritos": [("kortikar-m-05", 1, -4, -.15), *sektar, ("enmarcha-f-05", 4, 1.5, .3), *tugh, ("colmillo-m-04", 21, -3, -.35), *veku, *short, *end]}
+
+
+WORKS = {"marcha": excerpt, "marcha-A": march_a, "marcha-B": march_b, "marcha-B2": march_b_two_words, "marcha-B3": march_b_seven_words}
 
 
 def clock_of(work):
@@ -255,8 +274,8 @@ def check_text(work, lines, shouts):
 
 
 def shout_files(work, shouts):
-    """{voz: archivo} de los gritos que suenan en la obra."""
-    return {v: Path(shouts) / f"{v}-grave.wav" for v in sorted({v for v, *_ in work["gritos"]})}
+    """{voz: archivo} de los gritos que usa la obra: los que suenan y los de su `patron`."""
+    return {v: Path(shouts) / f"{v}-grave.wav" for v in sorted({v for v, *_ in (*work["gritos"], *work.get("patron", ()))})}
 
 
 def problems(work, base, shouts):
@@ -272,7 +291,7 @@ def problems(work, base, shouts):
 # --- Dentro de la imagen ---------------------------------------------------------------------------------------------------------------------
 
 def even(x):
-    """Una sola sílaba, a nivel 1 en sus 0,15 s más fuertes: la misma vara que `level_syllables`."""
+    """La toma entera, a nivel 1 en sus 0,15 s más fuertes: la misma vara que `level_syllables`."""
     import numpy as np
     step = RATE // 100
     level = np.array([np.sqrt(np.mean(x[i:i + step] ** 2)) for i in range(0, len(x) - step, step)])
@@ -300,7 +319,7 @@ def shout_bus(work, folder, size, hall):
         if rate != RATE:
             raise SystemExit(f"{voice}: el grito no está a {RATE} Hz")
         x, hit, at = x[:, 0], round(SHOUTS[voice] * RATE), round(start * RATE)
-        x = (even(x) if voice in ONE_SYLLABLE else level_syllables(x, hit)) * 10 ** (db / 20)
+        x = (even(x) if voice in WHOLE else level_syllables(x, hit)) * 10 ** (db / 20)
         n, angle = min(len(x), size - at), (pan + 1) * np.pi / 4
         bus[at:at + n] += x[:n, None] * np.array([np.cos(angle), np.sin(angle)]) * 2 ** 0.5
     return bus + eco.wet(bus, hall) * 10 ** (ROOM_DB / 20)
@@ -338,7 +357,9 @@ def inside(name, base, folder, shout_folder):
         mine = {**work, "gritos": [c for c in work["gritos"] if (c[1] >= work["silencio"][1]) == side]}
         halves.append(shout_bus(mine, shout_folder, size, hall))
     shouts = eco.join(*halves, silence)
-    alone = np.concatenate([shouts[round(clock(b) * RATE):round((clock(b) + .245) * RATE)] for _, b, db, _ in work["gritos"] if db == 0])
+    reference = work.get("patron")                                  # los gritos a 0 dB con los que se fija el volumen; sin `patron`, los de la obra
+    measured = shout_bus({**work, "gritos": reference}, shout_folder, size, hall) if reference else shouts
+    alone = np.concatenate([measured[round(clock(b) * RATE):round((clock(b) + .245) * RATE)] for _, b, db, _ in reference or work["gritos"] if db == 0])
     shouts *= 10 ** ((loud(music) + SHOUTS_DB - level(alone)) / 20)
     if work["fundido_s"]:
         music, shouts = (eco.faded(x, work["fundido_s"]) for x in (music, shouts))
