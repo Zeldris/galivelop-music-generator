@@ -18,5 +18,7 @@ Petición de `galivelop-video-generator`, aceptada por la persona el 2026-12-28 
    5,00 s, −18 LUFS, pico −2,2 dBTP. Las notas, 1,4 dB más fuertes que en la aprobada (mismo LUFS con más mar suave delante); el vídeo vuelve a llevarla a −18.
 3. [x] **Aprobada por la persona** el 2026-12-28 (`faro-5.mp4`: «perfecto!»).
    - El sello falla solo en `coherencia.tonalidad` (do 0,65, sol 0,77; límite de diferencia, 0,1). Pendiente de Q-86.
+     El Encargo y la entrega suben juntos, ya sellados (`test_encargo.py` lo exige, y su lista de ids hay que ampliarla).
+     El Encargo es el de `entrada-1` con la pieza `faro-5`, 5 s y la marca `apoyo` en 3,315 ±0,485.
      La `entrega.json` se escribe al sellar, con `archivo` = `escuchas/marca/faro/faro-5.wav` y las fuentes `vsco2`, `vcsl`, `olas` y `gaviota`.
 4. [ ] Ficha de entrega, sello (`prototipo/sellar.py`) y `gvsd deliver`. Falta revisar el código antes de fusionar a la versión.
