@@ -13,7 +13,7 @@ las del taller y la marca solo lo llevan en su código. Sale de D-15 y D-20; no 
 ## El esquema, versión 1
 
 Se escribe lo que **pide la Petición**, no lo que midió la entrega: esas medidas están en `<id>.entrega.json`. Cada pieza de `piezas` lleva todos estos
-campos, salvo `lu_bajo_la_voz` y `huella_marcas`; uno desconocido o que falte es un fallo.
+campos, salvo `lu_bajo_la_voz`, `huella_marcas` y `coherencia` (`GVMG-31.md`); uno desconocido o que falte es un fallo.
 
 | Campo | Qué dice |
 |---|---|
@@ -23,9 +23,9 @@ campos, salvo `lu_bajo_la_voz` y `huella_marcas`; uno desconocido o que falte es
 | `segundos`, `margen_s` | Duración pedida y cuánto puede desviarse; 0 es exacta |
 | `final` | `cola` (se apaga sola), `corte` (en seco) o `bucle` (vuelve a empezar sin costura) |
 | `volumen` | `lufs` y `tolerancia_lu`, o `lufs: null` si la Petición no fija volumen; y `pico_dbtp`, el máximo |
-| `marcas` | Por nombre: `s`, `margen_s` y `pide`: `ataque` (ahí empieza un sonido que se oye), `cambio` (cambia la música, sin exigir un golpe) o `sigue` (sigue igual: no cambia ni sube) |
+| `marcas` | Por nombre: `s`, `margen_s` y `pide`: `ataque` (ahí empieza un sonido que se oye), `cambio` (cambia la música, sin exigir un golpe) o `sigue` (sigue igual: no cambia ni sube). Con `ataque` puede llevar además `nota` (`GVMG-31.md`) |
 | `silencios` | `desde_s`, `hasta_s` y `tipo`: `cero` (silencio digital entero) o `cola` (no empieza nada; lo anterior se apaga dentro) |
-| `aceptado` | Excepciones de la persona, por medida (`lufs` o `lu_bajo_la_voz`): `valor` y `fuente` (`Q-n` o `D-n`) |
+| `aceptado` | Excepciones de la persona, por medida (`lufs` o `lu_bajo_la_voz`): `valor` y `fuente` (`Q-n` o `D-n`). Los campos de coherencia y sus excepciones, en `GVMG-31.md` |
 
 No se escribe porque vale para todos: WAV estéreo de 48 kHz y 24 bits, y ningún otro hueco fuera de `silencios`. Los umbrales de eso (qué es un
 hueco, qué es un ataque) son del comprobador, no del Encargo.

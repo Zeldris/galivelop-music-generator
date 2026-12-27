@@ -40,6 +40,38 @@
         }
       },
       "silencios": [],
+      "coherencia": {
+        "tonalidad": "do mayor",
+        "tempo": [
+          {
+            "desde_s": 0,
+            "hasta_s": 25,
+            "ppm": 96,
+            "partes": 2
+          }
+        ],
+        "motivo": {
+          "notas": [
+            [
+              "sol3",
+              0
+            ],
+            [
+              "do4",
+              0.5
+            ],
+            [
+              "si3",
+              1
+            ],
+            [
+              "mi4",
+              1.5
+            ]
+          ],
+          "veces": 2
+        }
+      },
       "aceptado": {},
       "huella_marcas": "c4b9baf6"
     }

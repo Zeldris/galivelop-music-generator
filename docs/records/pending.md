@@ -53,3 +53,9 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVMG-30 (revisión del 2026-12-26, leve): un canal mudo de 0,200 s justos que no empieza en la rejilla de 10 ms da 0,19 y pasa (`mute`, en `prototipo/defectos.py`).
 - GVMG-30 (revisión del 2026-12-26): el pico de memoria del comprobador en la pieza de 77 s sube de 326 MB a 1,27 GB, porque `Sound` guarda enteras las muestras y dos diferencias de cada canal.
 - GVMG-30 (segunda revisión del 2026-12-26; de antes de ella): el audio muy flojo da recortes y microcortes falsos, porque «iguales» (`SAME`, en `prototipo/defectos.py`) es una diferencia fija: `B-1-chelo-4-voces` a 16 bits y 0,05 de volumen da 110 recortes; a 24 bits y 0,004, 2.
+- GVMG-31 (revisión del 2026-12-26, leve): una nota sostenida que crece después de entrar se fecha a mitad de la subida (`starts`, en `prototipo/coherencia.py`).
+- GVMG-31 (medido el 2026-12-27): en un golpe de tambor, `nota` en una marca deja pasar notas falsas (de 12 a 26 de 64 semitonos «empiezan» a la vez). Ningún Encargo la usa; arreglarlo antes de pedirla en una pieza con percusión.
+- GVMG-31 (revisión del 2026-12-26, leve): con 8 ataques al azar en un solo trozo, el fallo del tempo nombra a veces un paso inventado (`best_pace`, en `prototipo/pulso.py`).
+- GVMG-31 (revisión de cierre del 2026-12-27, leve): `distancia_lu` usa una ganancia de la voz para toda la pieza, así que una frase hasta 3 dB más floja en la mezcla no cambia la distancia (`voice_checks`, en `prototipo/montaje.py`); el sitio para la voz ya va por trozos.
+- GVMG-31 (revisión de cierre del 2026-12-27, leve): `encargo.py` acepta sin avisar `aceptado.repetido_pct` en una pieza de menos de 8 s, donde la repetición no se mide.
+- GVMG-31 (2026-12-27): en `P-ghffwg` quedan sin tempo declarado, sin contarlo la ficha, el tramo de 15,8 a 21,2 s (9 ataques que pasan a 100 ppm) y lo que sigue a 59,9 s.

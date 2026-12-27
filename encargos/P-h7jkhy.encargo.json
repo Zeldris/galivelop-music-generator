@@ -42,6 +42,17 @@
           "tipo": "cero"
         }
       ],
+      "coherencia": {
+        "tonalidad": "do mayor",
+        "tempo": [
+          {
+            "desde_s": 4.72,
+            "hasta_s": 56.6,
+            "ppm": 83.2,
+            "partes": 4
+          }
+        ]
+      },
       "aceptado": {
         "lu_bajo_la_voz": {
           "valor": 15,
@@ -90,6 +101,17 @@
           "tipo": "cero"
         }
       ],
+      "coherencia": {
+        "tonalidad": "do mayor",
+        "tempo": [
+          {
+            "desde_s": 5.34,
+            "hasta_s": 57.2,
+            "ppm": 83.2,
+            "partes": 4
+          }
+        ]
+      },
       "aceptado": {
         "lu_bajo_la_voz": {
           "valor": 15,

@@ -28,6 +28,14 @@ def order(**changes):
     return {"esquema": encargo.SCHEMA, "id": "P-abc123", "piezas": {"una": piece}}
 
 
+def stretch(**changes):
+    return {"desde_s": 0, "hasta_s": 5, "ppm": 96, "partes": 2, **changes}
+
+
+def motif(**changes):
+    return {"notas": [["sol3", 0], ["do4", 0.5], ["si3", 1], ["mi4", 1.5]], "veces": 2, **changes}
+
+
 class Schema(unittest.TestCase):
     def assertProblem(self, data, *expected):
         """Un solo fallo, y por ese motivo."""
@@ -225,6 +233,158 @@ class Schema(unittest.TestCase):
             self.assertProblem(order(huella_marcas=value), "piezas.una.huella_marcas", "hexadecimales")
         for source in ("Q-31 ", "Q-31\n", "Q-\u0663\u0661"):
             self.assertProblem(order(aceptado={"lufs": {"valor": -15.2, "fuente": source}}), "aceptado.lufs.fuente", "Q-n")
+
+    def test_coherence_is_optional_and_each_of_its_fields_too(self):
+        for part in ({"tonalidad": "sib menor"}, {"tempo": [stretch()]}, {"motivo": motif()},
+                     {"tonalidad": "do mayor", "tempo": [stretch()], "motivo": motif()}):
+            self.assertEqual(encargo.problems(order(coherencia=part)), [], part)
+
+    def test_coherence_asks_for_something(self):
+        at = "piezas.una.coherencia"
+        self.assertProblem(order(coherencia={}), at, "no pide nada")
+        for value in ([], None, "do mayor", 3, True):
+            self.assertProblem(order(coherencia=value), f"{at}: no es un objeto")
+        self.assertProblem(order(coherencia={"ritmo": 1}), f"{at}.ritmo", "no es un campo")
+
+    def test_the_key(self):
+        for value in ("do", "Do mayor", "do dorico", "do  mayor", "", None, 0, True, ["do", "mayor"], float("nan")):
+            self.assertProblem(order(coherencia={"tonalidad": value}), "coherencia.tonalidad", "«do mayor»")
+
+    def test_the_tempo_is_a_list_of_whole_stretches(self):
+        def tempo(value):
+            return order(coherencia={"tempo": value})
+        self.assertProblem(tempo([]), "coherencia.tempo", "no pide nada")
+        for value in ({}, None, "96", 96):
+            self.assertProblem(tempo(value), "coherencia.tempo: no es una lista")
+        for value in ([], None, 96):
+            self.assertProblem(tempo([value]), "coherencia.tempo[0]: no es un objeto")
+        for key in ("desde_s", "hasta_s", "ppm", "partes"):
+            data = stretch()
+            del data[key]
+            self.assertProblem(tempo([data]), f"tempo[0].{key}: falta")
+        self.assertProblem(tempo([{**stretch(), "swing": 1}]), "tempo[0].swing", "no es un campo")
+
+    def test_the_numbers_of_a_stretch(self):
+        def tempo(**changes):
+            return order(marcas={}, silencios=[], coherencia={"tempo": [stretch(**changes)]})
+        for value in (True, "0", None, float("nan"), -1):
+            self.assertProblem(tempo(desde_s=value), "tempo[0].desde_s", "0 o más")
+        for value in (True, "10", None, float("inf"), 30.1):
+            self.assertProblem(tempo(hasta_s=value), "tempo[0].hasta_s", "30 como mucho")
+        for value in (True, "96", None, float("nan"), 29.9, 300.1, 0, -96):
+            self.assertProblem(tempo(ppm=value), "tempo[0].ppm", "de 30 a 300")
+        for value in (True, False, 2.0, 1, 5, "2", None, [2], float("nan")):
+            self.assertProblem(tempo(partes=value), "tempo[0].partes", "el entero 2, 3 o 4")
+        for good in ({"ppm": 30, "hasta_s": 16}, {"ppm": 300}, {"partes": 3}, {"partes": 4}, {"hasta_s": 30}):
+            self.assertEqual(encargo.problems(tempo(**good)), [], good)
+
+    def test_the_stretches_do_not_go_backwards_or_overlap(self):
+        def tempo(*spans):
+            return order(marcas={}, silencios=[], coherencia={"tempo": [stretch(desde_s=a, hasta_s=b) for a, b in spans]})
+        for span in ((10, 2), (10, 10), (35, 30)):
+            self.assertProblem(tempo(span), "tempo[0]", "acaba antes de empezar")
+        for spans in (((0, 10), (9, 20)), ((10, 20), (0, 11)), ((0, 20), (5, 15)), ((0, 10), (0, 10))):
+            self.assertProblem(tempo(*spans), "tempo[1]", "pisa el tramo")
+        self.assertEqual(encargo.problems(tempo((0, 10), (10, 20))), [])
+        self.assertEqual(encargo.problems(tempo((10, 20), (0, 10))), [])
+
+    def test_a_stretch_has_eight_beats(self):
+        def tempo(end, pace):
+            return order(marcas={}, silencios=[], coherencia={"tempo": [stretch(desde_s=1, hasta_s=end, ppm=pace)]})
+        self.assertEqual(encargo.MIN_BEATS, 8)
+        self.assertEqual(encargo.problems(tempo(6, 96)), [])          # 8 justos
+        self.assertProblem(tempo(5.9, 96), "tempo[0]", "dura 4.9 s", "8 pulsos, 5 s")
+        self.assertProblem(tempo(5.998, 96), "tempo[0]", "dura 4.998 s", "8 pulsos, 5 s")
+
+    def test_a_stretch_cannot_step_on_a_silence(self):
+        def tempo(begin, end, kind="cero"):
+            return order(marcas={}, silencios=[{"desde_s": 10, "hasta_s": 11, "tipo": kind}],
+                         coherencia={"tempo": [stretch(desde_s=begin, hasta_s=end)]})
+        for span in ((0, 10.5), (10.5, 20), (0, 20)):
+            for kind in ("cero", "cola"):
+                self.assertProblem(tempo(*span, kind), "tempo[0]", f"silencio ({kind}) de 10 a 11")
+        for span in ((0, 10), (11, 20)):
+            for kind in ("cero", "cola"):
+                self.assertEqual(encargo.problems(tempo(*span, kind)), [])
+
+    def test_the_motif_and_how_many_times(self):
+        def asked(value):
+            return order(coherencia={"motivo": value})
+        for value in ([], None, "sol3", 2):
+            self.assertProblem(asked(value), "coherencia.motivo: no es un objeto")
+        for key in ("notas", "veces"):
+            data = motif()
+            del data[key]
+            self.assertProblem(asked(data), f"motivo.{key}: falta")
+        self.assertProblem(asked({**motif(), "tono": 1}), "motivo.tono", "no es un campo")
+        for value in (0, -1, True, 1.5, 2.0, "2", None, float("nan")):
+            self.assertProblem(asked(motif(veces=value)), "motivo.veces", "un entero, 1 o más")
+        self.assertEqual(encargo.problems(asked(motif(veces=1))), [])
+
+    def test_the_notes_of_the_motif(self):
+        def asked(notes):
+            return order(coherencia={"motivo": motif(notas=notes)})
+        for value in ({}, None, "sol3 do4 si3", 3):
+            self.assertProblem(asked(value), "motivo.notas: no es una lista")
+        for notes in ([], [["sol3", 0], ["do4", 1]]):
+            self.assertProblem(asked(notes), "motivo.notas", f"tiene {len(notes)}", "3 como poco")
+        head = [["sol3", 0], ["do4", 1]]
+        for pair in ([], ["mi4"], ["mi4", 2, 3], "mi4", None, {"mi4": 2}):
+            self.assertProblem(asked(head + [pair]), "motivo.notas[2]", "[nota, tiempo]")
+        for name in ("mi", "E4", 64, None, True, ["mi4"]):
+            self.assertProblem(asked(head + [[name, 2]]), "motivo.notas[2][0]", "una nota como")
+        for time in (True, "2", None, float("nan"), float("inf")):
+            self.assertProblem(asked(head + [["mi4", time]]), "motivo.notas[2][1]", "un número")
+        for time in (1, 0.5, -1):
+            self.assertProblem(asked(head + [["mi4", time]]), "motivo.notas[2][1]", "orden creciente")
+        for first in (1, -1):
+            self.assertProblem(asked([["sol3", first], ["do4", 2], ["si3", 3]]), "motivo.notas[0][1]", "tiene que ser 0")
+        # Un primer tiempo pasado de largo no acusa además al segundo.
+        found = encargo.problems(asked([["sol3", 3], ["do4", 1], ["si3", 2]]))
+        self.assertEqual(len(found), 1, found)
+        self.assertEqual(encargo.problems(asked([["sol3", 0.0], ["sol3", 0.5], ["sol3", 4]])), [])
+
+    def test_notes_stay_where_the_audio_is_heard(self):
+        def marked(name):
+            return order(marcas={"x": {"s": 1, "margen_s": 0.1, "pide": "ataque", "nota": name}})
+
+        def motive(name):
+            return order(coherencia={"motivo": motif(notas=[[name, 0], ["do4", 1], ["si3", 2]])})
+        for name in ("sol#1", "do#7", "do-1", "sol9"):
+            self.assertProblem(marked(name), "marcas.x.nota", "fuera", "de la1 a do7")
+            self.assertProblem(motive(name), "motivo.notas[0][0]", "fuera", "de la1 a do7")
+        for name in ("la1", "do7", "sib3"):
+            self.assertEqual(encargo.problems(marked(name)) + encargo.problems(motive(name)), [], name)
+
+    def test_the_note_of_a_mark(self):
+        def marked(name, asks="ataque", second=1):
+            return order(marcas={"x": {"s": second, "margen_s": 0.1, "pide": asks, "nota": name}})
+        for name in ("mi", "", None, 64, True, ["mi4"]):
+            self.assertProblem(marked(name), "marcas.x.nota", "una nota como")
+        for asks in ("cambio", "sigue"):
+            for name in ("mi4", "mi"):
+                self.assertProblem(marked(name, asks), "marcas.x.nota", "solo va con `pide` ataque")
+        self.assertProblem(marked("mi4", "golpe"), "marcas.x.pide", "tiene que ser")
+        self.assertEqual(len(encargo.problems(marked("mi", second=31))), 2)
+
+    def test_the_accepted_repetition_and_voice_room(self):
+        def accepted(key, value, source="Q-40", **changes):
+            return order(aceptado={key: {"valor": value, "fuente": source}}, **changes)
+        voiced = {"uso": "bajo-voz", "lu_bajo_la_voz": 18}
+        for value in (0.1, 70, 100):
+            self.assertEqual(encargo.problems(accepted("repetido_pct", value)), [])
+        for value in (0, -1, 100.1, True, "70", None, float("nan")):
+            self.assertProblem(accepted("repetido_pct", value), "aceptado.repetido_pct.valor", "mayor que 0 y hasta 100")
+        for value in (-6, 0, 6.5):
+            self.assertEqual(encargo.problems(accepted("voz_1a4k_db", value, **voiced)), [])
+        for value in (True, "6", None, float("nan"), float("-inf")):
+            self.assertProblem(accepted("voz_1a4k_db", value, **voiced), "aceptado.voz_1a4k_db.valor", "un número")
+        self.assertProblem(accepted("voz_1a4k_db", 6), "aceptado.voz_1a4k_db", "no es `bajo-voz`")
+        for key, changes in (("repetido_pct", {}), ("voz_1a4k_db", voiced)):
+            self.assertProblem(accepted(key, 6, "el agente", **changes), f"aceptado.{key}.fuente", "Q-n")
+            self.assertProblem(order(aceptado={key: 6}, **changes), f"aceptado.{key}: no es un objeto")
+            self.assertProblem(order(aceptado={key: {"valor": 6}}, **changes), f"aceptado.{key}.fuente: falta")
+            self.assertProblem(order(aceptado={key: {"fuente": "Q-40"}}, **changes), f"aceptado.{key}.valor: falta")
 
     def test_several_problems_come_out_together(self):
         self.assertEqual(len(encargo.problems(order(familia="x", final="x", margen_s=-1))), 3)
