@@ -147,13 +147,14 @@ Sobre las diez aprobadas y las cuatro tomas de contraste, con `prototipo/pulso.p
 4. [x] Los cuatro Encargos entregados declaran su tonalidad, el Motivo (`P-afnkdj` y `P-rcq2hn`) y el tempo donde hay pulso, y las siete piezas siguen en «vale» con las
    mismas medidas de antes. Sin tempo: `P-afnkdj` (demasiado corto), `P-ghffwg` de 21,2 a 28,2 y de 37,8 a 42,4 s (1 y 4 ataques; hacen falta 8) y `P-h7jkhy` desde que el
    paso cede (56,6 s en español, 57,2 en inglés).
-5. [ ] Revisión y sus arreglos.
+5. [x] Revisión de cada bloque y de cierre, y sus arreglos.
 
 ## Hecho cuando
 
-- [ ] Cada fila de la tabla tiene un audio sintético que la rompe, con su motivo, y uno sano parecido que pasa.
+- [x] Cada fila de la tabla tiene un audio sintético que la rompe, con su motivo, y uno sano parecido que pasa.
 - [x] Las siete piezas entregadas, «vale» con lo declarado; declarando otra cosa (tonalidad lejana, otro paso, otro Motivo u otra nota), fallan por eso, salvo la nota en un
   golpe de tambor (el límite de arriba).
 - [x] `P-ghffwg-muestra-E-1` falla por repetición, y ninguna de las diez aprobadas.
-- [ ] Un Encargo sin `coherencia` da el mismo veredicto que antes, salvo por la repetición y el sitio para la voz.
+- [x] Un Encargo sin `coherencia` da el mismo veredicto que antes, salvo por la repetición y el sitio para la voz: idéntico al de `802bc86` en las siete piezas y en la
+  mezcla con voz de `entera-es` y `entera-en`, tal cual y con variantes (floja, en mono, cortada, tarde): 42 casos.
 - [ ] Revisado, y en `version/0.2.0` con el CI en verde.
