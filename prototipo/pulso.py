@@ -11,13 +11,16 @@ CHUNK_ATTACKS, ATTACKS = 4, 8        # con menos ataques en un trozo, o en el tr
 FIT, GOOD_PART = 0.6, 0.75           # un trozo casa desde 0,6 (1 es exacto; al azar, 0,3), y tienen que casar tres de cada cuatro
 NEAR = 0.10                          # otro paso se busca a un 10 % del declarado
 PAUSE_S = 3.0                        # sin ataques tanto rato, el pulso se ha parado (`B-1`: 6 s), y vuelve en otra fase
-DRIFT, DRIFT_S = 0.0035, 0.05        # se corre: más de un 0,35 % de paso y 50 ms en lo mirado (el piano `A-5`, a 105, va un 0,2 %)
+DRIFT, DRIFT_S = 0.0035, 0.05        # se corre: más de un 0,35 % de paso y 50 ms en lo mirado
+PACE_REACH, PACE_STEP = 0.04, 0.0002         # el paso que suena se busca a un 4 % del declarado, de 0,02 en 0,02 %
+PACE_ATTACKS = 3                             # con menos ataques entre dos pausas, esa parte no dice a qué paso va
 
 WINDOW_S, LAG_S, LEAST_S = 4.0, 1.0, 8.0     # ventanas de 4 s con la copia a 1 s o más, en piezas de 8 s o más
 RANGE_DB, SILENT_DB = 45, -40        # el perfil de cada instante, en dB sobre 45 bajo su máximo; 40 dB bajo el más fuerte es silencio
-SAME = 0.98                          # parecido desde el que dos ventanas son un calco (las aprobadas, 1 % de ventanas como mucho)
+SAME = 0.98                          # parecido desde el que dos ventanas son un calco; lo medido, en `docs/tasks/GVMG-31.md`
 STILL = 0.985                        # una ventana cuyos instantes se parecen así entre sí es un sonido tenido: no hay nada que repetir
-REPEAT_PCT = 30                      # las diez aprobadas, 0 %; la muestra rechazada por repetitiva, 94 %
+SMOOTH_S = 0.2                       # para eso, cada instante es la media de 0,2 s: un vibrato no es algo que cambie
+REPEAT_PCT = 30                      # entre las aprobadas y la rechazada por repetitiva: las cifras, en la ficha
 STRIDE = 2                           # de cada ventana, un instante de cada dos (la mitad de cuentas); la distancia, cada 50 ms: con 100, un
                                      # bucle cuyo compás no cae en un instante (105 ppm) no se ve
 
@@ -54,31 +57,26 @@ def best_pace(attacks, begin, end, ppm, parts):
 
 
 def drift(attacks, step):
-    """(cuánto se corre el paso, en partes de sí mismo, y los segundos que abarca lo mirado): la pendiente de la fase de trozo en
-    trozo, entre pausas. Tras una pausa de `PAUSE_S` el pulso puede volver en otra fase, y eso no es correrse."""
+    """(cuánto se aparta el paso que suena del declarado, en partes de este, y los segundos que abarca lo mirado), o None si no
+    hay con qué estimarlo. Cuentan todos los ataques a la vez: el paso es el que mejor los alinea dentro de cada parte entre
+    pausas. Tras una pausa de `PAUSE_S` el pulso puede volver en otra fase, y eso no es correrse."""
     parts = [[]]
     for t in attacks:
         if parts[-1] and t - parts[-1][-1] > PAUSE_S:
             parts.append([])
         parts[-1].append(t)
-    top = bottom = span = 0.0
-    for part in parts:
-        points = []
-        for chunk in judged(part, part[0], part[-1] + 0.1, step) if part else []:
-            if not good(chunk):
-                continue
-            offset = cmath.phase(chunk[2]) / 2 / math.pi
-            if points:
-                offset = points[-1][1] + (offset - points[-1][1] + 0.5) % 1 - 0.5
-            points.append((sum(chunk[1]) / len(chunk[1]), offset, len(chunk[1])))
-        if len(points) < 2:
-            continue
-        total = sum(w for *_, w in points)
-        x, y = (sum(p[i] * p[2] for p in points) / total for i in (0, 1))
-        top += sum(w * (t - x) * (o - y) for t, o, w in points)
-        bottom += sum(w * (t - x) ** 2 for t, o, w in points)
-        span += points[-1][0] - points[0][0]
-    return (top / bottom * step if bottom else 0.0), span
+    parts = [part for part in parts if len(part) >= PACE_ATTACKS]
+    span = sum(part[-1] - part[0] for part in parts)
+    if not span:
+        return None
+
+    def aligned(off):
+        return sum(abs(fit(part, step * (1 + off))) * len(part) for part in parts)
+
+    fine = min(PACE_STEP, step / span / 10)                  # en un tramo muy largo el máximo es estrecho
+    reach = math.ceil(PACE_REACH / fine)
+    best = max((k * fine for k in range(-reach, reach + 1)), key=aligned)
+    return max((best + k * fine / 10 for k in range(-10, 11)), key=aligned), span
 
 
 def stretch_problems(attacks, where, stretch):
@@ -99,11 +97,15 @@ def stretch_problems(attacks, where, stretch):
             return [f"{where}: {asked} y el paso no es ese: lo que casa cerca son {other:.1f} ppm, {defectos.at(first[0])}"], measures
         why = "hay pocos ataques" if first[2] is None else f"los ataques no caen en la rejilla (ajuste {abs(first[2]):.2f}, mínimo {FIT:g})"
         return [f"{where}: {asked} y no hay un pulso claro: {why}, {defectos.at(first[0])}"], measures
-    slope, span = drift(inside, step)
-    measures["ppm"] = round(ppm * (1 - slope), 1)
+    estimate = drift(inside, step)
+    if estimate is None:
+        return [], measures
+    slope, span = estimate
+    pace = ppm / (1 + slope)
+    measures["ppm"] = round(pace, 1)
     if abs(slope) <= DRIFT or abs(slope) * span < DRIFT_S:
         return [], measures
-    return [f"{where}: {asked} y el pulso se corre: va a {ppm * (1 - slope):.1f} ppm, y en {span:.0f} s se "
+    return [f"{where}: {asked} y el pulso se corre: va a {pace:.1f} ppm, y en {span:.0f} s se "
             f"{'retrasa' if slope > 0 else 'adelanta'} {abs(slope) * span * 1000:.0f} ms, {defectos.at(begin)}"], measures
 
 
@@ -128,6 +130,17 @@ def profiles(rows):
         out.append([v / norm for v in feature] + [0.0] if heard else [0.0] * len(row) + [1.0])
         sounding.append(heard)
     return out, sounding
+
+
+def smoothed(units, sounding, span):
+    """Cada instante, como la media de los `span` que lo rodean y suenan, de longitud 1."""
+    out = []
+    for i, unit in enumerate(units):
+        near = [units[k] for k in range(max(i - span // 2, 0), min(i - span // 2 + span, len(units))) if sounding[k]]
+        mean = list(map(sum, zip(*near)))
+        norm = math.hypot(*mean)
+        out.append([v / norm for v in mean] if norm else unit)
+    return out
 
 
 def moving(units, sounding, size):
@@ -156,7 +169,7 @@ def repetition_problems(rows, step_s, accepted):
         back = lag // STRIDE                                              # la copia también tiene gemela: la de atrás
         sums = sums[:count - back]
         best[back:back + len(sums)] = map(max, best[back:], sums)
-    counts = moving(mine, sounding[::STRIDE], width)
+    counts = moving(smoothed(units, sounding, round(SMOOTH_S / step_s))[::STRIDE], sounding[::STRIDE], width)
     same = [value / width >= SAME and counts[i] for i, value in enumerate(best)]
     part = round(100 * sum(same) / count)
     limit = max(REPEAT_PCT, accepted or 0)

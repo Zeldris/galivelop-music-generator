@@ -56,6 +56,31 @@ class Tempo(unittest.TestCase):
                 self.fails(grid(79, STEP * off), rf"el pulso se corre: va a 9\d\.\d ppm, y en \d+ s se {way} \d+ ms, en 0 s$")
         self.passes(grid(79, STEP * 1.002))
 
+    def test_the_pace_is_estimated_with_all_the_attacks(self):
+        for ppm, end, way, seen in ((94.08, 25, "retrasa", r"94\.[01]"), (97.97, 25, "adelanta", r"9(7\.9|8\.0)"), (94.1, 10, "retrasa", r"94\.[01]")):
+            with self.subTest(ppm=ppm, end=end):
+                step = 30 / ppm
+                self.fails(grid(int((end - 0.1) / step) + 1, step), rf"el pulso se corre: va a {seen} ppm, y en \d+ s se {way} \d+ ms, en 0 s$", end=end)
+
+    def test_under_fifty_milliseconds_it_is_not_running_away(self):
+        step = STEP * 1.005                                   # 45 ms en 9 s, 60 ms en 12 s
+        self.passes(grid(29, step), end=10)
+        self.fails(grid(39, step), r"el pulso se corre: va a 95\.5 ppm, y en 12 s se retrasa 60 ms", end=13)
+
+    def test_three_of_every_four_chunks_have_to_fit(self):
+        def off_beat(begin, end):
+            return [t + STEP / 2 if begin <= t < end and k % 2 else t for k, t in enumerate(grid(64))]
+
+        self.passes(off_beat(0, 4), end=20)                   # cuatro trozos, y uno no casa
+        two = [t + STEP / 2 if (t < 4 or t >= 16) and k % 2 else t for k, t in enumerate(grid(64))]
+        self.fails(two, r"no hay un pulso claro: los ataques no caen en la rejilla", end=20)
+
+    def test_without_three_attacks_between_pauses_there_is_no_pace_to_give(self):
+        pairs = [at + k * STEP for at in grid(6, STEP * 12, 0.1) for k in (0, 1)]
+        found, measures = tempo(pairs, end=23)
+        self.assertEqual(found, [])
+        self.assertNotIn("ppm", measures[0])
+
     def test_a_late_second_eighth_a_stray_attack_and_a_little_rubato_pass(self):
         chance = random.Random(4)
         swung = [t + (0.04 if k % 2 else 0) + chance.uniform(-0.015, 0.015) for k, t in enumerate(grid(79))]
@@ -134,6 +159,33 @@ class Repetition(unittest.TestCase):
         phrase = tune(3, 0, 4.5)
         again = [(name, at + 15, length, amp) for name, at, length, amp in phrase]
         self.healthy(write("una-vez.wav", mix(25, phrase + tune(4, 4.5, 10.5) + again + tune(5, 19.5, 5.5))), most=20)
+
+    def test_a_held_note_with_vibrato_is_not_repetition(self):
+        chance, phase, rate, held = random.Random(2), 0.0, 5.3, []
+        for k in range(10 * RATE):
+            if k % (RATE // 4) == 0:
+                rate = 5.3 * (1 + chance.uniform(-0.15, 0.15))
+            phase += 2 * math.pi * rate / RATE
+            held.append(sum(0.12 / h * math.sin(2 * math.pi * f * h * k / RATE + f * h * (2 ** (0.3 / 12) - 1) / 5.3 * math.sin(phase))
+                            for h in (1, 2, 3) for f in (220, 330)))
+        self.healthy(write("vibrato.wav", held))
+
+    def test_an_ostinato_of_half_a_second_is_repetition(self):
+        notes = [tone(("la3", "si3")[k % 2], k * 0.25, 0.22) for k in range(40)]
+        found, part = said(write("ostinato.wav", mix(10, notes)))
+        self.assertGreater(part, 90)
+        self.assertRegex(found[0], r"^la repetición: el \d+ % de la pieza")
+
+    def test_a_window_counts_from_half_of_it_sounding(self):
+        one, other, hush = [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]
+        self.assertEqual(pulso.moving([one, other, hush, hush], [True, True, False, False], 4), [True])
+        self.assertEqual(pulso.moving([one, other, hush, hush, hush, hush], [True, True] + [False] * 4, 6), [False])
+
+    def test_forty_db_under_the_loudest_is_silence(self):
+        for under, heard in ((39, True), (41, False)):
+            with self.subTest(under):
+                quiet = 1.5 * 10 ** (-under / 10)
+                self.assertEqual(pulso.profiles([[1.0, 0.5], [quiet * 2 / 3, quiet / 3]])[1], [True, heard])
 
     def test_a_held_chord_silence_and_a_fading_end_are_not_repetition(self):
         hertz = [440 * 2 ** ((notas.midi(name) - 69) / 12) for name in ("do3", "mi4", "sol4")]

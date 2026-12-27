@@ -1,5 +1,5 @@
 """Si la música es la que el propio Encargo declara (GVMG-31): la tonalidad, el tempo, la nota que empieza en una marca, el Motivo y
-la repetición (las dos últimas medidas, en `pulso.py`).
+la repetición (el tempo y la repetición se miden en `pulso.py`).
 
 `coherence_problems` lo llama `comprobador.py`. No juzga el gusto (Q-10): lo que no se declara no se mira, salvo la repetición, que va siempre desde 8 s.
 La base es la energía de cada semitono (33 a 96 de MIDI) cada 50 ms. Solo biblioteca estándar y ffmpeg. Lo medido, en `docs/tasks/GVMG-31.md`.
