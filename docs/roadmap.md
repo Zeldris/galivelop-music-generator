@@ -60,6 +60,9 @@ La validación determinista, que es la más importante. Todo lo demás se apoya 
 | GVMG-84 | `P-rcq2hn`: música de 25 s sin voz para el vídeo del taller, sin fecha (registro: `docs/tasks/P-rcq2hn.md`) | hecho (2026-12-25) |
 | GVMG-85 | `P-b9n7r3`: dos bases cortas para clips, la A **antes del 7 de enero** y la B **para el 18** (registro: `docs/tasks/P-b9n7r3.md`) | hecho (2026-12-26) |
 | GVMG-86 | `P-bmtc0n`: tres músicas de 8 s sin voz (traviesa, inquietante y triste) para «Solo cambia la música», **antes del 18 de enero de 2027** y después de Tarkor (GVMG-83) | pendiente |
+| GVMG-87 | `P-a3dayv`: música de 18 s sin voz para la muestra de tráiler del faro (100 pulsos por minuto, golpes en sus marcas), sin fecha, después de Tarkor (GVMG-83) y a la vez que GVMG-86 | pendiente |
+| GVMG-88 | `P-qazc24`: las notas (segundo, duración y altura) de cada música de `P-bmtc0n`, un MIDI o JSON junto a cada WAV, **antes del 18 de enero de 2027** (se entrega con GVMG-86) | pendiente |
+| GVMG-89 | `P-xdmjw5`: dos efectos para «Solo cambia la música» (el cartón del organillo que roza, 0,6 a 1 s, y el que encaja, menos de 0,3 s), **antes del 18 de enero de 2027**, con GVMG-86 | pendiente |
 
 ## `0.3.0` «Taller»
 

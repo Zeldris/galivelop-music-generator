@@ -752,7 +752,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-84
 - Refs: P-a3dayv
-- Status: open
+- Status: answered
 - Asked: 2026-12-27
 - Question: ¿Aceptamos la Petición P-a3dayv de video-generator? Música de 18 s sin voz para una muestra interna de tráiler: un faro apagado en la niebla que se enciende, a 100 pulsos por minuto, con golpes en su segundo y un silencio antes del golpe final
 - Recommendation: Sí, aceptarla para después de Tarkor (2 de enero) y a la vez que las tres de 8 s: es una pieza corta de tambores y graves grabados, la vía que ya funciona, sin GPU, y no trae fecha
+- Answer: sí: después de Tarkor y a la vez que las tres de 8 s
+- Answered: 2026-12-27
