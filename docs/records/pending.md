@@ -72,3 +72,4 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVMG-33 (2026-12-27, leve): la rama «en 1 s» de D05 (`defectos.py`) sigue probada solo sobre la función, no con un WAV.
 - GVMG-33 (2026-12-27): la skill `gvsd-inbox` no nombra el sello (`prototipo/sellar.py`); solo `AGENTS.md`. `sellar.py` pide `archivo` y `sha256` en la pieza, así que una Entrega nueva no usa `mezcla.archivo`.
 - 0.2.0 (2026-12-27): antes de cerrarla, repasar las aprobadas con las comprobaciones de hoy. `P-afnkdj` y `P-ghffwg` salen «vale»; `P-h7jkhy` y `P-rcq2hn` faltan por pasar con `--huella-marcas` (y `--voz`, `--con-voz`).
+- GVMG-90 (Q-86, 2026-12-28): `coherencia.py` oye sol mayor (0,77) en `faro-5`, que está en do (0,65): no distingue una tonalidad de su quinta, y con las colas más largas que en `entrada-1` pasa del límite de 0,10. El Encargo de P-tdb30k no declara tonalidad.

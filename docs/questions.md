@@ -770,7 +770,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-86
 - Refs: P-tdb30k
-- Status: open
+- Status: answered
 - Asked: 2026-12-28
 - Question: El sello de faro-5 falla solo en tonalidad: el medidor oye sol mayor (0,77) donde el Encargo pide do mayor (0,65); las notas son las de entrada-1 y este medidor confunde una tonalidad con su quinta. ¿Quitamos la tonalidad del Encargo P-tdb30k (se sigue comprobando todo lo demás, también el Motivo) y entregamos?
 - Recommendation: sí: quitarla solo en este Encargo y apuntar el fallo del medidor como pendiente
+- Answer: ok
+- Answered: 2026-12-28

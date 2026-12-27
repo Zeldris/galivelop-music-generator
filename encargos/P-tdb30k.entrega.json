@@ -1,0 +1,68 @@
+{
+  "id": "P-tdb30k",
+  "fecha": "2026-12-28",
+  "que_es": "Entrega por la carpeta local del equipo: el audio no se publica en este repo (como en P-afnkdj). La entrada elegida (Q-25), a 5 s; aprobada por la persona el 2026-12-28.",
+  "obra": "Motivo propio (sol, do, si, mi), compuesto para este encargo; los cierres lo resuelven en do",
+  "tonalidad": "do mayor",
+  "limitador": "no hay",
+  "creditos": null,
+  "instrumentos": {
+    "vsco2": {
+      "nombre": "VSCO 2 Community Edition",
+      "url": "https://github.com/sgossner/VSCO-2-CE",
+      "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+      "licencia": "CC0 1.0"
+    },
+    "vcsl": {
+      "nombre": "Versilian Community Sample Library",
+      "url": "https://github.com/sgossner/VCSL",
+      "commit": "c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+      "licencia": "CC0 1.0"
+    }
+  },
+  "fondo": {
+    "olas": {
+      "archivo": "aporee_45977_52245.wav",
+      "sha256": "ed0aedbeafa3437e64b11134bf47c3de4283ce9cc67becc52a0b6c087c81381e",
+      "que": "Waves at Praia de Seaia (Malpica, A Coruña)",
+      "autor": "Nicolas Germain",
+      "url": "https://archive.org/details/aporee_45977_52245",
+      "licencia": "Public Domain Mark 1.0"
+    },
+    "gaviota": {
+      "archivo": "aporee_53971_61695.mp3",
+      "sha256": "a36c6c5ad3e7c584e9d53610454a6c4006301d210030e44c0bfcb9e189bf8e44",
+      "que": "Gulls, 2am King St (Aldeburgh, Reino Unido)",
+      "autor": "david.j.pitt",
+      "url": "https://archive.org/details/aporee_53971_61695",
+      "licencia": "Public Domain Mark 1.0"
+    }
+  },
+  "piezas": {
+    "faro-5": {
+      "archivo": "~/.local/share/galivelop-audio/escuchas/marca/faro/faro-5.wav",
+      "sha256": "fce0c4d1c29ec217d6776aee637ae0781cb818d87ebbd1af317bd00bc27b70b3",
+      "fuentes": [
+        "vsco2",
+        "vcsl",
+        "olas",
+        "gaviota"
+      ],
+      "composicion": "propia",
+      "segundos": 5.0,
+      "formato": {
+        "codec": "pcm_s24le",
+        "hz": 48000,
+        "canales": 2
+      },
+      "lufs": -18.0,
+      "pico_dbtp": -2.2,
+      "apoyo_s": 2.9,
+      "ola_s": 4.2,
+      "comprobado": {
+        "sha256": "fce0c4d1c29ec217d6776aee637ae0781cb818d87ebbd1af317bd00bc27b70b3",
+        "encargo_sha256": "2e8a52dfa4ef711366165bafc837a8e317697d115b4bc115ae89cb2650875619"
+      }
+    }
+  }
+}
