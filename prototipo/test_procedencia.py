@@ -89,7 +89,11 @@ class Loading(Folder):
         self.reason("{", "no es JSON")
         self.reason("[1]", "no es un objeto")
         self.reason('{"esquema": 1, "esquema": 2}', "«esquema» está repetido")
-        self.reason("[" * 100000, "demasiado anidado")
+        # Según la pila de la máquina, `json` se rinde antes o después de ver que está cortado: el límite se prueba provocándolo.
+        with self.assertRaisesRegex(ValueError, "^catálogo: (el JSON está demasiado anidado|no es JSON)"):
+            procedencia.load(self.write("f.json", "[" * 100000))
+        with mock.patch.object(procedencia.json, "loads", side_effect=RecursionError):
+            self.reason("{}", "demasiado anidado")
         self.reason('{"esquema": ' + "1" * 5000 + "}", "catálogo:")
 
     def test_shape(self):
