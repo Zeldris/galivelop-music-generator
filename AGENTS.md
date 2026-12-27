@@ -144,6 +144,7 @@ planea, decide y revisa. Esta línea es la autorización que piden las instrucci
 - Instalar: `ffmpeg`, numpy y scipy (los usan los tests; sin los dos últimos se saltan 10).
 - **Versiones** (`docs/roadmap.md`): rama de trabajo → PR → `version/0.x.0` → PR → `main`. En la de versión fusiona el agente, con el CI en
   verde y el código revisado. Las 0.x son beta; la 1.0.0, la final estable.
+- Una Entrega se sella con `python3 prototipo/sellar.py <P-id> <pieza>` y se sube antes de `gvsd deliver`.
 - Qué es y sus reglas de dominio: `docs/ddd.md` (léelo antes de tocar el recorrido de un Encargo).
 - Stack: Python (`prototipo/tomas.py`) y el Motor ACE-Step en podman, sin red (`motor/README.md`).
 - Nunca: dar por buena una Pieza sin la Escucha de la persona, mandar un encargo a un servicio externo ni imitar a un artista o canción.

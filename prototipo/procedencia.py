@@ -26,6 +26,7 @@ SCHEMA = "gvmg.fuentes/1"
 BASE = Path.home() / ".local/share/galivelop-audio"
 BANKS_IN = "muestreado/bancos"
 OWN = "propia"
+DELIVERY = ".entrega.json"
 # Aquí y no en el JSON, para que añadir una licencia pase por revisión.
 LICENCES = ("CC0-1.0", "PDM-1.0", "dominio-publico", "CC-BY-3.0", "CC-BY-4.0", "MIT", "Apache-2.0", "BSD-2-Clause")
 CREDITED = {"CC-BY-3.0": ("CC BY 3.0", "https://creativecommons.org/licenses/by/3.0/"),
@@ -466,7 +467,7 @@ def disk_problems(catalogue, base):
 def delivery_path(value):
     """El archivo de una entrega, dado por su ruta o por su id."""
     if re.fullmatch(r"P-[0-9a-z]+", value) and not Path(value).is_file():
-        return encargo.FOLDER / f"{value}.entrega.json"
+        return encargo.FOLDER / f"{value}{DELIVERY}"
     return Path(value)
 
 
