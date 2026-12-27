@@ -68,3 +68,7 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVMG-32 (tercera revisión, 2026-12-27, leve): `procedencia.py` compara la lista `fuentes` entera con cada huella por separado; si la pieza y su `mezcla` no usan los mismos bancos, ninguna lista pasa. Falla cerrado; las entregas actuales pasan.
 - GVMG-83 (revisión de `marcha-B3`, 2026-12-27, leve): ningún test ejecuta el volumen calculado con `patron` (`marcha.py`, `inside`).
 - GVMG-83 (revisión de `marcha-B3`, 2026-12-27, leve): `test_the_brass_leaves_room_to_each_single_shout` solo mira gritos a 0 dB y en `marcha-B3` no hay ninguno.
+- GVMG-33 (revisión, 2026-12-27, leve): el sello no guarda el nombre de la pieza: copiar uno a otra pieza del mismo Encargo y con el mismo audio pasa; y `seal_problems` no avisa si la entrega omite una pieza que el Encargo pide.
+- GVMG-33 (2026-12-27, leve): la rama «en 1 s» de D05 (`defectos.py`) sigue probada solo sobre la función, no con un WAV.
+- GVMG-33 (2026-12-27): la skill `gvsd-inbox` no nombra el sello (`prototipo/sellar.py`); solo `AGENTS.md`. `sellar.py` pide `archivo` y `sha256` en la pieza, así que una Entrega nueva no usa `mezcla.archivo`.
+- 0.2.0 (2026-12-27): antes de cerrarla, repasar las aprobadas con las comprobaciones de hoy. `P-afnkdj` y `P-ghffwg` salen «vale»; `P-h7jkhy` y `P-rcq2hn` faltan por pasar con `--huella-marcas` (y `--voz`, `--con-voz`).

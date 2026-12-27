@@ -170,7 +170,8 @@ Q-56 contestada (veto levantado, avisado en el hilo de gvsd). Q-57, contestada (
      [Qwen3-TTS 1.7B Base](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base), Apache-2.0 (comprobado el 2026-12-27).
    - [x] (2026-12-27) Obra `marcha-B3` con las cinco palabras, (`0e50f03`, revisada: dos leves en `docs/records/pending.md`). Las tomas las eligió el agente:
      la persona aprobó las palabras y las tomas en bruto, no este reparto. Las nuevas sustituyen los `Rokthar` de los pulsos 2, 4 y 21 y el `Tugh` de 22.
-   - [ ] La Escucha de la persona: `escuchas/marcha-cinco-palabras/`, `1-dos-palabras.mp4` (B2) frente a `2-siete-palabras.mp4` (B3).
+   - [x] (2026-12-27) Escucha de la persona: se queda con la de dos palabras (`marcha-B2`, `1-dos-palabras.mp4`). `marcha-B3` queda en el código, sin usar:
+     la locución y la entrega van sobre `marcha-B2`.
 6. [ ] Con la locución definitiva: ajustar `SCENES` a sus tiempos y hacer la entrega.
    - [x] Licencia de las voces, comprobada en su fuente el 2026-12-25: modelo [Qwen3-TTS 1.7B VoiceDesign](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign)
      y pesos convertidos [Serveurperso/Qwen3-TTS-GGUF](https://huggingface.co/Serveurperso/Qwen3-TTS-GGUF), Apache-2.0 (el sha256 de las cuatro voces base,

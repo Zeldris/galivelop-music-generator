@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `feat/GVMG-83-cinco-palabras`; vuelve a `version/0.2.0` por PR. Fusionado el PR, la siguiente rama sale de `version/0.2.0` |
-| **Fase / tarea** | 0.2.0 «Comprobador»: GVMG-9, GVMG-28, GVMG-10, GVMG-30, GVMG-31 y GVMG-32, hechas. Después, GVMG-33, 13, 7 y 82 |
+| **Rama** | `feat/GVMG-33`, desde `version/0.2.0`; vuelve a ella por PR |
+| **Fase / tarea** | 0.2.0 «Comprobador»: GVMG-9, 28, 10, 30, 31, 32 y 33, hechas. Quedan GVMG-13, 7 y 82 |
 | **Último punto estable** | 0.1.0 «Primeras Piezas» en `main` (PR #6, `255669d`, 2026-12-24) |
-| **Siguiente paso** | Fusionar el PR de `marcha-B3` a `version/0.2.0` con el CI en verde (el de GVMG-32, PR #13, ya está fusionado); luego la ficha de GVMG-33. En paralelo GVMG-83 (`P-nqezbg`, 2 de enero): voces completas (`P-2fqf5g` cerrada); `marcha-B3` revisada y fusionada en la rama, **espera la Escucha** de la persona (`escuchas/marcha-cinco-palabras/`); la locución (paso 6) sigue pendiente. Después de Tarkor: GVMG-86 a 89 (Q-83, Q-84), sin ficha. Sin decidir: GVMG-39. No rehacer `P-ghffwg` hasta que la persona diga si sirve. `escuchas`, `trabajo` y `models`, en la SD. CPU pesada: `gvrun hold cpu --app gvmg -- <orden>`. Avisos `A-qhzpb7` y `A-56zcr8`. Presupuesto de compactaciones: 2 |
+| **Siguiente paso** | GVMG-13, en una rama nueva desde `version/0.2.0` (GVMG-33 entró por el PR #15). GVMG-83 (`P-nqezbg`, **2 de enero**): la persona se queda con `marcha-B2`; falta la locución (paso 6), y para entregar, su Encargo y el sello (`prototipo/sellar.py`). Después de Tarkor: GVMG-86 a 89 (Q-83, Q-84), sin ficha. Sin decidir: GVMG-39. No rehacer `P-ghffwg` hasta que la persona diga si sirve. `escuchas`, `trabajo` y `models`, en la SD. CPU pesada: `gvrun hold cpu --app gvmg -- <orden>`. Avisos `A-qhzpb7` y `A-56zcr8`. Presupuesto de compactaciones: 2 |
 | **Check** | `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`, `python3 prototipo/correr_tests.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde |
 
 ## Para la próxima publicación

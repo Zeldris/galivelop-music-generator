@@ -362,7 +362,8 @@
   "relatedTests": {
     "fast": [
       {"command": "python3 prototipo/correr_tests.py", "paths": "^(prototipo/.*\\.py|motor/SHA256SUMS)$"},
-      {"command": "node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs", "paths": "^prototipo/.*\\.mjs$"}
+      {"command": "node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs", "paths": "^prototipo/.*\\.mjs$"},
+      {"command": "python3 -m unittest discover -s prototipo -p test_sellar.py", "paths": "^encargos/.*\\.(entrega|encargo)\\.json$"}
     ],
     "slow": []
   },

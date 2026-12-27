@@ -253,6 +253,19 @@ class Broken(Audio):
         path.write_bytes(whole[:40] + b"\xff" * 4 + whole[44:])
         self.only(path, "la cabecera no lleva el tamaño")
 
+    def test_no_samples(self):
+        path = write("sin_muestras.wav", [])
+        self.assertEqual(comprobador.audio_problems(path, bare(segundos=2))[0], ["audio: no tiene ninguna muestra"])
+
+    def test_a_pass_that_cannot_be_run(self):
+        for name in ("loudness", "envelope"):
+            with self.subTest(name), mock.patch.object(comprobador, name, side_effect=OSError("sin ffmpeg")):
+                self.assertEqual(comprobador.audio_problems(self.healthy(), piece())[0], ["audio: no se ha podido mirar: sin ffmpeg"])
+
+    def test_a_coherence_that_cannot_be_run(self):
+        with mock.patch.object(comprobador.coherencia, "coherence_problems", side_effect=OSError("sin ffmpeg")):
+            self.assertEqual(comprobador.audio_problems(self.healthy(), piece())[0], ["coherencia: no se ha podido mirar: sin ffmpeg"])
+
     def test_all_zeros(self):
         self.assertFails(self.wav("nada", [], 2), bare(segundos=2), "todas las muestras son 0")
 
@@ -420,6 +433,19 @@ class Order(Audio):
     def test_without_montaje_it_fails(self):
         with mock.patch.dict(sys.modules, {"montaje": None}):
             self.fails([self.brief(), "una", self.healthy(), "--video", "i", "--borrador", "b"], "imagen: no se ha podido mirar")
+
+    def test_a_missing_or_failing_montaje_says_which_and_why(self):
+        args = [self.brief(uso="bajo-voz", lu_bajo_la_voz=18), "una", self.healthy(), "--voz", "v", "--con-voz", "c", "--video", "i",
+                "--borrador", "b", "--huella-borrador", "h"]
+
+        def unreadable(*_):
+            raise ValueError("ilegible")
+        double = types.SimpleNamespace(voice_problems=unreadable, image_problems=unreadable, draft_problems=unreadable)
+        for module, why in ((None, "import of montaje halted; None in sys.modules"), (double, "ilegible")):
+            with self.subTest(why), mock.patch.dict(sys.modules, {"montaje": module}):
+                said = self.fails(args)
+                self.assertEqual([line for line in said.splitlines() if "no se ha podido mirar" in line],
+                                 [f"  {name}: no se ha podido mirar: {why}" for name in ("voz", "imagen", "borrador")])
 
 
 if __name__ == "__main__":
