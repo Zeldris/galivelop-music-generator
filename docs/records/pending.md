@@ -66,3 +66,5 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVMG-32 (segunda revisión, 2026-12-27, observación): una pista suelta hereda en la ficha lo de su mezcla (`marcha-B2-musica.wav` falla por `gritos`; `entrada-1-motivo.wav`, por las olas y la gaviota). Solo importa si algún día se entregan pistas sueltas.
 - GVMG-32 (segunda revisión, 2026-12-27, observación): `voz.py` escribe la partitura de `voz-1` en `fuente` sin `sha256` (las de `voz-2` a `voz-4` sí lo llevan), así que no se cruza y `propia` pasaría. Ninguna entregada sale de ahí.
 - GVMG-32 (tercera revisión, 2026-12-27, leve): `procedencia.py` compara la lista `fuentes` entera con cada huella por separado; si la pieza y su `mezcla` no usan los mismos bancos, ninguna lista pasa. Falla cerrado; las entregas actuales pasan.
+- GVMG-83 (revisión de `marcha-B3`, 2026-12-27, leve): ningún test ejecuta el volumen calculado con `patron` (`marcha.py`, `inside`).
+- GVMG-83 (revisión de `marcha-B3`, 2026-12-27, leve): `test_the_brass_leaves_room_to_each_single_shout` solo mira gritos a 0 dB y en `marcha-B3` no hay ninguno.
