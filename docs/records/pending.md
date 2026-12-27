@@ -63,3 +63,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVMG-32 (revisión del 2026-12-27, leve): `source_problems` acaba en `RecursionError` si se le pasa desde código un `creditos` o un id muy anidado; desde un archivo lo para antes `read_json`.
 - GVMG-32 (revisión del 2026-12-27, leve): la fecha «no futura» del catálogo se mira con la hora local: una fuente fechada hoy a las 00:30 en España es futura en un CI en UTC. Bastaría un día de margen.
 - GVMG-32 (2026-12-27): `test_deliveries` exige exactamente cuatro entregas; la quinta lo pondrá en rojo hasta sumarla.
+- GVMG-32 (segunda revisión, 2026-12-27, observación): una pista suelta hereda en la ficha lo de su mezcla (`marcha-B2-musica.wav` falla por `gritos`; `entrada-1-motivo.wav`, por las olas y la gaviota). Solo importa si algún día se entregan pistas sueltas.
+- GVMG-32 (segunda revisión, 2026-12-27, observación): `voz.py` escribe la partitura de `voz-1` en `fuente` sin `sha256` (las de `voz-2` a `voz-4` sí lo llevan), así que no se cruza y `propia` pasaría. Ninguna entregada sale de ahí.
+- GVMG-32 (tercera revisión, 2026-12-27, leve): `procedencia.py` compara la lista `fuentes` entera con cada huella por separado; si la pieza y su `mezcla` no usan los mismos bancos, ninguna lista pasa. Falla cerrado; las entregas actuales pasan.

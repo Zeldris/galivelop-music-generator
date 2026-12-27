@@ -40,6 +40,8 @@
   },
   "piezas": {
     "entrada-1": {
+      "fuentes": ["vsco2", "vcsl", "olas", "gaviota"],
+      "composicion": "propia",
       "mezcla": {
         "archivo": "~/.local/share/galivelop-audio/escuchas/marca/entrada-1.wav",
         "sha256": "cc900aafe5b2fa208e1d2ba4aaffc47b249386ec8accf3ac2a22ba4d2acd6a05"
@@ -64,6 +66,8 @@
       "ola_s": 2.75
     },
     "cierre-6": {
+      "fuentes": ["vsco2", "vcsl", "olas", "gaviota"],
+      "composicion": "propia",
       "mezcla": {
         "archivo": "~/.local/share/galivelop-audio/escuchas/marca/cierre/cierre-6.wav",
         "sha256": "41684b6116a76abb59954863d3951a5d41b6664a56f49e8284ba36603246107f"
@@ -88,6 +92,8 @@
       "ola_s": 0.5
     },
     "cierre-8": {
+      "fuentes": ["vsco2", "vcsl", "olas", "gaviota"],
+      "composicion": "propia",
       "mezcla": {
         "archivo": "~/.local/share/galivelop-audio/escuchas/marca/cierre/cierre-8.wav",
         "sha256": "1616bad186c19eff1fe9e2f3dc8a1661816d6a58e4f1e2e5cc47cc1e0531832e"

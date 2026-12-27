@@ -30,6 +30,8 @@
   },
   "piezas": {
     "es": {
+      "fuentes": ["salamander", "vsco2", "vcsl"],
+      "composicion": "propia",
       "archivo": "~/.local/share/galivelop-audio/escuchas/taller/taller-1-piano.wav",
       "sha256": "81fe8ead33c2ab252ac6e6c6d8a3e95e78322e83e9fe447fcaa97be44e99e858",
       "segundos": 25.0,

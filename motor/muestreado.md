@@ -32,6 +32,8 @@ Construir necesita red; tocar no: `sonido.py` corre la imagen con `--network non
 
 ## Muestras
 
+La lista de fuentes, con su licencia y la fecha en que se comprobó, es `prototipo/fuentes.json`; `python3 prototipo/procedencia.py disco` mira que lo instalado sea eso (GVMG-32).
+
 | Banco (`bancos/…`) | Commit | Licencia | Qué se bajó |
 |---|---|---|---|
 | `vsco2`: https://github.com/sgossner/VSCO-2-CE | `440300901dfe9275fd84e0b7763af1f8443ae62e` | CC0 1.0 | contrabajo, chelos, violas, violines y violín solo, en pizzicato; chelos y contrabajo con arco, tuba, trombón tenor, tambor grande étnico y tronco (*log drum*) |
