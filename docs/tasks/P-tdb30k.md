@@ -16,5 +16,7 @@ Petición de `galivelop-video-generator`, aceptada por la persona el 2026-12-28 
 2. [x] `python3 prototipo/marca.py hacer faro --salida ~/.local/share/galivelop-audio/escuchas/marca/faro --video <entrada-previo.mp4 del faro>`
    (CPU: `gvrun hold cpu --app gvmg --`). `faro-5`: las notas de `entrada-1` 1,18 s más tarde (sol 2,0; do 2,3; si 2,6; mi 2,9), la ola en 4,2.
    5,00 s, −18 LUFS, pico −2,2 dBTP. Las notas, 1,4 dB más fuertes que en la aprobada (mismo LUFS con más mar suave delante); el vídeo vuelve a llevarla a −18.
-3. [ ] Escucha de la persona (`faro-5.mp4`, montada sobre la vista previa de la imagen).
+3. [x] **Aprobada por la persona** el 2026-12-28 (`faro-5.mp4`: «perfecto!»).
+   - El sello falla solo en `coherencia.tonalidad` (do 0,65, sol 0,77; límite de diferencia, 0,1). Pendiente de Q-86.
+     La `entrega.json` se escribe al sellar, con `archivo` = `escuchas/marca/faro/faro-5.wav` y las fuentes `vsco2`, `vcsl`, `olas` y `gaviota`.
 4. [ ] Ficha de entrega, sello (`prototipo/sellar.py`) y `gvsd deliver`. Falta revisar el código antes de fusionar a la versión.
