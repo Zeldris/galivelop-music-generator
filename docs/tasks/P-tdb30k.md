@@ -12,7 +12,9 @@ Petición de `galivelop-video-generator`, aceptada por la persona el 2026-12-28 
 
 ## Pasos
 
-1. [ ] Encontrar cómo se montó el actual y sus fuentes.
-2. [ ] Montarlo a 5,00 s y medirlo.
-3. [ ] Escucha de la persona.
-4. [ ] Entrega con `gvsd deliver`.
+1. [x] El actual es `entrada-1`, de aquí (`prototipo/marca.py`, P-afnkdj): arpa y contrabajo (CC0) y olas y gaviota de dominio público.
+2. [x] `python3 prototipo/marca.py hacer faro --salida ~/.local/share/galivelop-audio/escuchas/marca/faro --video <entrada-previo.mp4 del faro>`
+   (CPU: `gvrun hold cpu --app gvmg --`). `faro-5`: las notas de `entrada-1` 1,18 s más tarde (sol 2,0; do 2,3; si 2,6; mi 2,9), la ola en 4,2.
+   5,00 s, −18 LUFS, pico −2,2 dBTP. Las notas, 1,4 dB más fuertes que en la aprobada (mismo LUFS con más mar suave delante); el vídeo vuelve a llevarla a −18.
+3. [ ] Escucha de la persona (`faro-5.mp4`, montada sobre la vista previa de la imagen).
+4. [ ] Ficha de entrega, sello (`prototipo/sellar.py`) y `gvsd deliver`. Falta revisar el código antes de fusionar a la versión.
