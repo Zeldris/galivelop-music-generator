@@ -250,10 +250,29 @@ class Card(unittest.TestCase):
 
     def test_banks_of_the_nearest_ancestor(self):
         # `relevo.py`: la huella en `muestras.X.repartos.N` y las rutas en `muestras.X.muestras_de_banco`.
-        card = {"golpe": ["dos/a.wav"], "muestras": {"X": {"muestras_de_banco": {"arpa": ["uno/a.wav"]}, "repartos": {"4": {"sha256": SHA}}},
+        card = {"dudosas": ["dos/a.wav"], "muestras": {"X": {"muestras_de_banco": {"arpa": ["uno/a.wav"]}, "repartos": {"4": {"sha256": SHA}}},
                                                      "Y": {"muestras_de_banco": {"arpa": ["piano/a.wav"]}}}}
         self.assertEqual(self.said(card)["ficha"], {"bancos": ["uno"]})
         self.said(card, ("olas",), expected=["usa el banco «uno»", "nombra la grabación «olas»"])
+
+    def test_the_hit_shared_by_every_candidate(self):
+        # `bases.py`: la campana, en `golpe`, en la raíz (recorte de la ficha de `base-A-piano-2`).
+        card = {"golpe": ["dos/Idiophones/Struck Idiophones/Tubular Bells 1/chimes_D3_pp_rr3.wav"], "muestras": {
+            "A-4": {"sha256": SHA, "muestras_de_banco": {"contrabajo pizz.": ["uno/Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_A1_v1_rr1.wav"]}},
+            "A-5": {"sha256": OTHER, "muestras_de_banco": {"piano": ["piano/Samples/A1v10.flac"]}}}}
+        self.assertEqual(self.said(card, ("uno", "dos"))["ficha"], {"bancos": ["dos", "uno"]})
+        self.said(card, expected=["usa el banco «dos»"])
+        self.said({"golpe": ["dos/a.wav"], "a": self.card}, ("uno", "dos"))
+        del card["muestras"]["A-4"]["muestras_de_banco"]
+        self.said(card, ("dos",), expected=["no dice qué muestras usa la pieza"])
+
+    def test_the_banks_of_another_candidate_do_not_count(self):
+        other = {"sha256": OTHER, "muestras": ["piano/a.flac"]}
+        for card in ({"a": {"sha256": SHA}, "b": other}, {"piezas": [{"sha256": SHA}, other]}):
+            self.said(card, expected=["no dice qué muestras usa la pieza"])
+        self.said({"a": {"sha256": SHA}, "b": other, "muestras": ["uno/a.wav"]})
+        # La misma pieza en dos sitios no es otra candidata.
+        self.said({"entregada": {"sha256": SHA}, "piezas": {"a": {"sha256": {"wav": SHA.upper()}, "muestras": ["uno/a.wav"]}, "b": other}})
 
     def test_no_samples(self):
         self.said({"sha256": SHA, "nota": "a / b"}, expected=["no dice qué muestras usa la pieza"])
@@ -273,7 +292,13 @@ class Card(unittest.TestCase):
         self.said(card, work="obra")
         self.said(card, expected=["nace de la partitura «obra» y piezas.es.composicion dice «propia»"])
         self.said(self.card, work="obra", expected=["no trae esa partitura"])
-        self.said({**self.card, "fuente": {"sha256": "d" * 64}}, expected=["la partitura de `fuente` con huella"])
+        self.said({**self.card, "fuente": {"sha256": "d" * 64}}, expected=["la partitura de `fuente` u `obra` con huella"])
+        # `sonido.py` la escribe en `obra`, en la raíz; otras fichas llevan ahí solo su nombre.
+        work = {"obra": {"obra": "x", "autor": "y", "sha256": OTHER.upper(), "extracto": "z"}, "extractos": {"a": self.card}}
+        self.said(work, work="obra")
+        self.said(work, expected=["nace de la partitura «obra»"])
+        self.said({**self.card, "obra": "propia"})
+        self.said({**self.card, "partes": [{"fuente": {"sha256": OTHER}}]}, work="obra")
         two = copy.deepcopy(CATALOGUE)
         two["fuentes"]["otra"] = filed("partitura", "muestreado/obra/p.mid", "d" * 64)
         self.said(card, work="otra", expected=["nace de la partitura «obra»", "no trae esa partitura"], catalogue=two)
@@ -295,14 +320,15 @@ class Card(unittest.TestCase):
                 self.said({**self.card, "gritos": value}, expected=["`gritos`"] if value else [])
         for key in ("fondo", "fuente"):
             for stamp in (None, ["x"], {"a": SHA}):
-                self.said({**self.card, key: {"sha256": stamp}}, expected=[f"de `{key}` con huella"])
+                self.said({**self.card, key: {"sha256": stamp}}, expected=[f"de `{key}`"])
 
     def test_paths(self):
         for path in ("/home/x/muestreado/bancos/piano/S/a.flac", "~/x/bancos/piano/a.flac", "C:\\x\\bancos\\piano\\a.flac", "bancos/piano/a.flac",
                      "piano\\a.flac"):
             with self.subTest(path=path):
                 self.said({**self.card, "m": path}, expected=["usa el banco «piano»"])
-        self.said({**self.card, "m": "/x/bancos/raro/a.flac"}, expected=["usa «raro/…»"])
+        for path in ("/x/bancos/raro/a.flac", "/x/bancos/raro/mapa.xyz"):          # dentro de `bancos/`, cualquier archivo
+            self.said({**self.card, "m": path}, expected=["usa «raro/…»"])
         for name in ("a.wav", "a.flac", "a.aif", "a.aiff", "a.ogg", "a.mp3", "a.m4a", "a.sf2", "a.sfz", "a.WAV (2 veces)"):
             with self.subTest(name=name):
                 self.said({**self.card, "m": f"raro/{name}"}, expected=["usa «raro/…»"])
@@ -441,6 +467,12 @@ class Orders(Folder):
         self.assertEqual((code, "cruzadas con la ficha: es, en" in out, "sin cruzar: la voz" in out), (0, True, True), out)
         code, out = self.run_main("entrega", self.write("e.json", delivery()), "--ficha", first, "--ficha", second)
         self.assertEqual((code, "d.json: ninguna pieza de la entrega está en ella" in out), (1, True), out)
+        # Con la huella de la pieza y la de su mezcla en la misma ficha, se cruzan las dos.
+        both = delivery()
+        both["piezas"]["es"].update(mezcla={"sha256": OTHER}, fuentes=["uno"])
+        card = self.write("f.json", {"a": {"sha256": SHA, "muestras": ["uno/a.wav"]}, "b": {"sha256": OTHER, "muestras": ["uno/a.wav", "piano/a.flac"]}})
+        code, out = self.run_main("entrega", self.write("g.json", both), "--ficha", card)
+        self.assertEqual((code, "usa el banco «piano»" in out), (1, True), out)
         for value in ("", "x", "PENDIENTE", None, 3, SHA + "\n"):
             for piece in ({"sha256": value}, {"sha256": SHA, "mezcla": {"sha256": value}}):
                 with self.subTest(piece=piece):

@@ -266,11 +266,22 @@ def strings(node):
             pending += item
 
 
-def card_banks(node, sources):
-    """(bancos del catálogo, otros) de las rutas de ese nodo: `…/bancos/<id>/…` o `banco/…`. Una ruta de audio de otra carpeta es un banco sin catalogar."""
+def own_strings(chain, depth):
+    """Los textos de un nodo de la cadena. De un antecesor, sin los de otra candidata (un hermano que lleva su `sha256`; el de la misma pieza tiene su propia cadena) ni los de `golpe`, que va aparte."""
+    node = chain[depth]
+    if depth == 0:
+        yield from strings(node)
+        return
+    for key, child in node.items() if isinstance(node, dict) else enumerate(node):
+        if key != "golpe" and child is not chain[depth - 1] and not any("sha256" in one for one in objects(child)):
+            yield from strings([key, child])
+
+
+def card_banks(values, sources):
+    """(bancos del catálogo, otros) de esas rutas: `…/bancos/<id>/…` o `banco/…`. Una ruta de audio de otra carpeta es un banco sin catalogar."""
     used, unknown = set(), set()
     files = {entry["archivo"] for entry in sources.values() if "archivo" in entry}
-    for value in strings(node):
+    for value in values:
         value = value.replace("\\", "/")
         if "://" in value:
             continue
@@ -294,19 +305,23 @@ def stamped(value):
 
 
 def card_problems(card_chains, piece, ids, work, sources):
-    """(fallos, bancos usados) de lo que la ficha enumera: bancos, grabaciones de `fondo`, partitura de `fuente` y `gritos`."""
-    found, used, unknown, recordings, scores, shouts, silent = [], set(), set(), set(), set(), False, False
+    """(fallos, bancos usados) de lo que la ficha enumera: bancos, grabaciones de `fondo`, partitura de `fuente` u `obra` y `gritos`."""
+    found, used, unknown, recordings, scores, shouts, silent = [], set(), set(), set(), set(), False, True
     for chain in card_chains:
-        for node in chain:                        # los bancos, del nodo más cercano que tenga rutas
-            banks, others = card_banks(node, sources)
+        # El golpe común a todas las candidatas, que `bases.py` apunta en la raíz, se suma siempre.
+        for value in (node["golpe"] for node in chain[1:] if isinstance(node, dict) and "golpe" in node):
+            banks, others = card_banks(strings(value), sources)
+            used |= banks
+            unknown |= others
+        for depth in range(len(chain)):           # los demás bancos, del nodo más cercano que tenga rutas
+            banks, others = card_banks(own_strings(chain, depth), sources)
             if banks or others:
                 used |= banks
                 unknown |= others
+                silent = False                    # basta con que lo diga uno de los nodos de la pieza
                 break
-        else:
-            silent = True
         recordings |= {stamped(one) for value in keyed(chain, "fondo") for one in objects(value) if "sha256" in one}
-        scores |= {stamped(value) for value in keyed(chain, "fuente") if isinstance(value, dict) and "sha256" in value}
+        scores |= {stamped(value) for key in ("fuente", "obra") for value in keyed(chain, key) if isinstance(value, dict) and "sha256" in value}
         shouts = shouts or any(keyed(chain, "gritos"))
     if silent:
         found.append("ficha: no dice qué muestras usa la pieza")
@@ -318,10 +333,10 @@ def card_problems(card_chains, piece, ids, work, sources):
         return {by_stamp[stamp] for stamp in stamps if stamp in by_stamp}
 
     played = matched(recordings, "grabacion", "la grabación de `fondo`")
-    born = matched(scores, "partitura", "la partitura de `fuente`")
+    born = matched(scores, "partitura", "la partitura de `fuente` u `obra`")
     found += [f"ficha: la pieza nace de la partitura «{name}» y piezas.{piece}.composicion dice «{work}»" for name in sorted(born) if work not in (None, name)]
     if work not in (None, OWN) and work not in born:
-        found.append(f"ficha: piezas.{piece}.composicion dice «{work}» y la ficha no trae esa partitura en `fuente`")
+        found.append(f"ficha: piezas.{piece}.composicion dice «{work}» y la ficha no trae esa partitura en `fuente` ni en `obra`")
     if ids is None:
         return found, used
     for kind, inside, what in (("banco", None if silent else used, "el banco"), ("grabacion", played, "la grabación")):
@@ -470,11 +485,11 @@ def delivery_problems(delivery, catalogue, cards=None):
         stamps = hashes(pieces[name]) if name is not None else []
         held = False
         for title, card in cards.items():
-            stamp = next((one for one in stamps if chains(card, one)), None)
-            if stamp is not None:
-                held = True
-                holding.add(title)
-                look(name, stamp, card)
+            for stamp in stamps:
+                if chains(card, stamp):
+                    held = True
+                    holding.add(title)
+                    look(name, stamp, card)
         if held:
             crossed.append(name)
             continue

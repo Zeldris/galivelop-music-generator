@@ -42,16 +42,17 @@ En cada pieza de `encargos/P-….entrega.json`: `"fuentes": ["vsco2", "vcsl"]` y
 
 Se buscan los nodos más hondos cuyo `sha256` (texto o tabla) lleva la huella; si no hay ninguno, falla. De cada uno se mira su cadena hasta la raíz:
 
-- **Bancos:** las rutas del nodo más cercano de la cadena que tenga alguna (`banco/…`, o `…/bancos/<id>/…` en una ruta absoluta, con `~` o con separadores de Windows). Falla si
+- **Bancos:** las rutas del nodo más cercano de la cadena que tenga alguna (`banco/…`, o `…/bancos/<id>/…` en una ruta absoluta, con `~` o con separadores de Windows). De un
+  antecesor no cuentan las de otra candidata (un hermano que lleva su `sha256`), y a las del nodo elegido se suman siempre las de `golpe` de sus antecesores, el golpe común que `bases.py` apunta en la raíz. Falla si
   usa un banco que la entrega no nombra o al revés, si el banco no está en el catálogo, o si ningún nodo tiene rutas («no dice qué muestras usa la pieza»).
 - **Grabaciones, partitura y voces generadas:** en todo el nodo de la huella y, de sus antecesores, solo en sus claves directas (nunca en un hermano: una ficha lleva varias candidatas).
   - `fondo`: cada objeto con `sha256` es una grabación. Falla si no está en el catálogo, si la entrega no la nombra, o si la entrega nombra una cuya huella no está.
-  - `fuente`: un objeto con `sha256` es una partitura. Falla si no está en el catálogo, si no es la de `composicion` (tampoco vale `propia`), o si `composicion` es una partitura y la ficha no la trae.
+  - `fuente` u `obra` (así la escribe `sonido.py`): un objeto con `sha256` es una partitura. Falla si no está en el catálogo, si no es la de `composicion` (tampoco vale `propia`), o si `composicion` es una partitura y la ficha no la trae.
   - `gritos` no vacío: falla salvo que `fuentes` nombre una de `tipo` `modelo`. El catálogo no tiene ninguna hasta GVMG-7: hoy una pieza con voces generadas no pasa.
-  - Un `fondo` o un `fuente` de otra forma (texto, lista, booleano, `null`, objeto sin `sha256`) no cuenta; lo que la entrega nombra se sigue exigiendo.
+  - Un `fondo`, un `fuente` o un `obra` de otra forma (texto, lista, booleano, `null`, objeto sin `sha256`) no cuenta; lo que la entrega nombra se sigue exigiendo.
 - **Lo que no se cruza**, y se dice en las medidas (`cruzado` y `sin_cruzar`): la voz de la narración, que pone otro, y lo que la ficha no enumera.
 
-Con varias `--ficha` (`entrega`), cada pieza tiene que estar en alguna (se cruza con todas las que la lleven) y cada ficha tiene que llevar alguna pieza.
+Con varias `--ficha` (`entrega`), cada pieza tiene que estar en alguna (se cruza con todas las que la lleven, y con la huella de la pieza y la de su `mezcla` si están las dos) y cada ficha tiene que llevar alguna pieza.
 
 ## Comprobado en su fuente (2026-12-27)
 
