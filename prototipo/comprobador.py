@@ -3,9 +3,10 @@
 
   python3 comprobador.py <encargo> <pieza> <audio.wav> [--huella-audio <sha256>] [--huella-marcas <8 hex>]
           [--voz <archivo> [--voz-desde s] --con-voz <archivo>] [--video <mp4> --borrador <mp4> [--borrador-desde s]]
-          [--huella-borrador <sha256>]
+          [--huella-borrador <sha256>] [--entrega <P-….entrega.json> [--ficha <json>]]
 
 <encargo> es un archivo o su id (`P-…`, en `encargos/`). Sale con 0 («vale», con la huella y las medidas) o con 1, con todos los fallos.
+La procedencia, con `--entrega`, la mira `procedencia.py` (GVMG-32).
 Aquí se mide el audio solo (los defectos de la onda, en `defectos.py`) y se atiende la orden; la voz, la imagen y el borrador los mira `montaje.py`. No importa nada de lo que compone.
 Algunos umbrales cambian con la familia de la pieza (`familias.py`, GVMG-10).
 Solo biblioteca estándar y ffmpeg. La tabla de medidas y los umbrales, con lo medido en las piezas aprobadas, en `docs/tasks/GVMG-28.md`.
@@ -28,6 +29,7 @@ import coherencia  # noqa: E402
 import defectos  # noqa: E402
 import encargo  # noqa: E402
 import familias  # noqa: E402
+import procedencia  # noqa: E402
 
 RATE, FRAME_BYTES = 48000, 6                # lo que se pide: 48 kHz, 24 bits y estéreo
 ENV_RATE, HOP = 24000, 240                  # la envolvente: un valor cada 10 ms
@@ -555,6 +557,8 @@ def pair_problems(args, piece):
         found.append("borrador: --huella-borrador sin --borrador: no se ha podido mirar")
     if args.borrador and not args.video and args.huella_borrador is None:
         found.append("borrador: --borrador sin --video ni --huella-borrador: no se ha mirado nada de él")
+    if args.ficha and not args.entrega:
+        found.append("procedencia: --ficha sin --entrega: no hay con qué cruzarla")
     return found
 
 
@@ -581,6 +585,24 @@ def montage_problems(args, piece):
     return found, measures
 
 
+def provenance_problems(args, sha256):
+    """La procedencia, que mira `procedencia.py`: (fallos, medidas). Sin `--entrega` no hay nada que mirar."""
+    if args.entrega is None:
+        return [], {}
+    found, read = [], {}
+    for name, load in (("catalogo", procedencia.load), ("entrega", lambda: procedencia.read_json(args.entrega, "entrega")),
+                       ("ficha", None if args.ficha is None else lambda: procedencia.read_json(args.ficha, "ficha"))):
+        try:
+            read[name] = load and load()
+        except ValueError as error:
+            found += str(error).splitlines()
+    measures = {}
+    if "catalogo" in read and "entrega" in read:
+        said, measures = procedencia.source_problems(read["entrega"], args.pieza, sha256, read["catalogo"], read.get("ficha"))
+        found += said
+    return [f"procedencia: {line}" for line in found], measures
+
+
 def brief(value):
     """El archivo de un Encargo, dado por su ruta o por su id."""
     if re.fullmatch(r"P-[0-9a-z]+", value) and not Path(value).is_file():
@@ -603,7 +625,7 @@ def parse(argv):
     parser.add_argument("audio", type=Path)
     for name in ("--huella-audio", "--huella-marcas", "--huella-borrador"):
         parser.add_argument(name)
-    for name in ("--voz", "--con-voz", "--video", "--borrador"):
+    for name in ("--voz", "--con-voz", "--video", "--borrador", "--entrega", "--ficha"):
         parser.add_argument(name, type=Path)
     for name in ("--voz-desde", "--borrador-desde"):
         parser.add_argument(name, type=finite)
@@ -632,6 +654,10 @@ def main(argv=None):
     said, others = montage_problems(args, piece)
     found += said
     measures.update(others)
+    said, origin = provenance_problems(args, sha256)
+    found += said
+    if origin:
+        measures["procedencia"] = origin
     encargo.say(f"{'FALLA' if found else 'vale '} {order['id']} {args.pieza} {args.audio}")
     try:
         if not familias.calibrated(piece["familia"]):
@@ -641,6 +667,8 @@ def main(argv=None):
     blind = measures.get("voz", {}).get("defectos_mezcla", {}).get("sin_mirar")
     if blind:                                # no es un fallo, pero un «vale» a secas diría que se ha mirado
         encargo.say(f"  aviso: la mezcla: no se puede asegurar que no tenga {', '.join(blind['defectos'])}: {blind['motivo']}")
+    if args.entrega is None:                 # una Toma todavía no tiene entrega: no cambia el veredicto
+        encargo.say("  procedencia: sin mirar: falta --entrega")
     for line in found:
         encargo.say(f"  {line}")
     if not found:

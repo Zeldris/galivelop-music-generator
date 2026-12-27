@@ -1,0 +1,116 @@
+{
+  "esquema": "gvmg.fuentes/1",
+  "fuentes": {
+    "vsco2": {
+      "tipo": "banco",
+      "nombre": "VSCO 2 Community Edition",
+      "autor": "Versilian Studios",
+      "url": "https://github.com/sgossner/VSCO-2-CE",
+      "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+      "licencia": "CC0-1.0",
+      "licencia_en": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+      "licencia_sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673",
+      "comprobada": "2026-12-27"
+    },
+    "vcsl": {
+      "tipo": "banco",
+      "nombre": "Versilian Community Sample Library",
+      "autor": "Versilian Studios",
+      "url": "https://github.com/sgossner/VCSL",
+      "commit": "c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+      "licencia": "CC0-1.0",
+      "licencia_en": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE",
+      "licencia_sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+      "comprobada": "2026-12-27"
+    },
+    "salamander": {
+      "tipo": "banco",
+      "nombre": "Salamander Grand Piano",
+      "autor": "Alexander Holm",
+      "url": "https://github.com/sfzinstruments/SalamanderGrandPiano",
+      "commit": "3382bf9496bba2486f5ab0de55a264d1dfc38404",
+      "licencia": "CC-BY-3.0",
+      "licencia_en": "https://raw.githubusercontent.com/sfzinstruments/SalamanderGrandPiano/3382bf9496bba2486f5ab0de55a264d1dfc38404/LICENSE",
+      "licencia_sha256": "e6bc9e9c474700b708f568bac9e5a8a9bcb2b1dad53442f5ba449fcb848b8e76",
+      "comprobada": "2026-12-27",
+      "cambios": "ecualizado y mezclado"
+    },
+    "olas": {
+      "tipo": "grabacion",
+      "nombre": "Waves at Praia de Seaia (Malpica, A Coruña)",
+      "autor": "Nicolas Germain",
+      "url": "https://archive.org/details/aporee_45977_52245",
+      "archivo": "ambiente/aporee_45977_52245.wav",
+      "sha256": "ed0aedbeafa3437e64b11134bf47c3de4283ce9cc67becc52a0b6c087c81381e",
+      "licencia": "PDM-1.0",
+      "licencia_en": "https://archive.org/metadata/aporee_45977_52245",
+      "comprobada": "2026-12-27"
+    },
+    "gaviota": {
+      "tipo": "grabacion",
+      "nombre": "Gulls, 2am King St (Aldeburgh, Reino Unido)",
+      "autor": "david.j.pitt",
+      "url": "https://archive.org/details/aporee_53971_61695",
+      "archivo": "ambiente/aporee_53971_61695.mp3",
+      "sha256": "a36c6c5ad3e7c584e9d53610454a6c4006301d210030e44c0bfcb9e189bf8e44",
+      "licencia": "PDM-1.0",
+      "licencia_en": "https://archive.org/metadata/aporee_53971_61695",
+      "comprobada": "2026-12-27"
+    },
+    "dowland-come-again": {
+      "tipo": "partitura",
+      "nombre": "Come Again, sweet love doth now invite",
+      "autor": "John Dowland (1563-1626)",
+      "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1691",
+      "archivo": "muestreado/obra/ComeAgain.mid",
+      "sha256": "4cc353989108ac40a7b74a40b170d331f783d7c6e4dfc9ed12f1e33e4dee59a8",
+      "licencia": "dominio-publico",
+      "licencia_en": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1691",
+      "comprobada": "2026-12-27"
+    },
+    "rameau-sauvages": {
+      "tipo": "partitura",
+      "nombre": "Les Sauvages",
+      "autor": "Jean-Philippe Rameau (1683-1764)",
+      "url": "https://www.mutopiaproject.org/ftp/RameauJP/sauvages/",
+      "archivo": "muestreado/obra/LesSauvages.mid",
+      "sha256": "2e68b87d0bc57e72baf8681f86f42b72bc16c66b7752851b236d434d65e13157",
+      "licencia": "dominio-publico",
+      "licencia_en": "https://www.mutopiaproject.org/cgibin/make-table.cgi?searchingfor=sauvages",
+      "comprobada": "2026-12-27"
+    },
+    "schumann-op15-1": {
+      "tipo": "partitura",
+      "nombre": "Von fremden Ländern und Menschen, op. 15 n.º 1",
+      "autor": "Robert Schumann (1810-1856)",
+      "url": "https://www.mutopiaproject.org/ftp/SchumannR/O15/SchumannOp15No01/",
+      "archivo": "muestreado/obra/SchumannOp15No01.mid",
+      "sha256": "e58e708afe8b31c634a0e9f3354a4ed94670e929d82926f7ff49dea3ebe146c2",
+      "licencia": "dominio-publico",
+      "licencia_en": "https://www.mutopiaproject.org/cgibin/make-table.cgi?searchingfor=Fremden",
+      "comprobada": "2026-12-27"
+    },
+    "bach-bwv846": {
+      "tipo": "partitura",
+      "nombre": "Preludio en do mayor, BWV 846",
+      "autor": "Johann Sebastian Bach (1685-1750)",
+      "url": "https://www.mutopiaproject.org/ftp/BachJS/BWV846/wtk1-prelude1/",
+      "archivo": "muestreado/obra/BachBWV846Preludio.mid",
+      "sha256": "874e07d0479542971bfceaf420d6117da8d602d89d26eea4610e7dd1ef58bf26",
+      "licencia": "dominio-publico",
+      "licencia_en": "https://www.mutopiaproject.org/cgibin/make-table.cgi?searchingfor=BWV+846",
+      "comprobada": "2026-12-27"
+    },
+    "satie-gymnopedie-3": {
+      "tipo": "partitura",
+      "nombre": "Gymnopédie n.º 3",
+      "autor": "Erik Satie (1866-1925)",
+      "url": "https://www.mutopiaproject.org/ftp/SatieE/gymnopedie_3/",
+      "archivo": "muestreado/obra/Gymnopedie3.mid",
+      "sha256": "fd1dceff4da08e997b083acc5b571bebe980bc89421b75b052dbb93ecf06ca23",
+      "licencia": "dominio-publico",
+      "licencia_en": "https://www.mutopiaproject.org/ftp/SatieE/gymnopedie_3/gymnopedie_3.ly",
+      "comprobada": "2026-12-27"
+    }
+  }
+}

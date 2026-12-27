@@ -59,3 +59,12 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVMG-31 (revisión de cierre del 2026-12-27, leve): `distancia_lu` usa una ganancia de la voz para toda la pieza, así que una frase hasta 3 dB más floja en la mezcla no cambia la distancia (`voice_checks`, en `prototipo/montaje.py`); el sitio para la voz ya va por trozos.
 - GVMG-31 (revisión de cierre del 2026-12-27, leve): `encargo.py` acepta sin avisar `aceptado.repetido_pct` en una pieza de menos de 8 s, donde la repetición no se mide.
 - GVMG-31 (2026-12-27): en `P-ghffwg` quedan sin tempo declarado, sin contarlo la ficha, el tramo de 15,8 a 21,2 s (9 ataques que pasan a 100 ppm) y lo que sigue a 59,9 s.
+- GVMG-32 (revisión del 2026-12-27, leve): `procedencia.py disco` da por limpio un banco con un archivo que `.gitignore` tapa, uno nuevo con `status.showUntrackedFiles=no` o una muestra cambiada con `assume-unchanged` (`disk_problems`). Los tres bancos instalados no están en ninguno de esos casos.
+- GVMG-32 (revisión del 2026-12-27, leve): `source_problems` acaba en `RecursionError` si se le pasa desde código un `creditos` o un id muy anidado; desde un archivo lo para antes `read_json`.
+- GVMG-32 (revisión del 2026-12-27, leve): la fecha «no futura» del catálogo se mira con la hora local: una fuente fechada hoy a las 00:30 en España es futura en un CI en UTC. Bastaría un día de margen.
+- GVMG-32 (2026-12-27): `test_deliveries` exige exactamente cuatro entregas; la quinta lo pondrá en rojo hasta sumarla.
+- GVMG-32 (segunda revisión, 2026-12-27, observación): una pista suelta hereda en la ficha lo de su mezcla (`marcha-B2-musica.wav` falla por `gritos`; `entrada-1-motivo.wav`, por las olas y la gaviota). Solo importa si algún día se entregan pistas sueltas.
+- GVMG-32 (segunda revisión, 2026-12-27, observación): `voz.py` escribe la partitura de `voz-1` en `fuente` sin `sha256` (las de `voz-2` a `voz-4` sí lo llevan), así que no se cruza y `propia` pasaría. Ninguna entregada sale de ahí.
+- GVMG-32 (tercera revisión, 2026-12-27, leve): `procedencia.py` compara la lista `fuentes` entera con cada huella por separado; si la pieza y su `mezcla` no usan los mismos bancos, ninguna lista pasa. Falla cerrado; las entregas actuales pasan.
+- GVMG-83 (revisión de `marcha-B3`, 2026-12-27, leve): ningún test ejecuta el volumen calculado con `patron` (`marcha.py`, `inside`).
+- GVMG-83 (revisión de `marcha-B3`, 2026-12-27, leve): `test_the_brass_leaves_room_to_each_single_shout` solo mira gritos a 0 dB y en `marcha-B3` no hay ninguno.

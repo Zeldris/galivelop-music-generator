@@ -54,6 +54,8 @@
   ],
   "piezas": {
     "pieza-1": {
+      "fuentes": ["vsco2", "vcsl"],
+      "composicion": "propia",
       "mezcla": {
         "archivo": "~/.local/share/galivelop-audio/escuchas/tarkor-pieza/pieza-1.wav",
         "sha256": "1435bcc5cb95e4e7d0e53f04c396b38ff640f5e62bfccc21c9ab3c0c222ac001"
