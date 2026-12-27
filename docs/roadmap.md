@@ -52,7 +52,7 @@ La validación determinista, que es la más importante. Todo lo demás se apoya 
 | GVMG-30 | Defectos de sonido: clics, recortes, cortes al inicio y al final, fase, graves en mono y costura del bucle | hecho (2026-12-26) |
 | GVMG-31 | Coherencia: tonalidad, tempo estable, Motivo presente, repetición excesiva, golpes en sus marcas y sitio para la voz | hecho (2026-12-27) |
 | GVMG-32 | Procedencia: licencia admitida (D-17), autor, enlace, fecha y huella de cada banco, modelo y grabación; créditos escritos solos | hecho (2026-12-27) |
-| GVMG-33 | Batería de pruebas: por cada comprobación, un audio roto que tiene que fallar por ese motivo y uno sano que tiene que pasar | pendiente |
+| GVMG-33 | Batería de pruebas: por cada comprobación, un audio roto que tiene que fallar por ese motivo y uno sano que tiene que pasar | hecho (2026-12-27) |
 | GVMG-13 | Veredicto de la Escucha con su porqué; si el rechazo se puede medir, se convierte en una comprobación nueva | pendiente |
 | GVMG-7 | Licencia de los modelos ya montados, comprobada en su fuente y escrita en la Ficha | pendiente |
 | GVMG-82 | Barrido de `prototipo/sonido.py`: `hacer` borra `muestreado/trabajo/` entera, `--referencias` y el MP3 que rompe al final, `MAX_S` repetido, el arpa que alterna 5 dB y una prueba de humo con sfizz y ffmpeg reales (retro de la 0.1.0) | pendiente |

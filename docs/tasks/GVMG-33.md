@@ -35,7 +35,7 @@ Comprobaciones nuevas, cambiar umbrales y juzgar el gusto. Que una comprobación
 
 1. [x] Huecos de `comprobador` y `defectos`.
 2. [x] Huecos de `coherencia`, `montaje`, `familias` y `procedencia`.
-3. [ ] `sellar.py`, su test y la regla en `AGENTS.md`.
+3. [x] `sellar.py`, su test y la regla en `AGENTS.md`.
 
 ## Hecho cuando
 
