@@ -63,6 +63,7 @@ La validación determinista, que es la más importante. Todo lo demás se apoya 
 | GVMG-87 | `P-a3dayv`: música de 18 s sin voz para la muestra de tráiler del faro (100 pulsos por minuto, golpes en sus marcas), sin fecha, después de Tarkor (GVMG-83) y a la vez que GVMG-86 | pendiente |
 | GVMG-88 | `P-qazc24`: las notas (segundo, duración y altura) de cada música de `P-bmtc0n`, un MIDI o JSON junto a cada WAV, **antes del 18 de enero de 2027** (se entrega con GVMG-86) | pendiente |
 | GVMG-89 | `P-xdmjw5`: dos efectos para «Solo cambia la música» (el cartón del organillo que roza, 0,6 a 1 s, y el que encaja, menos de 0,3 s), **antes del 18 de enero de 2027**, con GVMG-86 | pendiente |
+| GVMG-90 | `P-tdb30k`: el sonido de la entrada del faro en 3D pasa de 3,2 a 5 s, con las mismas fuentes, **para el 29 de diciembre de 2026** (registro: `docs/tasks/P-tdb30k.md`) | pendiente |
 
 ## `0.3.0` «Taller»
 
