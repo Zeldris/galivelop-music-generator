@@ -1,7 +1,7 @@
 {
   "id": "P-afnkdj",
   "fecha": "2026-12-24",
-  "que_es": "Entrega por la carpeta local del equipo: el audio no se publica en este repo (misma decisión que Q-23). Las tres piezas, aprobadas por la persona (Q-25 y Q-26).",
+  "que_es": "Entrega por la carpeta local del equipo: el audio no se publica en este repo (misma decisión que Q-23). Las tres piezas, aprobadas por la persona (Q-25 y Q-26); los dos cierres, rehechos y aprobados de nuevo el 2026-12-28.",
   "obra": "Motivo propio (sol, do, si, mi), compuesto para este encargo; los cierres lo resuelven en do",
   "tonalidad": "do mayor",
   "limitador": "no hay",
@@ -69,16 +69,16 @@
       "fuentes": ["vsco2", "vcsl", "olas", "gaviota"],
       "composicion": "propia",
       "mezcla": {
-        "archivo": "~/.local/share/galivelop-audio/escuchas/marca/cierre/cierre-6.wav",
-        "sha256": "41684b6116a76abb59954863d3951a5d41b6664a56f49e8284ba36603246107f"
+        "archivo": "~/.local/share/galivelop-audio/escuchas/marca/cierre-2/cierre-6.wav",
+        "sha256": "a21f041788cffde481bf80b311ec9a1b6fb7ead59ba7a54e4ac2f219d5d89ba2"
       },
       "motivo": {
-        "archivo": "~/.local/share/galivelop-audio/escuchas/marca/cierre/cierre-6-motivo.wav",
-        "sha256": "c9b535975878cc9841cbb4c8e6cc0976d21d415c410df0045851cc78768107fa"
+        "archivo": "~/.local/share/galivelop-audio/escuchas/marca/cierre-2/cierre-6-motivo.wav",
+        "sha256": "a6218ceda8e3cfb576424d091cd29471f7c29684499149a7ca2a6a8bdc404fc4"
       },
       "fondo": {
-        "archivo": "~/.local/share/galivelop-audio/escuchas/marca/cierre/cierre-6-fondo.wav",
-        "sha256": "939ce9b179123ca84f3f3b18b2cd80e99eacb354654f0b2a3f9b480067bf572c"
+        "archivo": "~/.local/share/galivelop-audio/escuchas/marca/cierre-2/cierre-6-fondo.wav",
+        "sha256": "71d7d82f566f7f0c37262e8775a281f85395c63cb77ec5655baa2e05118f52b2"
       },
       "segundos": 6.0,
       "formato": {
@@ -87,7 +87,7 @@
         "canales": 2
       },
       "lufs": -20.5,
-      "pico_dbtp": -5.7,
+      "pico_dbtp": -5.5,
       "apoyo_s": 3.9,
       "ola_s": 0.5
     },
@@ -95,16 +95,16 @@
       "fuentes": ["vsco2", "vcsl", "olas", "gaviota"],
       "composicion": "propia",
       "mezcla": {
-        "archivo": "~/.local/share/galivelop-audio/escuchas/marca/cierre/cierre-8.wav",
-        "sha256": "1616bad186c19eff1fe9e2f3dc8a1661816d6a58e4f1e2e5cc47cc1e0531832e"
+        "archivo": "~/.local/share/galivelop-audio/escuchas/marca/cierre-2/cierre-8.wav",
+        "sha256": "ec808eead0dc367818cce714c3730d20a49bf47a878c96cb420c993ff7f9bd63"
       },
       "motivo": {
-        "archivo": "~/.local/share/galivelop-audio/escuchas/marca/cierre/cierre-8-motivo.wav",
-        "sha256": "07e948d6b05e935cdc62dd1931e785427d0483b207db86db249f82679d06943f"
+        "archivo": "~/.local/share/galivelop-audio/escuchas/marca/cierre-2/cierre-8-motivo.wav",
+        "sha256": "305151d519ab5e428a060f029e8823045b5720361cf149fc78ef3051c7f3f98f"
       },
       "fondo": {
-        "archivo": "~/.local/share/galivelop-audio/escuchas/marca/cierre/cierre-8-fondo.wav",
-        "sha256": "0b5e94bce80f7a81aaceed1425a554d73ab6cb07286b149e504b1c18acf207e6"
+        "archivo": "~/.local/share/galivelop-audio/escuchas/marca/cierre-2/cierre-8-fondo.wav",
+        "sha256": "171de243cac9bf6c0ee933a5ae46578a4e2f622d23902a4812ef4861d2e8c72a"
       },
       "segundos": 8.0,
       "formato": {
@@ -113,7 +113,7 @@
         "canales": 2
       },
       "lufs": -20.0,
-      "pico_dbtp": -3.3,
+      "pico_dbtp": -3.4,
       "apoyo_s": 4.1,
       "ola_s": null
     }
