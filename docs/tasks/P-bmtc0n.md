@@ -51,3 +51,5 @@ Criterio propio del Encargo, donde la Petición no da cifra: -20,1 LUFS ±0,3 (�
 - Escucha de `escucha/candidatas-1.mp4` con la nota larga, la persona, literal (2026-12-28): «me valen». Lo que sonaba al elegir está en `solo-cambia-la-musica-elegida-20261228/`, junto a la carpeta.
 
 Encargo y entrega: `encargos/P-bmtc0n.{encargo,entrega}.json`, las tres selladas. Queda entregar `P-bmtc0n` y `P-qazc24` (las notas, un JSON junto a cada WAV). Los efectos de `P-xdmjw5` (GVMG-89), sin hacer.
+
+Entregadas `P-bmtc0n` y `P-qazc24` con `gvsd deliver` y avisadas en sus hilos (2026-12-28).
