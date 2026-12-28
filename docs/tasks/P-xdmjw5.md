@@ -6,8 +6,8 @@ músicas de [P-bmtc0n](P-bmtc0n.md).
 ## Pasos
 
 1. [x] Dos candidatas de cada efecto, con grabaciones reales CC0 (`prototipo/efectos.py`, 2026-12-28).
-2. [ ] Escucha de la persona: dos vídeos.
-3. [ ] Con lo elegido: Encargo, sello y entrega (WAV de cada efecto, con su fuente y licencia).
+2. [x] Escucha de la persona (2026-12-28): «nos quedamos la 1», es decir, `roce-1` y `encaje-1`.
+3. [ ] Con lo elegido: Encargo, sello y entrega (WAV de cada efecto, con su fuente y licencia). **Parado**: el comprobador no da «vale» (abajo).
 
 ## Fuentes (2026-12-28)
 
@@ -33,9 +33,19 @@ P-bmtc0n con los dos cambios de cartón y una guía dibujada), las pistas en `pi
 El sitio de los efectos respecto a las músicas (el roce empieza 0,4 s antes de que acabe la anterior) es de la guía: el montaje es de
 `video-generator`.
 
-Sin comprobar: nadie los ha escuchado; que suenen a cartón y madera, secos, sin comedia ni tensión, lo dice la persona. Las grabaciones se
-eligieron por sus medidas y por lo que dice su página, no de oído.
+Las grabaciones se eligieron por sus medidas y por lo que dice su página, no de oído; la elección de oído es la de los pasos.
 
 ```
 gvrun hold cpu --app gvmg -- python3 prototipo/efectos.py hacer --salida ~/.local/share/galivelop-audio/escuchas/efectos
 ```
+
+## Comprobador (2026-12-28)
+
+Con un Encargo de prueba sin subir (familia `foley`, sin calibrar; `solo`, `cola`, sin LUFS, pico -9 dBTP):
+
+- `roce-1`: «pide cola y acaba sonando, a -35 dB del volumen (tiene que bajar de −50)». Con `final` `corte` sale «vale»; la Petición no pide
+  ni cola ni corte, y no se ha cambiado sin decidirlo.
+- `encaje-1`: «volumen: no se puede medir (dura menos de 0,4 s o casi no suena)». La Petición pide menos de 0,3 s: tal como está, el
+  comprobador no puede dar «vale» a este efecto, diga lo que diga el Encargo.
+
+Sin Encargo, sello ni entrega hasta decidir cómo se comprueban las piezas de menos de 0,4 s.
