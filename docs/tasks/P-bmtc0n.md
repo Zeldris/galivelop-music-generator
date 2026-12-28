@@ -49,3 +49,5 @@ Criterio propio del Encargo, donde la Petición no da cifra: -20,1 LUFS ±0,3 (�
 - `inquietante-1` bajo la frase: 0,1 dB frente al resto por encima de 500 Hz (no se aparta; el arreglo de sitio se hizo solo en `inquietante-2`). El chelo llega a lo escrito: escrito hasta 7,35 s, se apaga en 7,78 s.
 - Check en rojo: `test_encargo.test_every_order_of_the_repo_is_valid` lleva la lista de Encargos del repo y le falta `P-bmtc0n` (`prototipo/test_encargo.py`, fuera de este encargo).
 - La `entrega.json` no está en git: con una pieza sin sello, `test_sellar.py` falla. Al resolverlo se rehace y se sellan las tres.
+
+Borradores del Encargo y la entrega: `docs/tasks/P-bmtc0n.*.borrador.json`. Van a `encargos/` (y `P-bmtc0n` a la lista de `test_encargo.py`) cuando `traviesa-1` salga «vale»: hoy tiene un hueco de 0,55 s en 5,06 s (límite 0,5).
