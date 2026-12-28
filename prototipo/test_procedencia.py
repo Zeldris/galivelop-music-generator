@@ -15,6 +15,7 @@ from unittest import mock
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import arreglos  # noqa: E402
+import efectos  # noqa: E402
 import encargo  # noqa: E402
 import marca  # noqa: E402
 import procedencia  # noqa: E402
@@ -525,7 +526,10 @@ class Repository(unittest.TestCase):
 
     def test_recordings(self):
         recordings = self.of("grabacion")
-        self.assertEqual(set(recordings), set(marca.SOURCES))
+        used = {part[0] for recipe in efectos.EFFECTS.values() for part in recipe["partes"]}
+        self.assertEqual(set(recordings), set(marca.SOURCES) | used)
+        for name in used:
+            self.assertEqual((recordings[name]["licencia"], recordings[name]["archivo"].split("/")[0]), ("CC0-1.0", "efectos"), name)
         for name, said in marca.SOURCES.items():
             entry = recordings[name]
             self.assertEqual((f"ambiente/{said['archivo']}", said["sha256"], said["que"], said["autor"], said["url"]),

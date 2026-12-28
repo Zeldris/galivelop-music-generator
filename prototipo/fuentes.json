@@ -111,6 +111,61 @@
       "licencia": "dominio-publico",
       "licencia_en": "https://www.mutopiaproject.org/ftp/SatieE/gymnopedie_3/gymnopedie_3.ly",
       "comprobada": "2026-12-27"
+    },
+    "carton-desliza-1": {
+      "tipo": "grabacion",
+      "nombre": "Cardboard_Slide_01.wav",
+      "autor": "BenDrain",
+      "url": "https://freesound.org/people/BenDrain/sounds/487850/",
+      "archivo": "efectos/freesound_487850.mp3",
+      "sha256": "6f0e498c332eba37aeff572fb9748231a012679a77b26f9f67d85425c6ff658b",
+      "licencia": "CC0-1.0",
+      "licencia_en": "https://freesound.org/people/BenDrain/sounds/487850/",
+      "comprobada": "2026-12-28"
+    },
+    "carton-desliza-2": {
+      "tipo": "grabacion",
+      "nombre": "Cardboard_Slide_03.wav",
+      "autor": "BenDrain",
+      "url": "https://freesound.org/people/BenDrain/sounds/487852/",
+      "archivo": "efectos/freesound_487852.mp3",
+      "sha256": "7c9f848254bef005f53b7317ce5469bf8e9812231e082d34dfd733d1e0a8e2c8",
+      "licencia": "CC0-1.0",
+      "licencia_en": "https://freesound.org/people/BenDrain/sounds/487852/",
+      "comprobada": "2026-12-28"
+    },
+    "carton-caja": {
+      "tipo": "grabacion",
+      "nombre": "Cardboard Box Slides and Rustling",
+      "autor": "GrayJoy",
+      "url": "https://freesound.org/people/GrayJoy/sounds/344432/",
+      "archivo": "efectos/freesound_344432.mp3",
+      "sha256": "76b7b7fa964e696fb066ae9754885cd07a6be09118e8bb4fa6544c0ed7470ad8",
+      "licencia": "CC0-1.0",
+      "licencia_en": "https://freesound.org/people/GrayJoy/sounds/344432/",
+      "comprobada": "2026-12-28"
+    },
+    "carton-golpe": {
+      "tipo": "grabacion",
+      "nombre": "hit-tap-strike-cardboard-box-13-times.wav",
+      "autor": "newagesoup",
+      "url": "https://freesound.org/people/newagesoup/sounds/364932/",
+      "archivo": "efectos/freesound_364932.mp3",
+      "sha256": "8120964dcaef3baa2f2f01db348cd0f0ae3e71809f7d6dfc293879a8a22bec53",
+      "licencia": "CC0-1.0",
+      "licencia_en": "https://freesound.org/people/newagesoup/sounds/364932/",
+      "comprobada": "2026-12-28"
+    },
+    "madera-golpe": {
+      "tipo": "grabacion",
+      "nombre": "Sliding on Wood 01.m4a",
+      "autor": "WhiteFire43",
+      "url": "https://freesound.org/people/WhiteFire43/sounds/641391/",
+      "archivo": "efectos/freesound_641391.mp3",
+      "sha256": "d90e7a719a9f39929a44d73c5fb5e4e262ea17f93af381ab8d37fa322b4491a0",
+      "licencia": "CC0-1.0",
+      "licencia_en": "https://freesound.org/people/WhiteFire43/sounds/641391/",
+      "comprobada": "2026-12-28"
     }
   }
 }
