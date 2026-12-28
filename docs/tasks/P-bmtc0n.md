@@ -6,7 +6,7 @@ Con ella van las notas con su tiempo (`P-qazc24`, GVMG-88) y los efectos de cart
 ## Pasos
 
 1. [x] Dirección musical: melodía corta común (Q-90: «si») e instrumentos decididos por el agente a partir de lo que se usa (Q-91: «investiga que se usa, no me preguntes a mi»).
-2. [ ] Candidatas, Escucha (dos vídeos como mucho, con guía visual) y entrega, con las notas de cada una.
+2. [ ] Candidatas, Escucha (dos vídeos como mucho, con guía visual) y entrega, con las notas de cada una. Candidatas hechas el 2026-12-28 (`prototipo/cambia.py`); faltan la Escucha de la persona, el sello y la entrega.
 3. [ ] Los dos efectos.
 
 ## Dirección (2026-12-28)
@@ -18,3 +18,16 @@ Con ella van las notas con su tiempo (`P-qazc24`, GVMG-88) y los efectos de cart
 | Triste | Piano solo, menor, muy lento (50 a 60 por minuto), registro medio | El tempo lento es la pista más fuerte, con el modo menor y el timbre solo ([PMC4629484](https://pmc.ncbi.nlm.nih.gov/articles/PMC4629484), [Frontiers 2015](https://www.frontiersin.org/articles/10.3389/fpsyg.2015.01419/pdf)) |
 
 Las tres, al mismo volumen: la sonoridad cambia la lectura de una escena más que la pieza (estudio de Music Perception, 2017, citado en la búsqueda).
+
+## Candidatas (2026-12-28)
+
+En `~/.local/share/galivelop-audio/escuchas/social-2027-01/solo-cambia-la-musica/`; para elegir, `escucha/candidatas-1.mp4` y `escucha/candidatas-2.mp4` (traviesa, inquietante y triste seguidas, 24 s). Las seis, 8,0 s y -20,1 LUFS.
+
+| | Candidata 1 | Candidata 2 |
+|---|---|---|
+| Melodía común | la, re, do sostenido, la, si bemol, la: salta y suspira | re, fa, mi, do sostenido, re: da la vuelta al re |
+| Traviesa | la lleva el fagot picado; 108 por minuto | la llevan las violas en pizzicato y el fagot contesta; 100 |
+| Inquietante | pedal en re, roce de mi bemol; el piano no termina en la tónica | pedal en la, roce de si bemol; cuarta nota que no llega a casa |
+| Triste | piano con acordes en la izquierda; 54 | piano con notas sueltas en la izquierda; 50 |
+
+Sin comprobar: nadie las ha escuchado, y la frase (3,4 a 6,2 s) es provisional hasta que se mida la voz. Dos muestras de banco (contrabajo en pizzicato, la1) salen con la afinación dudosa en la medida (`medidas.json`, `dudosas`).

@@ -1,0 +1,141 @@
+import json
+import sys
+import tempfile
+import unittest
+import wave
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))     # para correrlo también desde la raíz
+import cambia  # noqa: E402
+import procedencia  # noqa: E402
+import sonido  # noqa: E402
+
+
+def every():
+    for name, number, mood in cambia.names():
+        yield name, cambia.CANDIDATES[number][mood]
+
+
+class Music(unittest.TestCase):
+    def test_what_is_written_is_valid(self):
+        for number, candidate in cambia.CANDIDATES.items():
+            with self.subTest(number):
+                cambia.check_music(candidate)
+
+    def test_one_tune_for_the_three_and_a_different_one_for_each_candidate(self):
+        first, second = (c["motivo"] for c in cambia.CANDIDATES.values())
+        self.assertNotEqual(first[:3], second[:3])
+        for name, spec in every():
+            with self.subTest(name):
+                motif = cambia.CANDIDATES[name[-1]]["motivo"]
+                self.assertEqual([n[0] for n in cambia.score(spec)[spec["canta"]]][:3], list(motif[:3]))
+
+    def test_what_the_brief_ruled_out_is_refused(self):
+        good = cambia.CANDIDATES["1"]
+        sad = good["triste"]
+        first, second, *rest = sad["notas"]["melodia"]
+        for changed, why in (([first, second, *rest, (72, 4, .2, 50)], "agudo"), ([first, (64, 1, .98, 66), *rest], "melodía común"),
+                             ([first, second, *rest, (50, 6.5, 1, 50)], "apagarse"), ([(57, 1.2, .5, 60), (62, 1.6, .3, 60), *rest], "tarda"),
+                             ([first, second, *rest, *((50, 3.1 + i / 10, .05, 40) for i in range(12))], "sitio a la frase")):
+            with self.subTest(why), self.assertRaisesRegex(ValueError, why):
+                cambia.check_music({**good, "triste": {**sad, "notas": {**sad["notas"], "melodia": changed}}})
+
+    def test_it_is_played_where_it_is_written_and_always_the_same(self):
+        for name, spec in every():
+            mood = name[:-2]
+            played = cambia.perform(mood, spec)
+            self.assertEqual(played, cambia.perform(mood, spec))
+            instruments = {voice: instrument for voice, instrument, *_ in spec["partes"]}
+            for voice, notes in cambia.score(spec).items():
+                early = .05 if instruments[voice] in cambia.BOWED else 0
+                for written, (_, force, begin, end) in zip(notes, played[voice], strict=True):
+                    with self.subTest(name, voz=voice):
+                        self.assertLess(abs(begin - max(written[1] - early, 0)), .02)
+                        self.assertGreater(end, begin)
+                        self.assertTrue(25 <= force <= 110)
+
+    def test_the_note_list_comes_from_the_score_and_the_measured_tail(self):
+        spec = cambia.CANDIDATES["1"]["inquietante"]
+        played = cambia.perform("inquietante", spec)
+        plain = cambia.note_list(spec, played, {})
+        notes = cambia.note_list(spec, played, {("bajo", 0): 7.71})
+        self.assertEqual(len(notes), sum(map(len, spec["notas"].values())))
+        self.assertEqual([n["inicio_s"] for n in notes], sorted(n["inicio_s"] for n in notes))
+        drone = next(n for n in notes if n["voz"] == "bajo")
+        self.assertEqual((drone["inicio_s"], drone["duracion_s"], drone["altura_midi"], drone["altura"]), (cambia.START, round(7.71 - cambia.START, 3), 38, "D2"))
+        self.assertEqual((drone["larga"], drone["nota_que_no_termina"], drone["duracion_escrita_s"]), (True, True, 7.3))
+        self.assertEqual(next(n for n in plain if n["voz"] == "bajo")["duracion_s"], 7.3)
+
+
+class Outputs(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+
+    def test_a_cut_or_late_music_is_refused(self):
+        cambia.check_ending("x", {"final_db": -60, "primer_sonido_s": .1})
+        with self.assertRaisesRegex(SystemExit, "se cortaría"):
+            cambia.check_ending("x", {"final_db": -12, "primer_sonido_s": .1})
+        with self.assertRaisesRegex(SystemExit, "empieza tarde"):
+            cambia.check_ending("x", {"final_db": -60, "primer_sonido_s": .9})
+
+    def test_the_guide_shows_each_label_in_its_turn_and_where_the_line_falls(self):
+        texts = self.folder / "textos"
+        texts.mkdir()
+        graph = cambia.video_filter("2", "fuente.ttf", texts)
+        written = [p.read_text() for p in texts.iterdir()]
+        for wanted in (*cambia.LABELS.values(), cambia.LINE, "Candidata 2"):
+            self.assertIn(wanted, written)
+        self.assertIn("between(mod(t,8),3.4,6.2)", graph)
+        for turn in ("between(t,0.0,7.999)", "between(t,8.0,15.999)", "between(t,16.0,23.999)"):
+            self.assertIn(turn, graph)
+
+    def made(self, peak=-5.0, out=None):
+        """`make` sin podman ni ffmpeg: la imagen solo deja sus medidas."""
+        def play(order, check):
+            got = {"colas": [], "bandas": {}, "final_db": -60, "primer_sonido_s": .1, "perdida_en_mono_db": 0, "bajo_la_frase_db": -8, "muestras_de_banco": {}}
+            Path(order[-1], "medidas.json").write_text(json.dumps({"dudosas": [], "muestras": {name: got for name, *_ in cambia.names()}}))
+
+        def fake_ffmpeg(*args):
+            path = Path(args[-1])
+            if path.suffix != ".wav":
+                path.write_bytes(b"x")
+                return
+            with wave.open(str(path), "wb") as f:
+                f.setnchannels(2)
+                f.setsampwidth(3)
+                f.setframerate(cambia.RATE)
+                f.writeframes(path.stem.encode().ljust(6 * round(cambia.SECONDS * cambia.RATE), b"\0"))
+        base, out = self.folder / "base", out or self.folder / "hecho"
+        base.mkdir(exist_ok=True)
+        with (mock.patch.object(cambia, "subprocess") as tools, mock.patch.object(sonido, "missing", return_value=[]), mock.patch.object(sonido, "check_outside_repo"),
+              mock.patch.object(cambia.arreglos, "ffmpeg", side_effect=fake_ffmpeg), mock.patch.object(cambia, "video") as videos,
+              mock.patch.object(sonido, "loudness", side_effect=lambda p: {"lufs": -30.0, "pico": -16.0} if ".f64" in Path(p).name else {"lufs": -18.0, "pico": peak}),
+              mock.patch.object(sonido, "shared_gain", return_value=(-18.0, dict.fromkeys([n for n, *_ in cambia.names()], 12.0)))):
+            tools.run.side_effect = play
+            cambia.make(base, out)
+        return out, videos
+
+    def test_it_writes_every_file_with_its_licence_and_two_videos(self):
+        out, videos = self.made()
+        self.assertEqual({p.name for p in out.iterdir()}, {*cambia.files(), "fuentes.json"})
+        self.assertEqual([c.args[0] for c in videos.call_args_list], ["1", "2"])
+        delivery = json.loads((out / "fuentes.json").read_text())
+        self.assertEqual(procedencia.delivery_problems(delivery, procedencia.load())[0], [])
+        self.assertIn("Salamander", delivery["creditos"])
+        self.assertIsNone(json.loads((out / "medidas.json").read_text())["muestras"]["traviesa-1"]["creditos"])
+        for name, spec in every():
+            notes = json.loads((out / f"{name}.json").read_text())
+            self.assertEqual((notes["archivo"], notes["segundos"]), (f"{name}.wav", 8.0))
+            self.assertEqual(len(notes["notas"]), sum(map(len, spec["notas"].values())))
+
+    def test_too_loud_a_peak_leaves_nothing(self):
+        with self.assertRaisesRegex(SystemExit, "dBTP"):
+            self.made(peak=-2.0)
+        self.assertFalse((self.folder / "hecho").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()
