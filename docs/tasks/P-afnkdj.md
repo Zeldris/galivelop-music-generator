@@ -32,7 +32,7 @@ Texto completo, con la muestra y los tiempos: `gvsd show P-afnkdj`. **No ha sali
 
 8. [x] Rehechos los dos cierres (la persona, 2026-12-28: `cierre-6` y `cierre-8` no armonizaban con como acaba la entrada y sonaban tropezados): la frase de la entrada a su
    mismo pulso (0,3 s), sin nada debajo y entrando más floja, y re y do más anchos; en el de 8 s el mi sigue en 3,1 s. «Más bajo» entendido como más flojo.
-   En `escuchas/marca/cierre-2/`; los entregados, sin tocar. Aprobados por la persona el 2026-12-28 («todo bien»). Comprobador: los dos «vale». Avisado el Origen (`gvsd notify`).
+   En `escuchas/marca/cierre-2/`; los entregados, sin tocar. Aprobados por la persona el 2026-12-28 («todo bien»). Comprobador: los dos «vale». Avisado el Origen (`A-kff4qj`).
 
 ## Mensaje del Origen (2026-12-24, 09:03 UTC)
 
