@@ -3,6 +3,7 @@
 
   python3 marca.py comprobar [--base <carpeta>] [--ambiente <carpeta>]
   python3 marca.py hacer entrada --salida <carpeta> [--video <mp4>] [--base <carpeta>] [--ambiente <carpeta>] [--rehacer]
+  python3 marca.py hacer faro --salida <carpeta> [--video <mp4>] [--base <carpeta>] [--ambiente <carpeta>] [--rehacer]
   python3 marca.py hacer cierre --salida <carpeta> [--video <mp4>] [--sobre <mp4> ...] [--base <carpeta>] [--ambiente <carpeta>] [--rehacer]
 
 No es una entrega: aprueba la persona tras la Escucha. De las candidatas eligió `entrada-1` (Q-25); los dos cierres son su motivo, más lento y resuelto en
@@ -52,8 +53,12 @@ FORMS = {
     # Sin ola: entra debajo del final de la voz. El mar, un tramo en calma que crece un poco hacia el apoyo.
     "cierre-8": {"dura": 8.0, "apoyo": 4.1, "quieto": (4.03, 4.78), "entra": 0.6, "sale": 0.8, "despliega": 0.05, "lufs": -20.0,
                  "mar": {"desde": 110.5, "bajo": 8.0, "medido": (2.5, 4.0)}, "ola": None, "gaviotas": ((39.7, 40.95, 0.25, 15.0, 0.45),), "imagen": None},
+    # La entrada para la imagen de 5 s del faro (P-tdb30k): `entrada-1` 1,18 s más tarde, con la última nota cuando el nombre ya está quieto. La ola es la
+    # misma de la grabación, algo más tarde dentro de la subida de la imagen; el mar empieza antes y se mide sobre el mismo trozo.
+    "faro": {"dura": 5.0, "apoyo": 2.9, "quieto": (2.83, 3.58), "entra": 0.35, "sale": 0.42, "despliega": 0.02, "lufs": -18.0,
+             "mar": {"desde": 115.75, "bajo": 9.0, "medido": (3.1, 3.85)}, "ola": 4.2, "gaviotas": ((39.7, 40.95, 0.6, 15.0, 0.45),), "imagen": 0},
 }
-FAMILIES = {"entrada": "candidatas_de_entrada", "cierre": "cierres"}      # lo que se hace de una vez, y su nombre en la ficha
+FAMILIES = {"entrada": "candidatas_de_entrada", "cierre": "cierres", "faro": "entrada_del_faro"}      # lo que se hace de una vez, y su nombre en la ficha
 CHOSEN = "entrada-1"
 TRIAL_S = 16                          # s del final de un vídeo en los que se prueba el cierre
 SUM_LSB = 3                           # LSB de 24 bits que puede separar la mezcla de motivo + fondo: lo que deja el redondeo
@@ -97,6 +102,8 @@ MOTIFS = {
         "partes": (("motivo", "arpa", 0, -0.05), ("acorde", "arpa", -8, 0.1), ("grave", "contrabajo pizz.", -7, 0.0)),
     },
 }
+MOTIFS["faro-5"] = {**MOTIFS[CHOSEN], "forma": "faro", "que": "La entrada elegida, con los tiempos de la imagen de 5 s del faro",
+                    "motivo": tuple((n, round(at + 1.18, 2)) for n, at in MOTIFS[CHOSEN]["motivo"])}
 FORCE, LAST_FORCE, UNDER_FORCE = 64, 74, 58
 HOME = {0, 4, 7}                      # el acorde de do: en el cierre, lo que no es suyo se apaga al llegar el apoyo
 
@@ -111,7 +118,7 @@ def perform(name):
     En los cierres el arpa sí apaga, al posarse, las notas que no son del acorde: si no, el si y el re seguirían rozando con el do."""
     spec = MOTIFS[name]
     form = FORMS[spec["forma"]]
-    land, stop, closing = form["apoyo"], form["dura"] + 0.5, spec["forma"] != "entrada"
+    land, stop, closing = form["apoyo"], form["dura"] + 0.5, spec["forma"].startswith("cierre")
 
     def end(note, at):
         return land + 0.05 if closing and at < land and note % 12 not in HOME else stop
@@ -136,9 +143,12 @@ def check_motifs(motifs=None):
         notes, times = zip(*spec["motivo"])
         form = FORMS[spec["forma"]]
         land, (first, last) = form["apoyo"], form["quieto"]
-        if spec["forma"] == "entrada":
+        closing = spec["forma"].startswith("cierre")
+        if not closing:
             if not 3 <= len(notes) <= 4:
                 raise SystemExit(f"{name}: el motivo tiene {len(notes)} notas y se piden tres o cuatro")
+            if spec["forma"] != "entrada" and list(notes) != brand:
+                raise SystemExit(f"{name}: tiene que llevar las notas de {CHOSEN}")
         elif list(notes[:len(brand)]) != brand:
             raise SystemExit(f"{name}: el cierre tiene que empezar con el motivo de {CHOSEN}")
         elif notes[-1] % 12 or min(n for _, n in spec["debajo"]) % 12:

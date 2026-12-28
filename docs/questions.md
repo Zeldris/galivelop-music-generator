@@ -758,3 +758,21 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí, aceptarla para después de Tarkor (2 de enero) y a la vez que las tres de 8 s: es una pieza corta de tambores y graves grabados, la vía que ya funciona, sin GPU, y no trae fecha
 - Answer: sí: después de Tarkor y a la vez que las tres de 8 s
 - Answered: 2026-12-27
+
+## Q-85
+- Refs: P-tdb30k
+- Status: answered
+- Asked: 2026-12-27
+- Question: ¿Aceptamos P-tdb30k (entrada del faro en 3D: el mismo sonido alargado de 3,2 s a 5 s, para el 29 de diciembre) y la hacemos antes que GVMG-13?
+- Recommendation: sí: aceptarla y hacerla primero
+- Answer: sí
+- Answered: 2026-12-28
+
+## Q-86
+- Refs: P-tdb30k
+- Status: answered
+- Asked: 2026-12-28
+- Question: El sello de faro-5 falla solo en tonalidad: el medidor oye sol mayor (0,77) donde el Encargo pide do mayor (0,65); las notas son las de entrada-1 y este medidor confunde una tonalidad con su quinta. ¿Quitamos la tonalidad del Encargo P-tdb30k (se sigue comprobando todo lo demás, también el Motivo) y entregamos?
+- Recommendation: sí: quitarla solo en este Encargo y apuntar el fallo del medidor como pendiente
+- Answer: ok
+- Answered: 2026-12-28

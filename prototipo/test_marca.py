@@ -115,6 +115,34 @@ class Sources(unittest.TestCase):
                 self.assertTrue(all(at + b - a < form["dura"] for a, b, at, *_ in form["gaviotas"]))
 
 
+class Lighthouse(unittest.TestCase):
+    """La entrada de 5 s de P-tdb30k: el sonido de la elegida, con los tiempos de la imagen nueva."""
+
+    def test_it_is_the_chosen_entrance_moved_to_the_new_picture(self):
+        old, new = marca.MOTIFS[marca.CHOSEN], marca.MOTIFS["faro-5"]
+        self.assertEqual((new["partes"], new["debajo"]), (old["partes"], old["debajo"]))
+        self.assertEqual([n for n, _ in new["motivo"]], [n for n, _ in old["motivo"]])
+        for (_, a), (_, b) in zip(old["motivo"], new["motivo"]):
+            self.assertAlmostEqual(b - a, 1.18)
+        before, after = marca.FORMS["entrada"], marca.FORMS["faro"]
+        self.assertEqual((after["dura"], after["lufs"]), (5.0, before["lufs"]))
+        self.assertTrue(2.83 <= after["apoyo"] <= 3.8)          # con el nombre quieto
+        self.assertTrue(3.8 <= after["ola"] <= 5.0)             # y la ola, cuando sube
+        # La misma ola de la grabación, y el nivel del mar medido sobre el mismo trozo.
+        self.assertAlmostEqual(after["mar"]["desde"] + after["ola"], before["mar"]["desde"] + before["ola"])
+        for a, b in zip(before["mar"]["medido"], after["mar"]["medido"]):
+            self.assertAlmostEqual(after["mar"]["desde"] + b, before["mar"]["desde"] + a)
+
+    def test_it_is_played_as_the_entrance_and_must_keep_its_notes(self):
+        self.assertEqual({v: [n[:2] for n in notes] for v, notes in marca.perform("faro-5").items()},
+                         {v: [n[:2] for n in notes] for v, notes in marca.perform(marca.CHOSEN).items()})
+        self.assertEqual({end for notes in marca.perform("faro-5").values() for *_, end in notes}, {5.5})
+        motifs = copy.deepcopy(marca.MOTIFS)
+        motifs["faro-5"]["motivo"] = motifs["faro-5"]["motivo"][1:]
+        with self.assertRaisesRegex(SystemExit, "faro-5.*las notas de entrada-1"):
+            marca.check_motifs(motifs)
+
+
 class Make(unittest.TestCase):
     """`make` de verdad, con podman, ffmpeg y los medidores simulados."""
 
