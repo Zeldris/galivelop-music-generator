@@ -776,3 +776,24 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: sí: quitarla solo en este Encargo y apuntar el fallo del medidor como pendiente
 - Answer: ok
 - Answered: 2026-12-28
+
+## Q-87
+- Refs: GVMG-13
+- Status: open
+- Asked: 2026-12-28
+- Question: Cada rechazo de una Escucha, ¿debe llevar sus causas (qué falló, y qué comprobación lo cubre o por qué no se puede medir), exigidas por direccion.py en los rechazos nuevos?
+- Recommendation: Sí; los rechazos ya apuntados se quedan como están y un test exige que cada comprobación citada exista
+
+## Q-88
+- Refs: GVMG-13
+- Status: open
+- Asked: 2026-12-28
+- Question: Una comprobación nacida de un rechazo, ¿solo avisa y ordena (Puntuación), o bloquea?
+- Recommendation: Avisa; solo bloquea si deja pasar todas las Piezas aprobadas y falla los audios rechazados
+
+## Q-89
+- Refs: GVMG-13
+- Status: open
+- Asked: 2026-12-28
+- Question: GVMG-83 espera la locución: ¿sigo con GVMG-13 o adelanto las músicas del 18 de enero (GVMG-86, 88 y 89)?
+- Recommendation: Las del 18 de enero: tienen fecha y GVMG-13 no
