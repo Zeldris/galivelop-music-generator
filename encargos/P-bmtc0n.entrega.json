@@ -23,7 +23,11 @@
       "lufs": -20.1,
       "pico_dbtp": -5.6,
       "mp3": "~/.local/share/galivelop-audio/escuchas/social-2027-01/solo-cambia-la-musica/traviesa-1.mp3",
-      "notas": "~/.local/share/galivelop-audio/escuchas/social-2027-01/solo-cambia-la-musica/traviesa-1.json"
+      "notas": "~/.local/share/galivelop-audio/escuchas/social-2027-01/solo-cambia-la-musica/traviesa-1.json",
+      "comprobado": {
+        "sha256": "b6078a30bc678b6f57a72c779075ce04c2b049966860af70c33c2c02a8efdf4c",
+        "encargo_sha256": "a175c43c019eccad1f58842ab0b0ec40bbf97652f13d2eaaf7e4ba3860520399"
+      }
     },
     "inquietante-1": {
       "archivo": "~/.local/share/galivelop-audio/escuchas/social-2027-01/solo-cambia-la-musica/inquietante-1.wav",
