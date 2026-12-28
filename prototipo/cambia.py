@@ -2,11 +2,13 @@
 """Las tres músicas de 8 s de «Solo cambia la música» (P-bmtc0n, GVMG-86) y sus notas con tiempo (P-qazc24, GVMG-88).
 
   python3 cambia.py comprobar [--base <carpeta>]
-  python3 cambia.py hacer --salida <carpeta> [--base <carpeta>] [--rehacer]
+  python3 cambia.py hacer --salida <carpeta> [--texto <json>] [--base <carpeta>] [--rehacer]
 
 Elige la persona tras la Escucha. Dos candidatas; en cada una, una melodía corta común que cambia de carácter: traviesa (pizzicato y fagot picado),
 inquietante (contrabajo y chelos con arco que no resuelven, con un semitono de roce, y unas notas de piano) y triste (piano solo). Las tres duran lo mismo,
-van al mismo volumen, acaban solas, sin fundido, y se apartan desde el segundo 3,4, donde cae la frase. Sin voz, batería, efectos ni limitador.
+van al mismo volumen y acaban solas, sin fundido. La frase cae en el segundo 3,4: ahí las traviesas y las tristes se apartan; las inquietantes, un pedal
+sostenido, no (`docs/records/pending.md`). Sin voz, batería, efectos ni limitador. Los textos de la guía no están en el repo, que es público: se leen de
+`--texto`, {"rotulos": {"traviesa": …, "inquietante": …, "triste": …}, "frase": …}.
 `--salida` va fuera del repo y se sustituye entera. Instrumentos y mezcla: `sonido.py`; dirección: `docs/tasks/P-bmtc0n.md`.
 """
 import argparse
@@ -38,8 +40,7 @@ TAIL_DB = -40                   # y acaba donde cae esto por debajo de su máxim
 QUIET_END_DB = -35              # los últimos 50 ms, frente al máximo: si no, es un corte
 ROOM_DB = -16
 MOODS = ("traviesa", "inquietante", "triste")
-LABELS = {"traviesa": "Con esta música, una comedia.", "inquietante": "Con esta, alguien no va a salir de la cola.", "triste": "Y con esta, es la última noche."}
-LINE = "«Buenas noches. Hoy hay cola en la fragua.»"
+TEXT = Path.home() / ".local/share/galivelop-audio/textos/P-bmtc0n.json"       # rótulos y frase del guion: fuera del repo
 
 INSTRUMENTS = {
     "fagot picado": {"banco": "vsco2", "carpeta": "Woodwinds/Bassoon/stac", "patron": r"_(?P<nota>[A-G]#?\d)_v(?P<capa>\d)_rr\d\.wav$", "lejos": 2,
@@ -288,12 +289,42 @@ def check_ending(name, measured):
         raise SystemExit(f"{name}: empieza tarde, en {measured['primer_sonido_s']} s")
 
 
-def sources_of(number, mood):
+def sources_of(number, mood, catalogue):
+    """Los bancos que suenan en esa música, en el orden del catálogo; uno que no esté en él, ValueError."""
     banks = {sonido.INSTRUMENTS[instrument]["banco"] for _, instrument, *_ in CANDIDATES[number][mood]["partes"]}
-    return [bank for bank in ("vsco2", "vcsl", "salamander") if bank in banks]
+    unknown = banks - set(catalogue["fuentes"])
+    if unknown:
+        raise ValueError("\n".join(f"«{bank}» no está en el catálogo" for bank in sorted(unknown)))
+    return [bank for bank in catalogue["fuentes"] if bank in banks]
 
 
-def video_filter(number, font, texts):
+def read_text(path):
+    """Rótulos y frase de la guía, de un JSON local. Los avisos no repiten lo que dice."""
+    eco.check_text_outside_repo(path)
+    if not Path(path).is_file():
+        raise SystemExit(f"falta el texto de la guía: {path}")
+    text = json.loads(Path(path).read_text(encoding="utf-8"))
+    labels = text.get("rotulos") if isinstance(text, dict) else None
+    wanted = [labels.get(mood) for mood in MOODS] + [text.get("frase")] if isinstance(labels, dict) else [None]
+    if not all(isinstance(t, str) and t.strip() for t in wanted):
+        raise SystemExit(f"{path}: tiene que ser {{«rotulos»: {{{', '.join(MOODS)}}}, «frase»: texto}}")
+    return text
+
+
+def check_listening(out):
+    """`escucha/` se sustituye con la salida: solo puede tener los vídeos de esta orden."""
+    folder = Path(out) / "escucha"
+    if not folder.exists() and not folder.is_symlink():
+        return
+    ours = {f"candidatas-{number}.mp4" for number in CANDIDATES}
+    if folder.is_symlink() or not folder.is_dir():
+        raise SystemExit(f"{folder}: no es una carpeta; no la sustituyo")
+    other = sorted(p.name for p in folder.iterdir() if p.name not in ours or p.is_symlink() or not p.is_file())
+    if other:
+        raise SystemExit(f"{folder} tiene cosas que no son de aquí ({', '.join(other)}); no la sustituyo")
+
+
+def video_filter(number, font, texts, script):
     """El guion de ffmpeg de la guía: la misma escena tres veces, con su rótulo y la marca de dónde cae la frase."""
     def text(content, x, y, size, color="white", when=None):
         path = texts / f"{len(list(texts.iterdir()))}.txt"
@@ -303,31 +334,31 @@ def video_filter(number, font, texts):
     def box(x, y, w, h, color):
         return f"drawbox=x={x}:y={y}:w={w}:h={h}:color={color}:t=fill"
 
-    scene = [box(0, 520, 1280, 200, "0x070a13"),                                                     # el suelo
-             box(70, 250, 240, 270, "0x3a2418"), box(120, 370, 140, 150, "0x7a2c0c"),                 # la fragua
+    scene = [box(0, 520, 1280, 200, "0x070a13"),
+             box(70, 250, 240, 270, "0x3a2418"), box(120, 370, 140, 150, "0x7a2c0c"),
              box(150, 420, 80, 100, "0xff8a2a"), box(172, 455, 36, 65, "0xffd36b")]
-    for x in (450, 640, 830, 1020):                                                                  # cuatro artesanos con sus faroles
+    for x in (450, 640, 830, 1020):
         scene += [box(x, 390, 70, 130, "0x1b2339"), box(x + 13, 340, 44, 44, "0x1b2339"), box(x + 82, 410, 24, 34, "0xffe7a8"), box(x + 70, 420, 14, 6, "0x1b2339")]
-    line = "between(mod(t,8),%s,%s)" % VOICE
+    line = f"between(mod(t,{SECONDS}),{VOICE[0]},{VOICE[1]})"
     bar_x, bar_w = 140, 1000
     phrase_x, phrase_w = bar_x + round(bar_w * VOICE[0] / SECONDS), round(bar_w * (VOICE[1] - VOICE[0]) / SECONDS)
     scene += [text(f"Candidata {number}", 30, 24, 34, "0xffd36b"), text("Boceto para escuchar la música. No es el vídeo final.", 30, 68, 20, "0x7d879f"),
-              text(LINE, "(w-text_w)/2", 565, 34, "white", line), box(bar_x, 650, bar_w, 10, "0x2a3350"), box(phrase_x, 650, phrase_w, 10, "0x5aa9ff"),
+              text(script["frase"], "(w-text_w)/2", 565, 34, "white", line), box(bar_x, 650, bar_w, 10, "0x2a3350"), box(phrase_x, 650, phrase_w, 10, "0x5aa9ff"),
               text("aquí la frase", phrase_x, 668, 20, "0x5aa9ff")]
     for i, mood in enumerate(MOODS):
         when = f"between(t,{i * SECONDS},{(i + 1) * SECONDS - 0.001})"
-        scene += [text(LABELS[mood], "(w-text_w)/2", 150, 44, "white", when), text(f"{i + 1} de 3 · {mood}", "w-text_w-30", 30, 24, "0x7d879f", when)]
+        scene += [text(script["rotulos"][mood], "(w-text_w)/2", 150, 44, "white", when), text(f"{i + 1} de 3 · {mood}", "w-text_w-30", 30, 24, "0x7d879f", when)]
     return (f"[0:v]{','.join(scene)}[scene];color=c=white:s=6x34:r=25:d={SECONDS * len(MOODS)}[head];"
             f"[scene][head]overlay=x='{bar_x}+{bar_w}*mod(t,{SECONDS})/{SECONDS}':y=638:shortest=1[v]")
 
 
-def video(number, folder, work):
+def video(number, folder, work, script):
     """El MP4 de una candidata: sus tres músicas seguidas sobre la guía."""
     texts = work / f"textos-{number}"
     texts.mkdir()
     font = subprocess.run(["fc-match", "-f", "%{file}", "Noto Sans"], capture_output=True, text=True, check=True).stdout
     graph = work / f"guia-{number}.txt"
-    graph.write_text(video_filter(number, font, texts), encoding="utf-8")
+    graph.write_text(video_filter(number, font, texts, script), encoding="utf-8")
     wavs = [folder / f"{mood}-{number}.wav" for mood in MOODS]
     inputs = [part for wav in wavs for part in ("-i", wav)]
     out = folder / "escucha" / f"candidatas-{number}.mp4"
@@ -337,10 +368,12 @@ def video(number, folder, work):
     return out
 
 
-def make(base, out, redo=False):
+def make(base, out, text=TEXT, redo=False):
     for candidate in CANDIDATES.values():
         check_music(candidate)
+    script = read_text(text)
     sonido.check_outside_repo(out)
+    check_listening(out)
     nothing = {"muestras": {}}
     bases.check_folder(out, nothing, redo, files())
     found = problems(base)
@@ -377,7 +410,7 @@ def make(base, out, redo=False):
                          "tiempos": "segundos desde el principio del WAV; salen de la partitura, y en las notas largas la duración es hasta que se apaga en el audio",
                          "notas": note_list(spec, perform(mood, spec), tails)}
                 (new / f"{name}.json").write_text(json.dumps(notes, ensure_ascii=False, indent=1) + "\n")
-                sources = sources_of(number, mood)
+                sources = sources_of(number, mood, catalogue)
                 everything.update(sources)
                 pieces[name] = {"sha256": hashlib.sha256(wav.read_bytes()).hexdigest(), "fuentes": sources, "composicion": procedencia.OWN}
                 measures[name] = {"que": spec["que"], "segundos": SECONDS, **final, **{k: v for k, v in got.items() if k != "colas"},
@@ -390,19 +423,24 @@ def make(base, out, redo=False):
                 "candidatas": {n: c["que"] for n, c in CANDIDATES.items()}, "dudosas": report["dudosas"], "muestras": measures}
         (new / "medidas.json").write_text(json.dumps(card, ensure_ascii=False, indent=1) + "\n")
         (new / "fuentes.json").write_text(json.dumps(delivery, ensure_ascii=False, indent=1) + "\n")
-        (new / "licencia.txt").write_text(licence(measures, catalogue), encoding="utf-8")
+        (new / "licencia.txt").write_text(licence(measures, everything, catalogue), encoding="utf-8")
         for number in CANDIDATES:
-            video(number, new, folder)
+            video(number, new, folder, script)
         new.chmod(0o755)
         bases.check_folder(out, nothing, redo, files())
+        check_listening(out)
         tribu.swap(new, out)
     return card
 
 
-def licence(measures, catalogue):
-    """El texto de licencia y crédito de cada música."""
-    lines = ["Música propia del taller, tocada con instrumentos grabados. Se puede publicar en redes y YouTube.",
-             "Bancos: VSCO 2 Community Edition (CC0 1.0, sin crédito obligatorio); Salamander Grand Piano (CC BY 3.0, con crédito).", "",
+def licence(measures, used, catalogue):
+    """El texto de licencia y crédito de cada música; `used`: los bancos que suenan en alguna."""
+    banks = []
+    for name, entry in catalogue["fuentes"].items():
+        if name in used:
+            credited = procedencia.CREDITED.get(entry["licencia"])
+            banks.append(f"{entry['nombre']} ({credited[0]}, con crédito)" if credited else f"{entry['nombre']} ({entry['licencia']}, sin crédito obligatorio)")
+    lines = ["Música propia del taller, tocada con instrumentos grabados. Se puede publicar en redes y YouTube.", f"Bancos: {'; '.join(banks)}.", "",
              "Crédito que hay que poner con cada una:"]
     lines += [f"- {name}: {one['creditos'] or 'no hace falta'}" for name, one in measures.items()]
     return "\n".join(lines) + "\n"
@@ -413,6 +451,7 @@ def main(argv=None):
     parser.add_argument("orden", choices=("comprobar", "hacer", "dentro"))
     parser.add_argument("--base", default=str(sonido.BASE))
     parser.add_argument("--salida")
+    parser.add_argument("--texto", default=str(TEXT))
     parser.add_argument("--trabajo")
     parser.add_argument("--rehacer", action="store_true", help="sustituye lo que ya haya en --salida")
     args = parser.parse_args(argv)
@@ -422,12 +461,13 @@ def main(argv=None):
     if args.orden == "comprobar":
         for candidate in CANDIDATES.values():
             check_music(candidate)
+        read_text(args.texto)
         found = problems(args.base)
         print("\n".join(found) or "Está todo: la música y los bancos.")
         return 1 if found else 0
     if not args.salida:
         parser.error("hacer necesita --salida")
-    card = make(args.base, args.salida, args.rehacer)
+    card = make(args.base, args.salida, args.texto, args.rehacer)
     print(json.dumps({n: {k: v for k, v in m.items() if k not in ("que", "creditos", "muestras_de_banco", "bandas")} for n, m in card["muestras"].items()},
                      ensure_ascii=False, indent=1))
     print("dudosas:", card["dudosas"])

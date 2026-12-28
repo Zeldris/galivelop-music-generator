@@ -264,8 +264,12 @@ gvrun hold cpu --app gvmg -- python3 prototipo/eco.py hacer --salida <carpeta de
 
 ```bash
 python3 prototipo/cambia.py comprobar
-gvrun hold cpu --app gvmg -- python3 prototipo/cambia.py hacer --salida <carpeta de fuera del repo> [--rehacer]
+podman run --rm --network none -v "$PWD":/repo:ro localhost/galivelop-muestreado:1 python3 -B -m unittest discover -s /repo/prototipo -p test_cambia.py -k Signal
+gvrun hold cpu --app gvmg -- python3 prototipo/cambia.py hacer --salida <carpeta de fuera del repo> [--texto <json>] [--rehacer]
 ```
+
+- Los rótulos y la frase de la guía no están en el repo: se leen de `~/.local/share/galivelop-audio/textos/P-bmtc0n.json` (o `--texto`).
+- Con `--rehacer` se niega si en `escucha/` hay algo que no sea `candidatas-<n>.mp4`.
 
 - Por música: WAV 48 kHz 24 bits, MP3 y un JSON con el mismo nombre (inicio, duración, altura y voz de cada nota); además `medidas.json`, `fuentes.json`,
   `licencia.txt` y `escucha/candidatas-1.mp4` y `-2.mp4` (las tres seguidas sobre una guía visual).
