@@ -21,4 +21,5 @@ Petición de `galivelop-video-generator`, aceptada por la persona el 2026-12-28 
      El Encargo y la entrega suben juntos, ya sellados (`test_encargo.py` lo exige, y su lista de ids hay que ampliarla).
      El Encargo es el de `entrada-1` con la pieza `faro-5`, 5 s y la marca `apoyo` en 3,315 ±0,485.
      La `entrega.json` se escribe al sellar, con `archivo` = `escuchas/marca/faro/faro-5.wav` y las fuentes `vsco2`, `vcsl`, `olas` y `gaviota`.
-4. [ ] Ficha de entrega y sello (hechos, «vale», sin tonalidad en el Encargo por Q-86); falta la entrega. Sello (`prototipo/sellar.py`) y `gvsd deliver`. Falta revisar el código antes de fusionar a la versión.
+4. [x] Sellada (`6d493b5`), sin tonalidad en el Encargo por Q-86, y **entregada** con `gvsd deliver` el 2026-12-28. Cierra el Origen.
+5. [ ] Revisar el código (`marca.py`) antes de fusionar a la versión.
