@@ -806,14 +806,18 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-90
 - Refs: GVMG-86
-- Status: open
+- Status: answered
 - Asked: 2026-12-28
 - Question: Las tres músicas (traviesa, inquietante, triste), ¿comparten una misma melodía corta, cambiando solo el carácter?
 - Recommendation: Sí: refuerza que la escena es la misma y solo cambia la música; el final de cada una es propio
+- Answer: sí
+- Answered: 2026-12-28
 
 ## Q-91
 - Refs: GVMG-86
-- Status: open
+- Status: answered
 - Asked: 2026-12-28
 - Question: Instrumentos: traviesa con piano de cola picado y contrabajo pellizcado; inquietante con una nota grave de contrabajo y chelo con arco y dos o tres notas sueltas de piano; triste con piano solo muy lento. ¿Vale así?
 - Recommendation: Sí; todo grabado y en registro medio o grave, sin marimba. El piano obliga a citar a su autor (CC BY 3.0) y se lo diremos
+- Answer: investiga qué se usa y decide, sin preguntarme
+- Answered: 2026-12-28
