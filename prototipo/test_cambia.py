@@ -46,6 +46,12 @@ class Music(unittest.TestCase):
             with self.subTest(why), self.assertRaisesRegex(ValueError, why):
                 cambia.check_music({**good, "triste": {**sad, "notas": {**sad["notas"], "melodia": changed}}})
 
+    def test_the_bass_fills_the_rest_under_the_line_in_the_first_playful_one(self):
+        """Con la nota corta, el comprobador oía un hueco de 0,55 s en el 5,06."""
+        played = [n for notes in cambia.score(cambia.CANDIDATES["1"]["traviesa"]).values() for n in notes]
+        held = max(at + length for _, at, length, _ in played if at < 5)
+        self.assertLess(min(at for _, at, _, _ in played if at >= 5) - held, .4)
+
     def test_it_is_played_where_it_is_written_and_always_the_same(self):
         for name, spec in every():
             mood = name[:-2]

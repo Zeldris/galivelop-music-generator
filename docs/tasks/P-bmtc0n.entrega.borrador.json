@@ -9,7 +9,7 @@
   "piezas": {
     "traviesa-1": {
       "archivo": "~/.local/share/galivelop-audio/escuchas/social-2027-01/solo-cambia-la-musica/traviesa-1.wav",
-      "sha256": "2960b695bdfdc91011c153026f5cfaa5874a5233fde7ce17d1e07c16e8cf1487",
+      "sha256": "b6078a30bc678b6f57a72c779075ce04c2b049966860af70c33c2c02a8efdf4c",
       "fuentes": [
         "vsco2"
       ],
@@ -21,7 +21,7 @@
         "canales": 2
       },
       "lufs": -20.1,
-      "pico_dbtp": -5.8,
+      "pico_dbtp": -5.6,
       "mp3": "~/.local/share/galivelop-audio/escuchas/social-2027-01/solo-cambia-la-musica/traviesa-1.mp3",
       "notas": "~/.local/share/galivelop-audio/escuchas/social-2027-01/solo-cambia-la-musica/traviesa-1.json"
     },

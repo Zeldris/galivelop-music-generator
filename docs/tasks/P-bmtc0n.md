@@ -6,7 +6,7 @@ Con ella van las notas con su tiempo (`P-qazc24`, GVMG-88) y los efectos de cart
 ## Pasos
 
 1. [x] Dirección musical: melodía corta común (Q-90: «si») e instrumentos decididos por el agente a partir de lo que se usa (Q-91: «investiga que se usa, no me preguntes a mi»).
-2. [ ] Candidatas, Escucha (dos vídeos como mucho, con guía visual) y entrega, con las notas de cada una. Candidatas hechas el 2026-12-28 (`prototipo/cambia.py`); la persona eligió la candidata 2 y, tras escuchar de nuevo, la **candidata 1** (2026-12-28). Encargo escrito (`encargos/P-bmtc0n.encargo.json`). Falta que `traviesa-1` salga «vale» (ver «Sello»), la `entrega.json` sellada y la entrega.
+2. [ ] Candidatas, Escucha (dos vídeos como mucho, con guía visual) y entrega, con las notas de cada una. Candidatas hechas el 2026-12-28 (`prototipo/cambia.py`); la persona eligió la candidata 2 y, tras escuchar de nuevo, la **candidata 1** (2026-12-28). Encargo escrito (`encargos/P-bmtc0n.encargo.json`). `traviesa-1` arreglada y las tres salen «vale» con el borrador. Falta la Escucha de `escucha/candidatas-1.mp4`, y después el Encargo y la `entrega.json` sellada en `encargos/`, y la entrega.
 3. [ ] Los dos efectos.
 
 ## Dirección (2026-12-28)
@@ -40,14 +40,14 @@ La persona escuchó los dos vídeos y elige la **candidata 2**, las tres música
 
 Sustituye a la anterior. La persona, literal: «nos quedamos con canditata 1, que has conseguido hacerlo mejor ahi». Son `traviesa-1`, `inquietante-1` y `triste-1`, sin tocar el audio.
 
-## Sello (2026-12-28): parado en `traviesa-1`
+## Sello (2026-12-28): sin sellar, falta la Escucha
 
 Criterio propio del Encargo, donde la Petición no da cifra: -20,1 LUFS ±0,3 («al mismo volumen»; es el margen de `cambia.py`), pico -1 dBTP, marca `entra` en el primer segundo y medio, `uso` `solo` (se entrega la música sola; la voz llega el 12 de enero, así que el sello no mira el sitio para la frase) y sin `coherencia` (tonalidad y melodía eran libres).
 
-- `inquietante-1` y `triste-1`: «vale».
-- `traviesa-1`: `hueco: 0.55 s sin nada que se oiga fuera de los silencios, en 5.06 s` (desde 0,5 s es hueco, en todas las familias). Es el silencio escrito entre dos notas del contrabajo, bajo la frase. Sin excepción ni `aceptado`: decide la sesión principal o la persona.
-- `inquietante-1` bajo la frase: 0,1 dB frente al resto por encima de 500 Hz (no se aparta; el arreglo de sitio se hizo solo en `inquietante-2`). El chelo llega a lo escrito: escrito hasta 7,35 s, se apaga en 7,78 s.
-- Check en rojo: `test_encargo.test_every_order_of_the_repo_is_valid` lleva la lista de Encargos del repo y le falta `P-bmtc0n` (`prototipo/test_encargo.py`, fuera de este encargo).
-- La `entrega.json` no está en git: con una pieza sin sello, `test_sellar.py` falla. Al resolverlo se rehace y se sellan las tres.
+- Las tres de la candidata 1: «vale» con el borrador, sin excepciones.
+- `traviesa-1` tenía un hueco de 0,55 s en 5,06 s (límite 0,5), el silencio escrito entre dos notas del contrabajo bajo la frase. La nota de contrabajo de 4,49 s pasa de 0,8 a 1,6 pulsos; las otras cinco músicas salen idénticas (misma huella).
+- La persona, literal (2026-12-28): «1.si 2. yo lo veo bien, pero sino pide que deje sitio». Sí a alargar la nota; `inquietante-1` se queda como está.
+- `inquietante-1` bajo la frase: 0,1 dB frente al resto por encima de 500 Hz (no se aparta; el arreglo de sitio se hizo solo en `inquietante-2`). **Al entregar, decir a `social-manage` que se puede dejar sitio si lo pide.** El chelo llega a lo escrito: escrito hasta 7,35 s, se apaga en 7,78 s.
+- **Falta la Escucha de `escucha/candidatas-1.mp4`**, regenerado con la nota larga. Lo que sonaba al elegir está en `solo-cambia-la-musica-elegida-20261228/`, junto a la carpeta.
 
-Borradores del Encargo y la entrega: `docs/tasks/P-bmtc0n.*.borrador.json`. Van a `encargos/` (y `P-bmtc0n` a la lista de `test_encargo.py`) cuando `traviesa-1` salga «vale»: hoy tiene un hueco de 0,55 s en 5,06 s (límite 0,5).
+Borradores del Encargo y la entrega: `docs/tasks/P-bmtc0n.*.borrador.json`. Tras la Escucha van a `encargos/` (y `P-bmtc0n` a la lista de `test_encargo.py`), y se sellan las tres.
