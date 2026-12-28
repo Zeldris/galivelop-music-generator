@@ -86,6 +86,19 @@ class Outputs(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "empieza tarde"):
             cambia.check_ending("x", {"final_db": -60, "primer_sonido_s": .9})
 
+    def test_a_music_that_covers_the_line_or_a_bow_that_dies_early_is_refused(self):
+        spec = cambia.CANDIDATES["2"]["inquietante"]
+        cambia.check_room("x", spec, {"bajo_la_frase_db": -4.5})
+        with self.assertRaisesRegex(SystemExit, "bajo la frase"):
+            cambia.check_room("x", spec, {"bajo_la_frase_db": -1.6})
+        cambia.check_held("x", spec, [("chelo", 0, 7.4)])
+        with self.assertRaisesRegex(SystemExit, "está escrita hasta 7.35"):
+            cambia.check_held("x", spec, [("chelo", 0, 6.7)])
+        treated = cambia.treatment(spec)
+        self.assertEqual(sorted(treated["levels"]), ["chelo", "piano", "roce"])
+        self.assertIn("loop_mode=loop_sustain", treated["regions"]["chelo"])
+        self.assertEqual(cambia.treatment(cambia.CANDIDATES["2"]["triste"]), {"regions": {}, "levels": {}})
+
     def test_the_guide_shows_each_label_in_its_turn_and_where_the_line_falls(self):
         texts = self.folder / "textos"
         texts.mkdir()

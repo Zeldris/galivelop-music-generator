@@ -73,5 +73,4 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - 0.2.0 (2026-12-27): antes de cerrarla, repasar las aprobadas con las comprobaciones de hoy. `P-afnkdj` y `P-ghffwg` salen «vale»; `P-h7jkhy` y `P-rcq2hn` faltan por pasar con `--huella-marcas` (y `--voz`, `--con-voz`).
 - GVMG-90 (Q-86, 2026-12-28): `coherencia.py` oye sol mayor (0,77) en `faro-5`, que está en do (0,65): no distingue una tonalidad de su quinta, y con las colas más largas que en `entrada-1` pasa del límite de 0,10. El Encargo de P-tdb30k no declara tonalidad.
 - GVMG-90 (revisión del 2026-12-28, observación): ningún test ejecuta `make("faro", ...)`: la clave `FAMILIES["faro"]`, la ficha y el montaje sobre vídeo solo se han probado en la pasada real.
-- GVMG-86 (`prototipo/cambia.py`, 2026-12-28): las inquietantes no se apartan bajo la frase (+0,1 y -1,6 dB por encima de 500 Hz), y el chelo de `inquietante-2` se apaga en 6,70 s. A arreglar tras la elección de la persona.
 - GVMG-90 (2026-12-28): `test_deliveries` y `test_every_order_of_the_repo_is_valid` llevan fijo cuántas entregas y qué Encargos hay: cada uno nuevo obliga a editarlos.

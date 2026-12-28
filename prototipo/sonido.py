@@ -326,8 +326,10 @@ def choose(found, note, layer, reach=None):
     return pool[:1] + [s for s in pool[1:2] if abs(s[0] - note) <= 5]
 
 
-def sfz(name, found, facts, notes, folder):
-    """SFZ con lo justo para las notas que se tocan. `facts`: {archivo: {cents, rms, cresta, offset}} medido en cada muestra."""
+def sfz(name, found, facts, notes, folder, extra=""):
+    """SFZ con lo justo para las notas que se tocan. `facts`: {archivo: {cents, rms, cresta, offset}} medido en cada muestra.
+
+    `extra`: opcodes que se añaden a cada región."""
     spec = INSTRUMENTS[name]
     layers = len(spec["capas"])
     edges = [0] + [round(40 + 60 * i / layers) for i in range(1, layers)] + [128]
@@ -340,7 +342,7 @@ def sfz(name, found, facts, notes, folder):
                 level = min(max(-24 - f["rms"] - 0.6 * (f["cresta"] - 13), -20), 45)   # iguala el nivel entre muestras; la fuerza la pone la interpretación
                 out.append(f"<region> key={note} pitch_keycenter={root} tune={-round(f['cents'])} volume={level:.1f} offset={f['offset']} "
                            f"lovel={edges[layer]} hivel={edges[layer + 1] - 1} seq_length={len(picks)} seq_position={turn} "
-                           f"sample={os.path.relpath(path, folder)}")
+                           f"{extra}sample={os.path.relpath(path, folder)}")
     return "\n".join(out) + "\n"
 
 
@@ -443,14 +445,16 @@ def floor_db(x):
     return round(float(20 * np.log10(min(levels) / np.sqrt(np.mean(x ** 2)))), 1)
 
 
-def mix_parts(base, work, name, parts, notes_of, hall, room_db, length, facts, used, loose, low=("bassus",), tail_s=1.6, measure_width=None, pad=False):
+def mix_parts(base, work, name, parts, notes_of, hall, room_db, length, facts, used, loose, low=("bassus",), tail_s=1.6, measure_width=None, pad=False, regions=None, levels=None):
     """La mezcla estéreo (pico 0,5) de unas partes: (voz, instrumento, dB, posición), con sus notas en `notes_of`, en el mismo orden.
 
     `low`: las voces graves, que quedan casi en el centro. `length`: segundos, con un fundido final de `tail_s`.
 
     `measure_width`: ver `width` en `measure_sample`. `pad`: si las notas acaban antes de `length`, se rellena con silencio (la sala sigue sonando) para
     que el fundido caiga donde se dice y no sobre el final de la mezcla; y cada parte se toca hasta que se apaga su última nota, no hasta que se
-    suelta. `facts` no mezcla niveles medidos con anchos distintos."""
+    suelta. `facts` no mezcla niveles medidos con anchos distintos.
+
+    Por voz: `regions`, opcodes de más para su SFZ; `levels`, [(segundo, dB)] que sube y baja su nivel, en línea recta entre puntos."""
     import numpy as np
     from scipy.signal import butter, fftconvolve, sosfilt
     mix = None
@@ -466,7 +470,7 @@ def mix_parts(base, work, name, parts, notes_of, hall, room_db, length, facts, u
                 raise ValueError(f"la toma ya está medida con otro ancho ({facts[str(path)].get('width')}) y ahora se pide {measure_width}: {path}")
             used.setdefault(instrument, set()).add(str(path.relative_to(base / "bancos")))
         stem = work / f"{name}-{n}"
-        stem.with_suffix(".sfz").write_text(sfz(instrument, found, facts, keys, work))
+        stem.with_suffix(".sfz").write_text(sfz(instrument, found, facts, keys, work, (regions or {}).get(voice, "")))
         stem.with_suffix(".mid").write_bytes(write_midi(notes))
         subprocess.run(["sfizz_render", "--sfz", f"{stem}.sfz", "--midi", f"{stem}.mid", "--wav", f"{stem}.wav", "-s", str(RATE), "-q", "10",
                         "-p", "128", *([] if pad else ["--use-eot"])], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -481,6 +485,9 @@ def mix_parts(base, work, name, parts, notes_of, hall, room_db, length, facts, u
         middle, side = x.mean(1), (x[:, 0] - x[:, 1]) / 2 * (0.35 if voice in low else WIDTH)
         angle = (pan + 1) * np.pi / 4
         x = np.stack([(middle + side) * np.cos(angle), (middle - side) * np.sin(angle)], 1) * 2 ** 0.5 * 10 ** (gain / 20)
+        if voice in (levels or {}):
+            at, db = zip(*levels[voice])
+            x = x * 10 ** (np.interp(np.arange(len(x)) / RATE, at, db) / 20)[:, None]
         loose[f"{name} {voice} {instrument}"] = {"bandas": shares(x, RATE), "pico_de_sfizz": round(20 * np.log10(peak_in), 1),
                                                  "rms": round(float(10 * np.log10(np.mean(x ** 2))), 1), "pico": round(float(20 * np.log10(np.abs(x).max())), 1),
                                                  "pico_en": round(float(np.abs(x).max(1).argmax() / RATE), 2)}

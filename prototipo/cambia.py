@@ -5,9 +5,10 @@
   python3 cambia.py hacer --salida <carpeta> [--texto <json>] [--base <carpeta>] [--rehacer]
 
 Elige la persona tras la Escucha. Dos candidatas; en cada una, una melodía corta común que cambia de carácter: traviesa (pizzicato y fagot picado),
-inquietante (contrabajo y chelos con arco que no resuelven, con un semitono de roce, y unas notas de piano) y triste (piano solo). Las tres duran lo mismo,
-van al mismo volumen y acaban solas, sin fundido. La frase cae en el segundo 3,4: ahí las traviesas y las tristes se apartan; las inquietantes, un pedal
-sostenido, no (`docs/records/pending.md`). Sin voz, batería, efectos ni limitador. Los textos de la guía no están en el repo, que es público: se leen de
+inquietante (contrabajo y chelos
+con arco que no resuelven, con un semitono de roce, y unas notas de piano) y triste (piano solo). Las tres duran lo mismo,
+van al mismo volumen y acaban solas, sin fundido. La frase cae en el segundo 3,4: ahí las traviesas y las tristes se apartan; en la inquietante de la
+candidata elegida (la 2), un pedal sostenido, bajan sus voces agudas (`hueco`). Sin voz, batería, efectos ni limitador. Los textos de la guía no están en el repo, que es público: se leen de
 `--texto`, {"rotulos": {"traviesa": …, "inquietante": …, "triste": …}, "frase": …}.
 `--salida` va fuera del repo y se sustituye entera. Instrumentos y mezcla: `sonido.py`; dirección: `docs/tasks/P-bmtc0n.md`.
 """
@@ -39,6 +40,8 @@ LONG_S = 1.8                    # desde esta duración escrita, la cola de la no
 TAIL_DB = -40                   # y acaba donde cae esto por debajo de su máximo
 QUIET_END_DB = -35              # los últimos 50 ms, frente al máximo: si no, es un corte
 ROOM_DB = -16
+UNDER_DB = -4.0                 # lo que tiene que caer bajo la frase, por encima de 500 Hz, una música con `hueco`
+HELD_S = 0.1                    # una nota de arco no se apaga antes de lo escrito por más de esto
 MOODS = ("traviesa", "inquietante", "triste")
 TEXT = Path.home() / ".local/share/galivelop-audio/textos/P-bmtc0n.json"       # rótulos y frase del guion: fuera del repo
 
@@ -114,6 +117,10 @@ CANDIDATES = {
             "bpm": 60, "canta": "piano", "larga": "bajo",
             "partes": (("bajo", "contrabajo con arco", 0, 0.0), ("chelo", "chelos", -5, -0.3), ("roce", "chelos", -7, 0.3), ("piano", "piano", -2, 0.05)),
             "que": "Se queda en la nota de la: contrabajo y chelos con un si bemol que la roza; tres notas de piano y una cuarta que no llega a casa",
+            # Sitio para la frase sin tocar las notas: bajan estas voces (el contrabajo, el pedal, no).
+            "hueco": {"db": -3.5, "voces": ("chelo", "roce", "piano")},
+            # La toma del chelo, subida dos semitonos, se acaba antes que la nota: se repite su tramo sostenido (inicio, fin y fundido, en segundos de la toma).
+            "bucle": {"chelo": (3.0, 6.0, 0.5)},
             "notas": {
                 "bajo": [(33, 0, 7.3, 64)],
                 "chelo": [(45, 0, 7.3, 52)],
@@ -193,6 +200,30 @@ def perform(mood, spec, seed=sonido.SEED):
     return out
 
 
+def treatment(spec):
+    """Lo que `sonido.mix_parts` cambia en las voces de esta música: el bucle de una toma corta y la bajada bajo la frase."""
+    regions = {voice: f"loop_mode=loop_sustain loop_start={round(a * 44100)} loop_end={round(b * 44100)} loop_crossfade={fade} "
+               for voice, (a, b, fade) in spec.get("bucle", {}).items()}          # las tomas del banco van a 44,1 kHz
+    gap = spec.get("hueco", {"voces": (), "db": 0})
+    # Vuelve antes de la nota de piano del 6,4.
+    points = [(VOICE[0] - 0.3, 0), (VOICE[0], gap["db"]), (VOICE[1], gap["db"]), (VOICE[1] + 0.2, 0)]
+    return {"regions": regions, "levels": dict.fromkeys(gap["voces"], points)}
+
+
+def check_room(name, spec, measured):
+    if "hueco" in spec and measured["bajo_la_frase_db"] > UNDER_DB:
+        raise SystemExit(f"{name}: bajo la frase solo cae {measured['bajo_la_frase_db']} dB; tiene que caer {-UNDER_DB} o más")
+
+
+def check_held(name, spec, tails):
+    """`tails`: [(voz, i, segundo en que se apaga)] de las notas largas."""
+    instruments = {voice: instrument for voice, instrument, *_ in spec["partes"]}
+    for voice, i, end in tails:
+        _, at, length, _ = score(spec)[voice][i]
+        if instruments[voice] in BOWED and end < at + length - HELD_S:
+            raise SystemExit(f"{name}: la nota de {voice} se apaga en {end} s y está escrita hasta {at + length:.2f} s")
+
+
 def note_list(spec, played, tails):
     """Las notas de un WAV, sacadas de la partitura; `tails`: {(voz, i): segundo en que se apaga de verdad} de las largas."""
     out = []
@@ -252,7 +283,7 @@ def inside(base, folder):
             spec, used, loose = CANDIDATES[number][mood], {}, {}
             played = perform(mood, spec)
             mix = sonido.mix_parts(base, folder, name, spec["partes"], [played[p[0]] for p in spec["partes"]], hall, ROOM_DB, SECONDS, facts, used, loose,
-                                   low=("bajo",), tail_s=CLICK_S, measure_width=sonido.WIDTH, pad=True)
+                                   low=("bajo",), tail_s=CLICK_S, measure_width=sonido.WIDTH, pad=True, **treatment(spec))
             wavfile.write(folder / f"{name}.f64.wav", RATE, mix)
             tails = []
             written = score(spec)
@@ -260,7 +291,8 @@ def inside(base, folder):
                 for i, note in enumerate(written[voice]):
                     if note[2] >= LONG_S:
                         alone = sonido.mix_parts(base, folder, f"{name}-{voice}-{i}", [(voice, instrument, gain, pan)], [[played[voice][i]]], hall, ROOM_DB,
-                                                 SECONDS, facts, {}, {}, low=("bajo",), tail_s=CLICK_S, measure_width=sonido.WIDTH, pad=True)
+                                                 SECONDS, facts, {}, {}, low=("bajo",), tail_s=CLICK_S, measure_width=sonido.WIDTH, pad=True,
+                                                 **treatment(spec))
                         tails.append((voice, i, round(last_sound(alone, TAIL_DB), 3)))
             end = mix[-round(0.05 * RATE):]
             peak = np.abs(mix).max()
@@ -388,8 +420,11 @@ def make(base, out, text=TEXT, redo=False):
                         f"{Path(__file__).resolve().parent}:/p:ro", sonido.IMAGE, "python3", "-I", "/p/cambia.py", "dentro", "--base", str(base),
                         "--trabajo", str(folder)], check=True)
         report = json.loads((folder / "medidas.json").read_text())
-        for name, *_ in names():
-            check_ending(name, report["muestras"][name])
+        for name, number, mood in names():
+            got = report["muestras"][name]
+            check_ending(name, got)
+            check_room(name, CANDIDATES[number][mood], got)
+            check_held(name, CANDIDATES[number][mood], got["colas"])
         # El mismo volumen para las seis: el que quepa en la de picos más altos, sin limitador.
         target, gains = sonido.shared_gain({name: sonido.loudness(folder / f"{name}.f64.wav") for name, *_ in names()})
         pieces, measures, everything = {}, {}, set()

@@ -275,5 +275,5 @@ gvrun hold cpu --app gvmg -- python3 prototipo/cambia.py hacer --salida <carpeta
   `licencia.txt` y `escucha/candidatas-1.mp4` y `-2.mp4` (las tres seguidas sobre una guía visual).
 - Los tiempos del JSON salen de la partitura; la duración de las notas de 1,8 s o más, de tocarlas solas y ver dónde se apagan.
 - La frase hablada cae en `VOICE` (3,4 a 6,2 s), provisional hasta que se mida la voz.
-- Se para si algo suena pasados los 7,5 s en la partitura, si bajo la frase hay más de la mitad de notas que antes, si no se apaga solo al final, o si las seis
+- Se para si algo suena pasados los 7,5 s en la partitura, si bajo la frase hay más de la mitad de notas que antes, si no se apaga solo al final, si una nota de arco se apaga antes de lo escrito, si una música con `hueco` no cae 4 dB bajo la frase, o si las seis
   no quedan a menos de 0,3 LU del mismo volumen.

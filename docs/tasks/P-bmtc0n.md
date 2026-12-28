@@ -6,7 +6,7 @@ Con ella van las notas con su tiempo (`P-qazc24`, GVMG-88) y los efectos de cart
 ## Pasos
 
 1. [x] Dirección musical: melodía corta común (Q-90: «si») e instrumentos decididos por el agente a partir de lo que se usa (Q-91: «investiga que se usa, no me preguntes a mi»).
-2. [ ] Candidatas, Escucha (dos vídeos como mucho, con guía visual) y entrega, con las notas de cada una. Candidatas hechas el 2026-12-28 (`prototipo/cambia.py`); faltan la Escucha de la persona, el sello y la entrega.
+2. [ ] Candidatas, Escucha (dos vídeos como mucho, con guía visual) y entrega, con las notas de cada una. Candidatas hechas el 2026-12-28 (`prototipo/cambia.py`); la persona elige la candidata 2 (2026-12-28). Faltan la nueva Escucha de `candidatas-2.mp4` (inquietante arreglada), el Encargo, el sello y la entrega.
 3. [ ] Los dos efectos.
 
 ## Dirección (2026-12-28)
@@ -31,3 +31,7 @@ En `~/.local/share/galivelop-audio/escuchas/social-2027-01/solo-cambia-la-musica
 | Triste | piano con acordes en la izquierda; 54 | piano con notas sueltas en la izquierda; 50 |
 
 Sin comprobar: nadie las ha escuchado, y la frase (3,4 a 6,2 s) es provisional hasta que se mida la voz. Dos muestras de banco (contrabajo en pizzicato, la1) salen con la afinación dudosa en la medida (`medidas.json`, `dudosas`).
+
+## Elección (2026-12-28)
+
+La persona escuchó los dos vídeos y elige la **candidata 2**, las tres músicas. Arreglado después, sin cambiar notas: en `inquietante-2`, chelos, roce y piano bajan 3,5 dB bajo la frase (el contrabajo no) y el chelo se sostiene hasta lo escrito (su toma se repite en el tramo sostenido). Traviesa y triste, idénticas. Lo que sonaba al aprobar está en `solo-cambia-la-musica-aprobada-20261228/`, junto a la carpeta.
