@@ -978,3 +978,4 @@
 {"agent":"main","branch":"claude/tras-GVMG-90","cacheRead":195504,"cacheWrite":1492,"date":"2026-12-28","input":6,"model":"claude-sonnet-5-6","output":202,"recorded":"2026-12-28T10:51:15Z","refs":["GVMG-86"],"session":"a54ee988"}
 {"agent":"gw-worker","branch":"claude/tras-GVMG-90","cacheRead":101318,"cacheWrite":101425,"date":"2026-12-28","input":8,"model":"claude-sonnet-5-6","output":1172,"recorded":"2026-12-28T10:58:40Z","refs":["GVMG-86"],"session":"a54ee988"}
 {"agent":"main","branch":"claude/tras-GVMG-90","cacheRead":98726,"cacheWrite":175,"date":"2026-12-28","input":2,"model":"claude-sonnet-5-6","output":135,"recorded":"2026-12-28T10:58:40Z","refs":["GVMG-86"],"session":"a54ee988"}
+{"agent":"main","branch":"claude/tras-GVMG-90","cacheRead":518709,"cacheWrite":13271,"date":"2026-12-28","input":12,"model":"claude-sonnet-5-6","output":2704,"recorded":"2026-12-28T11:43:37Z","refs":["GVMG-86"],"session":"a54ee988"}
