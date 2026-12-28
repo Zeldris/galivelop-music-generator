@@ -7,7 +7,7 @@ músicas de [P-bmtc0n](P-bmtc0n.md).
 
 1. [x] Dos candidatas de cada efecto, con grabaciones reales CC0 (`prototipo/efectos.py`, 2026-12-28).
 2. [x] Escucha de la persona (2026-12-28): «nos quedamos la 1», es decir, `roce-1` y `encaje-1`.
-3. [ ] Con lo elegido: Encargo, sello y entrega (WAV de cada efecto, con su fuente y licencia). **Parado**: el comprobador no da «vale» (abajo).
+3. [ ] Con lo elegido: Encargo, sello y entrega (WAV de cada efecto, con su fuente y licencia). Encargo y sello, hechos (2026-12-29); falta `gvsd deliver`.
 
 ## Fuentes (2026-12-28)
 
@@ -49,3 +49,15 @@ Con un Encargo de prueba sin subir (familia `foley`, sin calibrar; `solo`, `cola
   comprobador no puede dar «vale» a este efecto, diga lo que diga el Encargo.
 
 Sin Encargo, sello ni entrega hasta decidir cómo se comprueban las piezas de menos de 0,4 s.
+
+Decidido por la persona (2026-12-29, «si»): el comprobador mide las piezas de menos de 0,4 s, cuando no se piden LUFS, con el nivel del tramo
+de 50 ms más fuerte (como `efectos.py`), y el Encargo de `roce-1` declara `final` `corte`. El audio no se ha tocado.
+
+## Encargo y sello (2026-12-29)
+
+`encargos/P-xdmjw5.encargo.json` y `.entrega.json`; las dos, «vale» y selladas. Familia `foley`, sin calibrar (umbrales comunes); pico -9 dBTP.
+
+| Pieza | Duración | `final` | Pico | Tramo de 50 ms | sha256 |
+|---|---|---|---|---|---|
+| `roce-1` | 0,86 s | corte | -14,3 dBTP | -31 dBFS | `24c6d24f58bf3e8e1e467874b2c5a40eb6ca98717e33eecac6d73e6b53a26f36` |
+| `encaje-1` | 0,25 s | cola | -11,6 dBTP | -24 dBFS | `9db8508f2d9b0b8f41c99fe358634b59ad7b98393fa59b9ce0d2ebe0197d4a63` |
