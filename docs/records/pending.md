@@ -74,4 +74,3 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVMG-90 (Q-86, 2026-12-28): `coherencia.py` oye sol mayor (0,77) en `faro-5`, que está en do (0,65): no distingue una tonalidad de su quinta, y con las colas más largas que en `entrada-1` pasa del límite de 0,10. El Encargo de P-tdb30k no declara tonalidad.
 - GVMG-90 (revisión del 2026-12-28, observación): ningún test ejecuta `make("faro", ...)`: la clave `FAMILIES["faro"]`, la ficha y el montaje sobre vídeo solo se han probado en la pasada real.
 - GVMG-90 (2026-12-28): `test_deliveries` y `test_every_order_of_the_repo_is_valid` llevan fijo cuántas entregas y qué Encargos hay: cada uno nuevo obliga a editarlos.
-- Sonido de marca, cierres (2026-12-28): rehechos como continuación de la entrada, en `escuchas/marca/cierre-2/` (paso 8 de `docs/tasks/P-afnkdj.md`). Aprobados (2026-12-28); falta el comprobador y el Aviso al Origen.
