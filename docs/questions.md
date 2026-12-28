@@ -821,3 +821,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí; todo grabado y en registro medio o grave, sin marimba. El piano obliga a citar a su autor (CC BY 3.0) y se lo diremos
 - Answer: investiga qué se usa y decide, sin preguntarme
 - Answered: 2026-12-28
+
+## Q-92
+- Refs: GVMG-86
+- Status: open
+- Asked: 2026-12-28
+- Question: ¿Reescribo el historial para quitar de 249bf20 la frase del guion del vídeo? Hay que decidirlo antes del PR a version/0.2.0
+- Recommendation: No reescribir: es una frase corta, ya se quitó de los archivos y la rama ya está subida al repo público (puede estar cacheada); reescribir pide un push forzado
