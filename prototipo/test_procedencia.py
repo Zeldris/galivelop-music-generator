@@ -542,7 +542,7 @@ class Repository(unittest.TestCase):
 
     def test_deliveries(self):
         paths = sorted(encargo.FOLDER.glob("*.entrega.json"))
-        self.assertEqual(len(paths), 5)
+        self.assertEqual(len(paths), 6)
         for path in paths:
             data = procedencia.read_json(path, "entrega")
             self.assertEqual(procedencia.delivery_problems(data, self.catalogue)[0], [], path.name)
