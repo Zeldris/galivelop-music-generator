@@ -83,3 +83,4 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVMG-8 (revisión del 2026-12-29, leve): `entera.py` reutiliza `marcha.check_folder`, y con algo ajeno en `--salida` el error nombra `marcha.py`.
 - GVMG-91 (revisión del 2026-12-29, leve): `test_gorhorn.py` no caza que el vídeo se recodifique (el de prueba sale idéntico), que `ambient()` pierda el fundido, los segundos del trueno y las plumas que `fill` pasa a `mix`, la segunda `check_folder` ni el `clean()` de los efectos.
 - GVMG-91 (revisión del 2026-12-29, leve): `gorhorn.py --rehacer` toma por suya una carpeta que solo tenga `medidas.json` o `fuentes.json`; que mire lo que dicen, como `efectos.py`.
+- GVMG-91 (revisión del 2026-12-29, leve): `test_gorhorn.py` no comprueba el silbido de `gust()` (que esté, su máximo, sus dB) ni los tramos de `cuts()`, que `swell()` suba en rampa y no a saltos, ni con qué capas se monta la curva de viento.

@@ -414,7 +414,7 @@ class Make(unittest.TestCase):
         self.assertEqual(len(final), 2)
         for layers in final:
             self.assertEqual([wav.stem.removeprefix("tambores-") for wav, *_ in layers][1:],
-                             ["ambiente-viento", "rafaga-suave", "rafaga-arena", "trueno-lejano", "plumas"])
+                             ["ambiente-viento", "rafaga-suave", "rafaga-arena", "trueno-lejano"])
             self.assertEqual(layers[1][1], gorhorn.swell(gorhorn.WIND_DB))
         self.assertNotIn("cuero-tension", delivery["piezas"]["mezcla-latido"]["fuentes"])
 

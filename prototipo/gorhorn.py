@@ -74,7 +74,7 @@ DRUMS_FROM_S = 12.47                  # compás 6 (12,5 s), con sitio para el go
 MIX_IN_S, MIX_OUT_S = 0.02, 0.6
 WIND_DB = -6.0                        # lo que se baja la pista del viento en calma
 AIR_FROM_S = 5.5                      # el segundo de la vuelta del viento desde el que se lee
-MIX_EFFECTS = (("trueno-lejano", 0.6, -7.0), ("plumas", 1.15, -19.0))     # (efecto, segundo, dB); el cuero queda como pista suelta
+MIX_EFFECTS = (("trueno-lejano", 0.6, -7.0),)     # (efecto, segundo, dB); cuero y plumas son roces: solo como pistas sueltas
 # (soplido, segundo de su máximo, dB, dB que sube el fondo con él)
 MIX_GUSTS = (("rafaga-suave", 2.5, -3.0, 3.0), ("rafaga-arena", 5.2, 1.0, 4.0))
 FPS = 30
@@ -212,8 +212,8 @@ def crossfaded(x, size):
 
 
 def ambient(x):
-    """El viento en bucle, con su ondulación y hueco para la voz; `x` empieza `PRE_S` antes del tramo. Por debajo de 150 Hz va en mono."""
-    x = narrow_below(filtered(x, 90, 4500, ((2200, -4.0, 0.8),)), 150)[round(PRE_S * RATE):]
+    """El viento en bucle, con su ondulación, hueco para la voz y el ulular (1050 Hz) rebajado para que no parezca un pitido; `x` empieza `PRE_S` antes del tramo. Por debajo de 150 Hz va en mono."""
+    x = narrow_below(filtered(x, 90, 4500, ((2200, -4.0, 0.8), (1050, -5.0, 1.0))), 150)[round(PRE_S * RATE):]
     return crossfaded(x[:SIZE + round(XFADE_S * RATE)], SIZE)
 
 
@@ -571,7 +571,7 @@ def fill(work, new, catalogue, video):
 
 
 def wind_curve(work, air, gusts, entries):
-    """(lo que se le da al equipo de vídeo, lo medido de cada soplido), con el viento de la mezcla sin tambores, trueno ni plumas."""
+    """(lo que se le da al equipo de vídeo, lo medido de cada soplido), con el viento de la mezcla sin tambores ni trueno."""
     def alone(layers):
         mix(layers, work / "viento.wav")
         return efectos.samples(work / "viento.wav")

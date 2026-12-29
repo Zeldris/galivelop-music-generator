@@ -17,7 +17,7 @@ Petición de `galivelop-video-generator`, GVMG-91. Texto completo: `gvsd show P-
   cuero encima, entre 3,5 y 6,5 s; los dos son roces largos.
 - El viento es estático y la animación también: si suena un soplido, tiene que notarse en la tormenta. Sonido y animación, coordinados; el orden lo deja a nuestra elección.
 - Decidido: primero el sonido, con soplidos en segundos fijos (provisional: uno suave con el máximo en 2,5 s; uno grande de 3,6 a 7,2 s con el máximo en 5,2 s). Con su visto,
-  a `galivelop-video-generator` por el hilo: el WAV y un JSON con la fuerza del viento por fotograma. El cuero sale de la mezcla (como pista suelta, un crujido corto) y las plumas bajan.
+  a `galivelop-video-generator` por el hilo: el WAV y un JSON con la fuerza del viento por fotograma. El cuero sale de la mezcla (como pista suelta, un crujido corto) y las plumas también: son otro roce y entraban de golpe.
 
 ## Dirección (tambores)
 
@@ -34,11 +34,11 @@ por minuto y 32 pulsos (20 s). Tambores grabados de `tribu.py` (VSCO 2 CE y VCSL
 Grabaciones CC0 de `fuentes.json`, con la huella comprobada. Tramos, máximos y filtros, en `AMBIENT`, `GUSTS` y `EFFECTS` de `gorhorn.py`. Rehecho tras la primera
 escucha (2026-12-29).
 
-- `ambiente-viento`: `viento-ulula`, en bucle de 20 s con fundido de 4 s y su ondulación natural; paso alto en 90 Hz, bajo en 4,5 kHz, -4 dB en 2,2 kHz, mono por
-  debajo de 150 Hz y -28 LUFS. El ulular se mueve entre 960 y 1260 Hz, en la zona de la voz.
+- `ambiente-viento`: `viento-ulula`, en bucle de 20 s con fundido de 4 s y su ondulación natural; paso alto en 90 Hz, bajo en 4,5 kHz, -4 dB en 2,2 kHz, -5 dB en 1050 Hz, mono por
+  debajo de 150 Hz y -28 LUFS. El ulular se mueve entre 960 y 1260 Hz, en la zona de la voz; por eso se rebaja, y para que no parezca un pitido.
 - `rafaga-suave` (2,3 s) y `rafaga-arena` (3,6 s): cuerpo de `soplido-grave` (dos tramos distintos) y silbido de `soplido-silbido` a -12 y -10 dB, con los máximos
   medidos a la vez; entran por la izquierda y acaban en el centro.
-- `plumas`, `cuero` (crujido de 0,6 s, solo como pista suelta) y `trueno-lejano`.
+- `plumas` y `cuero` (crujido de 0,6 s), solo como pistas sueltas, y `trueno-lejano`.
 
 ## Mezcla de 9 s
 
@@ -50,9 +50,8 @@ debajo de su pista, sube 3 y 4 dB con los soplidos. La entrada de cada soplido s
 | `rafaga-suave` | 1,5 / 2,5 / 3,8 | -3 dB | 4,8 dB |
 | `rafaga-arena` | 3,6 / 5,2 / 7,2 | +1 dB | 10,2 dB |
 | trueno | 0,6 | -7 dB | |
-| plumas | 1,15 | -19 dB | |
 
-`pistas/viento-por-fotograma.json` es para el equipo de vídeo: `fps` 30, 270 valores de 0 a 1 (fuerza del fondo más los soplidos, sin tambores, trueno ni plumas,
+`pistas/viento-por-fotograma.json` es para el equipo de vídeo: `fps` 30, 270 valores de 0 a 1 (fuerza del fondo más los soplidos, sin tambores ni trueno,
 en ventanas de 0,4 s) y los segundos de cada soplido. La curva marca 0,72 en 2,5 s y 1,0 en 5,2 s; en calma, alrededor de 0,2.
 
 ## Candidatas (2026-12-29)
