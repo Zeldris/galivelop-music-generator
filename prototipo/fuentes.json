@@ -167,37 +167,37 @@
       "licencia_en": "https://freesound.org/people/WhiteFire43/sounds/641391/",
       "comprobada": "2026-12-28"
     },
-    "viento-desierto": {
+    "viento-ulula": {
       "tipo": "grabacion",
-      "nombre": "Wind in the Mexican Desert",
-      "autor": "Sassaby",
-      "url": "https://freesound.org/people/Sassaby/sounds/827840/",
-      "archivo": "ambiente/freesound_827840.mp3",
-      "sha256": "cc3042229e7fb32afbbb92c1ed7915f8ac7864c0d5727a9f0ede199d186f922c",
+      "nombre": "wind_howl2_stereo.wav",
+      "autor": "swiftoid",
+      "url": "https://freesound.org/people/swiftoid/sounds/117611/",
+      "archivo": "ambiente/freesound_117611.mp3",
+      "sha256": "171cd2bd2352ece87563a0c9b61bd6abd08eff66e9787324d53f29ff6830c360",
       "licencia": "CC0-1.0",
-      "licencia_en": "https://freesound.org/people/Sassaby/sounds/827840/",
+      "licencia_en": "https://freesound.org/people/swiftoid/sounds/117611/",
       "comprobada": "2026-12-29"
     },
-    "viento-llano": {
+    "soplido-grave": {
       "tipo": "grabacion",
-      "nombre": "swirling winter wind gusty grains sand.flac",
-      "autor": "kyles",
-      "url": "https://freesound.org/people/kyles/sounds/454213/",
-      "archivo": "ambiente/freesound_454213.mp3",
-      "sha256": "09aa04f7ef3b9a4479a01145e193df17c23d04510f1c6095e89fee011414ed50",
+      "nombre": "Storm_Boelo_Heavy_Wind_Gusts_3",
+      "autor": "SignatureSoundsOrg",
+      "url": "https://freesound.org/people/SignatureSoundsOrg/sounds/876000/",
+      "archivo": "efectos/freesound_876000.mp3",
+      "sha256": "568fcadaec0770c99e247f36476c71fcb08073081d51b1df473cb62d01ef1890",
       "licencia": "CC0-1.0",
-      "licencia_en": "https://freesound.org/people/kyles/sounds/454213/",
+      "licencia_en": "https://freesound.org/people/SignatureSoundsOrg/sounds/876000/",
       "comprobada": "2026-12-29"
     },
-    "rafaga-duna": {
+    "soplido-silbido": {
       "tipo": "grabacion",
-      "nombre": "Desert sand - Dune atmosphere",
-      "autor": "Vrymaa",
-      "url": "https://freesound.org/people/Vrymaa/sounds/825860/",
-      "archivo": "efectos/freesound_825860.mp3",
-      "sha256": "077abd6e63e97c67245b2bd2ed622d8691c70029feb353859c6a4d8ed855d915",
+      "nombre": "Storm_Boelo_Heavy_Wind_Gusts_Whistling_5",
+      "autor": "SignatureSoundsOrg",
+      "url": "https://freesound.org/people/SignatureSoundsOrg/sounds/875997/",
+      "archivo": "efectos/freesound_875997.mp3",
+      "sha256": "ab0c734910c64f6463f53241e9871e1989bcf48a3fbd203cf9b9898de3fc5239",
       "licencia": "CC0-1.0",
-      "licencia_en": "https://freesound.org/people/Vrymaa/sounds/825860/",
+      "licencia_en": "https://freesound.org/people/SignatureSoundsOrg/sounds/875997/",
       "comprobada": "2026-12-29"
     },
     "pluma-roce": {

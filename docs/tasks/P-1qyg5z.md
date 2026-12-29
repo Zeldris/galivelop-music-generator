@@ -31,46 +31,53 @@ por minuto y 32 pulsos (20 s). Tambores grabados de `tribu.py` (VSCO 2 CE y VCSL
 
 ## Viento y efectos
 
-Grabaciones CC0 de `fuentes.json`, con la huella comprobada. Tramos y filtros, en `EFFECTS` y `AMBIENT` de `gorhorn.py`.
+Grabaciones CC0 de `fuentes.json`, con la huella comprobada. Tramos, máximos y filtros, en `AMBIENT`, `GUSTS` y `EFFECTS` de `gorhorn.py`. Rehecho tras la primera
+escucha (2026-12-29).
 
-- `ambiente-viento`: `viento-desierto`, segundos 10-34, en bucle de 20 s con fundido de potencia constante de 4 s. Se igualan las subidas lentas, se corta en 45 Hz y 4,5 kHz,
-  se baja 4 dB en 2,2 kHz (hueco para la voz), va en mono por debajo de 150 Hz y se sube a -28 LUFS. Lo que queda por encima de 4 kHz es soplido constante de la
-  grabación (no sigue al viento), unos 30 dB bajo el cuerpo; no sobresale ningún tono (2,4 dB como mucho sobre su entorno). Sin trueno. No hizo falta `viento-llano`.
-- `rafaga-arena` (`rafaga-duna` con `viento-llano` a -14 dB, 4 s), `plumas` (`pluma-roce`, 1,9 s), `cuero` (`cuero-tension`, 3,3 s), `trueno-lejano` (16 s, sin nada sobre 450 Hz).
+- `ambiente-viento`: `viento-ulula`, en bucle de 20 s con fundido de 4 s y su ondulación natural; paso alto en 90 Hz, bajo en 4,5 kHz, -4 dB en 2,2 kHz, mono por
+  debajo de 150 Hz y -28 LUFS. El ulular se mueve entre 960 y 1260 Hz, en la zona de la voz.
+- `rafaga-suave` (2,3 s) y `rafaga-arena` (3,6 s): cuerpo de `soplido-grave` (dos tramos distintos) y silbido de `soplido-silbido` a -12 y -10 dB, con los máximos
+  medidos a la vez; entran por la izquierda y acaban en el centro.
+- `plumas`, `cuero` (crujido de 0,6 s, solo como pista suelta) y `trueno-lejano`.
 
 ## Mezcla de 9 s
 
-Los tambores se leen desde el segundo 12,47 del bucle (compás 6; 30 ms antes, para no cortar el primer golpe), así que los tres golpes lejanos caen en 5,7-6,9 s y la
-vuelta en 7,5 s. El viento, 3 dB por debajo de su pista. Los segundos de los efectos salen de mirar la imagen (diferencia entre fotogramas por zonas):
+Los tambores se leen desde el segundo 12,47 del bucle, así que los tres golpes lejanos caen en 5,7-6,9 s. El fondo, desde el segundo 5,5 de su vuelta, 6 dB por
+debajo de su pista, sube 3 y 4 dB con los soplidos. La entrada de cada soplido sale del máximo medido en su pista. Una sola ganancia para las dos mezclas.
 
-| Segundo | Efecto | Por qué |
-|---|---|---|
-| 0,6 | trueno (-7 dB) | la nube de arriba a la izquierda se mueve al empezar, y queda lejos de los golpes y de la ráfaga |
-| 1,15 | plumas (-13 dB) | lo más fuerte del roce llega 1,1 s después de entrar: cae en 2,1-2,4 s, cuando más se mueven pelo y plumas |
-| 3,2 | ráfaga (-6 dB) | su cresta cae hacia 5,6 s, cuando el banco de polvo cruza la llanura y sube al pie de la roca (5,0-6,2 s) |
-| 3,4 | cuero (-10 dB) | el pie y sus correas se mueven hacia 3,6 s |
+| Soplido o efecto | Segundos (entra, máximo, acaba) | Nivel | Sobre el fondo en su máximo |
+|---|---|---|---|
+| `rafaga-suave` | 1,5 / 2,5 / 3,8 | -3 dB | 4,8 dB |
+| `rafaga-arena` | 3,6 / 5,2 / 7,2 | +1 dB | 10,2 dB |
+| trueno | 0,6 | -7 dB | |
+| plumas | 1,15 | -19 dB | |
+
+`pistas/viento-por-fotograma.json` es para el equipo de vídeo: `fps` 30, 270 valores de 0 a 1 (fuerza del fondo más los soplidos, sin tambores, trueno ni plumas,
+en ventanas de 0,4 s) y los segundos de cada soplido. La curva marca 0,72 en 2,5 s y 1,0 en 5,2 s; en calma, alrededor de 0,2.
 
 ## Candidatas (2026-12-29)
 
 En `~/.local/share/galivelop-audio/escuchas/gorhorn/`: en la raíz, `1-latido.mp4` y `2-hoguera.mp4` (el vídeo copiado sin recodificar, AAC a 320k); en `pistas/`,
-las bases, el viento, los efectos, las dos mezclas en WAV, fichas, `medidas.json`, `fuentes.json` y `licencia.txt`. Todos los WAV, 48 kHz y 24 bits. Bandas, en dB sobre el total.
+las bases, el viento, los soplidos y efectos, las dos mezclas en WAV, fichas, la curva, `medidas.json`, `fuentes.json` y `licencia.txt`. Todos los WAV, 48 kHz y
+24 bits. Bandas, en dB sobre el total.
 
 | Pista | LUFS / dBTP | 20-80 / 80-250 / 250-1000 / 1000-4000 / 4000-12000 Hz | Pérdida en mono |
 |---|---|---|---|
 | tambores `latido` (20 s) | -24,0 / -4,0 | -6,0 / -2,3 / -8,1 / -34,3 / -80,7 | 0,5 dB |
 | tambores `hoguera` (20 s) | -24,0 / -3,6 | -7,3 / -2,0 / -7,6 / -33,0 / -73,5 | 0,7 dB |
-| `ambiente-viento` (20 s) | -28,0 / -15,8 | -11,9 / -2,2 / -5,0 / -18,2 / -25,0 | 0,5 dB |
-| mezcla `latido` (9 s) | -24,0 / -4,9 | -8,0 / -4,4 / -9,6 / -20,0 / -22,3 | 0,5 dB |
-| mezcla `hoguera` (9 s) | -24,0 / -6,2 | -8,7 / -4,3 / -9,2 / -20,1 / -22,5 | 0,6 dB |
+| `ambiente-viento` (20 s) | -28,0 / -12,2 | -19,0 / -11,0 / -3,2 / -3,7 / -52,3 | 0,5 dB |
+| mezcla `latido` (9 s) | -24,2 / -4,5 | -8,0 / -4,5 / -9,4 / -17,8 / -33,2 | 0,5 dB |
+| mezcla `hoguera` (9 s) | -23,8 / -4,8 | -8,6 / -4,4 / -9,0 / -17,9 / -33,4 | 0,6 dB |
 
-| Efecto | LUFS / dBTP | 20-80 / 80-250 / 250-1000 / 1000-4000 / 4000-12000 Hz | Pérdida en mono |
+| Soplido o efecto | dBFS de pico | 20-80 / 80-250 / 250-1000 / 1000-4000 / 4000-12000 Hz | Pérdida en mono |
 |---|---|---|---|
-| `rafaga-arena` | -23,7 / -12,9 | -35,5 / -7,9 / -3,4 / -6,4 / -8,1 | 0,1 dB |
-| `plumas` | -22,2 / -9,2 | -68,1 / -41,7 / -21,2 / -7,5 / -1,3 | 0,0 dB |
-| `cuero` | -27,4 / -5,9 | -25,9 / -15,6 / -8,9 / -1,4 / -9,1 | 0,0 dB |
-| `trueno-lejano` | -37,4 / -13,1 | -7,0 / -1,5 / -10,5 / -40,2 / -96,3 | 0,2 dB |
+| `rafaga-suave` | -13,5 | -12,8 / -2,2 / -6,7 / -9,1 / -37,5 | 0,2 dB |
+| `rafaga-arena` | -14,1 | -10,9 / -3,5 / -5,3 / -7,7 / -32,6 | 0,2 dB |
+| `plumas` | -9,3 | -68,1 / -41,7 / -21,2 / -7,5 / -1,3 | 0,0 dB |
+| `cuero` | -6,0 | -25,6 / -17,0 / -9,9 / -1,0 / -10,8 | 0,0 dB |
+| `trueno-lejano` | -13,1 | -7,0 / -1,5 / -10,5 / -40,2 / -96,3 | 0,2 dB |
 
-En la mezcla el viento queda 8,3 dB (`latido`) y 8,2 dB (`hoguera`) bajo los tambores. Tambores y viento, dos vueltas seguidas sin fallos de `defectos.py`; efectos y
-mezclas, también sin fallos. El vídeo de origen no cambia (misma huella antes y después).
+Planitud espectral (100-8000 Hz; 1 sería ruido blanco): soplidos 0,004 y 0,009; la ráfaga rechazada, 0,53. En la mezcla el viento queda 6,4 dB (`latido`) y 6,3 dB
+(`hoguera`) bajo los tambores. Los tambores no cambian (mismas huellas) y el vídeo de origen tampoco.
 
-Sin comprobar: nadie las ha escuchado, ni en cascos ni en la tele. Que el viento se note en la tele y que los efectos casen con la imagen lo decide la persona.
+Sin comprobar: nadie las ha escuchado, ni en cascos ni en la tele. Que se reconozca el viento, sobre todo en la tele, lo decide la persona.

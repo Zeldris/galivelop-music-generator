@@ -197,18 +197,47 @@ class Layers(unittest.TestCase):
         out = gorhorn.crossfaded(x, 192000)
         self.assertAlmostEqual(float(np.mean(out[:96000] ** 2) / np.mean(x ** 2)), 1.0, delta=0.03)
 
-    def test_the_slow_swells_of_the_wind_are_evened_out_also_across_the_turn(self):
+    def test_the_ambient_wind_keeps_its_own_swell(self):
         import numpy as np
-        x = self.rng.standard_normal((960000, 2))
-        x[:480000] *= 4                                             # 12 dB más en la primera mitad
-        out = gorhorn.levelled(x)
+        x = self.rng.standard_normal((round(25 * gorhorn.RATE), 2))
+        x[:12 * gorhorn.RATE] *= 4                                  # 12 dB más al principio
+        out = gorhorn.ambient(x)
+        step = 10 * np.log10(np.mean(out[5 * gorhorn.RATE:9 * gorhorn.RATE] ** 2) / np.mean(out[13 * gorhorn.RATE:17 * gorhorn.RATE] ** 2))
+        self.assertAlmostEqual(float(step), 12.0, delta=1)
 
-        def step(y):
-            return abs(10 * np.log10(np.mean(y[144000:336000] ** 2) / np.mean(y[624000:816000] ** 2)))     # el centro de cada mitad
-        self.assertGreater(step(x), 11)
-        self.assertLess(step(out), 4)
-        gain = out[:, 0] / x[:, 0]
-        self.assertAlmostEqual(float(gain[-1] / gain[0]), 1.0, delta=0.001)     # la ganancia no salta en la vuelta
+    def test_the_maxima_of_body_and_whistle_meet_at_the_rise_and_the_gust_comes_from_the_left(self):
+        import numpy as np
+        rate, spec = gorhorn.RATE, gorhorn.GUSTS["rafaga-arena"]
+        length = round((gorhorn.PRE_S + 2 * gorhorn.SEEK_S + spec["subida"] + spec["caida"]) * rate)
+        noted = gorhorn.PRE_S + gorhorn.SEEK_S + spec["subida"]
+
+        def bumped(off):
+            x = self.rng.standard_normal((length, 2)) * 0.02
+            n = round(gorhorn.ENVELOPE_S * rate)
+            first = round((noted + off) * rate) - n // 2
+            x[first:first + n] += self.rng.standard_normal((n, 2))
+            return x
+
+        def top(y):
+            sums, n = np.concatenate([[0.0], np.cumsum((y ** 2).sum(1))]), round(gorhorn.ENVELOPE_S * rate)
+            return float(np.argmax(sums[n:] - sums[:-n]) / rate + gorhorn.ENVELOPE_S / 2)
+        for off in (-0.25, 0.3):
+            with self.subTest(off):
+                part = gorhorn.aligned(bumped(off), spec["subida"], round((spec["subida"] + spec["caida"]) * rate))
+                self.assertAlmostEqual(top(part), spec["subida"], delta=0.04)
+        out = gorhorn.gust("rafaga-arena", bumped(-0.25), bumped(0.3))
+        self.assertEqual(len(out), round((spec["subida"] + spec["caida"]) * rate))
+        self.assertAlmostEqual(top(out), spec["subida"], delta=0.1)
+        self.assertEqual((float(np.abs(out[0]).max()), float(np.abs(out[-1]).max())), (0.0, 0.0))
+
+        def sides(part):
+            return 10 * np.log10(np.mean(part[:, 0] ** 2) / np.mean(part[:, 1] ** 2))
+        self.assertGreater(float(sides(out[:rate]) - sides(out[-rate:])), 2)     # entra por la izquierda y llega al centro
+        noise = self.rng.standard_normal((length, 2))
+        out = gorhorn.panned(noise)
+        self.assertGreater(float(sides(out[:rate // 2])), 4)
+        self.assertLess(abs(float(sides(out[-rate // 2:]))), 1)
+        self.assertLessEqual(gorhorn.measure(out)["perdida_en_mono_db"], 1.0)
 
     def test_below_the_cut_the_two_channels_are_one_and_above_they_stay_apart(self):
         import numpy as np
@@ -224,7 +253,7 @@ class Layers(unittest.TestCase):
             with self.subTest(name):
                 length = round((spec[2] - spec[1] + gorhorn.PRE_S) * gorhorn.RATE)
                 noise = self.rng.standard_normal((length, 2))
-                out = gorhorn.effect(name, noise, noise[::-1] if spec[-1] else None)
+                out = gorhorn.effect(name, noise)
                 self.assertEqual(len(out), round((spec[2] - spec[1]) * gorhorn.RATE))
                 self.assertEqual((float(np.abs(out[0]).max()), float(np.abs(out[-1]).max())), (0.0, 0.0))
                 self.assertAlmostEqual(float(np.abs(out).max()), 0.5)
@@ -250,41 +279,87 @@ class Mix(unittest.TestCase):
         self.assertEqual([round(i / 48000, 2) for i in found], [0.03, 3.0, 8.53])      # el segundo 1 de la vuelta siguiente, con el fundido final
         self.assertAlmostEqual(float(out[144000]), 0.1 * 10 ** (-6 / 20), places=4)
 
+    def test_the_background_rises_with_each_gust_and_goes_back(self):
+        import numpy as np
+        from scipy.io import wavfile
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            wavfile.write(folder / "a.wav", 48000, np.full((960000, 2), 0.1, "float32"))
+            gorhorn.mix([(folder / "a.wav", gorhorn.swell(-6.0), 0.0, 0.0)], folder / "m.wav")
+            out = wavfile.read(folder / "m.wav")[1][:, 0]
+        got = [20 * np.log10(float(out[round(t * 48000)]) / 0.1) for t in (1.0, 2.5, 5.2, 8.0)]
+        rises = [rise for *_, rise in gorhorn.MIX_GUSTS]
+        for found, wanted in zip(got, (-6, -6 + rises[0], -6 + rises[1], -6)):
+            self.assertAlmostEqual(float(found), wanted, delta=0.05)
+
+    def test_each_gust_enters_so_that_its_measured_maximum_falls_on_its_second(self):
+        import numpy as np
+        from scipy.io import wavfile
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            for (name, *_), top in zip(gorhorn.MIX_GUSTS, (0.7, 1.2)):
+                x = np.zeros((96000, 2), "float32")
+                x[round((top - 0.05) * 48000):round((top + 0.05) * 48000)] = 0.5
+                wavfile.write(folder / f"{name}.wav", 48000, x)
+            got = gorhorn.placed(folder)
+        for (name, second, *_), top in zip(gorhorn.MIX_GUSTS, (0.7, 1.2)):
+            at, peak, length = got[name]
+            self.assertAlmostEqual(peak, top, delta=0.16)          # con una ventana de 0,4 s, lo plano de arriba mide 0,3 s
+            self.assertAlmostEqual(at + peak, second)
+            self.assertEqual(length, 2.0)
+
 
 @unittest.skipUnless(importlib.util.find_spec("numpy") and importlib.util.find_spec("scipy") and shutil.which("ffmpeg"), "sin numpy, scipy o ffmpeg")
 class Make(unittest.TestCase):
     """`make` entero con el ffmpeg de verdad: `podman` doblado corre `inside` aquí, con los tambores cambiados por un tono, y las grabaciones son ruido."""
 
-    def setUp(self):
-        import copy
+    @classmethod
+    def setUpClass(cls):
+        """Los bancos, las grabaciones y el vídeo, una vez para todas: nada de eso se cambia."""
         import numpy as np
-        self.folder = Path(tempfile.mkdtemp())
-        self.addCleanup(shutil.rmtree, self.folder, True)
-        self.base, self.audio, self.out, self.video = self.folder / "base", self.folder / "audio", self.folder / "salida", self.folder / "muda.mp4"
-        fake_banks(self.base)
-        self.audio.mkdir()
+        cls.shared = Path(tempfile.mkdtemp())
+        cls.addClassCleanup(shutil.rmtree, cls.shared, True)
+        fake_banks(cls.shared / "base")
+        catalogue = gorhorn.procedencia.load()
         rng = np.random.default_rng(1)
-        self.catalogue = copy.deepcopy(gorhorn.procedencia.load())
-        # Tramos cortos, para que las grabaciones inventadas y lo que se mira de ellas sean pequeños.
-        short = {name: (spec[0], 1.0, 2.0 + 0.5 * i, *spec[3:4], min(spec[4], 0.5), *spec[5:7], (spec[7][0], 1.0, spec[7][2]) if spec[7] else None)
-                 for i, (name, spec) in enumerate(gorhorn.EFFECTS.items())}
-        short = {name: (spec[0], spec[1], spec[2], min(spec[3], 0.3), *spec[4:]) for name, spec in short.items()}
-        for patcher in (mock.patch.dict(gorhorn.EFFECTS, short), mock.patch.object(gorhorn, "AMBIENT", ("viento-desierto", 1.0, 25.0))):
-            patcher.start()
-            self.addCleanup(patcher.stop)
+        cls.recorded = {}
         for source in sorted({c[0] for c in gorhorn.cuts().values()}):
             x = np.repeat((rng.standard_normal((26 * 48000, 1)) * 1500).astype("<i2"), 2, 1)     # los dos canales iguales: nada se anula en mono
-            write(self.audio / f"{source}.wav", x, 2)
-            self.catalogue["fuentes"][source].update(archivo=f"{source}.wav", sha256=gorhorn.procedencia.file_hash(self.audio / f"{source}.wav"))
-        subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=s=64x36:r=30:d=9", "-pix_fmt", "yuv420p", str(self.video)], check=True)
+            write(cls.shared / f"{source}.wav", x, 2)
+            cls.recorded[source] = {**catalogue["fuentes"][source], "archivo": f"{source}.wav",
+                                    "sha256": gorhorn.procedencia.file_hash(cls.shared / f"{source}.wav")}
+        subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=s=64x36:r=30:d=9", "-pix_fmt", "yuv420p", str(cls.shared / "muda.mp4")],
+                       check=True)
+
+    def setUp(self):
+        import copy
+        self.folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.folder, True)
+        self.base, self.audio, self.out, self.video = self.shared / "base", self.folder / "audio", self.folder / "salida", self.shared / "muda.mp4"
+        self.audio.mkdir()
+        self.catalogue = copy.deepcopy(gorhorn.procedencia.load())
+        for source, entry in self.recorded.items():
+            (self.audio / entry["archivo"]).symlink_to(self.shared / entry["archivo"])
+            self.catalogue["fuentes"][source] = entry
+        # Tramos cortos, para que lo que se mira de las grabaciones inventadas sea pequeño.
+        short = {name: (spec[0], 1.0, 2.0 + 0.5 * i, min(spec[3], 0.3), min(spec[4], 0.5), *spec[5:])
+                 for i, (name, spec) in enumerate(gorhorn.EFFECTS.items())}
+        gusts = {name: {**spec, "cuerpo": (spec["cuerpo"][0], 8.0), "silbido": (spec["silbido"][0], 12.0, spec["silbido"][2])}
+                 for name, spec in gorhorn.GUSTS.items()}
+        for patcher in (mock.patch.dict(gorhorn.EFFECTS, short), mock.patch.dict(gorhorn.GUSTS, gusts),
+                        mock.patch.object(gorhorn, "AMBIENT", ("viento-ulula", 1.0, 25.0))):
+            patcher.start()
+            self.addCleanup(patcher.stop)
         self.hz = 110.0                                     # ciclos enteros en 20 s: el bucle cierra
 
     def make(self):
         import numpy as np
         real = subprocess.run
 
-        def tone(*_):
+        def tone(_base, name, *_):
             x = 0.3 * np.sin(2 * np.pi * self.hz * np.arange(gorhorn.SIZE) / gorhorn.RATE)
+            if name == "hoguera":
+                x[gorhorn.SIZE // 2:] *= 0.8            # otra forma: en los 9 s de la mezcla no suena igual de fuerte que la otra
             return np.stack([x, x], 1)
 
         def run(args, *rest, **kwargs):
@@ -299,7 +374,7 @@ class Make(unittest.TestCase):
     def one(self):
         """Los rechazos saltan en los tambores: con una sola candidata y un solo efecto se llega antes."""
         with mock.patch.dict(gorhorn.CANDIDATES, {"latido": gorhorn.CANDIDATES["latido"]}, clear=True), \
-                mock.patch.dict(gorhorn.EFFECTS, {"plumas": gorhorn.EFFECTS["plumas"]}, clear=True):
+                mock.patch.dict(gorhorn.EFFECTS, {"plumas": gorhorn.EFFECTS["plumas"]}, clear=True), mock.patch.dict(gorhorn.GUSTS, clear=True):
             yield
 
     def video_stream(self, path):
@@ -307,7 +382,13 @@ class Make(unittest.TestCase):
 
     def test_two_videos_at_the_root_and_the_rest_in_tracks_within_the_caps(self):
         before = self.video.read_bytes()
-        card = self.make()
+        real, mixes = gorhorn.mix, []
+
+        def seen(layers, out):
+            mixes.append((Path(out).name, layers))
+            return real(layers, out)
+        with mock.patch.object(gorhorn, "mix", seen):
+            card = self.make()
         self.assertEqual({str(p.relative_to(self.out)) for p in self.out.rglob("*")}, gorhorn.outputs())
         self.assertEqual(sorted(p.name for p in self.out.iterdir()), ["1-latido.mp4", "2-hoguera.mp4", "pistas"])
         self.assertEqual(self.video.read_bytes(), before)
@@ -326,7 +407,35 @@ class Make(unittest.TestCase):
         self.assertEqual(gorhorn.procedencia.delivery_problems(delivery, self.catalogue)[0], [])
         for name, piece in delivery["piezas"].items():
             self.assertEqual(piece["sha256"], hashlib.sha256((tracks / f"{name}.wav").read_bytes()).hexdigest(), name)
-        self.assertEqual(delivery["piezas"]["rafaga-arena"]["fuentes"], ["viento-llano", "rafaga-duna"])
+        self.assertEqual(delivery["piezas"]["rafaga-arena"]["fuentes"], ["soplido-grave", "soplido-silbido"])
+
+        # El cuero, pista suelta: no entra en ninguna mezcla. El fondo sube con los soplidos.
+        final = [layers for name, layers in mixes if name.startswith("mezcla-")]
+        self.assertEqual(len(final), 2)
+        for layers in final:
+            self.assertEqual([wav.stem.removeprefix("tambores-") for wav, *_ in layers][1:],
+                             ["ambiente-viento", "rafaga-suave", "rafaga-arena", "trueno-lejano", "plumas"])
+            self.assertEqual(layers[1][1], gorhorn.swell(gorhorn.WIND_DB))
+        self.assertNotIn("cuero-tension", delivery["piezas"]["mezcla-latido"]["fuentes"])
+
+        # Una sola ganancia: entre las dos mezclas solo cambian los tambores.
+        latido, hoguera = card["mezcla"]["latido"], card["mezcla"]["hoguera"]
+        self.assertEqual(latido["ganancia_db"], hoguera["ganancia_db"])
+        self.assertGreater(abs(latido["lufs"] - hoguera["lufs"]), 0.3)
+        self.assertAlmostEqual(hoguera["lufs"], gorhorn.MIX_LUFS, delta=1)
+
+        # La curva para el vídeo: la fuerza del viento, sin tambores, fotograma a fotograma, y los segundos de cada soplido.
+        curve = json.loads((tracks / "viento-por-fotograma.json").read_text())
+        strength = curve["fuerza"]
+        self.assertEqual((curve["fps"], len(strength), min(strength) >= 0, max(strength)), (30, 270, True, 1.0))
+        self.assertLess(strength[15], 0.5)
+        for gust, (name, second, *_) in zip(curve["soplidos"], gorhorn.MIX_GUSTS):
+            spec = gorhorn.GUSTS[name]
+            self.assertEqual(gust["nombre"], name)
+            for key, wanted in (("inicio", second - spec["subida"]), ("maximo", second), ("final", second + spec["caida"])):
+                self.assertAlmostEqual(gust[key], wanted, delta=0.15, msg=f"{name} {key}")
+            around = range(round((second - 0.7) * 30), round((second + 0.7) * 30))
+            self.assertAlmostEqual(max(around, key=strength.__getitem__) / 30, second, delta=0.2, msg=name)
 
     def test_a_loudness_over_the_cap_is_refused_and_nothing_is_left(self):
         loud = lambda levels, top: (top, {name: 20.0 for name in levels})
@@ -342,6 +451,7 @@ class Make(unittest.TestCase):
         self.assertFalse(list((self.base / "trabajo").iterdir()))
 
     def test_a_recording_that_is_not_the_one_in_the_catalogue_is_refused(self):
+        (self.audio / "pluma-roce.wav").unlink()                 # es un enlace a la compartida
         (self.audio / "pluma-roce.wav").write_bytes(b"otra")
         with self.assertRaisesRegex(SystemExit, "no es la grabación del catálogo"):
             self.make()

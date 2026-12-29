@@ -7,11 +7,12 @@
 No es una entrega: elige la persona tras la Escucha. En la raíz de `--salida`, fuera del repo, solo `1-latido.mp4` y `2-hoguera.mp4` (el vídeo copiado sin
 recodificar, con la mezcla); lo demás, en `pistas/`. 96 pulsos por minuto y 32 pulsos, sin melodía, voces ni platillos. Los tambores y el viento duran 20 s
 y son circulares (lo que pasa del final vuelve al principio, o se funde con él); los efectos sueltos no: su cola queda al final. El motivo de los tres golpes
-es el de la escena 2 de `entera.py`. Las grabaciones, de `fuentes.json`, con su huella comprobada. Sin limitador. Dirección y tiempos:
-`docs/tasks/P-1qyg5z.md`.
+es el de la escena 2 de `entera.py`. Las grabaciones, de `fuentes.json`, con su huella comprobada. Sin limitador. La mezcla deja además
+`viento-por-fotograma.json`: la fuerza del viento en cada fotograma, para el vídeo. Dirección y tiempos: `docs/tasks/P-1qyg5z.md`.
 """
 import argparse
 import hashlib
+import itertools
 import json
 import math
 import random
@@ -19,6 +20,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))     # dentro de la imagen se corre con -I
@@ -48,23 +50,34 @@ VIDEO = Path.home() / "Desktop/images-social/galivelop/Tarkor/2027-01/muestra-es
 
 # El viento: el tramo de la grabación dura los 20 s más el fundido que une el final con el principio.
 XFADE_S, PRE_S = 4.0, 1.0            # `PRE_S`: lo que se lee antes de cada tramo, para que los filtros ya estén en marcha
-AMBIENT = ("viento-desierto", 10.0, 34.0)
+AMBIENT = ("viento-ulula", 3.5, 27.5)
 AMBIENT_LUFS = -28.0
-# Efectos sueltos: (fuente, desde, hasta, entrada, salida, paso alto, paso bajo, capa). La capa: (fuente, desde, dB respecto a la principal).
+# Efectos sueltos: (fuente, desde, hasta, entrada, salida, paso alto, paso bajo).
 EFFECTS = {
-    "rafaga-arena": ("rafaga-duna", 108.6, 112.6, 1.4, 1.6, 120, 8000, ("viento-llano", 40.0, -14.0)),
-    "plumas": ("pluma-roce", 6.4, 8.3, 0.25, 0.5, 400, 7000, None),
-    "cuero": ("cuero-tension", 2.5, 5.8, 0.02, 0.4, 90, 6000, None),
-    "trueno-lejano": ("trueno-lejano", 0.5, 16.5, 0.3, 4.0, 35, 450, None),
+    "plumas": ("pluma-roce", 6.4, 8.3, 0.25, 0.5, 400, 7000),
+    "cuero": ("cuero-tension", 4.25, 4.85, 0.02, 0.2, 90, 6000),
+    "trueno-lejano": ("trueno-lejano", 0.5, 16.5, 0.3, 4.0, 35, 450),
 }
+# Soplidos: el cuerpo (fuente, segundo de su máximo) y el silbido (fuente, segundo de su máximo, dB respecto al cuerpo), con los máximos a la
+# vez; lo que tarda en subir y en caer; paso alto y paso bajo. El máximo se busca a `SEEK_S` como mucho del segundo apuntado.
+GUSTS = {
+    "rafaga-suave": {"cuerpo": ("soplido-grave", 14.3), "silbido": ("soplido-silbido", 14.9, -12.0), "subida": 1.0, "caida": 1.3, "filtro": (80, 2200)},
+    "rafaga-arena": {"cuerpo": ("soplido-grave", 177.7), "silbido": ("soplido-silbido", 20.1, -10.0), "subida": 1.6, "caida": 2.0, "filtro": (70, 2800)},
+}
+SEEK_S, ENVELOPE_S = 0.4, 0.4        # `ENVELOPE_S`: la ventana con la que se mide la fuerza del viento y su máximo
+PAN_DB, WIDTH = 6.0, 0.35            # cada soplido entra por la izquierda (el derecho `PAN_DB` más bajo) y acaba en el centro
 EFFECT_LEVEL_DB, EFFECT_CEILING_DB = -24.0, -6.0     # cada efecto suelto: sus 50 ms más fuertes, y su pico como mucho
 
 # La mezcla de 9 s: la misma en las dos, cambiando los tambores.
 MIX_S, MIX_LUFS = 9.0, -24.0
 DRUMS_FROM_S = 12.47                  # compás 6 (12,5 s), con sitio para el golpe que la mano adelanta
 MIX_IN_S, MIX_OUT_S = 0.02, 0.6
-WIND_DB = -3.0                        # lo que se baja la pista del viento
-MIX_EFFECTS = (("trueno-lejano", 0.6, -7.0), ("plumas", 1.15, -13.0), ("cuero", 3.4, -10.0), ("rafaga-arena", 3.2, -6.0))     # (efecto, segundo, dB)
+WIND_DB = -6.0                        # lo que se baja la pista del viento en calma
+AIR_FROM_S = 5.5                      # el segundo de la vuelta del viento desde el que se lee
+MIX_EFFECTS = (("trueno-lejano", 0.6, -7.0), ("plumas", 1.15, -19.0))     # (efecto, segundo, dB); el cuero queda como pista suelta
+# (soplido, segundo de su máximo, dB, dB que sube el fondo con él)
+MIX_GUSTS = (("rafaga-suave", 2.5, -3.0, 3.0), ("rafaga-arena", 5.2, 1.0, 4.0))
+FPS = 30
 
 
 # --- Lo escrito ------------------------------------------------------------------------------------------------------------------------------
@@ -198,23 +211,10 @@ def crossfaded(x, size):
     return out
 
 
-def levelled(x, window_s=4.0, amount=0.8):
-    """Quita las subidas y bajadas lentas de un bucle: la ganancia sale de la potencia en `window_s`, mirada en redondo."""
-    import numpy as np
-    block = RATE // 10
-    power = np.array([np.mean(x[i:i + block] ** 2) for i in range(0, len(x), block)]) + 1e-20
-    reach = max(round(window_s * 10) // 2, 1)
-    slow = np.mean([np.roll(power, k) for k in range(-reach, reach + 1)], 0)
-    gain = (np.median(slow) / slow) ** (amount / 2)
-    at = np.arange(len(gain)) * block + block / 2
-    return x * np.interp(np.arange(len(x)), at, gain, period=len(x))[:, None]
-
-
 def ambient(x):
-    """El viento en bucle, con hueco para la voz; `x` empieza `PRE_S` antes del tramo. Arriba de 4,5 kHz hay sobre todo soplido constante de la grabación,
-    y por debajo de 150 Hz los dos canales se anulan al sumar: ahí va en mono."""
-    x = narrow_below(filtered(x, 45, 4500, ((450, 2.0, 0.7), (2200, -4.0, 0.8))), 150)[round(PRE_S * RATE):]
-    return levelled(crossfaded(x[:SIZE + round(XFADE_S * RATE)], SIZE))
+    """El viento en bucle, con su ondulación y hueco para la voz; `x` empieza `PRE_S` antes del tramo. Por debajo de 150 Hz va en mono."""
+    x = narrow_below(filtered(x, 90, 4500, ((2200, -4.0, 0.8),)), 150)[round(PRE_S * RATE):]
+    return crossfaded(x[:SIZE + round(XFADE_S * RATE)], SIZE)
 
 
 def faded(x, rise_s, fall_s):
@@ -229,16 +229,44 @@ def faded(x, rise_s, fall_s):
     return x
 
 
-def effect(name, x, under=None):
-    """Un efecto suelto; `x` (y la capa `under`) empiezan `PRE_S` antes de su tramo."""
+def effect(name, x):
+    """Un efecto suelto; `x` empieza `PRE_S` antes de su tramo."""
     import numpy as np
-    _, start, end, rise, fall, high, low, layer = EFFECTS[name]
+    _, start, end, rise, fall, high, low = EFFECTS[name]
     pre, size = round(PRE_S * RATE), round((end - start) * RATE)
-    out = filtered(x, high, low)[pre:pre + size]
-    if layer:
-        more = filtered(under, high, low)[pre:pre + size]
-        out = out + more * np.sqrt(np.mean(out ** 2) / np.mean(more ** 2)) * 10 ** (layer[2] / 20)
-    out = faded(out, rise, fall)
+    out = faded(filtered(x, high, low)[pre:pre + size], rise, fall)
+    return out * (0.5 / np.abs(out).max())
+
+
+def aligned(x, rise_s, size):
+    """`size` muestras de `x` con el máximo de su envolvente en `rise_s`; el máximo se busca a `SEEK_S` de donde se apuntó."""
+    import numpy as np
+    from scipy.ndimage import uniform_filter1d
+    rise, seek = round(rise_s * RATE), round(SEEK_S * RATE)
+    noted = round(PRE_S * RATE) + seek + rise
+    power = uniform_filter1d((x ** 2).sum(1), round(ENVELOPE_S * RATE), mode="constant")
+    start = noted - seek + int(np.argmax(power[noted - seek:noted + seek + 1])) - rise
+    return x[start:start + size]
+
+
+def panned(x):
+    """De la izquierda al centro a lo largo de `x`, a potencia constante y con menos anchura, para que no pierda en mono."""
+    import numpy as np
+    middle, side = x.mean(1), (x[:, 0] - x[:, 1]) / 2 * WIDTH
+    ratio = 10 ** (np.linspace(-PAN_DB, 0.0, len(x)) / 20)
+    left = np.sqrt(2 / (1 + ratio ** 2))
+    return np.stack([(middle + side) * left, (middle - side) * left * ratio], 1)
+
+
+def gust(name, body, whistle):
+    """Un soplido; `body` y `whistle` empiezan `PRE_S + SEEK_S` antes de la subida hasta su máximo apuntado."""
+    import numpy as np
+    spec = GUSTS[name]
+    rise, size = spec["subida"], round((spec["subida"] + spec["caida"]) * RATE)
+    body, whistle = (aligned(narrow_below(filtered(x, *spec["filtro"]), 150), rise, size) for x in (body, whistle))
+    top = slice(round((rise - ENVELOPE_S / 2) * RATE), round((rise + ENVELOPE_S / 2) * RATE))
+    level = np.sqrt(np.mean(body[top] ** 2) / np.mean(whistle[top] ** 2)) * 10 ** (spec["silbido"][2] / 20)
+    out = panned(faded(body + whistle * level, rise, spec["caida"]))
     return out * (0.5 / np.abs(out).max())
 
 
@@ -262,10 +290,12 @@ def seam(wav):
 def cuts():
     """{nombre del recorte: (fuente, desde, hasta)} de lo que se lee de las grabaciones."""
     found = {"viento": AMBIENT}
-    for name, (source, start, end, *_, layer) in EFFECTS.items():
+    for name, (source, start, end, *_) in EFFECTS.items():
         found[name] = (source, start, end)
-        if layer:
-            found[f"{name}-capa"] = (layer[0], layer[1], layer[1] + end - start)
+    for name, spec in GUSTS.items():
+        for part, key in (("cuerpo", name), ("silbido", f"{name}-silbido")):
+            source, peak = spec[part][:2]
+            found[key] = (source, peak - spec["subida"] - SEEK_S, peak + spec["caida"] + SEEK_S)
     return found
 
 
@@ -284,8 +314,9 @@ def inside(base, work):
     wind = ambient(cut("viento"))
     wavfile.write(work / "ambiente-viento.f64.wav", RATE, wind)
     report["ambiente-viento"] = measure(wind)
-    for name, spec in EFFECTS.items():
-        got = effect(name, cut(name), cut(f"{name}-capa") if spec[-1] else None)
+    made = {name: effect(name, cut(name)) for name in EFFECTS}
+    made.update({name: gust(name, cut(name), cut(f"{name}-silbido")) for name in GUSTS})
+    for name, got in made.items():
         wavfile.write(work / f"{name}.f64.wav", RATE, got)
         report[name] = measure(got)
     (work / "medidas.json").write_text(json.dumps(report, ensure_ascii=False, indent=1))
@@ -296,7 +327,7 @@ def inside(base, work):
 def outputs():
     """Lo que este módulo deja en `--salida`: lo único que `--rehacer` puede sustituir."""
     tracks = [*(f"tambores-{n}.{kind}" for n in CANDIDATES for kind in ("wav", "json")), *(f"mezcla-{n}.wav" for n in CANDIDATES),
-              "ambiente-viento.wav", *(f"{n}.wav" for n in EFFECTS), "medidas.json", "fuentes.json", "licencia.txt"]
+              "ambiente-viento.wav", *(f"{n}.wav" for n in (*EFFECTS, *GUSTS)), "viento-por-fotograma.json", "medidas.json", "fuentes.json", "licencia.txt"]
     return {"pistas", *(f"pistas/{t}" for t in tracks), *(f"{i}-{n}.mp4" for i, n in enumerate(CANDIDATES, 1))}
 
 
@@ -338,14 +369,55 @@ def recordings(audio, catalogue):
     return found, problems
 
 
+def envelope(data, seconds):
+    """La fuerza (RMS) en una ventana de `ENVELOPE_S` centrada en cada segundo, de muestras estéreo entrelazadas."""
+    power = [0.0, *itertools.accumulate(v * v for v in data)]
+    frames, half = len(data) // 2, round(ENVELOPE_S * RATE / 2)
+    found = []
+    for second in seconds:
+        at = round(second * RATE)
+        first, last = max(at - half, 0), min(at + half, frames)
+        found.append(math.sqrt(max(power[2 * last] - power[2 * first], 0.0) / (2 * (last - first))) if last > first else 0.0)
+    return found
+
+
+def peak_second(data):
+    """El segundo del máximo de la envolvente, a la centésima."""
+    seconds = [i / 100 for i in range(len(data) // 2 * 100 // RATE + 1)]
+    found = envelope(data, seconds)
+    return seconds[found.index(max(found))]
+
+
+def placed(tracks):
+    """{soplido: (segundo en que entra, segundo de su máximo dentro de la pista, lo que dura)}, medido en cada pista."""
+    found = {}
+    for name, second, *_ in MIX_GUSTS:
+        data = efectos.samples(tracks / f"{name}.wav")
+        top = peak_second(data)
+        found[name] = (second - top, top, len(data) / 2 / RATE)
+    return found
+
+
+def swell(level):
+    """La expresión de ffmpeg con los dB del fondo: `level` en calma, y sube y baja con cada soplido."""
+    terms = [f"{level}"]
+    for name, second, _, rise_db in MIX_GUSTS:
+        rise, fall = GUSTS[name]["subida"], GUSTS[name]["caida"]
+        terms.append(f"{rise_db}*if(lt(t,{second}),pow(sin(PI/2*clip((t-{second - rise:g})/{rise},0,1)),2),"
+                     f"pow(cos(PI/2*clip((t-{second})/{fall},0,1)),2))")
+    return "+".join(terms)
+
+
 def mix(layers, out):
-    """Suma [(wav, dB, segundo en que entra, segundo de la pista desde el que se lee)] en `MIX_S` segundos de 32 bits; una pista leída desde más allá de 0 da la vuelta."""
+    """Suma [(wav, dB, segundo en que entra, segundo de la pista desde el que se lee)] en `MIX_S` segundos de 32 bits; una pista leída desde más allá de 0 da la vuelta.
+    Los dB pueden ser una expresión de ffmpeg en `t` (el segundo de la pista ya recortada)."""
     size = round(MIX_S * RATE)
     args, chains = [], []
     for i, (wav, gain, at, start) in enumerate(layers):
         first = round(start * RATE)
         args += [*(("-stream_loop", "1") if start else ()), "-i", wav]
-        chains.append(f"[{i}:a]atrim=start_sample={first}:end_sample={first + size},asetpts=PTS-STARTPTS,volume={gain:.3f}dB:precision=double,"
+        volume = (f"asetnsamples=480,volume='pow(10,({gain})/20)':eval=frame" if isinstance(gain, str) else f"volume={gain:.3f}dB") + ":precision=double"
+        chains.append(f"[{i}:a]atrim=start_sample={first}:end_sample={first + size},asetpts=PTS-STARTPTS,{volume},"
                       f"adelay={round(at * RATE)}S:all=1[p{i}]")
     names = "".join(f"[p{i}]" for i in range(len(layers)))
     chains.append(f"{names}amix=inputs={len(layers)}:normalize=0:duration=longest,apad=whole_len={size},atrim=end_sample={size},"
@@ -373,7 +445,7 @@ def make(base, out, redo=False, audio=procedencia.BASE, video=VIDEO, catalogue=N
     if not Path(video).is_file():
         problems.append(f"falta el vídeo: {video}")
     if found or problems:
-        raise SystemExit("No se puede tocar; instálalo como dice motor/muestreado.md:\n- " + "\n- ".join(found + problems))
+        raise SystemExit("No se puede tocar; los bancos, como dice motor/muestreado.md, y las grabaciones, de las url de prototipo/fuentes.json:\n- " + "\n- ".join(found + problems))
     base, out, video = Path(base).resolve(), Path(out).resolve(), Path(video).resolve()
     seen = procedencia.file_hash(video)
     (base / "trabajo").mkdir(exist_ok=True)
@@ -404,8 +476,8 @@ def fill(work, new, catalogue, video):
     tracks = new / "pistas"
     tracks.mkdir()
     report = json.loads((work / "medidas.json").read_text())
-    used = {name: sorted({source for key, (source, *_) in cuts().items() if key in (name, f"{name}-capa")}, key=list(catalogue["fuentes"]).index)
-            for name in EFFECTS}
+    used = {name: sorted({source for key, (source, *_) in cuts().items() if key in (name, f"{name}-silbido")}, key=list(catalogue["fuentes"]).index)
+            for name in (*EFFECTS, *GUSTS)}
     used["ambiente-viento"] = [AMBIENT[0]]
     banks = [bank for bank in catalogue["fuentes"] if bank in BANK_NAMES]
     target, gains = sonido.shared_gain({n: sonido.loudness(work / f"{n}.f64.wav") for n in CANDIDATES}, LUFS)
@@ -439,7 +511,7 @@ def fill(work, new, catalogue, video):
     write24(work / "ambiente-viento.f64.wav", wind, gain["v"])
     card["pistas"]["ambiente-viento"] = looped(wind, goal)
     piece(wind, used["ambiente-viento"])
-    for name in EFFECTS:
+    for name in (*EFFECTS, *GUSTS):
         wav = tracks / f"{name}.wav"
         peak, level = efectos.measure(efectos.samples(work / f"{name}.f64.wav"))
         write24(work / f"{name}.f64.wav", wav, min(EFFECT_LEVEL_DB - level, EFFECT_CEILING_DB - peak))
@@ -448,13 +520,27 @@ def fill(work, new, catalogue, video):
         card["pistas"][name] = {"segundos": round(len(eco.read_pcm(wav)) / 6 / RATE, 3), "pico_dbfs": round(peak, 1), "nivel_50ms_dbfs": round(level, 1),
                                 **report[name]}
         piece(wav, used[name])
-    for number, name in enumerate(CANDIDATES, 1):
+    entries = placed(tracks)
+    air = (wind, swell(WIND_DB), 0.0, AIR_FROM_S)
+    gusts = [(tracks / f"{n}.wav", db, entries[n][0], 0.0) for n, _, db, _ in MIX_GUSTS]
+    spots = [(tracks / f"{e}.wav", db, at, 0.0) for e, at, db in MIX_EFFECTS]
+    curve, card["soplidos"] = wind_curve(work, air, gusts, entries)
+    (tracks / "viento-por-fotograma.json").write_text(json.dumps(curve, ensure_ascii=False) + "\n")
+    raws = {}
+    for name in CANDIDATES:
         drums = (tracks / f"tambores-{name}.wav", 0.0, 0.0, DRUMS_FROM_S)
-        air = (wind, WIND_DB, 0.0, 0.0)
         raw = work / f"mezcla-{name}.f32.wav"
-        mix([drums, air] + [(tracks / f"{e}.wav", db, at, 0.0) for e, at, db in MIX_EFFECTS], raw)
-        got = sonido.loudness(raw)
-        gain = min(MIX_LUFS - got["lufs"], sonido.PEAK - 0.2 - got["pico"])
+        mix([drums, air, *gusts, *spots], raw)
+        raws[name] = (drums, raw, sonido.loudness(raw))
+    # Una sola ganancia para las dos, de modo que entre ellas solo cambien los tambores.
+    gain = min([MIX_LUFS - sum(got["lufs"] for *_, got in raws.values()) / len(raws)] + [sonido.PEAK - 0.2 - got["pico"] for *_, got in raws.values()])
+    def lufs(layers):
+        mix(layers, work / "sola.wav")
+        return sonido.loudness(work / "sola.wav")["lufs"]
+
+    wind_alone = lufs([air, *gusts])
+    for number, name in enumerate(CANDIDATES, 1):
+        drums, raw, _ = raws[name]
         wav = tracks / f"mezcla-{name}.wav"
         write24(raw, wav, gain)
         clean(wav)
@@ -463,14 +549,12 @@ def fill(work, new, catalogue, video):
         final, aac = sonido.loudness(wav), sonido.loudness(out)
         if final["pico"] > sonido.PEAK or aac["pico"] > sonido.PEAK or abs(final["lufs"] - MIX_LUFS) > 1:
             raise SystemExit(f"mezcla {name}: {final} y en el mp4 {aac}; tienen que ser {MIX_LUFS} LUFS ±1 y {sonido.PEAK} dBTP o menos")
-        alone = {}
-        for key, layer in (("tambores", drums), ("viento", air)):
-            mix([layer], work / "sola.wav")
-            alone[key] = sonido.loudness(work / "sola.wav")["lufs"]
+        alone = {"tambores": lufs([drums]), "viento": wind_alone}
         card["mezcla"][name] = {**final, "pico_mp4": aac["pico"], **measure_wav(wav, work), "ganancia_db": round(gain, 2),
                                 "tambores_lufs": round(alone["tambores"] + gain, 1), "viento_lufs": round(alone["viento"] + gain, 1),
                                 "viento_bajo_tambores_db": round(alone["tambores"] - alone["viento"], 1)}
-        mixed = banks + [s for s in catalogue["fuentes"] if s in {x for u in used.values() for x in u}]
+        heard = {x for n in (*(e for e, *_ in MIX_EFFECTS), *(g for g, *_ in MIX_GUSTS), "ambiente-viento") for x in used[n]}
+        mixed = banks + [s for s in catalogue["fuentes"] if s in heard]
         piece(wav, mixed)
     everything = {s for p in pieces.values() for s in p["fuentes"]}
     delivery = {"piezas": pieces, "creditos": procedencia.credits(everything, catalogue)}
@@ -478,11 +562,30 @@ def fill(work, new, catalogue, video):
     if found:
         raise SystemExit("procedencia:\n- " + "\n- ".join(found))
     card["efectos_en_la_mezcla"] = [{"efecto": e, "segundo": at, "db": db} for e, at, db in MIX_EFFECTS]
+    card["efectos_en_la_mezcla"] += [{"efecto": g, "segundo": round(entries[g][0], 2), "db": db} for g, _, db, _ in MIX_GUSTS]
     (tracks / "fuentes.json").write_text(json.dumps(delivery, ensure_ascii=False, indent=1) + "\n")
     (tracks / "medidas.json").write_text(json.dumps(card, ensure_ascii=False, indent=1) + "\n")
     (tracks / "licencia.txt").write_text(efectos.licence(pieces, catalogue).replace(
         "Efectos montados en el taller a partir de grabaciones CC0", "Sonido montado en el taller con bancos y grabaciones CC0"), encoding="utf-8")
     return card
+
+
+def wind_curve(work, air, gusts, entries):
+    """(lo que se le da al equipo de vídeo, lo medido de cada soplido), con el viento de la mezcla sin tambores, trueno ni plumas."""
+    def alone(layers):
+        mix(layers, work / "viento.wav")
+        return efectos.samples(work / "viento.wav")
+
+    strength = envelope(alone([air, *gusts]), [i / FPS for i in range(round(MIX_S * FPS))])
+    top = max(strength)
+    times, measured, background = [], {}, alone([air])
+    for (name, second, *_), layer in zip(MIX_GUSTS, gusts):
+        at, peak, length = entries[name]
+        times.append({"nombre": name, "inicio": round(at, 2), "maximo": round(at + peak, 2), "final": round(at + length, 2)})
+        over = envelope(alone([layer]), [second])[0] / envelope(background, [second])[0]
+        measured[name] = {"entra": round(at, 2), "maximo_en_la_pista": peak, "maximo": round(at + peak, 2),
+                          "sobre_fondo_db": round(20 * math.log10(over), 1)}
+    return {"fps": FPS, "fuerza": [round(v / top, 3) for v in strength], "soplidos": times}, measured
 
 
 def measure_wav(wav, work):
@@ -492,10 +595,12 @@ def measure_wav(wav, work):
                               capture_output=True, text=True, check=True).stderr
         return 10 ** (float(text.rsplit("RMS level dB:", 1)[1].split()[0]) / 10)
 
-    total = power("aformat=sample_fmts=dblp,")
     band = "aformat=sample_fmts=dblp,highpass=f={0}:r=f64,highpass=f={0}:r=f64,lowpass=f={1}:r=f64,lowpass=f={1}:r=f64,"
-    return {"bandas": {f"{a}-{b}": round(10 * math.log10(power(band.format(a, b)) / total + 1e-12), 1) for a, b in BANDS},
-            "perdida_en_mono_db": round(10 * math.log10(total / power("aformat=sample_fmts=dblp,pan=mono|c0=0.5*c0+0.5*c1,")), 1)}
+    chains = ["aformat=sample_fmts=dblp,", "aformat=sample_fmts=dblp,pan=mono|c0=0.5*c0+0.5*c1,", *(band.format(a, b) for a, b in BANDS)]
+    with ThreadPoolExecutor() as pool:
+        total, mono, *bands = pool.map(power, chains)
+    return {"bandas": {f"{a}-{b}": round(10 * math.log10(got / total + 1e-12), 1) for (a, b), got in zip(BANDS, bands)},
+            "perdida_en_mono_db": round(10 * math.log10(total / mono), 1)}
 
 
 def main(argv=None):
