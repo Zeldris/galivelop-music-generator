@@ -24,7 +24,8 @@ compara **el mensaje**, no solo que haya un fallo.
 - `python3 prototipo/sellar.py <P-id> <pieza> [opciones del comprobador]` comprueba el `archivo` de esa pieza de `encargos/<P-id>.entrega.json` contra su Encargo, con
   `--entrega`, y **solo si sale «vale»** escribe en la pieza `comprobado`: `{"sha256": …, "encargo_sha256": …}`. Si falla, no toca el archivo y sale con 1.
 - Un test recorre `encargos/*.entrega.json`: cada pieza lleva `comprobado`, su `sha256` es el de la pieza y `encargo_sha256` el del Encargo de hoy. Si el audio o el Encargo
-  cambian, hay que sellar otra vez. Las Entregas de antes (`P-afnkdj`, `P-ghffwg`, `P-h7jkhy`, `P-rcq2hn`) están hechas y quedan en una lista de excepciones, que no crece.
+  cambian, hay que sellar otra vez. Los audios entregados antes
+  del sello (en `P-afnkdj`, `P-ghffwg`, `P-h7jkhy` y `P-rcq2hn`) quedan en una lista de excepciones por huella, que no crece: si una de esas piezas cambia de audio, se sella.
 - El audio no está en git: el CI no puede repetir la comprobación, solo exigir el sello. Se entrega (`gvsd deliver`) después de subir la `entrega.json` sellada.
 
 ## Fuera

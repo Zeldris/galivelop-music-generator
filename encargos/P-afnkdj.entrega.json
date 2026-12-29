@@ -40,7 +40,12 @@
   },
   "piezas": {
     "entrada-1": {
-      "fuentes": ["vsco2", "vcsl", "olas", "gaviota"],
+      "fuentes": [
+        "vsco2",
+        "vcsl",
+        "olas",
+        "gaviota"
+      ],
       "composicion": "propia",
       "mezcla": {
         "archivo": "~/.local/share/galivelop-audio/escuchas/marca/entrada-1.wav",
@@ -66,7 +71,14 @@
       "ola_s": 2.75
     },
     "cierre-6": {
-      "fuentes": ["vsco2", "vcsl", "olas", "gaviota"],
+      "archivo": "~/.local/share/galivelop-audio/escuchas/marca/cierre-2/cierre-6.wav",
+      "sha256": "a21f041788cffde481bf80b311ec9a1b6fb7ead59ba7a54e4ac2f219d5d89ba2",
+      "fuentes": [
+        "vsco2",
+        "vcsl",
+        "olas",
+        "gaviota"
+      ],
       "composicion": "propia",
       "mezcla": {
         "archivo": "~/.local/share/galivelop-audio/escuchas/marca/cierre-2/cierre-6.wav",
@@ -89,10 +101,21 @@
       "lufs": -20.5,
       "pico_dbtp": -5.5,
       "apoyo_s": 3.9,
-      "ola_s": 0.5
+      "ola_s": 0.5,
+      "comprobado": {
+        "sha256": "a21f041788cffde481bf80b311ec9a1b6fb7ead59ba7a54e4ac2f219d5d89ba2",
+        "encargo_sha256": "61d7a8aadb2ca96c65bee8fe871356e20b951deea6c0d68ee3808788517c3711"
+      }
     },
     "cierre-8": {
-      "fuentes": ["vsco2", "vcsl", "olas", "gaviota"],
+      "archivo": "~/.local/share/galivelop-audio/escuchas/marca/cierre-2/cierre-8.wav",
+      "sha256": "ec808eead0dc367818cce714c3730d20a49bf47a878c96cb420c993ff7f9bd63",
+      "fuentes": [
+        "vsco2",
+        "vcsl",
+        "olas",
+        "gaviota"
+      ],
       "composicion": "propia",
       "mezcla": {
         "archivo": "~/.local/share/galivelop-audio/escuchas/marca/cierre-2/cierre-8.wav",
@@ -115,7 +138,11 @@
       "lufs": -20.0,
       "pico_dbtp": -3.4,
       "apoyo_s": 4.1,
-      "ola_s": null
+      "ola_s": null,
+      "comprobado": {
+        "sha256": "ec808eead0dc367818cce714c3730d20a49bf47a878c96cb420c993ff7f9bd63",
+        "encargo_sha256": "61d7a8aadb2ca96c65bee8fe871356e20b951deea6c0d68ee3808788517c3711"
+      }
     }
   }
 }

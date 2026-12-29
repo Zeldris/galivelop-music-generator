@@ -6,13 +6,14 @@
 ROCE (un cartón sale y otro entra por una ranura de madera) y ENCAJE (el golpe al asentar). Salen de grabaciones CC0 (`fuentes.json`): se recortan,
 se filtran y se ajusta su nivel; sin eco, sin limitador y sin nada sintetizado. En `--salida`, fuera del repo: las pistas sueltas (`pistas/`), un
 vídeo por candidata con una guía dibujada del cambio de cartón y los efectos sobre la candidata 1 de las músicas de P-bmtc0n, `medidas.json`,
-`fuentes.json` y `licencia.txt`. Los rótulos se leen del mismo JSON local que `cambia.py`. Solo biblioteca estándar y ffmpeg.
+`fuentes.json` y `licencia.txt`; `--salida` se sustituye entera, y solo al acabar. Los rótulos se leen del mismo JSON local que `cambia.py`. Solo biblioteca estándar y ffmpeg.
 """
 import argparse
 import array
 import hashlib
 import json
 import math
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -24,6 +25,7 @@ import cambia  # noqa: E402
 import defectos  # noqa: E402
 import procedencia  # noqa: E402
 import sonido  # noqa: E402
+import tribu  # noqa: E402
 
 RATE = 48000
 CEILING_DB = -9.0                    # pico: por debajo de él cabe la música encima
@@ -45,6 +47,7 @@ EFFECTS = {
     "encaje-2": {"partes": (("madera-golpe", 0.108, 0.318, 0.0, 0.08),), "filtro": "highpass=f=80,lowpass=f=6000"},
 }
 NUMBERS = ("1", "2")
+WHAT = "efectos de cartón de P-xdmjw5"      # lo que dice `medidas.json`: así se reconoce una carpeta de esta orden
 
 
 def seconds(spec):
@@ -237,20 +240,57 @@ def video(number, folder, music, labels):
     return out
 
 
+def files():
+    """Todo lo que esta orden deja en su carpeta, con su ruta dentro de ella."""
+    return {"medidas.json", "fuentes.json", "licencia.txt", "pistas"} | {f"pistas/{name}.wav" for name in EFFECTS} | {f"candidata-{n}.mp4" for n in NUMBERS}
+
+
+def check_folder(out, redo=False):
+    """Una carpeta vacía o que no existe vale; con algo dentro, solo la de esta orden y con `redo`."""
+    if out.exists() and not out.is_dir():
+        raise SystemExit(f"{out} no es una carpeta: elige otra en --salida")
+    there = {str(path.relative_to(out)) for path in out.rglob("*")} if out.is_dir() else set()
+    if there - files():
+        raise SystemExit(f"en {out} hay cosas que no son de esta orden ({', '.join(sorted(there - files()))}): elige otra carpeta en --salida")
+    if not there:
+        return
+    try:
+        card = json.loads((out / "medidas.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        card = None
+    if not isinstance(card, dict) or card.get("que") != WHAT:         # `fuentes.json` y `licencia.txt` se llaman igual en otras órdenes
+        raise SystemExit(f"{out} no es una salida de «efectos.py hacer» (lo diría su medidas.json): elige otra carpeta en --salida")
+    if not redo:
+        raise SystemExit(f"{out} ya tiene una salida; usa --rehacer")
+
+
 def make(base, out, music, text=cambia.TEXT, redo=False, catalogue=None, videos=True):
     check_recipes()
     catalogue = catalogue or procedencia.load()
     sonido.check_outside_repo(out)
-    out = Path(out)
-    if (out / "medidas.json").exists() and not redo:
-        raise SystemExit(f"{out} ya tiene una salida; usa --rehacer")
+    out = Path(out).resolve()
+    check_folder(out, redo)
     inputs = inputs_of(base, catalogue)
     if videos:
         labels = cambia.read_text(text)["rotulos"]
         missing = [str(Path(music) / f"{mood}-1.wav") for mood in cambia.MOODS if not (Path(music) / f"{mood}-1.wav").is_file()]
         if missing:
             raise SystemExit("faltan las músicas: " + ", ".join(missing))
-    (out / "pistas").mkdir(parents=True, exist_ok=True)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    new = Path(tempfile.mkdtemp(dir=out.parent, prefix=".nuevas-"))
+    try:
+        card = fill(new, inputs, catalogue, Path(music) if videos else None, labels if videos else None)
+        new.chmod(0o755)
+        check_folder(out, redo)        # otra vez: en lo que dura el render puede haber llegado algo ajeno
+        tribu.swap(new, out)
+        return card
+    finally:
+        shutil.rmtree(new, ignore_errors=True)
+
+
+def fill(out, inputs, catalogue, music=None, labels=None):
+    """Escribe en `out` las pistas, las fichas y, con `music`, los vídeos."""
+    (out / "pistas").mkdir()
     pieces, measures, everything = {}, {}, set()
     for name, spec in EFFECTS.items():
         wav = out / "pistas" / f"{name}.wav"
@@ -263,11 +303,11 @@ def make(base, out, music, text=cambia.TEXT, redo=False, catalogue=None, videos=
     found, _ = procedencia.delivery_problems(delivery, catalogue)
     if found:
         raise SystemExit("procedencia:\n- " + "\n- ".join(found))
-    card = {"que": "efectos de cartón de P-xdmjw5", "limitador": "no hay", "muestras": measures}
-    if videos:
-        card["musica_nivel_50ms_dbfs"] = {mood: round(measure(samples(Path(music) / f"{mood}-1.wav"))[1], 1) for mood in cambia.MOODS}
+    card = {"que": WHAT, "limitador": "no hay", "muestras": measures}
+    if music:
+        card["musica_nivel_50ms_dbfs"] = {mood: round(measure(samples(music / f"{mood}-1.wav"))[1], 1) for mood in cambia.MOODS}
         for number in NUMBERS:
-            video(number, out, Path(music), labels)
+            video(number, out, music, labels)
     (out / "medidas.json").write_text(json.dumps(card, ensure_ascii=False, indent=1) + "\n")
     (out / "fuentes.json").write_text(json.dumps(delivery, ensure_ascii=False, indent=1) + "\n")
     (out / "licencia.txt").write_text(licence(pieces, catalogue), encoding="utf-8")

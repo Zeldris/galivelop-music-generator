@@ -15,17 +15,29 @@ import comprobador
 import encargo
 import procedencia
 
-# Las Entregas de antes del sello. Esta lista no crece.
-OLD = frozenset({"P-afnkdj", "P-ghffwg", "P-h7jkhy", "P-rcq2hn"})
+# Los audios entregados antes del sello, {Entrega: {pieza: sha256}}. Esta lista no crece: si una de estas piezas cambia de audio, se sella.
+OLD = {
+    "P-afnkdj": {"entrada-1": "cc900aafe5b2fa208e1d2ba4aaffc47b249386ec8accf3ac2a22ba4d2acd6a05"},
+    "P-ghffwg": {"pieza-1": "1435bcc5cb95e4e7d0e53f04c396b38ff640f5e62bfccc21c9ab3c0c222ac001"},
+    "P-h7jkhy": {"es": "7701855534a7681e06344e455287c2f4d28b2266b0ef0063c2e6f0aa1c4c8086",
+                 "en": "edbfdf69bf258a3e79ebee48357901380aea6a68070facfe3d7e77c54066e027"},
+    "P-rcq2hn": {"es": "81fe8ead33c2ab252ac6e6c6d8a3e95e78322e83e9fe447fcaa97be44e99e858"},
+}
+
+
+def is_old(name, title, piece):
+    """Si todas las huellas de la pieza, la suya y la de su `mezcla`, son la del audio que se entregó antes del sello."""
+    mix = piece.get("mezcla")
+    stamps = [where["sha256"] for where in (piece, mix) if isinstance(where, dict) and "sha256" in where]
+    old = OLD.get(name, {}).get(title)
+    return old is not None and bool(stamps) and all(stamp == old for stamp in stamps)
 
 
 def seal_problems(folder):
-    """Lo que le falta de sello a cada Entrega de la carpeta, menos a las de antes."""
+    """Lo que le falta de sello a cada Entrega de la carpeta, menos a los audios de antes."""
     found = []
     for path in sorted(Path(folder).glob(f"*{procedencia.DELIVERY}")):
         name = path.name.removesuffix(procedencia.DELIVERY)
-        if name in OLD:
-            continue
         try:
             pieces = procedencia.read_json(path, "entrega").get("piezas")
             brief = Path(folder) / f"{name}{encargo.SUFFIX}"
@@ -45,6 +57,8 @@ def seal_problems(folder):
                 found.append(f"{name} {title}: no es un objeto")
                 continue
             seal = piece.get("comprobado")
+            if seal is None and is_old(name, title, piece):
+                continue
             if not isinstance(seal, dict):
                 found.append(f"{name} {title}: sin sello")
                 continue

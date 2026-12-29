@@ -74,3 +74,9 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVMG-90 (Q-86, 2026-12-28): `coherencia.py` oye sol mayor (0,77) en `faro-5`, que está en do (0,65): no distingue una tonalidad de su quinta, y con las colas más largas que en `entrada-1` pasa del límite de 0,10. El Encargo de P-tdb30k no declara tonalidad.
 - GVMG-90 (revisión del 2026-12-28, observación): ningún test ejecuta `make("faro", ...)`: la clave `FAMILIES["faro"]`, la ficha y el montaje sobre vídeo solo se han probado en la pasada real.
 - GVMG-90 (2026-12-28): `test_deliveries` y `test_every_order_of_the_repo_is_valid` llevan fijo cuántas entregas y qué Encargos hay: cada uno nuevo obliga a editarlos.
+- GVMG-89 (revisión del 2026-12-29, leve): el render de `efectos.py` (`render`) no se reproduce byte a byte: rehacerlo da otra huella que la sellada.
+- GVMG-5 (revisión del 2026-12-29, leve): `on_picture` y `make` de `taller.py` montan aún el cierre rechazado (`cierre/cierre-6`), no el de `cierre-2/`.
+- GVMG-5 (revisión del 2026-12-29, leve): `familias.json` conserva como aprobadas las huellas de los cierres viejos (`cierre-6` y `cierre-8`, Q-26), no las de `cierre-2/`.
+- GVMG-86 (revisión del 2026-12-29, leve): el docstring de `cambia.py` dice que la candidata elegida es la 2; es la 1.
+- GVMG-86 (revisión del 2026-12-29, leve): ninguna prueba mira el efecto de `regions`, `levels` y `extra` en el audio (`mix_parts`, en `sonido.py`).
+- GVMG-89 (revisión del 2026-12-29, leve): los tests nunca montan el vídeo de `efectos.py` (`video`): todos van con `videos=False`.

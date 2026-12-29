@@ -21,9 +21,9 @@
 ## Hecho (5 últimas)
 
 1. 2026-12-29 — GVMG-89: `P-xdmjw5` entregada (`roce-1`, `encaje-1`); el comprobador mide las piezas de menos de 0,4 s sin LUFS con el tramo de 50 ms.
-2. 2026-12-28 — GVMG-89: la persona elige la candidata 1 de los efectos de `P-xdmjw5` (`roce-1`, `encaje-1`); Encargo y entrega parados: el comprobador no mide piezas de menos de 0,4 s.
+2. 2026-12-29 — GVMG-89: revisión del bloque desde `caf5abc`, 3 medios arreglados: `efectos.py` rechaza carpetas ajenas y cambia la salida entera al final; la exención del sello va por huella, y los dos cierres nuevos de `P-afnkdj`, sellados.
 3. 2026-12-28 — GVMG-5: cierres de marca (`P-afnkdj`) rehechos como continuación de la entrada, aprobados por la persona, «vale» en el comprobador y avisado el Origen (`A-kff4qj`).
-4. 2026-12-28 — GVMG-86: la persona elige la candidata 2 de `P-bmtc0n`; `inquietante-2` deja sitio a la frase y su chelo llega a lo escrito (traviesa y triste, idénticas).
+4. 2026-12-28 — GVMG-86 y 88: `P-bmtc0n` (la candidata 1, que sustituye a la 2 elegida antes) y sus notas (`P-qazc24`), entregadas.
 5. 2026-12-27 — GVMG-32: procedencia (`prototipo/procedencia.py` y `fuentes.json`): licencia, autor, fecha y huella de cada fuente, créditos escritos solos y cruce con la ficha; dos revisiones, 12 hallazgos arreglados; las siete piezas, «vale».
 
 ## Pendiente
