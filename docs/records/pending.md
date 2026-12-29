@@ -80,3 +80,4 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVMG-86 (revisión del 2026-12-29, leve): el docstring de `cambia.py` dice que la candidata elegida es la 2; es la 1.
 - GVMG-86 (revisión del 2026-12-29, leve): ninguna prueba mira el efecto de `regions`, `levels` y `extra` en el audio (`mix_parts`, en `sonido.py`).
 - GVMG-89 (revisión del 2026-12-29, leve): los tests nunca montan el vídeo de `efectos.py` (`video`): todos van con `videos=False`.
+- GVMG-8 (revisión del 2026-12-29, leve): `entera.py` reutiliza `marcha.check_folder`, y con algo ajeno en `--salida` el error nombra `marcha.py`.

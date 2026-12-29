@@ -178,7 +178,7 @@ Q-56 contestada (veto levantado, avisado en el hilo de gvsd). Q-57, contestada (
      `575610ab…`, es el publicado); motor [qwentts.cpp](https://github.com/ServeurpersoCom/qwentts.cpp/blob/master/LICENSE), MIT. Voces de una descripción
      escrita, sin clonar a nadie, según voice-generator. Las tomas nuevas salen del modelo Base (ver el paso 5).
 
-## Dirección de la pieza entera (2026-12-29, propuesta, GVMG-8; sin aprobar)
+## Dirección de la pieza entera (2026-12-29, GVMG-8; aprobada, Q-93)
 
 Se monta con tiempos estimados (unos 3 min; el Origen calculaba 2:46). La locución de «Grito mi nombre» (`P-y9gw47`) cubre solo las escenas 3 a 5: esas van con
 su duración real y las demás, a unas 2,5 palabras por segundo. La letra del guion no se copia aquí.
