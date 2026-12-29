@@ -824,14 +824,25 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-92
 - Refs: GVMG-86
-- Status: open
+- Status: answered
 - Asked: 2026-12-28
 - Question: ¿Reescribo el historial para quitar de 249bf20 la frase del guion del vídeo? Hay que decidirlo antes del PR a version/0.2.0
 - Recommendation: No reescribir: es una frase corta, ya se quitó de los archivos y la rama ya está subida al repo público (puede estar cacheada); reescribir pide un push forzado
+- Answer: ok
+- Answered: 2026-12-29
 
 ## Q-93
 - Refs: P-nqezbg
-- Status: open
+- Status: answered
 - Asked: 2026-12-29
 - Question: ¿Monto la pieza entera de Tarkor con tiempos estimados y la dirección de docs/tasks/P-nqezbg.md?
 - Recommendation: Sí: montar ya con tiempos estimados esta dirección; esperar la voz no llega al 8 de enero con margen, y los tiempos se ajustan después
+- Answer: ok
+- Answered: 2026-12-29
+
+## Q-94
+- Refs: P-nza5wd
+- Status: open
+- Asked: 2026-12-29
+- Question: ¿Aceptamos P-nza5wd de anime-generator: música y sonido de la intro de cine del faro (22,46 s, con nueve letras de piedra que salen del agua)?
+- Recommendation: Sí: el vídeo ya está aprobado y es corto (22 s). Música y golpes de agua por letra con sonido grabado de licencia libre, sin GPU; va después de Tarkor
