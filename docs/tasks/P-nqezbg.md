@@ -208,3 +208,6 @@ Los gritos, solo en 7 y 8. Para oírla: un montaje con el texto en pantalla (dos
 - **Volumen:** -25,0 LUFS en total y pico -3,2 dBTP, sin limitador. No llega a -22,5 porque las escenas bajo narración van muy por debajo de la marcha
   y el pico lo marca ella; las 7 y 8 quedan en -21,4 LUFS (`marcha-B2` sola: -22,7, mismo pico).
 - Sin juzgar de oído: el viento y las teclas (sintetizados), si las escenas suaves se oyen en la tele y si el motivo de la 10 se reconoce como el de la 2.
+
+**Escucha (2026-12-29), pieza entera (`escuchas/tarkor-entera/`):** la persona: «lo veo genial!». Con su sí, enviada como versión con tiempos estimados, no como
+Entrega: respuesta en el hilo de `P-nqezbg` y aviso `A-c8qchg` a `video-generator`. Falta: ajustar a la locución entera, sellar y `gvsd deliver`.
