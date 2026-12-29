@@ -66,6 +66,7 @@ La validación determinista, que es la más importante. Todo lo demás se apoya 
 | GVMG-90 | `P-tdb30k`: el sonido de la entrada del faro en 3D pasa de 3,2 a 5 s, con las mismas fuentes, **para el 29 de diciembre de 2026** (registro: `docs/tasks/P-tdb30k.md`) | hecho (2026-12-28) |
 | GVMG-91 | `P-1qyg5z`: sonido de Gorhorn (base de tambores graves y ambiente de desierto repetibles, efectos sueltos y mezcla de 9 s sobre la muestra), sin fecha | hecho (2026-12-29) |
 | GVMG-92 | `P-nza5wd`: música y sonido de la intro de cine del faro (22,46 s, nueve letras de piedra que salen del agua), sin fecha, después de GVMG-8 | pendiente |
+| GVMG-93 | `P-8c2gm9`: música de las caídas (desde `traviesa-1`), final resuelto y efectos de «la cola de la fragua», **antes del 18 de enero de 2027**, después de GVMG-83 y Tarkor; los tiempos exactos los da vídeo por el hilo | pendiente |
 
 ## `0.3.0` «Taller»
 
