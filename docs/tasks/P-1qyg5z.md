@@ -38,7 +38,7 @@ vuelta en 7,5 s. El viento, 3 dB por debajo de su pista. Los segundos de los efe
 | Segundo | Efecto | Por qué |
 |---|---|---|
 | 0,6 | trueno (-7 dB) | la nube de arriba a la izquierda se mueve al empezar, y queda lejos de los golpes y de la ráfaga |
-| 1,9 | plumas (-13 dB) | pelo y plumas se mueven más hacia 2,1-2,4 s |
+| 1,15 | plumas (-13 dB) | lo más fuerte del roce llega 1,1 s después de entrar: cae en 2,1-2,4 s, cuando más se mueven pelo y plumas |
 | 3,2 | ráfaga (-6 dB) | su cresta cae hacia 5,6 s, cuando el banco de polvo cruza la llanura y sube al pie de la roca (5,0-6,2 s) |
 | 3,4 | cuero (-10 dB) | el pie y sus correas se mueven hacia 3,6 s |
 

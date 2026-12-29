@@ -64,7 +64,7 @@ MIX_S, MIX_LUFS = 9.0, -24.0
 DRUMS_FROM_S = 12.47                  # compás 6 (12,5 s), con sitio para el golpe que la mano adelanta
 MIX_IN_S, MIX_OUT_S = 0.02, 0.6
 WIND_DB = -3.0                        # lo que se baja la pista del viento
-MIX_EFFECTS = (("trueno-lejano", 0.6, -7.0), ("plumas", 1.9, -13.0), ("cuero", 3.4, -10.0), ("rafaga-arena", 3.2, -6.0))     # (efecto, segundo, dB)
+MIX_EFFECTS = (("trueno-lejano", 0.6, -7.0), ("plumas", 1.15, -13.0), ("cuero", 3.4, -10.0), ("rafaga-arena", 3.2, -6.0))     # (efecto, segundo, dB)
 
 
 # --- Lo escrito ------------------------------------------------------------------------------------------------------------------------------

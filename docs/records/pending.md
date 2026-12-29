@@ -81,3 +81,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVMG-86 (revisión del 2026-12-29, leve): ninguna prueba mira el efecto de `regions`, `levels` y `extra` en el audio (`mix_parts`, en `sonido.py`).
 - GVMG-89 (revisión del 2026-12-29, leve): los tests nunca montan el vídeo de `efectos.py` (`video`): todos van con `videos=False`.
 - GVMG-8 (revisión del 2026-12-29, leve): `entera.py` reutiliza `marcha.check_folder`, y con algo ajeno en `--salida` el error nombra `marcha.py`.
+- GVMG-91 (revisión del 2026-12-29, leve): `test_gorhorn.py` no caza que el vídeo se recodifique (el de prueba sale idéntico), que `ambient()` pierda el fundido, los segundos y capas que `fill` pasa a `mix`, la segunda `check_folder` ni el `clean()` de los efectos; el test del nivelado «a través de la vuelta» pasa también con una media no circular.
+- GVMG-91 (revisión del 2026-12-29, leve): el error de `gorhorn.py` por una grabación que falta remite a `motor/muestreado.md`, que no nombra las seis nuevas: que remita a `fuentes.json`.
+- GVMG-91 (revisión del 2026-12-29, leve): `gorhorn.py --rehacer` toma por suya una carpeta que solo tenga `medidas.json` o `fuentes.json`; que mire lo que dicen, como `efectos.py`.
