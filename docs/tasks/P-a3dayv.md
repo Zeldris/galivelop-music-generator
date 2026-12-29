@@ -7,8 +7,9 @@ WAV 48 kHz y 24 bits, sin limitador, -1 dBTP o menos, huella de las marcas `f907
 
 1. [x] Dos candidatas de percusión, metal y cuerda (2026-12-29). Descartadas tras la Escucha.
 2. [x] Dos candidatas con instrumentos de viento y su vídeo de guía (`prototipo/faro_trailer.py`, 2026-12-29).
-3. [ ] Escucha de la persona: elige una o pide cambios.
-4. [ ] Encargo, sello y entrega de la elegida.
+3. [x] Escucha (2026-12-29), la persona, literal: «me quedo con candidata 2»: `viento-2`, la luminosa.
+4. [x] Encargo y entrega en `encargos/`, sellada (`vale`). Al entregar se dice que va sin percusión, contra lo que pedía la Petición, por decisión de la persona.
+   El fondo que se apaga antes de tiempo es de `viento-1`, descartada.
 
 ## Lo que dijo la persona (2026-12-29)
 

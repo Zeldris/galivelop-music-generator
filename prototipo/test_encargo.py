@@ -470,7 +470,7 @@ class Files(unittest.TestCase):
             self.assertIn("no hay ningún", text)
 
     def test_every_order_of_the_repo_is_valid(self):
-        self.assertEqual({path.name.split(".")[0] for path in encargo.orders()}, {"P-h7jkhy", "P-afnkdj", "P-ghffwg", "P-rcq2hn", "P-tdb30k", "P-bmtc0n", "P-xdmjw5"})
+        self.assertEqual({path.name.split(".")[0] for path in encargo.orders()}, {"P-h7jkhy", "P-afnkdj", "P-ghffwg", "P-rcq2hn", "P-tdb30k", "P-bmtc0n", "P-xdmjw5", "P-a3dayv"})
         code, text = self.check()
         self.assertEqual(code, 0, text)
 

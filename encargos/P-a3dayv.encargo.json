@@ -1,0 +1,57 @@
+{
+  "esquema": "gvmg.encargo/1",
+  "id": "P-a3dayv",
+  "piezas": {
+    "viento-2": {
+      "familia": "orquestal",
+      "uso": "solo",
+      "segundos": 18.0,
+      "margen_s": 0,
+      "final": "cola",
+      "volumen": {
+        "lufs": null,
+        "pico_dbtp": -1
+      },
+      "marcas": {
+        "enciende": {
+          "s": 4.8,
+          "margen_s": 0.03,
+          "pide": "ataque"
+        },
+        "cerca": {
+          "s": 7.2,
+          "margen_s": 0.03,
+          "pide": "ataque"
+        },
+        "linterna": {
+          "s": 9.6,
+          "margen_s": 0.03,
+          "pide": "ataque"
+        },
+        "mar": {
+          "s": 10.8,
+          "margen_s": 0.03,
+          "pide": "ataque"
+        },
+        "chispas": {
+          "s": 12.0,
+          "margen_s": 0.03,
+          "pide": "ataque"
+        },
+        "final": {
+          "s": 14.4,
+          "margen_s": 0.03,
+          "pide": "ataque"
+        }
+      },
+      "silencios": [
+        {
+          "desde_s": 13.2,
+          "hasta_s": 14.4,
+          "tipo": "cero"
+        }
+      ],
+      "aceptado": {}
+    }
+  }
+}
