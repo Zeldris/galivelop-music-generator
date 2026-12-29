@@ -17,6 +17,7 @@ sys.path.insert(0, str(HERE))
 import arreglos  # noqa: E402
 import efectos  # noqa: E402
 import encargo  # noqa: E402
+import gorhorn  # noqa: E402
 import marca  # noqa: E402
 import procedencia  # noqa: E402
 import sonido  # noqa: E402
@@ -527,7 +528,11 @@ class Repository(unittest.TestCase):
     def test_recordings(self):
         recordings = self.of("grabacion")
         used = {part[0] for recipe in efectos.EFFECTS.values() for part in recipe["partes"]}
-        self.assertEqual(set(recordings), set(marca.SOURCES) | used)
+        gorhorn_used = {source for source, *_ in gorhorn.cuts().values()}
+        self.assertEqual(set(recordings), set(marca.SOURCES) | used | gorhorn_used)
+        for name in gorhorn_used:
+            self.assertEqual(recordings[name]["licencia"], "CC0-1.0", name)
+            self.assertIn(recordings[name]["archivo"].split("/")[0], ("ambiente", "efectos"), name)
         for name in used:
             self.assertEqual((recordings[name]["licencia"], recordings[name]["archivo"].split("/")[0]), ("CC0-1.0", "efectos"), name)
         for name, said in marca.SOURCES.items():

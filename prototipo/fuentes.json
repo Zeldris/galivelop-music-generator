@@ -166,6 +166,72 @@
       "licencia": "CC0-1.0",
       "licencia_en": "https://freesound.org/people/WhiteFire43/sounds/641391/",
       "comprobada": "2026-12-28"
+    },
+    "viento-desierto": {
+      "tipo": "grabacion",
+      "nombre": "Wind in the Mexican Desert",
+      "autor": "Sassaby",
+      "url": "https://freesound.org/people/Sassaby/sounds/827840/",
+      "archivo": "ambiente/freesound_827840.mp3",
+      "sha256": "cc3042229e7fb32afbbb92c1ed7915f8ac7864c0d5727a9f0ede199d186f922c",
+      "licencia": "CC0-1.0",
+      "licencia_en": "https://freesound.org/people/Sassaby/sounds/827840/",
+      "comprobada": "2026-12-29"
+    },
+    "viento-llano": {
+      "tipo": "grabacion",
+      "nombre": "swirling winter wind gusty grains sand.flac",
+      "autor": "kyles",
+      "url": "https://freesound.org/people/kyles/sounds/454213/",
+      "archivo": "ambiente/freesound_454213.mp3",
+      "sha256": "09aa04f7ef3b9a4479a01145e193df17c23d04510f1c6095e89fee011414ed50",
+      "licencia": "CC0-1.0",
+      "licencia_en": "https://freesound.org/people/kyles/sounds/454213/",
+      "comprobada": "2026-12-29"
+    },
+    "rafaga-duna": {
+      "tipo": "grabacion",
+      "nombre": "Desert sand - Dune atmosphere",
+      "autor": "Vrymaa",
+      "url": "https://freesound.org/people/Vrymaa/sounds/825860/",
+      "archivo": "efectos/freesound_825860.mp3",
+      "sha256": "077abd6e63e97c67245b2bd2ed622d8691c70029feb353859c6a4d8ed855d915",
+      "licencia": "CC0-1.0",
+      "licencia_en": "https://freesound.org/people/Vrymaa/sounds/825860/",
+      "comprobada": "2026-12-29"
+    },
+    "pluma-roce": {
+      "tipo": "grabacion",
+      "nombre": "Feather - Rustle",
+      "autor": "Vrymaa",
+      "url": "https://freesound.org/people/Vrymaa/sounds/805465/",
+      "archivo": "efectos/freesound_805465.mp3",
+      "sha256": "99edf3031d66e81d76f309c5f9fc92eae707d2a01b2783e4443fcd2a33052d70",
+      "licencia": "CC0-1.0",
+      "licencia_en": "https://freesound.org/people/Vrymaa/sounds/805465/",
+      "comprobada": "2026-12-29"
+    },
+    "cuero-tension": {
+      "tipo": "grabacion",
+      "nombre": "Foley_Leather_Stress_Mono.wav",
+      "autor": "Nox_Sound",
+      "url": "https://freesound.org/people/Nox_Sound/sounds/559079/",
+      "archivo": "efectos/freesound_559079.mp3",
+      "sha256": "86b276a98a69ed740996e1fd4a7d3af3781eb35dfde94cab5106ba2b97964aff",
+      "licencia": "CC0-1.0",
+      "licencia_en": "https://freesound.org/people/Nox_Sound/sounds/559079/",
+      "comprobada": "2026-12-29"
+    },
+    "trueno-lejano": {
+      "tipo": "grabacion",
+      "nombre": "Distant Thunder Clap_Gentle.wav",
+      "autor": "mikala_oidua",
+      "url": "https://freesound.org/people/mikala_oidua/sounds/347562/",
+      "archivo": "ambiente/freesound_347562.mp3",
+      "sha256": "4812353aae8d844e6b72a721acac7839d0c754e24db0765d31f18458efe60902",
+      "licencia": "CC0-1.0",
+      "licencia_en": "https://freesound.org/people/mikala_oidua/sounds/347562/",
+      "comprobada": "2026-12-29"
     }
   }
 }
