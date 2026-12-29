@@ -1,5 +1,8 @@
 import importlib.util
+import hashlib
+import json
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -151,12 +154,82 @@ class Signal(unittest.TestCase):
         self.assertLess(left(2500), 0.25)
         self.assertLess(left(25), 0.4)
 
+    def test_each_hit_reaches_the_room_once_with_the_send_alone(self):
+        import numpy as np
+        dry, send = np.zeros((960000 + round(5.05 * gorhorn.RATE), 2)), np.zeros((960000 + round(5.05 * gorhorn.RATE), 2))
+        dry[10000], send[20000] = 1.0, 1.0
+        with mock.patch.object(gorhorn.eco, "hit_buses", return_value=((dry, send), None)), mock.patch.object(gorhorn.eco, "wet", lambda x, hall: x), \
+                mock.patch.object(gorhorn, "shaped", lambda x: x):
+            got = gorhorn.render(self.folder, "latido", {})
+        lead = round(gorhorn.LEAD_S * gorhorn.RATE)
+        self.assertAlmostEqual(float(got[20000 - lead, 0] / got[10000 - lead, 0]), 10 ** (gorhorn.ROOM_DB / 20))
+
     def test_the_measures_tell_the_band_and_the_loss_in_mono(self):
         import numpy as np
         x = np.sin(2 * np.pi * 120 * np.arange(gorhorn.RATE) / gorhorn.RATE)
         got = gorhorn.measure(np.stack([x, x * 0.0], 1))
         self.assertAlmostEqual(got["bandas"]["80-250"], 0.0, places=1)
         self.assertAlmostEqual(got["perdida_en_mono_db"], 3.0, places=1)
+
+
+@unittest.skipUnless(importlib.util.find_spec("numpy") and importlib.util.find_spec("scipy") and shutil.which("ffmpeg"), "sin numpy, scipy o ffmpeg")
+class Make(unittest.TestCase):
+    """`make` entero, con `podman` doblado (deja los `.f64.wav`) y el ffmpeg de verdad."""
+
+    def setUp(self):
+        self.folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.folder, True)
+        fake_banks(self.folder)
+        self.out = self.folder / "salida"
+        self.hz = 110.0                                     # ciclos enteros en 20 s: el bucle cierra
+
+    def make(self):
+        import numpy as np
+        from scipy.io import wavfile
+        real = subprocess.run
+
+        def run(args, *rest, **kwargs):
+            if args[0] != "podman":
+                return real(args, *rest, **kwargs)
+            work = Path(args[args.index("--trabajo") + 1])
+            t = np.arange(gorhorn.SIZE) / gorhorn.RATE
+            x = 0.3 * np.sin(2 * np.pi * self.hz * t)
+            for name in gorhorn.CANDIDATES:
+                wavfile.write(work / f"{name}.f64.wav", gorhorn.RATE, np.stack([x, x], 1))
+            (work / "medidas.json").write_text(json.dumps({name: {"golpes": 1} for name in gorhorn.CANDIDATES}))
+        with mock.patch.object(gorhorn.subprocess, "run", run):
+            return gorhorn.make(self.folder, self.out)
+
+    def one(self):
+        """Los rechazos, con una sola candidata: se rinde antes."""
+        return mock.patch.dict(gorhorn.CANDIDATES, {"latido": gorhorn.CANDIDATES["latido"]}, clear=True)
+
+    def test_what_is_written_is_20_s_of_24_bits_within_the_caps_and_is_what_outputs_says(self):
+        card = self.make()
+        self.assertEqual({p.name for p in self.out.iterdir()}, gorhorn.outputs())
+        for name in gorhorn.CANDIDATES:
+            wav = self.out / f"tambores-{name}.wav"
+            with wave.open(str(wav)) as f:
+                self.assertEqual((f.getframerate(), f.getsampwidth(), f.getnchannels(), f.getnframes()), (48000, 3, 2, 960000))
+            got = gorhorn.sonido.loudness(wav)
+            self.assertLessEqual(got["pico"], gorhorn.sonido.PEAK)
+            self.assertAlmostEqual(got["lufs"], gorhorn.LUFS, delta=0.3)
+            data = json.loads((self.out / f"tambores-{name}.json").read_text())
+            self.assertEqual(data["sha256"], hashlib.sha256(wav.read_bytes()).hexdigest())
+            self.assertEqual(card["candidatas"][name]["lufs"], got["lufs"])
+
+    def test_a_loudness_over_the_cap_is_refused_and_nothing_is_left(self):
+        loud = lambda levels, top: (top, {name: 20.0 for name in levels})
+        with self.one(), mock.patch.object(gorhorn.sonido, "shared_gain", loud), self.assertRaisesRegex(SystemExit, "tienen que ser 960000"):
+            self.make()
+        self.assertFalse(self.out.exists())
+
+    def test_a_loop_that_does_not_close_is_refused_for_the_seam(self):
+        self.hz = 110.025                                   # medio ciclo de más: un salto al volver
+        with self.one(), self.assertRaisesRegex(SystemExit, "costura"):
+            self.make()
+        self.assertFalse(self.out.exists())
+        self.assertFalse(list((self.folder / "trabajo").iterdir()))
 
 
 if __name__ == "__main__":

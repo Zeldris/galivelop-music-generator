@@ -7,7 +7,7 @@ Petición de `galivelop-video-generator`, GVMG-91. Texto completo: `gvsd show P-
 ## Pasos
 
 1. [x] Dos candidatas de la base de tambores (`prototipo/gorhorn.py`, 2026-12-29).
-2. [ ] Ambiente con viento y efectos sueltos: se están buscando aparte; se añaden a `gorhorn.py` (cada capa pasa por `loop` y sus archivos se apuntan en `outputs`).
+2. [ ] Ambiente con viento y efectos sueltos: se están buscando aparte; se añaden a `gorhorn.py` (las capas que se repiten pasan por `loop`; los efectos sueltos no: su cola no vuelve al principio).
 3. [ ] Mezcla de 9 s sobre el vídeo.
 4. [ ] Escucha de la persona, encargo y entrega.
 

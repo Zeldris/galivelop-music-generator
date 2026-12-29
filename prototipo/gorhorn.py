@@ -8,7 +8,7 @@ No es una entrega: elige la persona tras la Escucha. 96 pulsos por minuto y 32 p
 golpes y sala que pasa de los 20 s se suma al principio. El motivo de los tres golpes es el de la escena 2 de `entera.py`. Sin limitador. `--salida` va fuera del
 repo. Dirección: `docs/tasks/P-1qyg5z.md`.
 
-El ambiente, los efectos y la mezcla de 9 s se añaden aquí después: cada capa sale por `loop` y sus archivos se apuntan en `outputs`.
+El ambiente, los efectos y la mezcla de 9 s se añaden aquí después: las capas que se repiten salen por `loop`; los efectos sueltos no, su cola queda al final.
 """
 import argparse
 import hashlib
@@ -143,7 +143,7 @@ def render(base, name, used, seed=sonido.SEED):
     hits = [(d, v, at + LEAD_S, pan, far) for d, v, at, pan, far in perform(name, seed)]
     size = SIZE + round((LEAD_S + TAIL_S) * RATE)
     (dry, send), _ = eco.hit_buses(Path(base), hits, size, float("inf"), used, seed)
-    mix = shaped(dry + eco.wet(send + dry, sonido.room()) * 10 ** (ROOM_DB / 20))
+    mix = shaped(dry + eco.wet(send, sonido.room()) * 10 ** (ROOM_DB / 20))
     out = loop(mix, round(LEAD_S * RATE))
     return out * (0.5 / np.abs(out).max())
 
