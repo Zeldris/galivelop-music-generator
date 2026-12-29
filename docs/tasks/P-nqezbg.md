@@ -195,3 +195,16 @@ su duración real y las demás, a unas 2,5 palabras por segundo. La letra del gu
 | 11 | Viento, un último eco y cola | 1 |
 
 Los gritos, solo en 7 y 8. Para oírla: un montaje con el texto en pantalla (dos como mucho).
+
+## Pieza entera montada (2026-12-29, GVMG-8; sin escuchar)
+
+`prototipo/entera.py hacer --salida ~/.local/share/galivelop-audio/escuchas/tarkor-entera`: `entera.wav` (48 kHz, con su versión de solo música y de solo gritos),
+`entera.mp3`, `entera.mp4` con el texto y el número de escena, y la Ficha `fuentes.json`. El texto cronometrado está fuera del repo (`textos/P-nqezbg-entera.json`).
+
+- **Dura 211,3 s** (3:31, no los 3 min previstos: el texto nuevo alarga). Empiezan las escenas 1-11 en 0; 8; 24; 40,6; 60,6; 69,8; 88,3; 109,3; 139,7;
+  165,3 y 191,3 s. Silencio a cero de la 7: 104,1-109,3 s.
+- Solo las escenas 3-5 usan la duración de su locución; las demás son estimadas y habrá que reajustarlas cuando llegue la voz.
+- **Escenas 7 y 8:** `marcha-B2`, que no cambia, con tres compases más en la 8 (más pasos, una carga, redoble) y un hueco seco antes de la broma.
+- **Volumen:** -25,0 LUFS en total y pico -3,2 dBTP, sin limitador. No llega a -22,5 porque las escenas bajo narración van muy por debajo de la marcha
+  y el pico lo marca ella; las 7 y 8 quedan en -21,4 LUFS (`marcha-B2` sola: -22,7, mismo pico).
+- Sin juzgar de oído: el viento y las teclas (sintetizados), si las escenas suaves se oyen en la tele y si el motivo de la 10 se reconoce como el de la 2.
