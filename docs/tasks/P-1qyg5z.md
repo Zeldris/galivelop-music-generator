@@ -11,6 +11,14 @@ Petición de `galivelop-video-generator`, GVMG-91. Texto completo: `gvsd show P-
 3. [x] Mezcla de 9 s sobre el vídeo, una por candidata de tambores.
 4. [ ] Escucha de la persona, encargo y entrega.
 
+## Primera escucha de la persona (2026-12-29): ninguna de las dos
+
+- El problema es el viento, no los tambores: no suena a viento ni a tormenta de arena, parece algo que se arrastra. Es la ráfaga (`rafaga-duna`, arena que corre) con el
+  cuero encima, entre 3,5 y 6,5 s; los dos son roces largos.
+- El viento es estático y la animación también: si suena un soplido, tiene que notarse en la tormenta. Sonido y animación, coordinados; el orden lo deja a nuestra elección.
+- Decidido: primero el sonido, con soplidos en segundos fijos (provisional: uno suave con el máximo en 2,5 s; uno grande de 3,6 a 7,2 s con el máximo en 5,2 s). Con su visto,
+  a `galivelop-video-generator` por el hilo: el WAV y un JSON con la fuerza del viento por fotograma. El cuero sale de la mezcla (como pista suelta, un crujido corto) y las plumas bajan.
+
 ## Dirección (tambores)
 
 Un orco descansa tras una tormenta: tambores tribales graves, de fondo y contenidos, no de batalla, pero con pulso vivo. Sin melodía, voces ni platillos. 96 pulsos
