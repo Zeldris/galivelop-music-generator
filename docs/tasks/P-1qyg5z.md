@@ -9,7 +9,10 @@ Petición de `galivelop-video-generator`, GVMG-91. Texto completo: `gvsd show P-
 1. [x] Dos candidatas de la base de tambores (`prototipo/gorhorn.py`, 2026-12-29).
 2. [x] Ambiente con viento y efectos sueltos (las capas que se repiten son circulares; los efectos sueltos no: su cola no vuelve al principio).
 3. [x] Mezcla de 9 s sobre el vídeo, una por candidata de tambores.
-4. [ ] Escucha de la persona, encargo y entrega.
+4. [x] Segunda Escucha (2026-12-29), con el viento rehecho; la persona, literal: «me quedo con el 2»: `2-hoguera`.
+5. [x] La mezcla y la curva del viento, por el hilo a `galivelop-video-generator`, para que anime la tormenta a la par.
+6. [x] Encargo y entrega en `encargos/`, ocho pistas selladas (`vale`). `uso` es `solo` y no `bajo-voz`: la voz aún no existe y los volúmenes los mezcla vídeo.
+   La mezcla se pide con final `corte`: es un trozo de una escena que sigue y acaba con un fundido de 0,6 s.
 
 ## Primera escucha de la persona (2026-12-29): ninguna de las dos
 
@@ -52,7 +55,8 @@ debajo de su pista, sube 3 y 4 dB con los soplidos. La entrada de cada soplido s
 | trueno | 0,6 | -7 dB | |
 
 `pistas/viento-por-fotograma.json` es para el equipo de vídeo: `fps` 30, 270 valores de 0 a 1 (fuerza del fondo más los soplidos, sin tambores ni trueno,
-en ventanas de 0,4 s) y los segundos de cada soplido. La curva marca 0,72 en 2,5 s y 1,0 en 5,2 s; en calma, alrededor de 0,2.
+en ventanas de 0,4 s) y los segundos de cada soplido. La curva marca 0,72 en 2,5 s y 1,0 en 5,2 s; en calma, alrededor de 0,2 antes y entre los soplidos;
+después baja a 0,1 y, en los últimos 0,6 s, casi a 0 por el fundido de salida (a vídeo se le pide que ahí mantenga la calma).
 
 ## Candidatas (2026-12-29)
 
@@ -64,9 +68,9 @@ las bases, el viento, los soplidos y efectos, las dos mezclas en WAV, fichas, la
 |---|---|---|---|
 | tambores `latido` (20 s) | -24,0 / -4,0 | -6,0 / -2,3 / -8,1 / -34,3 / -80,7 | 0,5 dB |
 | tambores `hoguera` (20 s) | -24,0 / -3,6 | -7,3 / -2,0 / -7,6 / -33,0 / -73,5 | 0,7 dB |
-| `ambiente-viento` (20 s) | -28,0 / -12,2 | -19,0 / -11,0 / -3,2 / -3,7 / -52,3 | 0,5 dB |
-| mezcla `latido` (9 s) | -24,2 / -4,5 | -8,0 / -4,5 / -9,4 / -17,8 / -33,2 | 0,5 dB |
-| mezcla `hoguera` (9 s) | -23,8 / -4,8 | -8,6 / -4,4 / -9,0 / -17,9 / -33,4 | 0,6 dB |
+| `ambiente-viento` (20 s) | -28,0 / -11,6 | -15,9 / -8,1 / -2,8 / -5,3 / -49,4 | 0,4 dB |
+| mezcla `latido` (9 s) | -24,2 / -4,4 | -8,0 / -4,5 / -9,3 / -18,4 / -42,9 | 0,5 dB |
+| mezcla `hoguera` (9 s) | -23,8 / -4,7 | -8,6 / -4,4 / -8,9 / -18,5 / -43,1 | 0,6 dB |
 
 | Soplido o efecto | dBFS de pico | 20-80 / 80-250 / 250-1000 / 1000-4000 / 4000-12000 Hz | Pérdida en mono |
 |---|---|---|---|
@@ -76,7 +80,7 @@ las bases, el viento, los soplidos y efectos, las dos mezclas en WAV, fichas, la
 | `cuero` | -6,0 | -25,6 / -17,0 / -9,9 / -1,0 / -10,8 | 0,0 dB |
 | `trueno-lejano` | -13,1 | -7,0 / -1,5 / -10,5 / -40,2 / -96,3 | 0,2 dB |
 
-Planitud espectral (100-8000 Hz; 1 sería ruido blanco): soplidos 0,004 y 0,009; la ráfaga rechazada, 0,53. En la mezcla el viento queda 6,4 dB (`latido`) y 6,3 dB
+Planitud espectral (100-8000 Hz; 1 sería ruido blanco): soplidos 0,004 y 0,009; la ráfaga rechazada, 0,53. En la mezcla el viento queda 6,6 dB (`latido`) y 6,5 dB
 (`hoguera`) bajo los tambores. Los tambores no cambian (mismas huellas) y el vídeo de origen tampoco.
 
-Sin comprobar: nadie las ha escuchado, ni en cascos ni en la tele. Que se reconozca el viento, sobre todo en la tele, lo decide la persona.
+Sin comprobar: la persona no ha dicho si la oyó en cascos o en la tele.
