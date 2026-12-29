@@ -10,7 +10,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))     # para correrlo también desde la raíz
 import faro_trailer as faro  # noqa: E402
-import sonido  # noqa: E402
 
 
 class Music(unittest.TestCase):
@@ -19,17 +18,29 @@ class Music(unittest.TestCase):
         for name, c in faro.CANDIDATES.items():
             with self.subTest(name):
                 faro.check_music(c)
-                times = [t for _, t, _, _ in c["golpes"] + c["golpes_final"]]
+                times = faro.attacks(c, "golpes_notas", "notas_final")
                 for mark in faro.HITS:
                     self.assertIn(mark, times)
                     self.assertAlmostEqual(mark / faro.BEAT, round(mark / faro.BEAT), places=6)
 
+    def test_only_recorded_winds_play_and_the_woodwinds_carry_the_pulse(self):
+        for name, c in faro.CANDIDATES.items():
+            with self.subTest(name):
+                for group, notes in faro.NOTE_GROUPS:
+                    self.assertEqual(sorted(v for v, *_ in c[group]), sorted(c[notes]), "una voz sin instrumento o sin notas")
+                    for _, instrument, *_ in c[group]:
+                        self.assertRegex(faro.WINDS[instrument]["carpeta"], "^(Brass|Woodwinds)/")
+                for beat in faro.beats(12, 22):
+                    self.assertIn(beat, [n[1] for v in ("fagot", "clarinete") for n in c["notas"][v]])
+
     def test_what_breaks_the_request_is_refused(self):
-        c = faro.CANDIDATES["faro-1"]
-        for change, why in (({"golpes": c["golpes"] + [("mano", 13.5, 0, 0)]}, "silencio"),
-                            ({"golpes_final": c["golpes_final"] + [("mano", 14.0, 0, 0)]}, "antes de tiempo"),
-                            ({"golpes": [h for h in c["golpes"] if h[1] != 9.6]}, "sin golpe"),
-                            ({"golpes": c["golpes"] + [("mano", 2.0, 0, 0)]}, "antes del primero")):
+        c = faro.CANDIDATES["viento-1"]
+
+        def extra(group, at):
+            return {group: {**c[group], "extra": [(50, at, .2, 90)]}}
+        for change, why in ((extra("notas", 13.5), "silencio"), (extra("notas_final", 14.0), "antes de tiempo"),
+                            ({"golpes_notas": {v: [n for n in notes if n[1] != 9.6] for v, notes in c["golpes_notas"].items()}}, "sin golpe"),
+                            (extra("golpes_notas", 2.0), "antes del primero")):
             with self.subTest(why), self.assertRaisesRegex(ValueError, why):
                 faro.check_music({**c, **change})
 
@@ -43,9 +54,9 @@ class Music(unittest.TestCase):
 
     def test_the_sheet_returns_the_fingerprint_and_the_pulse(self):
         with tempfile.TemporaryDirectory() as folder:
-            wav = Path(folder) / "faro-1.wav"
+            wav = Path(folder) / "viento-1.wav"
             wav.write_bytes(b"x")
-            sheet = faro.sheet(wav, "faro-1", ["vcsl"])
+            sheet = faro.sheet(wav, "viento-1", ["vsco2"])
         self.assertEqual((sheet["huella_marcas"], sheet["pulsos_por_minuto"], sheet["primer_pulso_s"], sheet["segundos"]), ("f9073867", 100, 0.0, 18.0))
         self.assertEqual([m["segundo"] for m in sheet["marcas"]], [0.0, 4.8, 7.2, 9.6, 10.8, 12.0, 13.2, 14.4])
 
@@ -53,13 +64,13 @@ class Music(unittest.TestCase):
     def test_the_guide_video_lasts_the_piece(self):
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)
-            with wave.open(str(folder / "faro-1.wav"), "wb") as f:
+            with wave.open(str(folder / "viento-1.wav"), "wb") as f:
                 f.setnchannels(2)
                 f.setsampwidth(3)
                 f.setframerate(faro.RATE)
                 f.writeframes(bytes(6 * round(faro.SECONDS * faro.RATE)))
-            faro.video(1, folder / "faro-1.wav", folder / "faro-1.mp4", folder)
-            probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration:stream=codec_type", "-of", "json", folder / "faro-1.mp4"],
+            faro.video(1, folder / "viento-1.wav", folder / "viento-1.mp4", folder)
+            probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration:stream=codec_type", "-of", "json", folder / "viento-1.mp4"],
                                    capture_output=True, text=True, check=True)
         got = json.loads(probe.stdout)
         self.assertAlmostEqual(float(got["format"]["duration"]), 18, delta=.1)
@@ -68,25 +79,23 @@ class Music(unittest.TestCase):
 
 @unittest.skipUnless(importlib.util.find_spec("numpy") and importlib.util.find_spec("scipy"), "sin numpy y scipy")
 class Signal(unittest.TestCase):
-    """Con tomas inventadas (un golpe de ruido que se apaga): sin los bancos, que no están en el CI."""
+    """Con capas inventadas (golpes de ruido que se apagan): sin los bancos, que no están en el CI."""
 
-    def test_the_rendered_hits_fall_on_their_marks_with_real_silence_and_18_s(self):
+    def test_the_assembled_layers_keep_the_marks_with_real_silence_and_18_s(self):
         import numpy as np
-        from scipy.io import wavfile
         rng = np.random.default_rng(1)
-        t = np.arange(44100 * 2) / 44100          # a 44,1 kHz, como algunos bancos
-        noise = (rng.standard_normal((len(t), 2)) * np.exp(-t * 6)[:, None] * 0.2).astype(np.float32)
-        noise[:441] = 0                           # una toma no empieza en su ataque
-        with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / "golpe.wav"
-            wavfile.write(path, 44100, noise)
-            files, hall = dict.fromkeys(faro.DRUMS, [path]), sonido.room()
-            c = faro.CANDIDATES["faro-2"]
-            drums = faro.strokes(files, [h for h in c["golpes"] if h[0] != "redoble"], hall)
-            final = faro.strokes(files, c["golpes_final"], hall)
         size = round(faro.SECONDS * faro.RATE)
-        hum = np.tile(0.01 * np.sin(2 * np.pi * 55 * np.arange(size) / faro.RATE)[:, None], 2)      # un fondo grave, como el de verdad
-        mix, stems = faro.assemble({"golpes": drums, "final_golpes": final, "lecho": hum, "notas": hum, "final_notas": hum}, -24, -6)
+        burst = rng.standard_normal((faro.RATE, 2)) * np.exp(-np.arange(faro.RATE) / faro.RATE * 6)[:, None] * 0.2
+
+        def bursts(hits):
+            x = np.zeros((size, 2))
+            for at, db in hits:
+                begin = round(at * faro.RATE)
+                n = min(len(burst), size - begin)
+                x[begin:begin + n] += burst[:n] * 10 ** (db / 20)
+            return x
+        hum = np.tile(0.01 * np.sin(2 * np.pi * 147 * np.arange(size) / faro.RATE)[:, None], 2)      # un fondo, como el de verdad
+        mix, stems = faro.assemble({"golpes": bursts(faro.HIT_DB.items()), "final": bursts([(14.4, 0)]), "lecho": hum, "notas": hum}, -18, -8)
         got = faro.measure(mix)
         self.assertEqual(got["segundos"], 18.0)
         for mark, at in got["ataques_s"].items():

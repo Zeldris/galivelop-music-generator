@@ -36,7 +36,7 @@ La lista de fuentes, con su licencia y la fecha en que se comprobó, es `prototi
 
 | Banco (`bancos/…`) | Commit | Licencia | Qué se bajó |
 |---|---|---|---|
-| `vsco2`: https://github.com/sgossner/VSCO-2-CE | `440300901dfe9275fd84e0b7763af1f8443ae62e` | CC0 1.0 | contrabajo, chelos, violas, violines y violín solo, en pizzicato; chelos y contrabajo con arco, tuba, trombón tenor, tambor grande étnico y tronco (*log drum*); fagot picado |
+| `vsco2`: https://github.com/sgossner/VSCO-2-CE | `440300901dfe9275fd84e0b7763af1f8443ae62e` | CC0 1.0 | contrabajo, chelos, violas, violines y violín solo, en pizzicato; chelos y contrabajo con arco, tuba, trombón tenor, tambor grande étnico y tronco (*log drum*); fagot picado y sostenido; trompa (sostenida y corta), trombón y tuba cortos, clarinete (largo y corto), oboe y flauta cortos |
 | `vcsl`: https://github.com/sgossner/VCSL | `c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e` | CC0 1.0 | arpa de concierto, arpa celta, strumstick con dedo, marimba, salterio pulsado, tambor de marco, bombo, campanas tubulares, campanillas nepalíes, gong y yunques |
 | `salamander`: https://github.com/sfzinstruments/SalamanderGrandPiano | `3382bf9496bba2486f5ab0de55a264d1dfc38404` | **CC BY 3.0** | octavas 1 a 6, capas de fuerza 2 a 12 |
 
@@ -48,7 +48,7 @@ Clon parcial, solo con las carpetas necesarias:
 ```bash
 mkdir -p ~/.local/share/galivelop-audio/muestreado/bancos && cd ~/.local/share/galivelop-audio/muestreado/bancos
 git clone --filter=blob:none --no-checkout https://github.com/sgossner/VSCO-2-CE vsco2
-git -C vsco2 sparse-checkout set --no-cone /LICENSE /README.md /Readme.txt '/Strings/Solo Contrabass/Pizz/' '/Strings/Cello Section/pizzT/' '/Strings/Viola Section/pizz/' '/Strings/Violin Section/Pizz/' '/Strings/Solo Violin/Pizz/' '/Strings/Cello Section/susvib/' '/Strings/Solo Contrabass/SusVib/' '/Brass/Tuba/sus/' '/Brass/Tenor Trombone/sus/' '/VSCO 1 Percussion/drums/other/ethnic/giant/' '/VSCO 1 Percussion/varWood/log_drum/' '/Woodwinds/Bassoon/stac/'
+git -C vsco2 sparse-checkout set --no-cone /LICENSE /README.md /Readme.txt '/Strings/Solo Contrabass/Pizz/' '/Strings/Cello Section/pizzT/' '/Strings/Viola Section/pizz/' '/Strings/Violin Section/Pizz/' '/Strings/Solo Violin/Pizz/' '/Strings/Cello Section/susvib/' '/Strings/Solo Contrabass/SusVib/' '/Brass/Tuba/sus/' '/Brass/Tenor Trombone/sus/' '/VSCO 1 Percussion/drums/other/ethnic/giant/' '/VSCO 1 Percussion/varWood/log_drum/' '/Woodwinds/Bassoon/stac/' '/Brass/F Horn/sus/' '/Brass/F Horn/stac/' '/Brass/Tenor Trombone/stac/' '/Brass/Tuba/stac/' '/Woodwinds/Clarinet/stac/' '/Woodwinds/Clarinet/susLong/' '/Woodwinds/Bassoon/sus/' '/Woodwinds/Oboe/Stacc/' '/Woodwinds/Flute/stac/'
 git -C vsco2 checkout 440300901dfe9275fd84e0b7763af1f8443ae62e
 git clone --filter=blob:none --no-checkout https://github.com/sgossner/VCSL vcsl
 git -C vcsl sparse-checkout set --no-cone /LICENSE /README.md '/Chordophones/Composite Chordophones/Concert Harp/' '/Chordophones/Composite Chordophones/Folk Harp/' '/Chordophones/Composite Chordophones/Strumstick/Finger/' '/Idiophones/Struck Idiophones/Marimba/' '/Idiophones/Struck Idiophones/Gong 2/' '/Idiophones/Struck Idiophones/Anvil/' '/Chordophones/Zithers/Psaltery, Bowed and Plucked/Pluck/' '/Membranophones/Struck Membranophones/Frame Drum/' '/Membranophones/Struck Membranophones/Bass Drum 2/' '/Idiophones/Struck Idiophones/Tubular Bells 1/' '/Idiophones/Struck Idiophones/Hand Bells, Nepalese/'
@@ -277,3 +277,13 @@ gvrun hold cpu --app gvmg -- python3 prototipo/cambia.py hacer --salida <carpeta
 - La frase hablada cae en `VOICE` (3,4 a 6,2 s), provisional hasta que se mida la voz.
 - Se para si algo suena pasados los 7,5 s en la partitura, si bajo la frase hay más de la mitad de notas que antes, si no se apaga solo al final, si una nota de arco se apaga antes de lo escrito, si una música con `hueco` no cae 4 dB bajo la frase, o si las seis
   no quedan a menos de 0,3 LU del mismo volumen.
+
+## Los vientos de la muestra del faro (`faro_trailer.py`)
+
+`P-a3dayv` (`docs/tasks/P-a3dayv.md`): dos candidatas de 18 s solo con viento grabado. Los instrumentos cortos y sostenidos están en `WINDS`, en el script.
+Las carpetas de viento son de `vsco2`; con un clon anterior se añaden con `git -C vsco2 sparse-checkout add` y las mismas rutas.
+
+```bash
+python3 prototipo/faro_trailer.py comprobar
+gvrun hold cpu --app gvmg -- python3 prototipo/faro_trailer.py hacer --salida <carpeta de fuera del repo> [--rehacer]
+```
