@@ -86,7 +86,7 @@ def joined(*groups):
 
 
 def bed(voice, pitch, force, end=13.2, length=5.4, overlap=1.2, start=0.0):
-    """Una nota grave sostenida como se sostiene un arco: se vuelve a tomar antes de que se acabe la anterior."""
+    """Una nota grave sostenida como se sostiene un arco, tomada otra vez a cada tramo (`sonido.damped` recorta cada toma antes de la siguiente)."""
     notes, at = [], start
     while at < end - overlap:
         notes.append((pitch, round(at, 3), round(min(length, end - at), 3), force))

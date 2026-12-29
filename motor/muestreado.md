@@ -37,7 +37,7 @@ La lista de fuentes, con su licencia y la fecha en que se comprobó, es `prototi
 | Banco (`bancos/…`) | Commit | Licencia | Qué se bajó |
 |---|---|---|---|
 | `vsco2`: https://github.com/sgossner/VSCO-2-CE | `440300901dfe9275fd84e0b7763af1f8443ae62e` | CC0 1.0 | contrabajo, chelos, violas, violines y violín solo, en pizzicato; chelos y contrabajo con arco, tuba, trombón tenor, tambor grande étnico y tronco (*log drum*); fagot picado |
-| `vcsl`: https://github.com/sgossner/VCSL | `c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e` | CC0 1.0 | arpa de concierto, arpa celta, strumstick con dedo, marimba, salterio pulsado, tambor de marco, bombo, campanas tubulares y campanillas nepalíes |
+| `vcsl`: https://github.com/sgossner/VCSL | `c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e` | CC0 1.0 | arpa de concierto, arpa celta, strumstick con dedo, marimba, salterio pulsado, tambor de marco, bombo, campanas tubulares, campanillas nepalíes, gong y yunques |
 | `salamander`: https://github.com/sfzinstruments/SalamanderGrandPiano | `3382bf9496bba2486f5ab0de55a264d1dfc38404` | **CC BY 3.0** | octavas 1 a 6, capas de fuerza 2 a 12 |
 
 **Crédito obligatorio si se publica algo con el piano:** «Salamander Grand Piano, Alexander Holm, CC BY 3.0
@@ -188,7 +188,7 @@ gvrun hold cpu --app gvmg -- python3 prototipo/tribu.py hacer --salida <carpeta>
 - **La carpeta de `--salida` se sustituye entera**: con otras cosas dentro se niega, y si ya hay muestras pide `--rehacer`.
 - **Cada golpe se redondea** (`ROUND`). Sin eso, los picos del tambor dejaban la mezcla en -27 LUFS; los armónicos que añade son parte de lo que se oye en la tele.
 - El tambor grande suena en 66 y 131 Hz, dentro de lo que da un altavoz de tele; el bombo, en 43 Hz, casi solo en cascos: refuerza, nunca lleva el ritmo solo.
-- Los yunques de VCSL se midieron y se descartaron: casi toda su energía está entre 1 y 10 kHz.
+- Los yunques de VCSL se midieron y se descartaron para los tambores de `tribu.py`: casi toda su energía está entre 1 y 10 kHz.
 
 ## El sonido de marca (`marca.py`)
 
