@@ -7,7 +7,7 @@ músicas de [P-bmtc0n](P-bmtc0n.md).
 
 1. [x] Dos candidatas de cada efecto, con grabaciones reales CC0 (`prototipo/efectos.py`, 2026-12-28).
 2. [x] Escucha de la persona (2026-12-28): «nos quedamos la 1», es decir, `roce-1` y `encaje-1`.
-3. [ ] Con lo elegido: Encargo, sello y entrega (WAV de cada efecto, con su fuente y licencia). Encargo y sello, hechos (2026-12-29); falta `gvsd deliver`.
+3. [x] Con lo elegido: Encargo, sello y entrega (2026-12-29, commit `478eeec`), con las rutas, fuentes y licencia en el hilo.
 
 ## Fuentes (2026-12-28)
 
