@@ -842,7 +842,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-94
 - Refs: P-nza5wd
-- Status: open
+- Status: answered
 - Asked: 2026-12-29
 - Question: ¿Aceptamos P-nza5wd de anime-generator: música y sonido de la intro de cine del faro (22,46 s, con nueve letras de piedra que salen del agua)?
 - Recommendation: Sí: el vídeo ya está aprobado y es corto (22 s). Música y golpes de agua por letra con sonido grabado de licencia libre, sin GPU; va después de Tarkor
+- Answer: sí
+- Answered: 2026-12-29
