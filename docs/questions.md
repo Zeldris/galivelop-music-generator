@@ -828,3 +828,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Asked: 2026-12-28
 - Question: ¿Reescribo el historial para quitar de 249bf20 la frase del guion del vídeo? Hay que decidirlo antes del PR a version/0.2.0
 - Recommendation: No reescribir: es una frase corta, ya se quitó de los archivos y la rama ya está subida al repo público (puede estar cacheada); reescribir pide un push forzado
+
+## Q-93
+- Refs: P-nqezbg
+- Status: open
+- Asked: 2026-12-29
+- Question: ¿Monto la pieza entera de Tarkor con tiempos estimados y la dirección de docs/tasks/P-nqezbg.md?
+- Recommendation: Sí: montar ya con tiempos estimados esta dirección; esperar la voz no llega al 8 de enero con margen, y los tiempos se ajustan después

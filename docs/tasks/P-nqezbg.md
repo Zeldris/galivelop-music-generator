@@ -177,3 +177,21 @@ Q-56 contestada (veto levantado, avisado en el hilo de gvsd). Q-57, contestada (
      y pesos convertidos [Serveurperso/Qwen3-TTS-GGUF](https://huggingface.co/Serveurperso/Qwen3-TTS-GGUF), Apache-2.0 (el sha256 de las cuatro voces base,
      `575610ab…`, es el publicado); motor [qwentts.cpp](https://github.com/ServeurpersoCom/qwentts.cpp/blob/master/LICENSE), MIT. Voces de una descripción
      escrita, sin clonar a nadie, según voice-generator. Las tomas nuevas salen del modelo Base (ver el paso 5).
+
+## Dirección de la pieza entera (2026-12-29, propuesta, GVMG-8; sin aprobar)
+
+Se monta con tiempos estimados (unos 3 min; el Origen calculaba 2:46). La locución de «Grito mi nombre» (`P-y9gw47`) cubre solo las escenas 3 a 5: esas van con
+su duración real y las demás, a unas 2,5 palabras por segundo. La letra del guion no se copia aquí.
+
+| Escenas | Música | Fuerza (1-5) |
+|---|---|---|
+| 1 | Solo viento y teclas | 1 |
+| 2 | Tres golpes de bombo, cada uno más lejos (el motivo, sin melodía) | 2 |
+| 3 y 4 | Base grave que anda: mano y contrabajo, sin lamento lento; un hueco antes del remate de la 4 | 2 |
+| 5 y 6 | Arranca el ritmo, ligero y con humor; hueco para los dados | 3 |
+| 7 y 8 | `marcha-B2`, con la 8 reajustada a su texto nuevo (más largo) | 5 |
+| 9 | Los tambores se apartan; un solo golpe del motivo | 2 |
+| 10 | El motivo entero por primera vez: tres golpes y los trombones, en grande | 5 |
+| 11 | Viento, un último eco y cola | 1 |
+
+Los gritos, solo en 7 y 8. Para oírla: un montaje con el texto en pantalla (dos como mucho).
