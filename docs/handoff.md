@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/tras-GVMG-90`, desde `version/0.2.0`; vuelve a ella por PR |
-| **Fase / tarea** | 0.2.0 «Comprobador»: GVMG-9, 28, 10, 30, 31, 32, 33 y 7, hechas. Quedan GVMG-13 y 82 |
+| **Fase / tarea** | 0.2.0 «Comprobador»: GVMG-9, 28, 10, 30, 31, 32, 33, 7 y 13, hechas. Queda GVMG-82, y lo que espera a otros |
 | **Último punto estable** | 0.1.0 «Primeras Piezas» en `main` (PR #6, `255669d`, 2026-12-24) |
-| **Siguiente paso** | En curso, GVMG-13 (`docs/tasks/GVMG-13.md`). GVMG-83 (**2 de enero**): `marcha-B2`, falta la locución, sin fecha (social-manage, 30-dic), Encargo y sello; Tarkor `P-nqezbg` (antes del 8 de enero): pieza entera con su visto, la Entrega espera la locución (`A-c8qchg`, `A-dcrmtp`); GVMG-93 (`P-8c2gm9`, la cola de la fragua, antes del 18 de enero; sale el 2 de febrero, según el hilo `P-d7sjvz`; espera los tiempos de vídeo); GVMG-94 (`P-hfva98`, apertura de Tarkor: quizá cambia las escenas 3 y 4 de `P-nqezbg`; preguntado en el hilo); GVMG-82 no espera a nadie. La Entrega de `P-nqezbg` nombra `qwen3-tts` en sus `fuentes` (GVMG-7). Entregadas, sin cerrar por el Origen: `P-1qyg5z`, `P-nza5wd`. Sin decidir: GVMG-39. `P-ghffwg`, no rehacer sin su visto. `escuchas`, `trabajo` y `models`, en la SD. Avisos `A-qhzpb7`, `A-56zcr8`, `A-5aqvbv`, `A-mnc2sz` (la entrega final de vídeos es de `video-generator`). Presupuesto de compactaciones: 4 |
+| **Siguiente paso** | GVMG-82, que no espera a nadie, y luego el PR a `version/0.2.0`. Esperan: GVMG-83 (**2 de enero**): `marcha-B2`, falta la locución, sin fecha (social-manage, 30-dic), Encargo y sello; Tarkor `P-nqezbg` (antes del 8 de enero): pieza entera con su visto, la Entrega espera la locución (`A-c8qchg`, `A-dcrmtp`); GVMG-93 (`P-8c2gm9`, la cola de la fragua, antes del 18 de enero; sale el 2 de febrero, según el hilo `P-d7sjvz`; espera los tiempos de vídeo); GVMG-94 (`P-hfva98`, apertura de Tarkor: quizá cambia las escenas 3 y 4 de `P-nqezbg`; preguntado en el hilo). La Entrega de `P-nqezbg` nombra `qwen3-tts` en sus `fuentes` (GVMG-7). Entregadas, sin cerrar por el Origen: `P-1qyg5z`, `P-nza5wd`. Sin decidir: GVMG-39. `P-ghffwg`, no rehacer sin su visto. `escuchas`, `trabajo` y `models`, en la SD. Avisos `A-qhzpb7`, `A-56zcr8`, `A-5aqvbv`, `A-mnc2sz` (la entrega final de vídeos es de `video-generator`). Presupuesto de compactaciones: 4 |
 | **Check** | `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`, `python3 prototipo/correr_tests.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde |
 
 ## Para la próxima publicación
@@ -20,11 +20,11 @@
 
 ## Hecho (5 últimas)
 
-1. 2026-12-30 — GVMG-7: ACE-Step (MIT) y Qwen3-TTS (Apache-2.0), en el catálogo con sus pesos; unos gritos piden un modelo de voz. Stable Audio 3, fuera: pide más que citar (D-17).
-2. 2026-12-30 — GVMG-92: `P-nza5wd` entregada: música y agua de la intro del faro, versión de piano elegida por la persona (`2-piano`), sin gaviotas y sin limitador (−21,3 LUFS).
-3. 2026-12-29 — GVMG-91: `P-1qyg5z` entregada: tambores `hoguera`, elegidos por la persona tras rehacer el viento con soplidos; vídeo tiene la curva por fotograma para animar la tormenta a la par.
-4. 2026-12-29 — GVMG-91: sonido de Gorhorn (`gorhorn.py`) listo para la Escucha: dos bases de tambores, viento en bucle, cuatro efectos y dos mezclas de 9 s; revisado, 2 medios arreglados (la sala sumada dos veces y las plumas tarde) y lo leve en `pending.md`.
-5. 2026-12-29 — GVMG-87: `P-a3dayv` entregada: `viento-2` (solo viento, sin percusión), elegida por la persona. Para no mezclar temáticas, fuera de Tarkor no van sus tambores.
+1. 2026-12-30 — GVMG-13: cada rechazo nuevo lleva sus causas (comprobación que lo cubre, o por qué no se mide) y el comprobador avisa de una pieza demasiado aguda (más de 0,47 de la potencia por encima de 600 Hz); no bloquea.
+2. 2026-12-30 — GVMG-7: ACE-Step (MIT) y Qwen3-TTS (Apache-2.0), en el catálogo con sus pesos; unos gritos piden un modelo de voz. Stable Audio 3, fuera: pide más que citar (D-17).
+3. 2026-12-30 — GVMG-92: `P-nza5wd` entregada: música y agua de la intro del faro, versión de piano elegida por la persona (`2-piano`), sin gaviotas y sin limitador (−21,3 LUFS).
+4. 2026-12-29 — GVMG-91: `P-1qyg5z` entregada: tambores `hoguera`, elegidos por la persona tras rehacer el viento con soplidos; vídeo tiene la curva por fotograma para animar la tormenta a la par.
+5. 2026-12-29 — GVMG-91: sonido de Gorhorn (`gorhorn.py`) listo para la Escucha: dos bases de tambores, viento en bucle, cuatro efectos y dos mezclas de 9 s; revisado, 2 medios arreglados (la sala sumada dos veces y las plumas tarde) y lo leve en `pending.md`.
 
 ## Pendiente
 
