@@ -88,6 +88,8 @@ La orden `gvmg` y las otras dos validaciones.
 | GVMG-12 | Formato de la Receta y de la Guía de familia | pendiente |
 | GVMG-14 | Índice de Fichas en git, con el audio aparte y su huella (D-5) | pendiente |
 | GVMG-38 | Carpetas configurables, SD comprobada antes de escribir y aviso al pasar de 20 GB en el disco interno | pendiente |
+| GVMG-95 | Cara pública en inglés y luego en español, como `gvig` (D-25): `README.md` y `README.es.md` (hoy no hay ninguno), descripción y temas del repo en GitHub, y `languages.public` de `.claude/gw.json` | pendiente |
+| GVMG-96 | `gvmg` pensada para cualquiera desde el diseño (D-25, antes de GVMG-21): separar la aplicación de nuestros encargos, que funcione sin `gvsd` ni rutas de esta máquina, y textos en inglés y español | pendiente |
 
 ## `0.4.0` «Primeras familias»
 
@@ -216,6 +218,7 @@ Depende de que `galivelop-voice-generator` sepa cantar; hoy sus documentos no lo
 | GVMG-24 | Montar todo desde cero con la documentación: motores, bancos y `gvmg` | pendiente |
 | GVMG-25 | Congelar los formatos del Encargo, la Ficha y la Receta | pendiente |
 | GVMG-81 | Repasar con la persona las 30 familias: admitida, beta o aplazada, y por qué | pendiente |
+| GVMG-97 | Instalarla sin clonar el repo, como `gvig` (D-25): `install.sh`, `gvmg doctor`, `CHANGELOG`, `galivelop-product.json` y qué máquinas valen; la prueba alguien que no sea la persona (con GVMG-24) | pendiente |
 
 ## `1.0.0` «Estable»
 
