@@ -869,7 +869,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-97
 - Refs: GVMG-33
-- Status: open
+- Status: answered
 - Asked: 2026-12-30
 - Question: ¿Qué propuestas de la retro de la 0.2.0 se aplican (docs/records/retro-2026-12-30-0.2.0.md)? P1, el check local usa numpy y scipy; P2, los tests no llevan la lista de Encargos escrita; P3, el check más rápido y sin restos; P4, barrido de los leves de defectos.py (GVMG-98)
 - Recommendation: P1, P2 y P3 ahora, en esta rama; P4 en la 0.3.0
+- Answer: sí: P1, P2 y P3 en esta rama; P4 (GVMG-98) en la 0.3.0
+- Answered: 2026-12-30
