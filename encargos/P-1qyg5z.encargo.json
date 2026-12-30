@@ -1,0 +1,118 @@
+{
+  "esquema": "gvmg.encargo/1",
+  "id": "P-1qyg5z",
+  "piezas": {
+    "tambores-hoguera": {
+      "familia": "tambores",
+      "uso": "solo",
+      "segundos": 20.0,
+      "margen_s": 0,
+      "final": "bucle",
+      "volumen": {
+        "lufs": null,
+        "pico_dbtp": -1
+      },
+      "marcas": {},
+      "silencios": [],
+      "aceptado": {}
+    },
+    "ambiente-viento": {
+      "familia": "ambientes",
+      "uso": "solo",
+      "segundos": 20.0,
+      "margen_s": 0,
+      "final": "bucle",
+      "volumen": {
+        "lufs": null,
+        "pico_dbtp": -1
+      },
+      "marcas": {},
+      "silencios": [],
+      "aceptado": {}
+    },
+    "rafaga-suave": {
+      "familia": "efectos",
+      "uso": "solo",
+      "segundos": 2.3,
+      "margen_s": 0,
+      "final": "cola",
+      "volumen": {
+        "lufs": null,
+        "pico_dbtp": -1
+      },
+      "marcas": {},
+      "silencios": [],
+      "aceptado": {}
+    },
+    "rafaga-arena": {
+      "familia": "efectos",
+      "uso": "solo",
+      "segundos": 3.6,
+      "margen_s": 0,
+      "final": "cola",
+      "volumen": {
+        "lufs": null,
+        "pico_dbtp": -1
+      },
+      "marcas": {},
+      "silencios": [],
+      "aceptado": {}
+    },
+    "plumas": {
+      "familia": "foley",
+      "uso": "solo",
+      "segundos": 1.9,
+      "margen_s": 0,
+      "final": "cola",
+      "volumen": {
+        "lufs": null,
+        "pico_dbtp": -1
+      },
+      "marcas": {},
+      "silencios": [],
+      "aceptado": {}
+    },
+    "cuero": {
+      "familia": "foley",
+      "uso": "solo",
+      "segundos": 0.6,
+      "margen_s": 0,
+      "final": "cola",
+      "volumen": {
+        "lufs": null,
+        "pico_dbtp": -1
+      },
+      "marcas": {},
+      "silencios": [],
+      "aceptado": {}
+    },
+    "trueno-lejano": {
+      "familia": "ambientes",
+      "uso": "solo",
+      "segundos": 16.0,
+      "margen_s": 0,
+      "final": "cola",
+      "volumen": {
+        "lufs": null,
+        "pico_dbtp": -1
+      },
+      "marcas": {},
+      "silencios": [],
+      "aceptado": {}
+    },
+    "mezcla-hoguera": {
+      "familia": "ambientes",
+      "uso": "solo",
+      "segundos": 9.0,
+      "margen_s": 0,
+      "final": "corte",
+      "volumen": {
+        "lufs": null,
+        "pico_dbtp": -1
+      },
+      "marcas": {},
+      "silencios": [],
+      "aceptado": {}
+    }
+  }
+}

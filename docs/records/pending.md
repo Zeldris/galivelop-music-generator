@@ -4,7 +4,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 
 ## Pendiente
 
-- Stable Audio 3: licencia leída el 2026-12-24 (gratis hasta 1 M USD al año, con registro para uso comercial). Falta comprobar que su lista `/core-models` incluye la 3.0 (GVMG-7).
 - Los scripts de `prototipo/` no comprueban si la SD está montada; sin ella, `escuchas`, `trabajo` y `models` fallan por el enlace roto (GVMG-38).
 - Imagen de podman: el `Containerfile` parte de `archlinux:latest`, así que no se puede rehacer igual. Guardar un `podman save` o la lista de paquetes (GVMG-24).
 - Lista de nombres privados (`.claude/gw.local.json`, no se sube): creada el 2026-12-22 solo con el usuario del correo; si hay más nombres (clientes, personas, proyectos), los pone la persona.
@@ -20,13 +19,12 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVMG-5: en las versiones para voz, sin melodía continua ni el realce de 2,4 kHz de `finishBase`, y con un recorte ancho de 2-4 dB entre 1 y 5 kHz (comprometido con voice-generator en `P-b6ap4x`, 2026-12-23).
 - `prototipo/tomas.py`: el masterizado no llega a -14 LUFS con material percutivo o de cuerda pulsada y descarta Tomas solo por volumen (las 3 de la muestra E de `P-ghffwg` y 2 de la A, 2026-12-23).
 - `prototipo/tomas.py`: el Motor entrega cerca de 1 s menos de lo pedido (42,4 s daba 41,2); las muestras piden 45 s y se recortan.
-- `prototipo/sonido.py`: el uso dice `--referencias <carpeta>` y pide archivos; un MP3 pasa el filtro y rompe al final. `MAX_S` repite `direccion.MAX_SAMPLE_S`. Si falla un extracto, quedan audios nuevos junto al `fuentes.json` anterior. (GVMG-82)
-- `prototipo/sonido.py` y `prototipo/sa3.py`: sfizz, ffmpeg, podman y `sa3-generate` solo se prueban con dobles; falta una prueba de humo. (GVMG-82)
+- `prototipo/sonido.py` (revisión del 2026-12-30, leves): el paso final son varios `os.replace` sin vuelta atrás, y una carpeta llamada como un resultado lo corta a medias. En `test_sonido.py`, la prueba de humo
+  falla sin motivo si otro `sonido.py hacer` empieza mientras corre, y toca sin pedir turno con `gvrun hold cpu`.
+- `prototipo/sa3.py`: podman y `sa3-generate` solo se prueban con dobles; una prueba de humo necesita la GPU y su candado.
 - `motor/muestreado.md`: licencias y versiones sin fecha de comprobación; no explica de dónde sale `gvrun`; la imagen parte de `ubuntu:22.04` con apt sin fijar.
 - `motor/sa3.md`: «Compilar» no crea `image-sa3` ni su `Containerfile`, ni enlaza la imagen base de `motor/README.md`.
 - `prototipo/sa3.py`: su ficha no lleva `final.segundos` ni `huellas_audio.wav`, así que la puerta la rechaza (las muestras SA3 van solo con `huella`); `environment()` corre antes de tomar el candado.
-- `prototipo/sonido.py`: `hacer` borra entera la carpeta `muestreado/trabajo/`, también lo que otros scripts tengan dentro; que use `trabajo/sonido`. (GVMG-82)
-- `prototipo/sonido.py`: en el arpa, fa sostenido 4 y sol 4 alternan unos 5 dB entre tomas a la misma fuerza; se nota en `muestra-6` y `muestra-7` (`voz.py` lo compensa por su cuenta). (GVMG-82)
 - `prototipo/marca.py` (revisión del 2026-12-24, leves): `check_audio` no mira códec, Hz ni canales, y ninguna prueba fija los valores del encargo (3,2, 6 y 8 s; -1 dBTP); `check_motifs` no comprueba `antes` (que
   empiece antes del apoyo y no deje un bajo que no sea do); `--video` más corto que la forma no avisa; `--sobre` con dos vídeos del mismo nombre deja uno, y con `entrada` no hace nada.
 - `prototipo/test_marca.py`: la parte de numpy (`background`, `fades`, `inside`) y `on_picture` no se ejecutan en ninguna prueba; ningún cierre prueba los tiempos desordenados.
@@ -74,3 +72,18 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVMG-90 (Q-86, 2026-12-28): `coherencia.py` oye sol mayor (0,77) en `faro-5`, que está en do (0,65): no distingue una tonalidad de su quinta, y con las colas más largas que en `entrada-1` pasa del límite de 0,10. El Encargo de P-tdb30k no declara tonalidad.
 - GVMG-90 (revisión del 2026-12-28, observación): ningún test ejecuta `make("faro", ...)`: la clave `FAMILIES["faro"]`, la ficha y el montaje sobre vídeo solo se han probado en la pasada real.
 - GVMG-90 (2026-12-28): `test_deliveries` y `test_every_order_of_the_repo_is_valid` llevan fijo cuántas entregas y qué Encargos hay: cada uno nuevo obliga a editarlos.
+- GVMG-89 (revisión del 2026-12-29, leve): el render de `efectos.py` (`render`) no se reproduce byte a byte: rehacerlo da otra huella que la sellada.
+- GVMG-5 (revisión del 2026-12-29, leve): `on_picture` y `make` de `taller.py` montan aún el cierre rechazado (`cierre/cierre-6`), no el de `cierre-2/`.
+- GVMG-5 (revisión del 2026-12-29, leve): `familias.json` conserva como aprobadas las huellas de los cierres viejos (`cierre-6` y `cierre-8`, Q-26), no las de `cierre-2/`.
+- GVMG-86 (revisión del 2026-12-29, leve): el docstring de `cambia.py` dice que la candidata elegida es la 2; es la 1.
+- GVMG-86 (revisión del 2026-12-29, leve): ninguna prueba mira el efecto de `regions`, `levels` y `extra` en el audio (`mix_parts`, en `sonido.py`).
+- GVMG-89 (revisión del 2026-12-29, leve): los tests nunca montan el vídeo de `efectos.py` (`video`): todos van con `videos=False`.
+- GVMG-8 (revisión del 2026-12-29, leve): `entera.py` reutiliza `marcha.check_folder`, y con algo ajeno en `--salida` el error nombra `marcha.py`.
+- GVMG-91 (revisión del 2026-12-29, leve): `test_gorhorn.py` no caza que el vídeo se recodifique (el de prueba sale idéntico), que `ambient()` pierda el fundido, los segundos del trueno y las plumas que `fill` pasa a `mix`, la segunda `check_folder` ni el `clean()` de los efectos.
+- GVMG-91 (revisión del 2026-12-29, leve): `gorhorn.py --rehacer` toma por suya una carpeta que solo tenga `medidas.json` o `fuentes.json`; que mire lo que dicen, como `efectos.py`.
+- GVMG-91 (revisión del 2026-12-29, leve): `test_gorhorn.py` no comprueba el silbido de `gust()` (que esté, su máximo, sus dB) ni los tramos de `cuts()`, que `swell()` suba en rampa y no a saltos, ni con qué capas se monta la curva de viento.
+- Aviso `A-9w1f4e` (2026-12-29, leve): monograma GV/MG del proyecto, SVG en `galivelop-video-generator` (commit `8531993`, `docs/research/monogramas/galivelop-music-generator.svg`). Aquí aún no se muestra ninguno: ponerlo en la página local de Escucha (0.3.0) y en el README cuando lo haya.
+- GVMG-92 (revisión del 2026-12-30, leve): `recordings` de `intro_agua.py` es copia de la de `gorhorn.py`, y su `check_folder` repite buena parte; que sea una función común que reciba los recortes.
+- GVMG-92 (revisión del 2026-12-30, leve): `intro_faro.py` busca cada nota de la música en su grupo solista, que también lleva acordes; que `intro_musica.py` exporte la voz solista sola, con su huella.
+- GVMG-13 (revisión del 2026-12-30, leve): `relatedTests` de `.claude/gw.json` no cubre `docs/records/escuchas.jsonl`: un rechazo sin causas escrito a mano pasa el push a una rama de trabajo y solo falla en el CI o al subir a `main`.
+- GVMG-13 (revisión del 2026-12-30, leve): si se renombra una función que cita la `comprobacion` de un rechazo, el test del Registro real se queda en rojo, y el Registro solo crece: decidir cómo se apunta el nombre nuevo cuando pase.

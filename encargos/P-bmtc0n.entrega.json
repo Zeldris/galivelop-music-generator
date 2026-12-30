@@ -1,0 +1,78 @@
+{
+  "id": "P-bmtc0n",
+  "fecha": "2026-12-28",
+  "que_es": "Entrega por la carpeta local del equipo: el audio no se publica en este repo. Las tres músicas de la candidata 1, elegida por la persona el 2026-12-28. Con ellas van sus notas con tiempo (P-qazc24).",
+  "obra": "Melodía propia (la, re, do sostenido, la, si bemol, la), compuesta para este encargo (prototipo/cambia.py)",
+  "tonalidad": "re menor",
+  "limitador": "no hay",
+  "creditos": "Salamander Grand Piano, Alexander Holm, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), modificado: ecualizado y mezclado",
+  "piezas": {
+    "traviesa-1": {
+      "archivo": "~/.local/share/galivelop-audio/escuchas/social-2027-01/solo-cambia-la-musica/traviesa-1.wav",
+      "sha256": "b6078a30bc678b6f57a72c779075ce04c2b049966860af70c33c2c02a8efdf4c",
+      "fuentes": [
+        "vsco2"
+      ],
+      "composicion": "propia",
+      "segundos": 8.0,
+      "formato": {
+        "codec": "pcm_s24le",
+        "hz": 48000,
+        "canales": 2
+      },
+      "lufs": -20.1,
+      "pico_dbtp": -5.6,
+      "mp3": "~/.local/share/galivelop-audio/escuchas/social-2027-01/solo-cambia-la-musica/traviesa-1.mp3",
+      "notas": "~/.local/share/galivelop-audio/escuchas/social-2027-01/solo-cambia-la-musica/traviesa-1.json",
+      "comprobado": {
+        "sha256": "b6078a30bc678b6f57a72c779075ce04c2b049966860af70c33c2c02a8efdf4c",
+        "encargo_sha256": "a175c43c019eccad1f58842ab0b0ec40bbf97652f13d2eaaf7e4ba3860520399"
+      }
+    },
+    "inquietante-1": {
+      "archivo": "~/.local/share/galivelop-audio/escuchas/social-2027-01/solo-cambia-la-musica/inquietante-1.wav",
+      "sha256": "4eb0e990056be0867eafc2730012d11bbfba3a03b99149cc47d5c4ec61a3ca7b",
+      "fuentes": [
+        "vsco2",
+        "salamander"
+      ],
+      "composicion": "propia",
+      "segundos": 8.0,
+      "formato": {
+        "codec": "pcm_s24le",
+        "hz": 48000,
+        "canales": 2
+      },
+      "lufs": -20.1,
+      "pico_dbtp": -9.3,
+      "mp3": "~/.local/share/galivelop-audio/escuchas/social-2027-01/solo-cambia-la-musica/inquietante-1.mp3",
+      "notas": "~/.local/share/galivelop-audio/escuchas/social-2027-01/solo-cambia-la-musica/inquietante-1.json",
+      "comprobado": {
+        "sha256": "4eb0e990056be0867eafc2730012d11bbfba3a03b99149cc47d5c4ec61a3ca7b",
+        "encargo_sha256": "a175c43c019eccad1f58842ab0b0ec40bbf97652f13d2eaaf7e4ba3860520399"
+      }
+    },
+    "triste-1": {
+      "archivo": "~/.local/share/galivelop-audio/escuchas/social-2027-01/solo-cambia-la-musica/triste-1.wav",
+      "sha256": "aafc07e32eabb27c8708cc696830ce7b643a88ad99dfd356e4be15b5c878f068",
+      "fuentes": [
+        "salamander"
+      ],
+      "composicion": "propia",
+      "segundos": 8.0,
+      "formato": {
+        "codec": "pcm_s24le",
+        "hz": 48000,
+        "canales": 2
+      },
+      "lufs": -20.1,
+      "pico_dbtp": -5.9,
+      "mp3": "~/.local/share/galivelop-audio/escuchas/social-2027-01/solo-cambia-la-musica/triste-1.mp3",
+      "notas": "~/.local/share/galivelop-audio/escuchas/social-2027-01/solo-cambia-la-musica/triste-1.json",
+      "comprobado": {
+        "sha256": "aafc07e32eabb27c8708cc696830ce7b643a88ad99dfd356e4be15b5c878f068",
+        "encargo_sha256": "a175c43c019eccad1f58842ab0b0ec40bbf97652f13d2eaaf7e4ba3860520399"
+      }
+    }
+  }
+}

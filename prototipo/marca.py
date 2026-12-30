@@ -6,7 +6,7 @@
   python3 marca.py hacer faro --salida <carpeta> [--video <mp4>] [--base <carpeta>] [--ambiente <carpeta>] [--rehacer]
   python3 marca.py hacer cierre --salida <carpeta> [--video <mp4>] [--sobre <mp4> ...] [--base <carpeta>] [--ambiente <carpeta>] [--rehacer]
 
-No es una entrega: aprueba la persona tras la Escucha. De las candidatas eligió `entrada-1` (Q-25); los dos cierres son su motivo, más lento y resuelto en
+No es una entrega: aprueba la persona tras la Escucha. De las candidatas eligió `entrada-1` (Q-25); los dos cierres siguen a su frase y la resuelven en
 do. De cada pieza salen la mezcla, el motivo y el fondo, que sumados dan la mezcla; con `--video` (la muestra muda), también montada sobre la imagen, y
 con `--sobre` (vídeos con su sonido), el cierre de 8 s sumado a su final. `--salida` va fuera del repo.
 Instrumentos, sala y mezcla: los de `sonido.py`. De dónde salen las grabaciones del fondo: `motor/muestreado.md`.
@@ -85,20 +85,18 @@ MOTIFS = {
         "motivo": ((81, 0.86), (79, 1.09), (74, 1.32), (76, 1.72)), "debajo": (("acorde", 60), ("acorde", 67), ("grave", 36)),
         "partes": (("motivo", "arpa celta", 0, -0.1), ("acorde", "piano", -9, 0.1), ("grave", "contrabajo pizz.", -7, 0.0)),
     },
-    # Los dos cierres: las cuatro notas de la entrada y, tras el mi que allí quedaba abierto, re y do. En el de 8 s el mi cae con el acorde final de la
-    # música de P-h7jkhy (3,1 s), que está en do: por eso debajo solo hay notas de do.
+    # Los dos cierres siguen a la entrada: su frase al mismo pulso, sin nada debajo y entrando más flojo, y re y do más anchos (la persona, 2026-12-28: los de
+    # antes no armonizaban con ella y sonaban tropezados). En el de 8 s el mi cae con el acorde final de la música de P-h7jkhy (3,1 s), que está en do.
     "cierre-6": {
-        "forma": "cierre-6", "que": "El motivo de la entrada, más lento, que baja por re y se posa en do. Arpa de concierto y contrabajo",
-        "motivo": ((67, 1.58), (72, 1.98), (71, 2.39), (76, 2.82), (74, 3.33), (72, 3.9)),
-        "fuerzas": (42, 60, 58, 60, 66, 69),
-        "antes": (("grave", 43, 2.82), ("acorde", 60, 2.84)), "debajo": (("grave", 36), ("acorde", 55), ("acorde", 60), ("acorde", 64)),
+        "forma": "cierre-6", "que": "La frase de la entrada, más floja, que sigue por re y se posa en do. Arpa de concierto y contrabajo",
+        "motivo": ((67, 1.9), (72, 2.2), (71, 2.5), (76, 2.8), (74, 3.35), (72, 3.9)),
+        "fuerzas": (36, 48, 50, 56, 60, 66), "debajo": (("grave", 36), ("acorde", 55), ("acorde", 60), ("acorde", 64)),
         "partes": (("motivo", "arpa", 0, -0.05), ("acorde", "arpa", -8, 0.1), ("grave", "contrabajo pizz.", -7, 0.0)),
     },
     "cierre-8": {
         "forma": "cierre-8", "que": "El mismo cierre, algo más tranquilo, para ir sobre el final de la música de la presentación",
-        "motivo": ((67, 1.81), (72, 2.21), (71, 2.64), (76, 3.1), (74, 3.59), (72, 4.1)),
-        "fuerzas": (42, 60, 58, 60, 66, 69),
-        "antes": (("grave", 43, 3.1), ("acorde", 60, 3.12)), "debajo": (("grave", 36), ("acorde", 55), ("acorde", 60), ("acorde", 64)),
+        "motivo": ((67, 2.2), (72, 2.5), (71, 2.8), (76, 3.1), (74, 3.6), (72, 4.1)),
+        "fuerzas": (36, 48, 50, 56, 60, 66), "debajo": (("grave", 36), ("acorde", 55), ("acorde", 60), ("acorde", 64)),
         "partes": (("motivo", "arpa", 0, -0.05), ("acorde", "arpa", -8, 0.1), ("grave", "contrabajo pizz.", -7, 0.0)),
     },
 }

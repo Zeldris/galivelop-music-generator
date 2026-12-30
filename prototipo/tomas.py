@@ -32,8 +32,8 @@ SUMS = Path(__file__).resolve().parent.parent / "motor/SHA256SUMS"
 MP3_RATE = "320k"
 DEVICE = "Vulkan0"  # con --device, acestep.cpp falla en vez de calcular en CPU sin avisar
 TIMEOUT = 1500
-WEIGHTS_LICENSE = ("MIT, según la ficha de https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF "
-                   "(leída el 2026-12-22, docs/research/audio-sistema.md)")
+WEIGHTS_LICENSE = ("MIT, https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF; el codificador de texto, Qwen3-Embedding 0.6B, Apache-2.0 "
+                   "(comprobadas el 2026-12-30: `ace-step` en prototipo/fuentes.json y motor/README.md)")
 
 
 def free_gb():

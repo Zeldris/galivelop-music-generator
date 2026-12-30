@@ -13,6 +13,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).parent))
+import procedencia  # noqa: E402
 import tomas  # noqa: E402
 
 IMAGE_ID = "5e3c9ddb" * 8
@@ -177,8 +178,9 @@ class Recorrido(Montaje):
         self.run_main()
         licenses = self.card()["licencias"]
         self.assertEqual(licenses["motor"], "MIT License (acestep.cpp)")
-        self.assertIn("MIT", licenses["pesos"])
-        self.assertIn("https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF", licenses["pesos"])
+        source = procedencia.load()["fuentes"]["ace-step"]
+        for key in ("licencia", "url", "comprobada"):
+            self.assertIn(source[key], licenses["pesos"])
 
     def test_card_holds_binaries_and_device(self):
         self.run_main()

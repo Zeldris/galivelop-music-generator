@@ -177,3 +177,37 @@ Q-56 contestada (veto levantado, avisado en el hilo de gvsd). Q-57, contestada (
      y pesos convertidos [Serveurperso/Qwen3-TTS-GGUF](https://huggingface.co/Serveurperso/Qwen3-TTS-GGUF), Apache-2.0 (el sha256 de las cuatro voces base,
      `575610ab…`, es el publicado); motor [qwentts.cpp](https://github.com/ServeurpersoCom/qwentts.cpp/blob/master/LICENSE), MIT. Voces de una descripción
      escrita, sin clonar a nadie, según voice-generator. Las tomas nuevas salen del modelo Base (ver el paso 5).
+
+## Dirección de la pieza entera (2026-12-29, GVMG-8; aprobada, Q-93)
+
+Se monta con tiempos estimados (unos 3 min; el Origen calculaba 2:46). La locución de «Grito mi nombre» (`P-y9gw47`) cubre solo las escenas 3 a 5: esas van con
+su duración real y las demás, a unas 2,5 palabras por segundo. La letra del guion no se copia aquí.
+
+| Escenas | Música | Fuerza (1-5) |
+|---|---|---|
+| 1 | Solo viento y teclas | 1 |
+| 2 | Tres golpes de bombo, cada uno más lejos (el motivo, sin melodía) | 2 |
+| 3 y 4 | Base grave que anda: mano y contrabajo, sin lamento lento; un hueco antes del remate de la 4 | 2 |
+| 5 y 6 | Arranca el ritmo, ligero y con humor; hueco para los dados | 3 |
+| 7 y 8 | `marcha-B2`, con la 8 reajustada a su texto nuevo (más largo) | 5 |
+| 9 | Los tambores se apartan; un solo golpe del motivo | 2 |
+| 10 | El motivo entero por primera vez: tres golpes y los trombones, en grande | 5 |
+| 11 | Viento, un último eco y cola | 1 |
+
+Los gritos, solo en 7 y 8. Para oírla: un montaje con el texto en pantalla (dos como mucho).
+
+## Pieza entera montada (2026-12-29, GVMG-8; sin escuchar)
+
+`prototipo/entera.py hacer --salida ~/.local/share/galivelop-audio/escuchas/tarkor-entera`: `entera.wav` (48 kHz, con su versión de solo música y de solo gritos),
+`entera.mp3`, `entera.mp4` con el texto y el número de escena, y la Ficha `fuentes.json`. El texto cronometrado está fuera del repo (`textos/P-nqezbg-entera.json`).
+
+- **Dura 211,3 s** (3:31, no los 3 min previstos: el texto nuevo alarga). Empiezan las escenas 1-11 en 0; 8; 24; 40,6; 60,6; 69,8; 88,3; 109,3; 139,7;
+  165,3 y 191,3 s. Silencio a cero de la 7: 104,1-109,3 s.
+- Solo las escenas 3-5 usan la duración de su locución; las demás son estimadas y habrá que reajustarlas cuando llegue la voz.
+- **Escenas 7 y 8:** `marcha-B2`, que no cambia, con tres compases más en la 8 (más pasos, una carga, redoble) y un hueco seco antes de la broma.
+- **Volumen:** -25,0 LUFS en total y pico -3,2 dBTP, sin limitador. No llega a -22,5 porque las escenas bajo narración van muy por debajo de la marcha
+  y el pico lo marca ella; las 7 y 8 quedan en -21,4 LUFS (`marcha-B2` sola: -22,7, mismo pico).
+- Sin juzgar de oído: el viento y las teclas (sintetizados), si las escenas suaves se oyen en la tele y si el motivo de la 10 se reconoce como el de la 2.
+
+**Escucha (2026-12-29), pieza entera (`escuchas/tarkor-entera/`):** la persona: «lo veo genial!». Con su sí, enviada como versión con tiempos estimados, no como
+Entrega: respuesta en el hilo de `P-nqezbg` y aviso `A-c8qchg` a `video-generator`. Falta: ajustar a la locución entera, sellar y `gvsd deliver`.

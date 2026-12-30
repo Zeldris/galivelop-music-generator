@@ -54,9 +54,27 @@ class Motifs(unittest.TestCase):
                             ({"motivo": (*real[:-1], (76, 3.9))}, "resolver en do"),
                             ({"debajo": (("grave", 43), ("acorde", 60))}, "resolver en do"),
                             ({"motivo": (*real[:-1], (72, 4.1))}, "la de apoyo, en 3.9 s"),
-                            ({"antes": (("grave", 42, 2.82),)}, r"fuera de do mayor: \[42\]")):
+                            ({"antes": (("grave", 42, 2.8),)}, r"fuera de do mayor: \[42\]")):
             with self.subTest(change), self.assertRaisesRegex(SystemExit, why):
                 marca.check_motifs(self.changed("cierre-6", **change))
+
+    def test_a_closing_goes_on_from_the_entrance(self):
+        """Su frase a su mismo pulso, sin nada debajo, entrando más flojo que ella; luego re y do, más anchos y parejos."""
+        entrance = [at for _, at in marca.MOTIFS[marca.CHOSEN]["motivo"]]
+        steps = [round(b - a, 2) for a, b in zip(entrance, entrance[1:])]
+        for name in marca.family("cierre"):
+            times = [at for _, at in marca.MOTIFS[name]["motivo"]]
+            gaps = [round(b - a, 2) for a, b in zip(times, times[1:])]
+            forces = marca.MOTIFS[name]["fuerzas"]
+            with self.subTest(name):
+                self.assertEqual(gaps[:3], steps)
+                self.assertEqual(gaps[3], gaps[4])
+                self.assertGreater(gaps[3], steps[-1])
+                self.assertEqual(set(marca.perform(name)), {"motivo", "acorde", "grave"})
+                land = marca.FORMS[name]["apoyo"]
+                self.assertTrue(all(at >= land for voice, notes in marca.perform(name).items() if voice != "motivo" for _, _, at, _ in notes))
+                self.assertLess(forces[0], marca.FORCE)
+                self.assertLess(forces[0], min(forces[1:]))
 
     def test_a_closing_silences_at_the_end_what_rubs_against_c(self):
         for name in marca.family("cierre"):

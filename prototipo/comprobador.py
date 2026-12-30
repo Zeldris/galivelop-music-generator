@@ -9,6 +9,7 @@
 La procedencia, con `--entrega`, la mira `procedencia.py` (GVMG-32).
 Aquí se mide el audio solo (los defectos de la onda, en `defectos.py`) y se atiende la orden; la voz, la imagen y el borrador los mira `montaje.py`. No importa nada de lo que compone.
 Algunos umbrales cambian con la familia de la pieza (`familias.py`, GVMG-10).
+Una pieza de menos de 0,4 s no tiene LUFS: si no se piden, su volumen es el del tramo de 50 ms más fuerte, como en `efectos.py` (GVMG-89).
 Solo biblioteca estándar y ffmpeg. La tabla de medidas y los umbrales, con lo medido en las piezas aprobadas, en `docs/tasks/GVMG-28.md`.
 """
 import argparse
@@ -37,6 +38,7 @@ PER_S = ENV_RATE // HOP
 BANDS = familias.BANDS
 NO_LOUDNESS = -69.9                         # ebur128 da -70 cuando no hay nada que medir
 LOUDNESS_SLACK = 0.3
+SHORT_S, SHORT_WINDOW_S = 0.4, 0.05          # por debajo de SHORT_S no hay LUFS: el nivel es el del tramo de SHORT_WINDOW_S más fuerte
 UNKNOWN_SIZE = 0xFFFFFFFF                   # lo que pone en la cabecera quien escribe por una tubería
 PEAK_SLACK, PAD_S = 0.05, 0.1               # holgura del pico; ebur128 solo escribe tramos enteros de PAD_S
 HEARD_HZ = 20                               # lo que hay por debajo no se oye: no tapa un hueco
@@ -52,6 +54,10 @@ MASKED_DB = 15                              # la banda que sube no se oye si que
 CHANGE_N, TIMBRE = 30, 0.25                 # cambio de nivel o de reparto entre bandas, con 0,3 s a cada lado
 PLATEAU = 0.98                              # el cambio está donde es el mayor de su alrededor, con un 2 % de holgura
 STEADY_S, LEAST_S = 3, 0.5
+# Demasiado aguda (GVMG-13): la parte de la potencia por encima de SHARP_HZ. SHARP_SHARE es la mitad del hueco entre lo aprobado (0,424 como
+# mucho en `marca`) y lo rechazado por agudo (0,514 como poco). Avisa, no bloquea, y solo en las familias con música aprobada y medida.
+SHARP_HZ, SHARP_SHARE = 600, 0.47
+SHARP_FAMILIES = ("marca", "clasica", "tambores", "camara", "orquestal", "comedia", "terror")
 
 
 def db(power):
@@ -240,6 +246,12 @@ def power(raw, first_s, end_s):
     if sys.byteorder == "big":
         samples.byteswap()
     return (math.hypot(*samples.tolist()) / 2 ** 31) ** 2 / len(samples)
+
+
+def short_level(raw):
+    """El nivel (dBFS) del tramo de SHORT_WINDOW_S más fuerte, mirado cada 10 ms."""
+    steps = int(max(len(raw) // FRAME_BYTES / RATE - SHORT_WINDOW_S, 0) * PER_S + 1e-6) + 1
+    return db(max(power(raw, k / PER_S, k / PER_S + SHORT_WINDOW_S) for k in range(steps)))
 
 
 def volume_problems(piece, loud, peak, peak_s):
@@ -460,6 +472,14 @@ def ending_problems(piece, raw, levels):
     return found
 
 
+def high_share(levels):
+    """La parte de la potencia de toda la pieza que hay por encima de SHARP_HZ, o None si no suena nada."""
+    mean = levels.mean(0, levels.count)
+    if not mean[0]:
+        return None
+    return sum(power for (low, _), power in zip(BANDS, mean[1:]) if low >= SHARP_HZ) / mean[0]
+
+
 def audio_problems(path, piece):
     """(fallos, medidas) del audio solo contra una pieza de un Encargo ya validado."""
     path, measures = Path(path), {}
@@ -484,9 +504,15 @@ def audio_problems(path, piece):
             meter, bands = pool.submit(loudness, path, piece["volumen"]["pico_dbtp"]), pool.submit(envelope, path)
             (loud, peak, peak_s), frames = meter.result(), bands.result()
         measures.update(lufs=round(loud, 2), pico_dbtp=round(peak, 2))
+        if samples < SHORT_S * RATE and piece["volumen"]["lufs"] is None:
+            loud = short_level(raw)
+            measures.update(lufs=None, nivel_50ms_dbfs=round(loud, 1))
         if loud <= NO_LOUDNESS:
             return found + ["volumen: no se puede medir (dura menos de 0,4 s o casi no suena), y lo demás no se ha podido mirar"], measures
         levels = Levels(frames, loud, limits)
+        share = high_share(levels) if piece["familia"] in SHARP_FAMILIES else None
+        if share is not None:
+            measures["agudos"] = round(share, 3)
     except ValueError as error:
         return [f"audio: {error}"], measures
     except (OSError, subprocess.CalledProcessError) as error:
@@ -664,6 +690,10 @@ def main(argv=None):
             encargo.say(f"  aviso: la familia {piece['familia']} no está calibrada: umbrales comunes")
     except ValueError:
         pass                                 # ya está entre los fallos, con su motivo
+    sharp = measures.get("agudos")
+    if sharp is not None and sharp > SHARP_SHARE:
+        encargo.say(f"  aviso: aguda: {sharp:g} de la potencia está por encima de {SHARP_HZ} Hz y el tope es {SHARP_SHARE:g} (la mitad del hueco "
+                    "entre la música aprobada y la rechazada por aguda, docs/tasks/GVMG-13.md): no cambia el veredicto, escúchala")
     blind = measures.get("voz", {}).get("defectos_mezcla", {}).get("sin_mirar")
     if blind:                                # no es un fallo, pero un «vale» a secas diría que se ha mirado
         encargo.say(f"  aviso: la mezcla: no se puede asegurar que no tenga {', '.join(blind['defectos'])}: {blind['motivo']}")

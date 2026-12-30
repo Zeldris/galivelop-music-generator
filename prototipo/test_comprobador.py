@@ -270,7 +270,15 @@ class Broken(Audio):
         self.assertFails(self.wav("nada", [], 2), bare(segundos=2), "todas las muestras son 0")
 
     def test_too_short_to_measure(self):
-        self.assertFails(self.wav("chispa", [tone(0, 0.2, 440, 0.1)], 0.2), bare(segundos=0.2), "no se puede medir")
+        """Si se piden LUFS, no hay con qué medirlos; sin pedirlos, una pieza casi muda tampoco pasa."""
+        asked = bare(segundos=0.2, volumen={"lufs": -20, "tolerancia_lu": 1, "pico_dbtp": -1})
+        self.assertFails(self.wav("chispa", [tone(0, 0.2, 440, 0.1)], 0.2), asked, "no se puede medir")
+        self.assertFails(self.wav("casi_nada", [tone(0, 0.2, 440, 0.0001)], 0.2), bare(segundos=0.2), "no se puede medir")
+
+    def test_short_piece_without_lufs_is_measured_by_its_loudest_50_ms(self):
+        measures = self.assertPasses(self.wav("chispa", [tone(0, 0.2, 440, 0.1)], 0.2), bare(segundos=0.2))
+        self.assertIsNone(measures["lufs"])
+        self.assertAlmostEqual(measures["nivel_50ms_dbfs"], -23.0, delta=0.3)          # un seno de 0,1: su media es 0,005
 
 
 class Order(Audio):
@@ -413,8 +421,8 @@ class Order(Audio):
         self.assertEqual(code, 0, said)
         self.assertIn('"procedencia"', said)
         self.assertNotIn("sin mirar: falta", said)
-        args, delivery, _ = self.provenance(("vsco2", "ace-step"))
-        self.fails([*args, "--entrega", delivery], "procedencia: piezas.una.fuentes: «ace-step» no está en el catálogo")
+        args, delivery, _ = self.provenance(("vsco2", "stable-audio-3"))
+        self.fails([*args, "--entrega", delivery], "procedencia: piezas.una.fuentes: «stable-audio-3» no está en el catálogo")
         args, delivery, _ = self.provenance(stamp="0" * 64)
         self.fails([*args, "--entrega", delivery], "tienen la huella del audio")
         args, delivery, card = self.provenance(("vcsl",))

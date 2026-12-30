@@ -15,6 +15,7 @@ from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import direccion  # noqa: E402
 import sonido  # noqa: E402
 
 F = sonido.FIRST
@@ -123,6 +124,37 @@ class Instruments(unittest.TestCase):
                 self.assertEqual([v for a, b in ranges for v in range(a, b + 1)], list(range(128)), name)
                 self.assertIn("tune=-7 volume=16.0 offset=5", text)
                 self.assertEqual(len(ranges), len(spec["capas"]))
+
+
+class Levels(unittest.TestCase):
+    """Dos tomas de una nota con picos muy distintos (medidos en el arpa: 7,5 y 15,9 dB); los volúmenes, hechos a mano con la fórmula."""
+    FOUND = [(65, 0, Path("/banco/a.wav")), (69, 0, Path("/banco/b.wav"))]
+    FACTS = {"/banco/a.wav": {"cents": 0, "rms": -30.0, "cresta": 7.5, "offset": 0}, "/banco/b.wav": {"cents": 0, "rms": -20.0, "cresta": 15.9, "offset": 0}}
+
+    def expected(self, first, second):
+        lines = ["<global> amp_veltrack=70 ampeg_start=55 ampeg_attack=0.08 ampeg_release=0.7"]
+        for low, high in ((0, 69), (70, 127)):
+            for turn, (root, volume, file) in enumerate(((65, first, "a"), (69, second, "b")), 1):
+                lines.append(f"<region> key=66 pitch_keycenter={root} tune=0 volume={volume} offset=0 lovel={low} hivel={high} seq_length=2 "
+                             f"seq_position={turn} sample={file}.wav")
+        return "\n".join(lines) + "\n"
+
+    def test_without_even_the_takes_stay_5_db_apart(self):
+        # -24 - (-30) - 0,6 × (7,5 - 13) = 9,3 y -24 - (-20) - 0,6 × (15,9 - 13) = -5,74: suenan a -20,7 y -25,7.
+        self.assertEqual(sonido.sfz("arpa", self.FOUND, self.FACTS, [66], "/banco"), self.expected("9.3", "-5.7"))
+
+    def test_even_gives_both_takes_the_same_level(self):
+        # La media de -20,7 y -25,74 es -23,22: volúmenes 6,78 y -3,22.
+        self.assertEqual(sonido.sfz("arpa", self.FOUND, self.FACTS, [66], "/banco", even=True), self.expected("6.8", "-3.2"))
+
+    def test_the_mix_passes_even_on(self):
+        for given, wanted in (({}, False), ({"even": True}, True)):
+            with tempfile.TemporaryDirectory() as folder, mock.patch.object(sonido, "samples", return_value=[]), \
+                    mock.patch.object(sonido, "choose", return_value=[]), mock.patch.object(sonido, "sfz", side_effect=RuntimeError("hasta aquí")) as sfz, \
+                    mock.patch.dict(sys.modules, {"numpy": mock.Mock(), "scipy": mock.Mock(), "scipy.signal": mock.Mock()}), \
+                    self.assertRaisesRegex(RuntimeError, "hasta aquí"):
+                sonido.mix_parts(Path(folder), Path(folder), "p", (("v", "piano", 0, 0.0),), [[(60, 60, 0.0, 1.0)]], None, -16, 2.0, {}, {}, {}, **given)
+            self.assertEqual(sfz.call_args.args[6], wanted)
 
 
 class Installed(unittest.TestCase):
@@ -320,6 +352,9 @@ class Card(unittest.TestCase):
 
 
 class Limits(unittest.TestCase):
+    def test_the_sample_limit_is_the_one_of_the_gate(self):
+        self.assertEqual(sonido.MAX_S, direccion.MAX_SAMPLE_S)
+
     def test_a_whole_piece_is_refused(self):
         sonido.check_length(45)
         with self.assertRaisesRegex(SystemExit, "puerta de direccion.py"):
@@ -339,6 +374,193 @@ class Limits(unittest.TestCase):
             self.assertAlmostEqual(m["lufs"] + gains[name], target)
             self.assertLessEqual(m["pico"] + gains[name], sonido.PEAK)
         self.assertEqual(sonido.shared_gain({"a": levels["a"]})[0], sonido.LUFS)
+
+
+def rendering(seen=None, broken=None, unreadable=None):
+    """Sustituye a `subprocess.run`: la imagen deja sus medidas y ffmpeg escribe lo pedido. `broken`: el extracto cuyo WAV no sale."""
+    run = subprocess.run
+
+    def fake(order, **kw):
+        if order[0] == "git":
+            return run(order, **kw)
+        if seen is not None:
+            seen.append(order)
+        if order[0] == "podman":
+            work = Path(order[order.index("--trabajo") + 1])
+            at = order.index("--extractos") if "--extractos" in order else len(order)
+            (work / "medidas.json").write_text(json.dumps({
+                "extractos": {n: {} for n in order[at + 1:] or sonido.EXCERPTS}, "dudosas": [],
+                "referencias": {Path(p).name: {"banda": i} for i, p in enumerate(order[order.index("--referencias") + 1:at])}}))
+            return
+        source = Path(order[order.index("-i") + 1])
+        if source.name == unreadable or Path(order[-1]).name == broken:
+            raise subprocess.CalledProcessError(1, order)
+        Path(order[-1]).write_bytes(b"audio nuevo")
+    return fake
+
+
+def tree(folder):
+    return {str(p.relative_to(folder)): p.read_bytes() if p.is_file() else None for p in Path(folder).rglob("*")}
+
+
+class Make(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        self.base, self.out = self.folder / "base", self.folder / "out"
+        self.base.mkdir()
+
+    def make(self, fake, references=(), **kw):
+        with mock.patch.object(sonido, "missing", return_value=[]), mock.patch.object(sonido.subprocess, "run", fake), \
+                mock.patch.object(sonido, "seconds_of", return_value=30.0), \
+                mock.patch.object(sonido, "loudness", return_value={"lufs": sonido.LUFS, "pico": -10.0, "lra": 1.0}):
+            return sonido.make(str(self.base), str(self.out), [str(r) for r in references], **kw)
+
+    def foreign(self):
+        (self.base / "trabajo" / "eco-ajeno").mkdir(parents=True)
+        (self.base / "trabajo" / "eco-ajeno" / "mezcla.wav").write_bytes(b"de otro")
+        (self.base / "trabajo" / "suelto.txt").write_bytes(b"de otro")
+        return tree(self.base / "trabajo")
+
+    def test_what_others_keep_in_the_work_folder_survives(self):
+        before = self.foreign()
+        self.make(rendering())
+        self.assertEqual(tree(self.base / "trabajo"), before)
+
+    def test_and_also_when_the_render_fails(self):
+        before = self.foreign()
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.make(rendering(broken="sonido-2.wav"))
+        self.assertEqual(tree(self.base / "trabajo"), before)
+
+    def test_a_failed_excerpt_leaves_the_output_as_it_was(self):
+        self.out.mkdir()
+        for name in ("sonido-1.wav", "sonido-1.mp3", "fuentes.json", "notas.txt"):
+            (self.out / name).write_bytes(b"de antes")
+        before = tree(self.folder / "out")
+        with self.assertRaises(subprocess.CalledProcessError) as caught:
+            self.make(rendering(broken="sonido-2.wav"))
+        self.assertEqual(Path(caught.exception.cmd[-1]).name, "sonido-2.wav")
+        self.assertEqual(tree(self.out), before)
+
+    def test_a_failure_does_not_leave_an_output_that_was_not_there(self):
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.make(rendering(broken="sonido-2.wav"))
+        self.assertFalse(self.out.exists())
+
+    def test_the_new_files_wait_inside_the_output(self):
+        # La raíz de la SD: en la carpeta de encima no se puede escribir.
+        seen = []
+        self.make(rendering(seen))
+        written = [Path(o[-1]) for o in seen if o[-1].endswith(".mp3")]
+        self.assertEqual({p.parent.parent for p in written}, {self.out.resolve()})
+        self.assertEqual([p.name for p in self.out.glob(".*")], [])
+
+    def test_earlier_excerpts_that_are_not_asked_for_are_refused(self):
+        self.out.mkdir()
+        (self.out / "sonido-3.mp3").write_bytes(b"de antes")
+        before, seen = tree(self.folder), []
+        with self.assertRaisesRegex(SystemExit, r"no se piden \(sonido-3.mp3\)"):
+            self.make(rendering(seen), extracts=["sonido-1"])
+        self.assertEqual((tree(self.folder), seen), (before, []))
+        self.make(rendering(), extracts=["sonido-3"])
+
+    def test_the_results_join_what_the_output_had_with_the_card_last(self):
+        self.out.mkdir()
+        (self.out / "notas.txt").write_bytes(b"de antes")
+        moved, replace = [], os.replace
+        with mock.patch.object(sonido.os, "replace", side_effect=lambda a, b: (moved.append(Path(b).name), replace(a, b))):
+            self.make(rendering())
+        self.assertEqual((len(moved), moved[-1]), (9, "fuentes.json"))
+        self.assertEqual(sorted(tree(self.out)), sorted(moved + ["notas.txt"]))
+
+    def test_references_reach_the_image_as_wav_and_keep_their_name(self):
+        song = self.folder / "cancion.mp3"
+        song.write_bytes(b"mp3")
+        seen = []
+        card = self.make(rendering(seen), [song])
+        self.assertEqual(seen[0][0], "ffmpeg")
+        self.assertIn(str(song), seen[0])
+        podman = next(o for o in seen if o[0] == "podman")
+        self.assertEqual(podman[podman.index("--referencias") + 1], seen[0][-1])
+        self.assertTrue(seen[0][-1].endswith(".wav"))
+        self.assertEqual(card["bandas_referencias"], {"cancion.mp3": {"banda": 0}})
+
+    def test_an_unreadable_reference_is_named_before_the_render(self):
+        bad = self.folder / "roto.mp3"
+        bad.write_bytes(b"nada")
+        seen = []
+        with self.assertRaisesRegex(SystemExit, "no se puede leer como audio la referencia .*roto.mp3"):
+            self.make(rendering(seen, unreadable="roto.mp3"), [bad])
+        self.assertEqual([o[0] for o in seen], ["ffmpeg"])
+
+    def test_a_missing_reference_stops_before_creating_anything(self):
+        with self.assertRaisesRegex(SystemExit, "alguna referencia no existe: .*no.mp3"):
+            self.make(rendering(), [self.folder / "no.mp3"])
+        self.assertEqual(sorted(tree(self.folder)), ["base"])
+
+    def test_two_references_with_the_same_name_are_refused(self):
+        songs = [self.folder / d / "cancion.mp3" for d in ("a", "b")]
+        for song in songs:
+            song.parent.mkdir()
+            song.write_bytes(b"mp3")
+        with self.assertRaisesRegex(SystemExit, "el mismo nombre \\(cancion.mp3\\)"):
+            self.make(rendering(), songs)
+        self.assertFalse(self.out.exists())
+
+    def test_only_the_asked_excerpts_are_rendered(self):
+        seen = []
+        card = self.make(rendering(seen), extracts=["sonido-3", "sonido-1"])
+        self.assertEqual(list(card["extractos"]), ["sonido-1", "sonido-3"])
+        self.assertEqual(seen[0][seen[0].index("--extractos") + 1:], ["sonido-1", "sonido-3"])
+        self.assertEqual(sorted(tree(self.out)), ["fuentes.json", "sonido-1.mp3", "sonido-1.wav", "sonido-3.mp3", "sonido-3.wav"])
+
+    def test_the_command_line_passes_the_excerpts_on(self):
+        with mock.patch.object(sonido, "make", return_value={"extractos": {}}) as make:
+            sonido.main(["hacer", "--salida", "/x", "--extractos", "sonido-2"])
+        self.assertEqual(make.call_args.args[3], ["sonido-2"])
+        with mock.patch.object(sonido, "inside") as inside:
+            sonido.main(["dentro", "--extractos", "sonido-2", "sonido-4"])
+        self.assertEqual(inside.call_args.args[3], ["sonido-2", "sonido-4"])
+
+
+def smoke_missing():
+    """Por qué no se puede probar de verdad aquí, o None."""
+    for tool in ("podman", "ffmpeg", "ffprobe"):
+        if not shutil.which(tool):
+            return f"sin {tool}"
+    if subprocess.run(["podman", "image", "exists", sonido.IMAGE]).returncode:
+        return f"sin la imagen {sonido.IMAGE} (motor/muestreado.md)"
+    gaps = sonido.missing(sonido.BASE)
+    return f"sin las muestras instaladas: {gaps[0]}" if gaps else None
+
+
+class Smoke(unittest.TestCase):
+    def test_one_excerpt_and_an_mp3_reference_for_real(self):
+        reason = smoke_missing()
+        if reason:
+            self.skipTest(reason)
+
+        def leftovers():
+            return set((sonido.BASE / "trabajo").glob("sonido-*"))
+        before = leftovers()
+        with tempfile.TemporaryDirectory() as folder:
+            song, out = Path(folder, "referencia.mp3"), Path(folder, "out")
+            subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=frequency=1000:duration=2", "-c:a", "libmp3lame", str(song)], check=True)
+            card = sonido.make(sonido.BASE, out, [str(song)], extracts=["sonido-1"])
+            data = card["extractos"]["sonido-1"]
+            length = sonido.clock(sonido.LAST - sonido.FIRST) + 0.15 + sonido.RING
+            self.assertAlmostEqual(sonido.seconds_of(out / "sonido-1.wav"), length, delta=0.1)
+            final, mp3 = sonido.loudness(out / "sonido-1.wav"), sonido.loudness(out / "sonido-1.mp3")
+            self.assertAlmostEqual(final["lufs"], card["cadena"]["objetivo_lufs"], delta=0.4)
+            self.assertLessEqual(final["pico"], sonido.PEAK)
+            self.assertAlmostEqual(mp3["lufs"], final["lufs"], delta=1)      # suena: el silencio mide -70
+            self.assertGreater(data["segundos"], 0)
+            bands = card["bandas_referencias"]["referencia.mp3"]
+            self.assertAlmostEqual(bands["500-2000"], 0, delta=0.5)          # un tono de 1 kHz
+            self.assertEqual(json.loads((out / "fuentes.json").read_text())["bandas_referencias"], {"referencia.mp3": bands})
+        self.assertEqual(leftovers() - before, set())
 
 
 if __name__ == "__main__":

@@ -15,7 +15,10 @@ from unittest import mock
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import arreglos  # noqa: E402
+import efectos  # noqa: E402
 import encargo  # noqa: E402
+import gorhorn  # noqa: E402
+import intro_agua  # noqa: E402
 import marca  # noqa: E402
 import procedencia  # noqa: E402
 import sonido  # noqa: E402
@@ -29,6 +32,10 @@ COMMIT = "c" * 40
 def bank(licence="CC0-1.0", **extra):
     return {"tipo": "banco", "nombre": "Banco", "autor": "Alguien", "url": "https://ejemplo.org/b", "commit": COMMIT, "licencia": licence,
             "licencia_en": "https://ejemplo.org/l", "licencia_sha256": SHA, "comprobada": "2026-01-01", **extra}
+
+
+def model(made="voz", **extra):
+    return {**bank(), "tipo": "modelo", "para": made, "pesos": {"voz.gguf": SHA}, **extra}
 
 
 def filed(kind="grabacion", archivo="ambiente/olas.wav", stamp=SHA):
@@ -125,6 +132,30 @@ class Loading(Folder):
             self.changed("uno", key, "https://", "dirección https")
         for path in ("/etc/x", "~/x", "a/../../x"):
             self.changed("olas", "archivo", path, "dentro de la carpeta del audio")
+
+    def test_model_fields(self):
+        def said(expected, **extra):
+            found = procedencia.catalogue_problems({"esquema": "gvmg.fuentes/1", "fuentes": {"m": model(**extra)}})
+            self.assertEqual([expected in line for line in found], [True] if expected else [], found)
+
+        said(None)
+        said(None, carpeta="models")
+        said("fuentes.m.para: tiene que ser voz o musica", made="texto")
+        for value in ({}, None, ["a.gguf"], "a.gguf"):
+            said("fuentes.m.pesos: tiene que ser un objeto", pesos=value)
+        for weight in ("../a.gguf", "..", "", " a", "a\nb"):
+            said("fuentes.m.pesos: no vale como nombre de archivo", pesos={weight: SHA})
+        said("fuentes.m.tipo: tiene que ser", tipo="disco", carpeta="models")
+        for value in ("a" * 63, "A" * 64, None):
+            said("fuentes.m.pesos.a.gguf: tiene que ser 64 cifras", pesos={"a.gguf": value})
+        said("fuentes.m.carpeta: tiene que ser una ruta dentro", carpeta="../models")
+        for key in ("para", "pesos"):
+            entry = model()
+            del entry[key]
+            found = procedencia.catalogue_problems({"esquema": "gvmg.fuentes/1", "fuentes": {"m": entry}})
+            self.assertEqual(found, [f"fuentes.m.{key}: falta"])
+            self.changed("uno", key, model()[key], f"fuentes.uno.{key}: no es un campo")
+        self.changed("uno", "carpeta", "models", "fuentes.uno.carpeta: no es un campo")
 
     def test_dates(self):
         for value in ("2026-02-30", "20260101", "ayer"):
@@ -310,10 +341,11 @@ class Card(unittest.TestCase):
     def test_shouts(self):
         card = {**self.card, "gritos": {"licencia": "sin comprobar", "sha256": {"orco-1": OTHER}}}
         self.said(card, expected=["la licencia del modelo de voz está sin comprobar"])
-        self.said({"muestras": {"a": self.card}, "gritos": ["orco"]}, expected=["(GVMG-7)"])
-        model = copy.deepcopy(CATALOGUE)
-        model["fuentes"]["voz"] = {**bank(), "tipo": "modelo"}
-        measures = self.said(card, ("uno", "voz"), catalogue=model)
+        self.said({"muestras": {"a": self.card}, "gritos": ["orco"]}, expected=["no nombra ningún modelo de voz"])
+        catalogue = copy.deepcopy(CATALOGUE)
+        catalogue["fuentes"].update(voz=model(), canta=model("musica"))
+        self.said(card, ("uno", "canta"), expected=["no nombra ningún modelo de voz"], catalogue=catalogue)
+        measures = self.said(card, ("uno", "voz"), catalogue=catalogue)
         self.assertEqual(measures["sin_cruzar"]["fuentes"], ["voz"])
 
     def test_odd_types(self):
@@ -431,8 +463,23 @@ class Disk(Folder):
         self.said("no es un clon de git")
 
     def test_model(self):
-        self.catalogue["fuentes"]["modelo"] = {**bank(), "tipo": "modelo"}
-        self.said("modelo: no se sabe mirar en el disco un modelo")
+        self.write("base/models/voz.gguf", "pesos")
+        good = {"voz.gguf": hashlib.sha256(b"pesos").hexdigest()}
+        self.catalogue["fuentes"]["modelo"] = model(carpeta="models", pesos=good)
+        self.said(None)
+        self.catalogue["fuentes"]["modelo"] = model(carpeta="models")
+        self.said("modelo: cambia la huella: el peso")
+        self.catalogue["fuentes"]["modelo"] = model(carpeta="models", pesos={**good, "otro.gguf": SHA})
+        self.said("modelo: falta el peso")
+
+    def test_model_of_another_repo(self):
+        self.catalogue["fuentes"]["modelo"] = model()
+        self.said(None)
+        self.assertEqual(procedencia.elsewhere(self.catalogue), ["modelo"])
+
+    def test_program(self):
+        self.catalogue["fuentes"]["programa"] = {**bank(), "tipo": "programa"}
+        self.said("programa: no se sabe mirar en el disco un programa")
 
 
 class Orders(Folder):
@@ -453,6 +500,8 @@ class Orders(Folder):
         self.assertEqual((code, "«nada» no está en el catálogo" in out), (1, True))
         code, out = self.run_main("disco", "--base", self.folder / "nada")
         self.assertEqual((code, "no existe la carpeta" in out), (1, True))
+        self.assertEqual(self.run_main("disco", "--base", self.folder, catalogue={"esquema": "gvmg.fuentes/1", "fuentes": {"m": model()}}),
+                         (0, f"vale  disco {self.folder}\n  sin mirar, los pesos los tiene otro repo: m\n"))
 
     def test_delivery(self):
         path = self.write("e.json", delivery())
@@ -525,12 +574,27 @@ class Repository(unittest.TestCase):
 
     def test_recordings(self):
         recordings = self.of("grabacion")
-        self.assertEqual(set(recordings), set(marca.SOURCES))
+        used = {part[0] for recipe in efectos.EFFECTS.values() for part in recipe["partes"]}
+        gorhorn_used = {source for source, *_ in gorhorn.cuts().values()}
+        water_used = set(intro_agua.sources_of("agua"))
+        self.assertEqual(set(recordings), set(marca.SOURCES) | used | gorhorn_used | water_used)
+        for name in gorhorn_used:
+            self.assertEqual(recordings[name]["licencia"], "CC0-1.0", name)
+            self.assertIn(recordings[name]["archivo"].split("/")[0], ("ambiente", "efectos"), name)
+        for name in used:
+            self.assertEqual((recordings[name]["licencia"], recordings[name]["archivo"].split("/")[0]), ("CC0-1.0", "efectos"), name)
         for name, said in marca.SOURCES.items():
             entry = recordings[name]
             self.assertEqual((f"ambiente/{said['archivo']}", said["sha256"], said["que"], said["autor"], said["url"]),
                              tuple(entry[key] for key in ("archivo", "sha256", "nombre", "autor", "url")), name)
             self.assertEqual((said["licencia"], entry["licencia"]), ("Public Domain Mark 1.0", "PDM-1.0"), name)
+
+    def test_models(self):
+        models = self.of("modelo")
+        self.assertEqual({name: entry["para"] for name, entry in models.items()}, {"ace-step": "musica", "qwen3-tts": "voz"})
+        said = dict(reversed(line.split()) for line in (HERE.parent / "motor/SHA256SUMS").read_text().splitlines() if line.strip())
+        self.assertEqual(models["ace-step"]["pesos"], said)
+        self.assertEqual(procedencia.elsewhere(self.catalogue), ["qwen3-tts"])
 
     def test_scores(self):
         works = [sonido.WORK, *arreglos.WORKS.values(), *voz.WORKS.values()]
@@ -542,7 +606,7 @@ class Repository(unittest.TestCase):
 
     def test_deliveries(self):
         paths = sorted(encargo.FOLDER.glob("*.entrega.json"))
-        self.assertEqual(len(paths), 5)
+        self.assertEqual(len(paths), 10)
         for path in paths:
             data = procedencia.read_json(path, "entrega")
             self.assertEqual(procedencia.delivery_problems(data, self.catalogue)[0], [], path.name)

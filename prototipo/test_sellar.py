@@ -156,12 +156,26 @@ class Sealing(unittest.TestCase):
         self.delivery.write_text(json.dumps({"piezas": {}}))
         self.assertEqual(sellar.seal_problems(self.folder), [f"{ID}: no tiene piezas"])
 
+    def test_only_the_old_audio_is_exempt(self):
+        """Una pieza de antes del sello que cambia de audio se sella, y sus hermanas también."""
+        old, new = "a" * 64, "b" * 64
+        with mock.patch.object(sellar, "OLD", {ID: {"una": old}}):
+            for piece in ({"mezcla": {"sha256": old}}, {"sha256": old}, {"sha256": old, "mezcla": {"sha256": old}}):
+                self.delivery.write_text(json.dumps({"piezas": {"una": piece}}))
+                self.assertEqual(sellar.seal_problems(self.folder), [], piece)
+            for piece in ({"mezcla": {"sha256": new}}, {"sha256": new, "mezcla": {"sha256": old}}, {}):
+                self.delivery.write_text(json.dumps({"piezas": {"una": piece}}))
+                self.assertEqual(sellar.seal_problems(self.folder), [f"{ID} una: sin sello"], piece)
+
 
 class Repository(unittest.TestCase):
     def test_old_deliveries_are_exactly_these(self):
-        self.assertEqual(sellar.OLD, {"P-afnkdj", "P-ghffwg", "P-h7jkhy", "P-rcq2hn"})
-        for name in sellar.OLD:
-            self.assertTrue((encargo.FOLDER / f"{name}.entrega.json").is_file(), name)
+        self.assertEqual({name: set(pieces) for name, pieces in sellar.OLD.items()},
+                         {"P-afnkdj": {"entrada-1"}, "P-ghffwg": {"pieza-1"}, "P-h7jkhy": {"es", "en"}, "P-rcq2hn": {"es"}})
+        for name, pieces in sellar.OLD.items():
+            delivery = json.loads((encargo.FOLDER / f"{name}.entrega.json").read_text(encoding="utf-8"))
+            for title in pieces:
+                self.assertTrue(sellar.is_old(name, title, delivery["piezas"][title]), f"{name} {title}")
 
     def test_every_delivery_is_sealed(self):
         self.assertEqual(sellar.seal_problems(encargo.FOLDER), [])

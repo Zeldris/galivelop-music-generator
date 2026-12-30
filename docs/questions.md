@@ -776,3 +776,84 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: sí: quitarla solo en este Encargo y apuntar el fallo del medidor como pendiente
 - Answer: ok
 - Answered: 2026-12-28
+
+## Q-87
+- Refs: GVMG-13
+- Status: answered
+- Asked: 2026-12-28
+- Question: Cada rechazo de una Escucha, ¿debe llevar sus causas (qué falló, y qué comprobación lo cubre o por qué no se puede medir), exigidas por direccion.py en los rechazos nuevos?
+- Recommendation: Sí; los rechazos ya apuntados se quedan como están y un test exige que cada comprobación citada exista
+- Answer: sí
+- Answered: 2026-12-28
+
+## Q-88
+- Refs: GVMG-13
+- Status: answered
+- Asked: 2026-12-28
+- Question: Una comprobación nacida de un rechazo, ¿solo avisa y ordena (Puntuación), o bloquea?
+- Recommendation: Avisa; solo bloquea si deja pasar todas las Piezas aprobadas y falla los audios rechazados
+- Answer: seguimos tu recomendación
+- Answered: 2026-12-28
+
+## Q-89
+- Refs: GVMG-13
+- Status: answered
+- Asked: 2026-12-28
+- Question: GVMG-83 espera la locución: ¿sigo con GVMG-13 o adelanto las músicas del 18 de enero (GVMG-86, 88 y 89)?
+- Recommendation: Las del 18 de enero: tienen fecha y GVMG-13 no
+- Answer: sí
+- Answered: 2026-12-28
+
+## Q-90
+- Refs: GVMG-86
+- Status: answered
+- Asked: 2026-12-28
+- Question: Las tres músicas (traviesa, inquietante, triste), ¿comparten una misma melodía corta, cambiando solo el carácter?
+- Recommendation: Sí: refuerza que la escena es la misma y solo cambia la música; el final de cada una es propio
+- Answer: sí
+- Answered: 2026-12-28
+
+## Q-91
+- Refs: GVMG-86
+- Status: answered
+- Asked: 2026-12-28
+- Question: Instrumentos: traviesa con piano de cola picado y contrabajo pellizcado; inquietante con una nota grave de contrabajo y chelo con arco y dos o tres notas sueltas de piano; triste con piano solo muy lento. ¿Vale así?
+- Recommendation: Sí; todo grabado y en registro medio o grave, sin marimba. El piano obliga a citar a su autor (CC BY 3.0) y se lo diremos
+- Answer: investiga qué se usa y decide, sin preguntarme
+- Answered: 2026-12-28
+
+## Q-92
+- Refs: GVMG-86
+- Status: answered
+- Asked: 2026-12-28
+- Question: ¿Reescribo el historial para quitar de 249bf20 la frase del guion del vídeo? Hay que decidirlo antes del PR a version/0.2.0
+- Recommendation: No reescribir: es una frase corta, ya se quitó de los archivos y la rama ya está subida al repo público (puede estar cacheada); reescribir pide un push forzado
+- Answer: ok
+- Answered: 2026-12-29
+
+## Q-93
+- Refs: P-nqezbg
+- Status: answered
+- Asked: 2026-12-29
+- Question: ¿Monto la pieza entera de Tarkor con tiempos estimados y la dirección de docs/tasks/P-nqezbg.md?
+- Recommendation: Sí: montar ya con tiempos estimados esta dirección; esperar la voz no llega al 8 de enero con margen, y los tiempos se ajustan después
+- Answer: ok
+- Answered: 2026-12-29
+
+## Q-94
+- Refs: P-nza5wd
+- Status: answered
+- Asked: 2026-12-29
+- Question: ¿Aceptamos P-nza5wd de anime-generator: música y sonido de la intro de cine del faro (22,46 s, con nueve letras de piedra que salen del agua)?
+- Recommendation: Sí: el vídeo ya está aprobado y es corto (22 s). Música y golpes de agua por letra con sonido grabado de licencia libre, sin GPU; va después de Tarkor
+- Answer: sí
+- Answered: 2026-12-29
+
+## Q-95
+- Refs: P-hfva98
+- Status: answered
+- Asked: 2026-12-30
+- Question: ¿Se acepta P-hfva98 (video-generator, apertura nueva de Tarkor: tormenta de arena que afloja en «los Maktor», eco del grito del niño y música por debajo)? a) aceptar; b) rechazar
+- Recommendation: a, aceptar: es la continuación de Tarkor y hay medios (viento de Gorhorn, tambores); se empieza cuando estén la voz y la animación
+- Answer: a
+- Answered: 2026-12-30

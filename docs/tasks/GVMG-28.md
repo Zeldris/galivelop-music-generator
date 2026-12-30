@@ -26,6 +26,7 @@ Los valores comunes de los umbrales que una familia puede cambiar (GVMG-10) vive
 | Formato | No es WAV `pcm_s24le`, 48 kHz, estéreo |
 | Duración | Se aparta de `segundos` más de `margen_s`; con 0, una sola muestra de más o de menos |
 | Volumen | Fuera de `lufs` ± `tolerancia_lu`. Con `aceptado.lufs`, vale también lo que haya entre lo pedido y `valor`, con 0,3 LU de holgura |
+| Volumen de piezas cortas | En una pieza de menos de 0,4 s sin `lufs` pedido no hay volumen integrado: se usa el tramo de 50 ms más fuerte (`nivel_50ms_dbfs`). Muda o casi muda, no pasa |
 | Pico | Pico real por encima de `pico_dbtp`, con 0,05 dB de holgura; mira también el último tramo de menos de 0,1 s; dice el segundo del primero |
 | Huecos | 0,5 s o más por debajo de L − 36, fuera de `silencios`, sin contar lo que hay por debajo de 20 Hz (se mide cada 10 ms: falla ya desde 0,49 s); en el tramo que se apaga en el último segundo antes de una `cola`, por debajo de L − 63. Con `final` cola, 1 s como mucho al final |
 | Silencio `cero` | Alguna muestra distinta de 0, con 0,02 s de holgura en cada borde; o no queda ninguna que mirar |
@@ -39,6 +40,7 @@ Los valores comunes de los umbrales que una familia puede cambiar (GVMG-10) vive
 | Imagen | El vídeo entregado no lleva los fotogramas del borrador, a su hora y del derecho, o alguno no se descodifica; dice el primero distinto. Recodificado vale si no se nota; cambiar solo la etiqueta del rango, sin convertir los píxeles, no |
 | Huellas | El audio no es el de `--huella-audio`, o las marcas vigentes no son las de `huella_marcas` |
 | Borrador vigente | El borrador de ahora no es el de `--huella-borrador`, con el que se hizo la pieza |
+| Demasiado aguda (GVMG-13) | **No falla, avisa:** más de 0,47 de la potencia por encima de 600 Hz, solo en `marca`, `clasica`, `tambores`, `camara`, `orquestal`, `comedia` y `terror` (lo medido, en `docs/tasks/GVMG-13.md`) |
 
 Lo medido en las siete piezas aprobadas (2026-12-26), de donde salen los umbrales:
 

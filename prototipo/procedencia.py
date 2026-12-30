@@ -33,6 +33,8 @@ CREDITED = {"CC-BY-3.0": ("CC BY 3.0", "https://creativecommons.org/licenses/by/
             "CC-BY-4.0": ("CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/")}
 FORBIDDEN = re.compile(r"(?<![a-z])(NC|ND|SA)(?![a-z])", re.IGNORECASE)
 PINNED = ("banco", "modelo", "programa")         # se instalan de un repositorio: commit y huella de su licencia
+VOICE = "voz"
+MADE = (VOICE, "musica")                          # para qué se usa un modelo: unos gritos no salen de uno de música
 FILED = ("grabacion", "partitura")               # un archivo: su ruta desde `BASE` y su huella
 COMMON = ("tipo", "nombre", "autor", "url", "licencia", "licencia_en", "comprobada")
 HEX = {"commit": 40, "licencia_sha256": 64, "sha256": 64}
@@ -82,6 +84,7 @@ def source_entry(name, entry, today):
     if kind not in PINNED + FILED:
         fail("tipo", f"tiene que ser {', '.join(PINNED + FILED)} y es {encargo.short(kind)}")
     own = ("commit", "licencia_sha256") if kind in PINNED else ("archivo", "sha256") if kind in FILED else ()
+    own += ("para", "pesos") if kind == "modelo" else ()
     licence = entry.get("licencia")
     credited = isinstance(licence, str) and licence in CREDITED
     for key in (*COMMON, *own, *(("cambios",) if credited else ())):
@@ -90,16 +93,27 @@ def source_entry(name, entry, today):
     for key, value in entry.items():
         if key == "tipo":
             continue
-        if key not in (*COMMON, *own, "cambios"):
-            if own or key not in ("commit", "licencia_sha256", "archivo", "sha256"):
+        if key not in (*COMMON, *own, "cambios", *(("carpeta",) if kind == "modelo" else ())):
+            if own or key not in ("commit", "licencia_sha256", "archivo", "sha256", "para", "pesos", "carpeta"):
                 fail(key, "no es un campo de esta fuente")
+        elif key == "pesos":
+            if not isinstance(value, dict) or not value:
+                fail(key, f"tiene que ser un objeto con la huella de cada archivo y es {encargo.short(value)}")
+                continue
+            for weight, stamp in value.items():
+                if not line_of_text(weight) or "/" in weight or weight == "..":
+                    fail(key, f"no vale como nombre de archivo: {weight!r}")
+                if not isinstance(stamp, str) or not re.fullmatch(r"[0-9a-f]{64}", stamp):
+                    fail(f"{key}.{weight}", f"tiene que ser 64 cifras hexadecimales en minúsculas y es {encargo.short(stamp)}")
         elif not line_of_text(value):
             fail(key, f"tiene que ser un texto de una línea sin espacios en los extremos y es {encargo.short(value)}")
         elif key in HEX and not re.fullmatch(f"[0-9a-f]{{{HEX[key]}}}", value):
             fail(key, f"tiene que ser {HEX[key]} cifras hexadecimales en minúsculas y es {value!r}")
         elif key in ("url", "licencia_en") and not web(value):
             fail(key, f"tiene que ser una dirección https y es {value!r}")
-        elif key == "archivo" and (value.startswith(("/", "~")) or ".." in value.split("/")):
+        elif key == "para" and value not in MADE:
+            fail(key, f"tiene que ser {' o '.join(MADE)} y es {value!r}")
+        elif key in ("archivo", "carpeta") and (value.startswith(("/", "~")) or ".." in value.split("/")):
             fail(key, f"tiene que ser una ruta dentro de la carpeta del audio y es {value!r}")
         elif key == "comprobada":
             try:
@@ -347,9 +361,9 @@ def card_problems(card_chains, piece, ids, work, sources):
         article = "lo" if kind == "banco" else "la"
         found += [f"ficha: usa {what} «{name}» y piezas.{piece}.fuentes no {article} nombra" for name in sorted(inside - named)]
         found += [f"ficha: piezas.{piece}.fuentes nombra {what} «{name}» y la ficha no {article} usa" for name in sorted(named - inside)]
-    if shouts and not any(sources[name]["tipo"] == "modelo" for name in ids):
+    if shouts and not any(sources[name].get("para") == VOICE for name in ids):
         found.append(f"ficha: la pieza lleva voces generadas (`gritos`) y la licencia del modelo de voz está sin comprobar: piezas.{piece}.fuentes "
-                     "no nombra ningún modelo del catálogo (GVMG-7)")
+                     "no nombra ningún modelo de voz del catálogo")
     return found, used
 
 
@@ -421,7 +435,9 @@ def file_hash(path):
 
 
 def disk_problems(catalogue, base):
-    """Lo instalado en `base` es lo del catálogo: cada banco en su commit, limpio y con su licencia, y cada archivo con su huella."""
+    """Lo instalado en `base` es lo del catálogo: cada banco en su commit, limpio y con su licencia, y cada archivo y cada peso con su huella.
+
+    De un modelo sin `carpeta` no se miran los pesos: los tiene otro repo (`elsewhere`)."""
     base, found = Path(base), []
     if not base.is_dir():
         return [f"no existe la carpeta del audio: {base}"]
@@ -441,6 +457,11 @@ def disk_problems(catalogue, base):
     for name, entry in catalogue["fuentes"].items():
         if entry["tipo"] in FILED:
             check(name, base / entry["archivo"], entry["sha256"], "el archivo")
+            continue
+        if entry["tipo"] == "modelo":
+            if "carpeta" in entry:
+                for weight, stamp in entry["pesos"].items():
+                    check(name, base / entry["carpeta"] / weight, stamp, "el peso")
             continue
         if entry["tipo"] != "banco":
             found.append(f"{name}: no se sabe mirar en el disco un {entry['tipo']}")
@@ -462,6 +483,11 @@ def disk_problems(catalogue, base):
                 found.append(f"{name}: tiene cambios sin commit: {folder}")
         check(name, folder / "LICENSE", entry["licencia_sha256"], "la licencia")
     return found
+
+
+def elsewhere(catalogue):
+    """Los modelos cuyos pesos no están en la carpeta del audio, y por eso `disco` no los mira."""
+    return [name for name, entry in catalogue["fuentes"].items() if entry["tipo"] == "modelo" and "carpeta" not in entry]
 
 
 def delivery_path(value):
@@ -520,6 +546,7 @@ def main(argv=None):
             return 0
         if args.command == "disco":
             title, found = f"disco {args.base}", disk_problems(catalogue, args.base)
+            notes = [f"sin mirar, los pesos los tiene otro repo: {', '.join(elsewhere(catalogue))}"] if elsewhere(catalogue) else []
         elif args.command == "entrega":
             title = str(delivery_path(args.entrega))
             data = read_json(title, "entrega")

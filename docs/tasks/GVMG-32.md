@@ -21,13 +21,13 @@ si una pieza usa el piano y su entrega olvida el crédito.
 
 ### El catálogo
 
-- `tipo`: `banco`, `modelo`, `programa` (piden `commit`, 40 hexadecimales, y `licencia_sha256`), `grabacion` o `partitura` (piden `archivo` y `sha256`).
+- `tipo`: `banco`, `modelo`, `programa` (piden `commit`, 40 hexadecimales, y `licencia_sha256`), `grabacion` o `partitura` (piden `archivo` y `sha256`). Un `modelo` pide además `para` y `pesos`, y admite `carpeta` (GVMG-7).
 - Siempre: `nombre`, `autor`, `url` (https), `licencia`, `licencia_en` (dónde se leyó, https) y `comprobada` (fecha real, no futura). Un campo desconocido es un fallo.
 - `cambios`: qué se le ha hecho; obligatorio si la licencia pide crédito.
 - **Licencias admitidas**, en el código y no en el JSON, para que añadir una pase por revisión: `CC0-1.0`, `PDM-1.0`, `dominio-publico`, `CC-BY-3.0`, `CC-BY-4.0`, `MIT`,
   `Apache-2.0` y `BSD-2-Clause`. Piden crédito las dos CC BY. Las que prohíben el uso comercial o derivar, o que obligan a compartir igual, no entran: piden más que citar. El fallo
   dice cuál es y que D-17 no la admite.
-- **Fuera de aquí:** los pesos de ACE-Step, Stable Audio 3 y Qwen3-TTS son GVMG-7; sin su fila, una entrega que los nombre falla («no está en el catálogo»).
+- **Modelos** (GVMG-7, `docs/tasks/GVMG-7.md`): ACE-Step y Qwen3-TTS tienen su fila; Stable Audio 3 no, y una entrega que lo nombre falla («no está en el catálogo»).
 
 ### La entrega
 
@@ -48,7 +48,7 @@ Se buscan los nodos más hondos cuyo `sha256` (texto o tabla) lleva la huella; s
 - **Grabaciones, partitura y voces generadas:** en todo el nodo de la huella y, de sus antecesores, solo en sus claves directas (nunca en un hermano: una ficha lleva varias candidatas).
   - `fondo`: cada objeto con `sha256` es una grabación. Falla si no está en el catálogo, si la entrega no la nombra, o si la entrega nombra una cuya huella no está.
   - `fuente` u `obra` (así la escribe `sonido.py`): un objeto con `sha256` es una partitura. Falla si no está en el catálogo, si no es la de `composicion` (tampoco vale `propia`), o si `composicion` es una partitura y la ficha no la trae.
-  - `gritos` no vacío: falla salvo que `fuentes` nombre una de `tipo` `modelo`. El catálogo no tiene ninguna hasta GVMG-7: hoy una pieza con voces generadas no pasa.
+  - `gritos` no vacío: falla salvo que `fuentes` nombre un `modelo` con `para` `voz` (`qwen3-tts`).
   - Un `fondo`, un `fuente` o un `obra` de otra forma (texto, lista, booleano, `null`, objeto sin `sha256`) no cuenta; lo que la entrega nombra se sigue exigiendo.
 - **Lo que no se cruza**, y se dice en las medidas (`cruzado` y `sin_cruzar`): la voz de la narración, que pone otro, y lo que la ficha no enumera.
 
