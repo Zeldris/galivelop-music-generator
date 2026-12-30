@@ -5,8 +5,8 @@ toca: 1920×1080, 24 fps, 539 fotogramas, 22,458 s (`intro-v1.mp4`, en la SD). L
 
 ## Pasos
 
-1. [ ] Agua: grabaciones CC0 o de dominio público en `fuentes.json` y las capas de efectos (`prototipo/intro_agua.py`).
-2. [ ] Música: dos candidatas (`prototipo/intro_musica.py`).
+1. [x] Agua: grabaciones CC0 o de dominio público en `fuentes.json` y las capas de efectos (`prototipo/intro_agua.py`).
+2. [x] Música: dos candidatas (`prototipo/intro_musica.py`).
 3. [ ] Mezcla de las dos sobre el vídeo (`prototipo/intro_faro.py`) y Escucha: dos vídeos como mucho, una sola pregunta.
 4. [ ] Encargo, sello y `gvsd deliver`. La entrega dice que va sin gaviotas y por qué.
 
@@ -33,6 +33,9 @@ Sin gaviotas y sin crujidos de barca, aunque se vean aves. Do mayor, con el moti
 
 Marcas: G 7,81 · A 8,37 · L 8,93 · I (con el GV) 9,68 · V 10,03 · E 10,57 · L 11,11 · O 11,63 · P 12,13. Sitio en pantalla al salir, de 0 (izquierda) a 1:
 0,43 · 0,49 · 0,53 · 0,56 · 0,59 · 0,65 · 0,67 · 0,72 · 0,75. No suenan nueve veces igual: cambian el tramo, el peso (la G y la I, las más grandes) y la posición.
+
+Mirado fotograma a fotograma (2026-12-30): el agua salpica en cada marca y la piedra asoma 0-0,15 s después; la P sale tapada por las rocas y se ve entera hacia
+12,54. Se mantienen las marcas de la petición; se dice en la Escucha, porque moverlas es fácil.
 
 Candidatas, con el agua idéntica: `1-orquesta` (cuerda con arco, trompas y arpa: ancha, de cine) y `2-piano` (piano de cola en registro medio, arpa, contrabajo y
 un chelo: más íntima, con más sitio para el agua).
