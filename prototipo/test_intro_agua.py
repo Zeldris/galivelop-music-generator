@@ -141,9 +141,24 @@ def write_wav(path, frames):
         f.writeframes((b"\0\0\x10" * 2 + b"\0\0\xf0" * 2) * (frames // 2))
 
 
+def noise_clips():
+    """{recorte: señal} de ruido inventado, del largo que pide la tabla: cada rotura es un golpe de agua que cae."""
+    import numpy as np
+    rng = np.random.default_rng(1)
+    clips = {}
+    for name, (_, start, end) in intro_agua.cuts().items():
+        x = rng.standard_normal((round((end - start) * 48000), 2)) * 0.05
+        if name.startswith("rotura"):
+            t = np.arange(len(x)) / 48000 - 0.2
+            x *= (0.02 + np.where(t < 0, 0, 10 * np.exp(-np.maximum(t, 0) * 9)))[:, None]
+        clips[name] = x
+    return clips
+
+
 @unittest.skipUnless(shutil.which("ffmpeg"), "sin ffmpeg")
 class Make(unittest.TestCase):
-    """`make` con el ffmpeg de verdad y sin numpy: `podman` doblado deja unas pistas inventadas, y las grabaciones son otras de un décimo."""
+    """`make` con el ffmpeg de verdad y `podman` doblado: con numpy corre `inside` sobre recortes de ruido; sin él, deja unas pistas inventadas.
+    Las grabaciones son otras de un décimo."""
 
     def setUp(self):
         self.folder = Path(tempfile.mkdtemp())
@@ -164,13 +179,18 @@ class Make(unittest.TestCase):
                 return real(args, *rest, **kwargs)
             work = Path(args[args.index("--trabajo") + 1])
             if NUMPY:
+                from scipy.io import wavfile
+                for name, x in noise_clips().items():          # las grabaciones de un décimo no dan para los recortes
+                    wavfile.write(work / f"corte-{name}.wav", 48000, x.astype("float32"))
                 intro_agua.inside(work)          # la señal de verdad
             else:
                 for name in intro_agua.STEMS:
                     write_wav(work / f"{name}.f64.wav", intro_agua.SIZE)
                 (work / "medidas.json").write_text(json.dumps(good_report()))
+            self.before = json.loads((work / "medidas.json").read_text())
             during()
-        with mock.patch.object(intro_agua.subprocess, "run", run):
+        # El ruido inventado se queda 1 dB corto del margen que se pide a las grabaciones: se ensancha solo aquí.
+        with mock.patch.object(intro_agua.subprocess, "run", run), mock.patch.object(intro_agua, "OVER_SEA_DB", (8.0, 14.0)):
             return intro_agua.make(self.out, redo, self.audio, self.catalogue)
 
     def test_it_leaves_the_four_stems_of_the_exact_length_with_their_sources_and_can_redo(self):
@@ -188,8 +208,8 @@ class Make(unittest.TestCase):
             self.make()
         got = json.loads((self.out / "pistas" / "medidas.json").read_text())
         self.assertLess(got["ganancia_db"], -20)
-        self.assertAlmostEqual(got["mar_en_calma_dbfs"], -37.0 + got["ganancia_db"], delta=0.06)
-        self.assertAlmostEqual(got["pistas"]["agua"]["pico_dbfs"], -9.0 + got["ganancia_db"], delta=0.06)
+        self.assertAlmostEqual(got["mar_en_calma_dbfs"], self.before["mar_en_calma_dbfs"] + got["ganancia_db"], delta=0.06)
+        self.assertAlmostEqual(got["pistas"]["agua"]["pico_dbfs"], self.before["pistas"]["agua"]["pico_dbfs"] + got["ganancia_db"], delta=0.06)
 
     def test_what_arrives_while_it_runs_is_not_overwritten(self):
         def arrives():
@@ -212,15 +232,7 @@ class Signal(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        import numpy as np
-        rng = np.random.default_rng(1)
-        cls.clips = {}
-        for name, (_, start, end) in intro_agua.cuts().items():
-            x = rng.standard_normal((round((end - start) * 48000), 2)) * 0.05
-            if name.startswith("rotura"):
-                t = np.arange(len(x)) / 48000 - 0.2
-                x *= (0.02 + np.where(t < 0, 0, 10 * np.exp(-np.maximum(t, 0) * 9)))[:, None]
-            cls.clips[name] = x
+        cls.clips = noise_clips()
         cls.made = intro_agua.stems(cls.clips)
         cls.report = intro_agua.measures(cls.made)
 
