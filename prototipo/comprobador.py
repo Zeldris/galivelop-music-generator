@@ -54,6 +54,10 @@ MASKED_DB = 15                              # la banda que sube no se oye si que
 CHANGE_N, TIMBRE = 30, 0.25                 # cambio de nivel o de reparto entre bandas, con 0,3 s a cada lado
 PLATEAU = 0.98                              # el cambio está donde es el mayor de su alrededor, con un 2 % de holgura
 STEADY_S, LEAST_S = 3, 0.5
+# Demasiado aguda (GVMG-13): la parte de la potencia por encima de SHARP_HZ. SHARP_SHARE es la mitad del hueco entre lo aprobado (0,424 como
+# mucho en `marca`) y lo rechazado por agudo (0,514 como poco). Avisa, no bloquea, y solo en las familias con música aprobada y medida.
+SHARP_HZ, SHARP_SHARE = 600, 0.47
+SHARP_FAMILIES = ("marca", "clasica", "tambores", "camara", "orquestal", "comedia", "terror")
 
 
 def db(power):
@@ -468,6 +472,14 @@ def ending_problems(piece, raw, levels):
     return found
 
 
+def high_share(levels):
+    """La parte de la potencia de toda la pieza que hay por encima de SHARP_HZ, o None si no suena nada."""
+    mean = levels.mean(0, levels.count)
+    if not mean[0]:
+        return None
+    return sum(power for (low, _), power in zip(BANDS, mean[1:]) if low >= SHARP_HZ) / mean[0]
+
+
 def audio_problems(path, piece):
     """(fallos, medidas) del audio solo contra una pieza de un Encargo ya validado."""
     path, measures = Path(path), {}
@@ -498,6 +510,9 @@ def audio_problems(path, piece):
         if loud <= NO_LOUDNESS:
             return found + ["volumen: no se puede medir (dura menos de 0,4 s o casi no suena), y lo demás no se ha podido mirar"], measures
         levels = Levels(frames, loud, limits)
+        share = high_share(levels) if piece["familia"] in SHARP_FAMILIES else None
+        if share is not None:
+            measures["agudos"] = round(share, 3)
     except ValueError as error:
         return [f"audio: {error}"], measures
     except (OSError, subprocess.CalledProcessError) as error:
@@ -675,6 +690,10 @@ def main(argv=None):
             encargo.say(f"  aviso: la familia {piece['familia']} no está calibrada: umbrales comunes")
     except ValueError:
         pass                                 # ya está entre los fallos, con su motivo
+    sharp = measures.get("agudos")
+    if sharp is not None and sharp > SHARP_SHARE:
+        encargo.say(f"  aviso: aguda: {sharp:g} de la potencia está por encima de {SHARP_HZ} Hz y el tope es {SHARP_SHARE:g} (la mitad del hueco "
+                    "entre la música aprobada y la rechazada por aguda, docs/tasks/GVMG-13.md): no cambia el veredicto, escúchala")
     blind = measures.get("voz", {}).get("defectos_mezcla", {}).get("sin_mirar")
     if blind:                                # no es un fallo, pero un «vale» a secas diría que se ha mirado
         encargo.say(f"  aviso: la mezcla: no se puede asegurar que no tenga {', '.join(blind['defectos'])}: {blind['motivo']}")

@@ -33,8 +33,24 @@ def card(digest, seconds=30):
     return {"huellas_audio": {"original": "0" * 64, "wav": digest * 64}, "final": {"segundos": seconds}}
 
 
+CAUSE = {"que": "no gusta", "sin_medir": "es de gusto"}
+# Los rechazos anteriores a GVMG-13, sin `causas`: el Registro solo crece y se quedan como están.
+BEFORE_CAUSES = sorted(
+    [("2026-12-23", "P-nqezbg", "A"), ("2026-12-23", "P-ghffwg", "vals desde el plan P-ghffwg")]
+    + [("2026-12-23", "P-ghffwg", f"muestra-{n}") for n in (1, 2, 3, 4)]
+    + [("2026-12-24", "P-ghffwg", f"muestra-{n}") for n in (5, 6, 7, 8)]
+    + [("2026-12-25", "P-nqezbg", f"eco-{n}") for n in "ABC"]
+    + [("2026-12-25", "P-b9n7r3", f"A-{n}") for n in (1, 2, 3)])
+
+
 def heard(verdict="elegida", sample="c", encargo="X"):
-    return {"fecha": "2026-12-23", "encargo": encargo, "muestra": sample, "veredicto": verdict, "palabras": "esta", "ambito": "este vídeo"}
+    entry = {"fecha": "2026-12-23", "encargo": encargo, "muestra": sample, "veredicto": verdict, "palabras": "esta", "ambito": "este vídeo"}
+    return dict(entry, causas=[dict(CAUSE)]) if verdict == "rechazada" else entry
+
+
+def without_causes(entries):
+    return sorted((e["fecha"], e["encargo"], e.get("muestra") or e.get("pieza")) for e in entries
+                  if e["veredicto"] == "rechazada" and "causas" not in e)
 
 
 def make_project(folder, sheet=SHEET, entries=(heard(),), name="X"):
@@ -181,7 +197,7 @@ class Gate(Temporary):
         self.assertEqual(run("elegir", order.with_name("X.direccion.json"), *said), (0, ""))
         self.assertEqual([path.relative_to(self.root) for path in self.root.rglob("escuchas.jsonl")], [LOG])
         self.assertEqual(run(*gate), (0, ""))
-        self.assertEqual(run("escucha", "--encargo", "X", "--veredicto", "rechazada", *said), (0, ""))
+        self.assertEqual(run("escucha", "--encargo", "X", "--veredicto", "rechazada", *said, "--causa-sin-medir", "no", "gusto"), (0, ""))
         code, text = run(*gate)
         self.assertEqual(code, 3)
         self.assertIn("es «rechazada»", text)
@@ -255,8 +271,8 @@ class Gate(Temporary):
 
 
 class Log(Temporary):
-    def listen(self, *extra):
-        return self.run_cli("escucha", "--encargo", "X", "--veredicto", "rechazada",
+    def listen(self, *extra, causes=("--causa-sin-medir", "no gusta", "es de gusto")):
+        return self.run_cli("escucha", "--encargo", "X", "--veredicto", "rechazada", *causes,
                             "--ambito", "el vídeo de la balanza", "--fecha", "2026-12-23", *extra)
 
     def test_append_only_and_unicode(self):
@@ -285,6 +301,88 @@ class Log(Temporary):
                 self.assertEqual(code, 1)
                 self.assertIn(f"«{sample}» no está en las `muestras`", text)
         self.assertFalse(direccion.LOG.exists())
+
+    def test_a_rejection_without_causes_is_not_written(self):
+        code, said = self.listen("--pieza", "p", "--palabras", "no", causes=())
+        self.assertEqual(code, 1)
+        self.assertIn("un rechazo lleva sus `causas`", said)
+        self.assertFalse(direccion.LOG.exists())
+
+    def test_the_shape_of_the_causes(self):
+        rejected = heard("rechazada")
+        for causes, reason in (
+            ([], "al menos una causa"),
+            ({"que": "x"}, "al menos una causa"),
+            ("x", "al menos una causa"),
+            (["x"], "la causa 1 no es un objeto"),
+            ([{"sin_medir": "x"}], "la causa 1 no dice `que`"),
+            ([CAUSE, {"que": " ", "sin_medir": "x"}], "la causa 2 no dice `que`"),
+            ([{"que": "x", "sin_medir": "y", "comprobacion": "direccion.warnings"}], "una de las dos"),
+            ([{"que": "x"}], "una de las dos"),
+            ([{"que": "x", "sin_medir": "\u200b"}], "`sin_medir` está vacío"),
+            ([{"que": "x", "comprobacion": "  "}], "`comprobacion` está vacío"),
+            ([dict(CAUSE, otra="y")], "claves que no se conocen: otra"),
+        ):
+            with self.subTest(causes=causes):
+                with self.assertRaisesRegex(ValueError, reason):
+                    direccion.append_listening(direccion.LOG, dict(rejected, causas=causes))
+                self.assertFalse(direccion.LOG.exists())
+                # También al leer: una causa a medias escrita a mano no pasa.
+                self.assertIn(reason, "; ".join(direccion.entry_problems(dict(rejected, causas=causes))))
+        with self.assertRaisesRegex(ValueError, "solo va en una `rechazada`"):
+            direccion.append_listening(direccion.LOG, dict(heard(), causas=[CAUSE]))
+        self.assertFalse(direccion.LOG.exists())
+
+    def test_the_check_of_a_cause_has_to_exist(self):
+        for name, reason in (
+            ("comprobador.no_esta", "no tiene una función de primer nivel «no_esta»"),
+            ("comprobador.mean", "no tiene una función de primer nivel «mean»"),        # solo es un método de Levels
+            ("comprobador.Levels", "no tiene una función de primer nivel «Levels»"),
+            ("no_esta.algo", "no existe prototipo/no_esta.py"),
+            ("../prototipo/comprobador.high_share", "no es `<módulo>.<función>`"),
+            ("prototipo/comprobador.high_share", "no es `<módulo>.<función>`"),
+            ("comprobador.py.high_share", "no es `<módulo>.<función>`"),
+            (".high_share", "no es `<módulo>.<función>`"),
+            ("comprobador.", "no es `<módulo>.<función>`"),
+            ("high_share", "no es `<módulo>.<función>`"),
+        ):
+            with self.subTest(name):
+                code, said = self.listen("--pieza", "p", "--palabras", "no", causes=("--causa-medida", "aguda", name))
+                self.assertEqual(code, 1)
+                self.assertIn(reason, said)
+                self.assertNotIn("Traceback", said)
+                self.assertFalse(direccion.LOG.exists())
+
+    def test_causes_are_written_shown_and_searched(self):
+        causes = ("--causa-medida", "demasiado aguda", "comprobador.high_share", "--causa-sin-medir", "lúgubre", "ni el timbre la separa",
+                  "--causa-sin-medir", "se eligió otra", "no es un fallo")
+        self.assertEqual(self.listen("--pieza", "p", "--palabras", "no", causes=causes), (0, ""))
+        self.assertEqual(direccion.read_log(direccion.LOG)[0]["causas"], [
+            {"que": "demasiado aguda", "comprobacion": "comprobador.high_share"},
+            {"que": "lúgubre", "sin_medir": "ni el timbre la separa"}, {"que": "se eligió otra", "sin_medir": "no es un fallo"}])
+        shown = self.run_cli("consultar")[1]
+        self.assertIn("causa: demasiado aguda (comprobación: comprobador.high_share)\n    causa: lúgubre (sin medir: ni el timbre la separa)", shown)
+        for wanted in ("LUGUBRE", "high_share", "timbre la separa"):
+            self.assertIn("X  p  rechazada", self.run_cli("consultar", "--texto", wanted)[1], wanted)
+        self.assertEqual(self.run_cli("consultar", "--texto", "chirría"), (0, ""))
+
+    def test_reading_does_not_ask_for_causes_nor_for_the_check(self):
+        old = {key: value for key, value in heard("rechazada").items() if key != "causas"}
+        gone = dict(heard("rechazada"), causas=[{"que": "x", "comprobacion": "no_esta.algo"}])
+        direccion.LOG.parent.mkdir(parents=True)
+        direccion.LOG.write_text(json.dumps(old) + "\n" + json.dumps(gone) + "\n")
+        self.assertEqual(direccion.read_log(direccion.LOG), [old, gone])
+
+    def test_the_rejections_without_causes_are_the_old_ones(self):
+        entries = direccion.read_log(HERE.parent / LOG)
+        self.assertEqual(len(BEFORE_CAUSES), 16)
+        self.assertEqual(without_causes(entries), BEFORE_CAUSES)
+        for entry in entries:
+            for cause in entry.get("causas", []):
+                if "comprobacion" in cause:
+                    self.assertIsNone(direccion.function_problem(cause["comprobacion"]))
+        added = {key: value for key, value in heard("rechazada").items() if key != "causas"}
+        self.assertNotEqual(without_causes([*entries, added]), BEFORE_CAUSES)
 
     def test_a_summary_is_not_a_quote(self):
         self.assertEqual(self.listen("--pieza", "vals", "--resumen", "no le convence", "--fuente", "docs/x.md")[0], 0)

@@ -53,7 +53,7 @@ La validación determinista, que es la más importante. Todo lo demás se apoya 
 | GVMG-31 | Coherencia: tonalidad, tempo estable, Motivo presente, repetición excesiva, golpes en sus marcas y sitio para la voz | hecho (2026-12-27) |
 | GVMG-32 | Procedencia: licencia admitida (D-17), autor, enlace, fecha y huella de cada banco, modelo y grabación; créditos escritos solos | hecho (2026-12-27) |
 | GVMG-33 | Batería de pruebas: por cada comprobación, un audio roto que tiene que fallar por ese motivo y uno sano que tiene que pasar | hecho (2026-12-27) |
-| GVMG-13 | Veredicto de la Escucha con su porqué; si el rechazo se puede medir, se convierte en una comprobación nueva | pendiente |
+| GVMG-13 | Veredicto de la Escucha con su porqué; si el rechazo se puede medir, se convierte en una comprobación nueva | hecho (2026-12-30) |
 | GVMG-7 | Licencia de los modelos ya montados, comprobada en su fuente y escrita en la Ficha | hecho (2026-12-30) |
 | GVMG-82 | Barrido de `prototipo/sonido.py`: `hacer` borra `muestreado/trabajo/` entera, `--referencias` y el MP3 que rompe al final, `MAX_S` repetido, el arpa que alterna 5 dB y una prueba de humo con sfizz y ffmpeg reales (retro de la 0.1.0) | pendiente |
 | GVMG-83 | `P-nqezbg`: dos bocetos distintos de unos 40 s para el nuevo vídeo de Tarkor, **para el 2 de enero de 2027** (registro: `docs/tasks/P-nqezbg.md`) | pendiente |
