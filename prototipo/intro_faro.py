@@ -47,8 +47,9 @@ DUCK = ((7.0, 0.0), (7.75, 1.0), (12.40, 1.0), (13.2, 0.0))
 RISE_S, FALL_S = 0.02, 0.5            # entrada y fundido final, los mismos para el agua y la música
 NOTE_S = (0.25, 0.6)                  # donde se busca la nota de cada letra, ya pasada la rotura
 NOTE_DB = 0.0                         # lo que su mejor parcial tiene que sacarle al agua
-# La nota está si, en la pista de la voz solista (`intro_musica.LETTER_VOICE`), alguno de sus parciales sube tras la marca respecto a justo antes. En la
-# mezcla entera no se puede saber: otras voces suenan en las mismas frecuencias.
+# La nota está si, en la pista del grupo solista (`intro_musica.LETTER_VOICE`: el arpa o el piano), alguno de sus parciales sube tras la marca respecto a
+# justo antes. En la mezcla entera no se puede saber: otras voces suenan en las mismas frecuencias. El grupo lleva también sus acordes: que la melodía
+# sola ataque en cada marca lo comprueba `intro_musica.check_measured`.
 RISE_WINDOW_S = 0.25                  # lo que se mira a cada lado de la marca
 NOTE_RISE_DB = intro_musica.MIN_RISE_DB
 STEM_SUM = 8 / 2 ** 23                # lo que las pistas por grupo, sumadas, pueden separarse de la mezcla por el redondeo a 24 bits
@@ -83,6 +84,15 @@ def true_peak(x):
     import numpy as np
     from scipy.signal import resample_poly
     return float(20 * np.log10(np.abs(resample_poly(x, 4, 1, axis=0)).max() + 1e-12))
+
+
+def ruling_peak(mixes):
+    """Qué mezcla y en qué segundo topa con `CEILING`, y por eso baja las dos; None si a todas les sobra sitio."""
+    import numpy as np
+    peak, name = max((true_peak(x), name) for name, x in mixes.items())
+    if peak < CEILING - 0.05:
+        return None
+    return {"candidata": name, "s": round(int(np.abs(mixes[name]).max(1).argmax()) / RATE, 2), "pico": round(peak, 1)}
 
 
 def part(x, a, b):
@@ -170,7 +180,7 @@ def note_over(music, water, at, pitch):
 
 
 def note_rise(lead, at, pitch):
-    """Los dB que sube, en la pista de la voz solista, el parcial que más sube en la marca."""
+    """Los dB que sube, en la pista del grupo solista, el parcial que más sube en la marca."""
     return best_db(partials(lead, at, at + RISE_WINDOW_S, pitch), partials(lead, at - RISE_WINDOW_S, at, pitch))
 
 
@@ -180,8 +190,8 @@ def pitches(name):
     return [next(n for n, at, *_ in voice if abs(at - mark) < 1e-6) for _, mark in LETTERS]
 
 
-def measures(water, music, lead, notes):
-    """Lo que se mide de una mezcla, del agua, la música y la pista de la voz solista tal como entran en ella."""
+def measures(water, music, lead, notes, plain):
+    """Lo que se mide de una mezcla, del agua, la música y la pista del grupo solista tal como entran en ella, y de la música sin agachar (`plain`)."""
     import numpy as np
     from scipy.signal import butter, sosfiltfilt
     mix = water + music
@@ -195,8 +205,8 @@ def measures(water, music, lead, notes):
                          "nota_sobre_agua_db": round(note_over(music, water, at, note), 1), "nota_sube_db": round(note_rise(lead, at, note), 1)}
                         for (letter, at), note in zip(LETTERS, notes)],
             "tramos_agua_sobre_musica_db": {key: over(*span) for key, span in SPANS.items()},
-            # Solo la música: en la mezcla manda el agua y el hueco parece estar aunque la música no calle.
-            "hueco_bajo_letras_db": round(db(part(music, *SPANS["7.8-12.5"])) - db(part(music, *intro_musica.GAP)), 1),
+            # Solo la música: en la mezcla manda el agua y el hueco parece estar aunque la música no calle. Y sin agachar: la bajada de las letras lo achica.
+            "hueco_bajo_letras_db": round(db(part(plain, *SPANS["7.8-12.5"])) - db(part(plain, *intro_musica.GAP)), 1),
             "bajo_150_hz": {"energia_respecto_al_total_db": round(float(10 * np.log10(spectrum[low].sum() / spectrum.sum() + 1e-20)), 1),
                             "lo_que_pierde_sin_ello_db": round(db(mix) - db(high), 1)},
             "primera_muestra": float(np.abs(mix[0]).max()), "ultima_muestra": float(np.abs(mix[-1]).max())}
@@ -210,7 +220,7 @@ def problems(name, got):
         if hit["agua_sobre_musica_db"] <= 0:
             found.append(f"{where}: la rotura queda a {hit['agua_sobre_musica_db']} dB de la música y tiene que quedar por encima")
         if hit["nota_sube_db"] < NOTE_RISE_DB:
-            found.append(f"{where}: la nota no está en su voz: sube {hit['nota_sube_db']} dB en la marca y tiene que subir {NOTE_RISE_DB}")
+            found.append(f"{where}: la nota no está en su grupo solista: sube {hit['nota_sube_db']} dB en la marca y tiene que subir {NOTE_RISE_DB}")
         if hit["nota_sobre_agua_db"] < NOTE_DB:
             found.append(f"{where}: la nota no se nota después: {hit['nota_sobre_agua_db']} dB sobre el agua")
     spans = got["tramos_agua_sobre_musica_db"]
@@ -253,19 +263,21 @@ def inside(work):
     ruling = {name: loudest(water, music) for name, music in musics.items()}
     water = water * 10 ** (gw / 20)
     wavfile.write(work / "agua.f64.wav", RATE, water)
-    report = {"ganancia_agua_db": round(gw, 4), "candidatas": {}}
+    report, mixes = {"ganancia_agua_db": round(gw, 4), "candidatas": {}}, {}
     for name, (gm, depth) in gains.items():
         gain = ducking(depth, len(water))[:, None] * 10 ** (gm / 20)
         music, lead = musics[name] * gain, leads[name] * gain
         over, letter = ruling[name]
         wavfile.write(work / f"{name}-musica.f64.wav", RATE, music)
-        wavfile.write(work / f"{name}.f64.wav", RATE, water + music)
+        mixes[name] = water + music
+        wavfile.write(work / f"{name}.f64.wav", RATE, mixes[name])
         report["candidatas"][name] = {
             "ganancia_musica_db": round(gm, 4), "agachado_db": round(depth, 4),
             "curva_agachado": [[at, round(-depth * share, 2)] for at, share in DUCK],
-            # Por qué se cede lo que se cede: la rotura que la música, sin bajar y a la misma ganancia que el agua, más tapa.
+            # Lo que limita la música: la rotura que, sin bajar y a la misma ganancia que el agua, más tapa. Al volumen entero lo limita `pico_que_manda`.
             "letra_que_manda": {"letra": LETTERS[letter][0], "marca": LETTERS[letter][1], "musica_sobre_agua_sin_ajustar_db": round(over, 1)},
-            "lufs_calculado": round(loudness(water + music), 2), **measures(water, music, lead, pitches(name))}
+            "lufs_calculado": round(loudness(mixes[name]), 2), **measures(water, music, lead, pitches(name), musics[name])}
+    report["pico_que_manda"] = ruling_peak(mixes)
     (work / "medidas.json").write_text(json.dumps(report, ensure_ascii=False, indent=1))
 
 
@@ -379,7 +391,8 @@ def fill(work, new, used, catalogue, video):
         if intro_musica.frames_of(wav) != (SIZE, RATE, 2, 24):
             raise SystemExit(f"{track}: {intro_musica.frames_of(wav)} y tiene que ser {(SIZE, RATE, 2, 24)}")
     card = {"que": WHAT, "limitador": "no hay", "escucha": "sin juzgar de oído", "objetivo_lufs": LUFS, "pico_maximo_dbtp": PEAK,
-            "ganancia_agua_db": report["ganancia_agua_db"], "agua": sonido.loudness(tracks / "agua.wav"), "candidatas": {}}
+            "ganancia_agua_db": report["ganancia_agua_db"], "pico_que_manda": report["pico_que_manda"],
+            "agua": sonido.loudness(tracks / "agua.wav"), "candidatas": {}}
     video_stamp, pieces = video_md5(video), {}
     for name in NAMES:
         got, wav, out = report["candidatas"][name], tracks / f"{name}.wav", new / f"{name}.mp4"

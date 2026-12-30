@@ -153,7 +153,7 @@ class Rules(unittest.TestCase):
         hit = lambda key, value: lambda got: got["roturas"][3].update({key: value})                    # noqa: E731
         span = lambda key, value: lambda got: got["tramos_agua_sobre_musica_db"].update({key: value})  # noqa: E731
         cases = {"x, I (9.68 s): la rotura queda a 0.0 dB": hit("agua_sobre_musica_db", 0.0),
-                 "x, I (9.68 s): la nota no está en su voz: sube 2.9 dB": hit("nota_sube_db", 2.9),
+                 "x, I (9.68 s): la nota no está en su grupo solista: sube 2.9 dB": hit("nota_sube_db", 2.9),
                  "x, I (9.68 s): la nota no se nota después: -0.1 dB": hit("nota_sobre_agua_db", -0.1),
                  "x: de 12,7 a 15 s no manda la música": span("12.7-15", 0.0),
                  "x: desde 19 s no manda la ola": span("19-20.5", 0.0),
@@ -179,8 +179,8 @@ class Measured(unittest.TestCase):
         cls.lead, cls.notes = tones("2-piano"), intro_faro.pitches("2-piano")
         cls.t = np.arange(SIZE) / RATE
 
-    def said(self, water, music, lead):
-        return intro_faro.problems("x", intro_faro.measures(water, music, lead, self.notes))
+    def said(self, water, music, lead, plain=None):
+        return intro_faro.problems("x", intro_faro.measures(water, music, lead, self.notes, music if plain is None else plain))
 
     def test_without_the_solo_voice_every_letter_lacks_its_note_even_if_others_sound_there(self):
         others = self.music - self.lead
@@ -189,7 +189,7 @@ class Measured(unittest.TestCase):
         import numpy as np
         drone = sum(np.sin(2 * np.pi * 440 * 2 ** ((p - 69) / 12) * self.t) for p in self.notes)[:, None] * 0.03
         said = self.said(self.water, others + drone, self.lead * 0)
-        self.assertEqual(len([x for x in said if "la nota no está en su voz: sube 0.0 dB" in x]), len(intro_faro.LETTERS), said)
+        self.assertEqual(len([x for x in said if "la nota no está en su grupo solista: sube 0.0 dB" in x]), len(intro_faro.LETTERS), said)
         self.assertFalse([x for x in said if "no se nota después" in x])
 
     def test_a_note_under_the_water_is_not_noticed(self):
@@ -197,10 +197,25 @@ class Measured(unittest.TestCase):
         self.assertEqual(len([x for x in said if "no se nota después" in x]), len(intro_faro.LETTERS), said)
 
     def test_music_that_does_not_stop_before_the_letters_is_said_even_if_the_mix_has_its_gap(self):
-        gap, letters = (((self.t >= a) & (self.t < b))[:, None] for a, b in ((6, 7.8), (7.8, 12.5)))
+        gap, letters = (((self.t >= a) & (self.t < b))[:, None] for a, b in ((7.4, 7.8), (7.8, 12.5)))
         loud = self.water + letters * ((self.t * 997) % 1 - 0.5)[:, None]       # en la mezcla, el agua de las letras hace el «hueco»
-        said = self.said(loud, self.music + 0.02 * gap, self.lead)
+        said = self.said(loud, self.music + 0.04 * gap, self.lead)
         self.assertEqual(len([x for x in said if "de 6 a 7,8 s la música queda solo" in x]), 1, said)
+
+    def test_ducking_the_letters_does_not_shrink_the_gap(self):
+        plain = self.music + 0.003 * ((self.t >= 6) & (self.t < 7.8))[:, None]
+        ducked = plain * intro_faro.ducking(10.0)[:, None]
+        self.assertTrue([x for x in self.said(self.water, ducked, self.lead) if "la música queda solo" in x])
+        self.assertFalse([x for x in self.said(self.water, ducked, self.lead, plain) if "la música queda solo" in x])
+
+    def test_the_peak_that_rules_is_said_with_its_mix_and_second_only_if_it_hits_the_ceiling(self):
+        import numpy as np
+        quiet = np.zeros((RATE, 2))
+        loud = quiet.copy()
+        loud[RATE // 4] = 10 ** (intro_faro.CEILING / 20)
+        said = intro_faro.ruling_peak({"a": quiet, "b": loud})
+        self.assertEqual((said["candidata"], said["s"]), ("b", 0.25))
+        self.assertIsNone(intro_faro.ruling_peak({"a": quiet, "b": loud * 0.9}))
 
     def test_the_letter_that_rules_the_volume_is_the_one_most_covered(self):
         import numpy as np
@@ -226,12 +241,31 @@ class SameTime(unittest.TestCase):
                 with self.assertRaisesRegex(SystemExit, said):
                     intro_faro.inside(folder)
 
+    def test_a_mute_solo_group_is_noticed_even_if_another_group_plays_its_notes(self):
+        water, musics = signals()
+        with tempfile.TemporaryDirectory() as folder:
+            for stem, x in water.items():
+                write(Path(folder) / f"agua-{stem}.wav", x)
+            for name, music in musics.items():
+                write(Path(folder) / f"musica-{name}.wav", music)
+                lead = intro_faro.intro_musica.LETTER_VOICE[name]
+                rest = next(g for g in intro_faro.intro_musica.GROUPS[name] if g != lead)
+                for group in intro_faro.intro_musica.GROUPS[name]:
+                    write(Path(folder) / f"pista-{name}-{group}.wav", music if group == rest else None)
+            with mock.patch.object(intro_faro, "solve", return_value=(0.0, {name: (0.0, 0.0) for name in musics})):    # aquí no se prueba la ganancia
+                intro_faro.inside(folder)
+            report = json.loads((Path(folder) / "medidas.json").read_text())
+        for name, got in report["candidatas"].items():
+            with self.subTest(name):
+                said = [x for x in intro_faro.problems(name, got) if "la nota no está en su grupo solista" in x]
+                self.assertEqual(len(said), len(intro_faro.LETTERS), said)
+
 
 class Filled(unittest.TestCase):
     """Las puertas de `fill`, con el taller y ffmpeg sustituidos."""
 
     def fill(self, peak=(-2.0, -2.0), lufs=-18.0, same=True, frames=(SIZE, RATE, 2, 24), got=None):
-        report = {"ganancia_agua_db": 1.0, "candidatas": {n: {**(got or good()), "lufs_calculado": lufs} for n in intro_faro.NAMES}}
+        report = {"ganancia_agua_db": 1.0, "pico_que_manda": None, "candidatas": {n: {**(got or good()), "lufs_calculado": lufs} for n in intro_faro.NAMES}}
         with tempfile.TemporaryDirectory() as folder:
             work, new = Path(folder) / "work", Path(folder) / "new"
             work.mkdir()
@@ -254,7 +288,7 @@ class Filled(unittest.TestCase):
     def test_each_gate_stops_with_its_reason(self):
         silent = good()
         silent["roturas"][0]["nota_sube_db"] = 0.0
-        cases = {"no cumple la ficha:(.|\n)*la nota no está en su voz": {"got": silent},
+        cases = {"no cumple la ficha:(.|\n)*la nota no está en su grupo solista": {"got": silent},
                  "tiene que ser \\(1078000": {"frames": (10, RATE, 2, 24)},
                  "pico -0.5 dBTP": {"peak": (-0.5, -2.0)},
                  "en el mp4 -0.5": {"peak": (-2.0, -0.5)},
@@ -402,6 +436,7 @@ class Made(unittest.TestCase):
             with self.subTest(name):
                 over = {r["marca"]: r["agua_sobre_musica_db"] for r in got["roturas"]}
                 self.assertEqual(over[got["letra_que_manda"]["marca"]], min(over.values()))
+        self.assertIn("pico_que_manda", self.card)
 
     def test_each_break_is_over_the_ducked_music_and_the_card_says_so(self):
         for name in intro_faro.NAMES:
