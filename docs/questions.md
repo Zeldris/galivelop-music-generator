@@ -866,3 +866,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a, cerrarla ya: el comprobador cumple su «hecho cuando» y main lleva desde el 24 de diciembre sin recibir nada; los tres encargos se entregan igual cuando llegue lo que esperan
 - Answer: a
 - Answered: 2026-12-30
+
+## Q-97
+- Refs: GVMG-33
+- Status: open
+- Asked: 2026-12-30
+- Question: ¿Qué propuestas de la retro de la 0.2.0 se aplican (docs/records/retro-2026-12-30-0.2.0.md)? P1, el check local usa numpy y scipy; P2, los tests no llevan la lista de Encargos escrita; P3, el check más rápido y sin restos; P4, barrido de los leves de defectos.py (GVMG-98)
+- Recommendation: P1, P2 y P3 ahora, en esta rama; P4 en la 0.3.0
