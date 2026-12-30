@@ -19,6 +19,8 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVMG-5: en las versiones para voz, sin melodía continua ni el realce de 2,4 kHz de `finishBase`, y con un recorte ancho de 2-4 dB entre 1 y 5 kHz (comprometido con voice-generator en `P-b6ap4x`, 2026-12-23).
 - `prototipo/tomas.py`: el masterizado no llega a -14 LUFS con material percutivo o de cuerda pulsada y descarta Tomas solo por volumen (las 3 de la muestra E de `P-ghffwg` y 2 de la A, 2026-12-23).
 - `prototipo/tomas.py`: el Motor entrega cerca de 1 s menos de lo pedido (42,4 s daba 41,2); las muestras piden 45 s y se recortan.
+- `prototipo/sonido.py` (revisión del 2026-12-30, leves): el paso final son varios `os.replace` sin vuelta atrás, y una carpeta llamada como un resultado lo corta a medias. En `test_sonido.py`, la prueba de humo
+  falla sin motivo si otro `sonido.py hacer` empieza mientras corre, y toca sin pedir turno con `gvrun hold cpu`.
 - `prototipo/sa3.py`: podman y `sa3-generate` solo se prueban con dobles; una prueba de humo necesita la GPU y su candado.
 - `motor/muestreado.md`: licencias y versiones sin fecha de comprobación; no explica de dónde sale `gvrun`; la imagen parte de `ubuntu:22.04` con apt sin fijar.
 - `motor/sa3.md`: «Compilar» no crea `image-sa3` ni su `Containerfile`, ni enlaza la imagen base de `motor/README.md`.

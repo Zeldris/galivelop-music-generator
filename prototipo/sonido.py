@@ -598,6 +598,27 @@ def temporary(folder, prefix):
         shutil.rmtree(path, ignore_errors=True)
 
 
+@contextlib.contextmanager
+def output_folder(out):
+    """`out`, creada si falta. Si lo de dentro falla y la creó esta ejecución, se quita: `--salida` queda como estaba."""
+    fresh = not out.exists()
+    out.mkdir(parents=True, exist_ok=True)
+    try:
+        yield out
+    except BaseException:
+        if fresh:
+            with contextlib.suppress(OSError):
+                out.rmdir()
+        raise
+
+
+def check_unasked(out, names):
+    """Con solo algunos extractos, los otros que ya hubiera en `out` se quedarían sin ficha y quizá a otro volumen."""
+    others = [f"{name}{suffix}" for name in EXCERPTS if name not in names for suffix in (".wav", ".mp3") if (out / f"{name}{suffix}").exists()]
+    if others:
+        raise SystemExit(f"en --salida hay extractos que no se piden ({', '.join(others)}) y la ficha nueva no los llevaría: elige otra carpeta o hazlos todos")
+
+
 def reference_files(references):
     """Las referencias como rutas absolutas; para si falta alguna o dos comparten nombre, que es su clave en `fuentes.json`."""
     paths = [Path(r).resolve() for r in references]
@@ -622,16 +643,17 @@ def to_wav(source, target):
 def make(base, out, references, extracts=None):
     check_length(clock(LAST - FIRST) + 0.15 + RING)
     check_outside_repo(out)
+    names = chosen(extracts)
+    check_unasked(Path(out), names)
     sources = reference_files(references)
     problems = missing(base)
     if problems:
         raise SystemExit("No se puede tocar; instálalo como dice motor/muestreado.md:\n- " + "\n- ".join(problems))
     base, out = Path(base).resolve(), Path(out).resolve()
-    names = chosen(extracts)
     (base / "trabajo").mkdir(parents=True, exist_ok=True)
-    out.mkdir(parents=True, exist_ok=True)
-    # Cada uno con su carpeta: en `trabajo/` hay cosas de otros scripts, y a `out` solo se pasa lo que salió entero.
-    with temporary(base / "trabajo", "sonido-") as work, temporary(out.parent, ".nuevas-") as new:
+    # Cada uno con su carpeta: en `trabajo/` hay cosas de otros scripts, y a `out` solo se pasa lo que salió entero. `new` va dentro de `out`: así está
+    # en el mismo disco y vale también la raíz de un montaje, donde no se puede escribir en la carpeta de encima.
+    with temporary(base / "trabajo", "sonido-") as work, output_folder(out), temporary(out, ".nuevas-") as new:
         wavs = [work / f"referencia-{i}.wav" for i in range(len(sources))]
         for source, wav in zip(sources, wavs):
             to_wav(source, wav)

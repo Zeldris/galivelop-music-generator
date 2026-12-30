@@ -86,6 +86,7 @@ Entre los cuatro cambian los instrumentos y la sala, y además cómo se toca: en
 desplegados y la cola de cada nota es más corta. `fuentes.json` lo apunta en cada extracto.
 
 Escribe `sonido-1..4` (o los de `--extractos`) en WAV y MP3 y `fuentes.json`, y solo pasan a `--salida` si salen todos: si algo falla, queda lo que había.
+Con `--extractos`, se niega si en `--salida` ya hay otros: la ficha nueva no los llevaría y el volumen sale solo de los pedidos.
 Las referencias pueden venir en cualquier formato que lea ffmpeg. Solo sirve para extractos de hasta 45 s; una pieza entera pasa por la puerta de `direccion.py`.
 El volumen es el mismo en los cuatro y no hay limitador: si a un extracto no le caben los picos a -18 LUFS, bajan los cuatro.
 

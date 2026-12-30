@@ -443,7 +443,28 @@ class Make(unittest.TestCase):
             self.make(rendering(broken="sonido-2.wav"))
         self.assertEqual(Path(caught.exception.cmd[-1]).name, "sonido-2.wav")
         self.assertEqual(tree(self.out), before)
-        self.assertEqual([p.name for p in self.folder.glob(".nuevas-*")], [])
+
+    def test_a_failure_does_not_leave_an_output_that_was_not_there(self):
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.make(rendering(broken="sonido-2.wav"))
+        self.assertFalse(self.out.exists())
+
+    def test_the_new_files_wait_inside_the_output(self):
+        # La raíz de la SD: en la carpeta de encima no se puede escribir.
+        seen = []
+        self.make(rendering(seen))
+        written = [Path(o[-1]) for o in seen if o[-1].endswith(".mp3")]
+        self.assertEqual({p.parent.parent for p in written}, {self.out.resolve()})
+        self.assertEqual([p.name for p in self.out.glob(".*")], [])
+
+    def test_earlier_excerpts_that_are_not_asked_for_are_refused(self):
+        self.out.mkdir()
+        (self.out / "sonido-3.mp3").write_bytes(b"de antes")
+        before, seen = tree(self.folder), []
+        with self.assertRaisesRegex(SystemExit, r"no se piden \(sonido-3.mp3\)"):
+            self.make(rendering(seen), extracts=["sonido-1"])
+        self.assertEqual((tree(self.folder), seen), (before, []))
+        self.make(rendering(), extracts=["sonido-3"])
 
     def test_the_results_join_what_the_output_had_with_the_card_last(self):
         self.out.mkdir()
