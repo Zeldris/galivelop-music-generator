@@ -17,9 +17,10 @@ MARKS = (("G", 7.81, 0.43), ("A", 8.37, 0.49), ("L", 8.93, 0.53), ("I", 9.68, 0.
 
 
 def good_report():
-    return {"que": intro_agua.WHAT,
+    return {"que": intro_agua.WHAT, "mar_en_calma_dbfs": -37.0, "sucesos_en_calma": [],
+            "subida_ola_db": [-40.0, -38.0, -36.0, -34.0, -32.0, -30.0, -28.0, -26.0, -24.0],
             "roturas": [{"letra": n, "marca": m, "desvio_ms": 3.0, "subida_db": 20.0, "sobre_mar_db": 12.0} for n, m, _ in MARKS],
-            "pistas": {name: {"tonos_sueltos": []} for name in intro_agua.STEMS}}
+            "pistas": {name: {"tonos_sueltos": [], "pico_dbfs": -9.0} for name in intro_agua.STEMS}}
 
 
 class Table(unittest.TestCase):
@@ -65,6 +66,17 @@ class Problems(unittest.TestCase):
         report = good_report()
         report["pistas"]["mar"]["tonos_sueltos"] = [(1.0, 1200)]
         self.assertRegex(intro_agua.problems(report)[0], "mar: tonos sueltos")
+
+    def test_an_event_with_pitch_in_the_calm_sea_is_told(self):
+        report = good_report()
+        report["sucesos_en_calma"] = [(6.44, 1230)]
+        self.assertRegex(intro_agua.problems(report)[0], "mar: sucesos con tono")
+
+    def test_a_wave_that_falls_back_or_hardly_grows_is_told(self):
+        for levels in ([-40, -33, -41, -34, -32, -30, -28, -26, -24], [-30.0] * 9):
+            report = good_report()
+            report["subida_ola_db"] = levels
+            self.assertRegex("; ".join(intro_agua.problems(report)), "la ola no crece")
 
 
 def own_folder(folder, what=intro_agua.WHAT):
@@ -151,9 +163,12 @@ class Make(unittest.TestCase):
             if args[0] != "podman":
                 return real(args, *rest, **kwargs)
             work = Path(args[args.index("--trabajo") + 1])
-            for name in intro_agua.STEMS:
-                write_wav(work / f"{name}.f64.wav", intro_agua.SIZE)
-            (work / "medidas.json").write_text(json.dumps(good_report()))
+            if NUMPY:
+                intro_agua.inside(work)          # la señal de verdad
+            else:
+                for name in intro_agua.STEMS:
+                    write_wav(work / f"{name}.f64.wav", intro_agua.SIZE)
+                (work / "medidas.json").write_text(json.dumps(good_report()))
             during()
         with mock.patch.object(intro_agua.subprocess, "run", run):
             return intro_agua.make(self.out, redo, self.audio, self.catalogue)
@@ -167,6 +182,14 @@ class Make(unittest.TestCase):
         delivery = json.loads((self.out / "pistas" / "fuentes.json").read_text())
         self.assertEqual(intro_agua.procedencia.delivery_problems(delivery, self.catalogue)[0], [])
         self.make(redo=True)
+
+    def test_the_measures_say_the_levels_of_what_is_written(self):
+        with mock.patch.object(intro_agua, "CEILING_DBTP", -40.0):          # obliga a bajar la ganancia
+            self.make()
+        got = json.loads((self.out / "pistas" / "medidas.json").read_text())
+        self.assertLess(got["ganancia_db"], -20)
+        self.assertAlmostEqual(got["mar_en_calma_dbfs"], -37.0 + got["ganancia_db"], delta=0.06)
+        self.assertAlmostEqual(got["pistas"]["agua"]["pico_dbfs"], -9.0 + got["ganancia_db"], delta=0.06)
 
     def test_what_arrives_while_it_runs_is_not_overwritten(self):
         def arrives():
@@ -213,6 +236,8 @@ class Signal(unittest.TestCase):
             with self.subTest(got["letra"]):
                 self.assertLessEqual(abs(got["desvio_ms"]), 20)
                 self.assertGreaterEqual(got["subida_db"], 6)
+                target = intro_agua.LETTERS[[m for _, m, _ in MARKS].index(got["marca"])][3]
+                self.assertAlmostEqual(got["sobre_mar_db"], target, delta=3.0)
 
     def test_each_break_is_heard_where_the_letter_comes_out(self):
         sides = [got["lados_db"] for got in self.report["roturas"]]
@@ -235,6 +260,36 @@ class Signal(unittest.TestCase):
         self.assertLess(db("ola", 15.5), db("ola", 17.5))
         self.assertLess(db("ola", 17.5), db("ola", 19.5))
         self.assertLess(db("ola", 22.1), db("ola", 20.2) - 12)
+
+    def test_a_high_tone_and_a_short_call_are_found(self):
+        import numpy as np
+        t = np.arange(5 * 48000) / 48000
+        noise = np.random.default_rng(4).standard_normal((len(t), 2)) * 0.05
+        high = noise + (0.03 * np.sin(2 * np.pi * 5000 * t) * ((t > 2) & (t < 2.4)))[:, None]
+        self.assertAlmostEqual(intro_agua.tones(high)[0][1], 5000, delta=15)
+        self.assertEqual(intro_agua.events(noise), [])
+        call = noise + (0.012 * np.sin(2 * np.pi * 1220 * t) * ((t > 2) & (t < 2.11)))[:, None]
+        found = intro_agua.events(call)
+        self.assertTrue(found and abs(found[0][0] - 2) < 0.15 and abs(found[0][1] - 1220) < 30, found)
+
+    def test_a_sea_with_a_wave_of_its_own_is_held_even(self):
+        import numpy as np
+        t = np.arange(intro_agua.SIZE) / 48000
+        x = np.random.default_rng(5).standard_normal((len(t), 2)) * 0.02
+        x *= (1 + 3 * np.exp(-((t - 16.5) / 0.5) ** 2))[:, None]
+        levels = intro_agua.climb(intro_agua.even(x))
+        self.assertLess(max(levels) - min(levels), 4.0)
+        self.assertGreater(max(intro_agua.climb(x)) - min(intro_agua.climb(x)), 8.0)
+
+    def test_dentro_leaves_the_four_stems_and_their_measures(self):
+        from scipy.io import wavfile
+        work = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, work, True)
+        for name, x in self.clips.items():
+            wavfile.write(work / f"corte-{name}.wav", 48000, x.astype("float32"))
+        self.assertEqual(intro_agua.main(["dentro", "--trabajo", str(work)]), 0)
+        self.assertEqual({p.name for p in work.glob("*.f64.wav")}, {f"{n}.f64.wav" for n in intro_agua.STEMS})
+        self.assertEqual(json.loads((work / "medidas.json").read_text())["que"], intro_agua.WHAT)
 
     def test_a_tone_is_found_and_noise_has_none(self):
         import numpy as np

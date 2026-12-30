@@ -288,16 +288,16 @@
       "licencia_en": "https://freesound.org/people/tlcolbe/sounds/406665/",
       "comprobada": "2026-12-29"
     },
-    "burbujas-agua": {
+    "burbujas-paja": {
       "tipo": "grabacion",
-      "nombre": "WATRUndwtr_Underwater Bubble Flow Loop_KOLBYR_FREE SOUNDS",
-      "autor": "KolbyRFX",
-      "url": "https://freesound.org/people/KolbyRFX/sounds/852478/",
-      "archivo": "efectos/freesound_852478.mp3",
-      "sha256": "2042d28150a528774278343ca749cc10a9441216e036031dbd6c95e17b71d7e4",
+      "nombre": "stereo bubbles (straw)",
+      "autor": "Yuval",
+      "url": "https://freesound.org/people/Yuval/sounds/192351/",
+      "archivo": "efectos/freesound_192351.mp3",
+      "sha256": "9e68d6455c1b990ffa0a42a3cdd36a585ce5a3c8a930863d18e7ea8e449745d4",
       "licencia": "CC0-1.0",
-      "licencia_en": "https://freesound.org/people/KolbyRFX/sounds/852478/",
-      "comprobada": "2026-12-29"
+      "licencia_en": "https://freesound.org/people/Yuval/sounds/192351/",
+      "comprobada": "2026-12-30"
     },
     "cascada-agua": {
       "tipo": "grabacion",
@@ -321,16 +321,16 @@
       "licencia_en": "https://freesound.org/people/kyles/sounds/454336/",
       "comprobada": "2026-12-29"
     },
-    "casco-agua": {
+    "casco-orilla": {
       "tipo": "grabacion",
-      "nombre": "boat knocks fiberglass water laps on hull.flac",
+      "nombre": "water lake waves light gentle lap at boats on beach.flac",
       "autor": "kyles",
-      "url": "https://freesound.org/people/kyles/sounds/637206/",
-      "archivo": "ambiente/freesound_637206.mp3",
-      "sha256": "3fe46d86e80d5ca1715264e9927ec93bdfe86f90023d33e83ae8b65da15b8f4d",
+      "url": "https://freesound.org/people/kyles/sounds/637945/",
+      "archivo": "ambiente/freesound_637945.mp3",
+      "sha256": "07a3543ac4af9b2dcf79520fb4f3bac565cd9536e76f34d8cab8092785c2ab4f",
       "licencia": "CC0-1.0",
-      "licencia_en": "https://freesound.org/people/kyles/sounds/637206/",
-      "comprobada": "2026-12-29"
+      "licencia_en": "https://freesound.org/people/kyles/sounds/637945/",
+      "comprobada": "2026-12-30"
     },
     "ola-bajo-agua": {
       "tipo": "grabacion",
@@ -364,6 +364,17 @@
       "licencia": "CC0-1.0",
       "licencia_en": "https://freesound.org/people/flumpytripod/sounds/845414/",
       "comprobada": "2026-12-29"
+    },
+    "mar-rocas": {
+      "tipo": "grabacion",
+      "nombre": "AMB_LANCOYEN_OCEAN_WAVES_ROCKS_CLOSE_2_MS (Loncoyén, Valdivia, Chile)",
+      "autor": "henry.yohann",
+      "url": "https://archive.org/details/aporee_58002_66467",
+      "archivo": "ambiente/aporee_58002_66467.wav",
+      "sha256": "0ec06c384fd6478d8395005daa1915bf8cc2660c1d53b213edb68949bb11fc5f",
+      "licencia": "PDM-1.0",
+      "licencia_en": "https://archive.org/metadata/aporee_58002_66467",
+      "comprobada": "2026-12-30"
     }
   }
 }

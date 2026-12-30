@@ -52,23 +52,27 @@ LETTERS = (
     ("P", 12.13, 0.75, 11.4, ("zambullida", 0.2, 1.7), 1.5),
 )
 # Cada letra lee su burbujeo, su cascada y su goteo de un sitio distinto.
-BUBBLES = ("burbujas-agua", 31.0, 7.0, 1.0)        # (fuente, primer segundo, paso entre letras, lo que se lee)
+BUBBLES = ("burbujas-paja", 2.0, 4.4, 1.0)            # (fuente, primer segundo, paso entre letras, lo que se lee)
 FALL = ("cascada-agua", 5.0, 7.0, 1.6)
 DRIPS = ("goteo-piedra", 17.0, 4.0, 1.3)
 BUBBLES_LEAD_S = 0.45                # el burbujeo crece desde aquí antes de la marca
 # Tramos largos: (fuente, desde, hasta).
-LONG = {"mar": ("olas", 103.0, 126.0), "casco": ("casco-agua", 0.6, 4.6), "ola-grave": ("ola-bajo-agua", 8.0, 16.0),
+LONG = {"mar": ("mar-rocas", 84.5, 107.5), "casco": ("casco-orilla", 24.0, 28.0), "ola-grave": ("ola-bajo-agua", 8.0, 16.0),
         "cresta": ("ola-rompe", 23.3, 28.3), "espuma": ("espuma-ola", 10.0, 16.0)}
 # Las curvas: (segundo, dB). Entre puntos, en línea recta en dB; −90 es silencio.
 SEA = ((0, 0), (3.3, 0), (3.65, -20), (4.0, -20), (4.6, -9), (6.0, 0), (15.0, 0), (18.0, 1), (20.0, -4), (20.6, -10), (SECONDS, -30))
 OPEN = ((0, 1), (3.3, 1), (3.65, 0), (4.0, 0), (6.0, 1), (SECONDS, 1))        # 0: velado (paso bajo); 1: abierto
 HULL = ((0, 0), (3.2, 0), (3.6, -90), (SECONDS, -90))
-WAVE_LOW = ((0, -90), (14.99, -90), (15.0, -34), (18.0, -13), (19.0, -5), (20.0, 0), (20.6, -3), (21.5, -11), (SECONDS, -40))
+WAVE_LOW = ((0, -90), (14.49, -90), (14.5, -30), (15.0, -11), (16.0, -7), (17.0, -3.5), (18.0, -1), (19.0, 0), (20.0, 0), (20.6, -3), (21.5, -11), (SECONDS, -40))
 CREST = ((0, -90), (17.99, -90), (18.0, -20), (19.0, -4), (20.5, 0), (21.3, -9), (SECONDS, -40))
 FOAM = ((0, -90), (18.9, -90), (19.0, -20), (20.0, 0), (20.6, -1), (21.6, -8), (SECONDS, -30))
 CREST_AT, FOAM_AT = 19.4, 20.1       # dónde cae el máximo de cada rompiente
 WAVE_DB = {"ola-grave": -23.0, "cresta": -21.0, "espuma": -24.0}           # RMS de los 50 ms más fuertes de cada capa, antes de su curva
 FADE_OUT_S = 1.6
+EVEN_FROM = (14.0, 15.0)             # desde aquí el mar se sostiene parejo: sus olas propias no hacen bajones bajo la que crece
+CLIMB = (15.0, 19.5)                 # dónde `agua` solo puede crecer, medida en ventanas de medio segundo
+CLIMB_DROP_DB, CLIMB_DB = 2.0, 8.0   # lo más que puede caer bajo lo ya alcanzado, y lo menos que tiene que subir en total
+EVENT_DB = 8.0                       # un suceso con tono sobresale esto de sus frecuencias vecinas y de su antes y después
 STEMS = ("mar", "letras", "ola", "agua")
 
 
@@ -99,6 +103,14 @@ def envelope(x, window_s):
     import numpy as np
     from scipy.ndimage import uniform_filter1d
     return np.sqrt(np.maximum(uniform_filter1d((x ** 2).mean(1), round(window_s * RATE), mode="constant"), 0.0))
+
+
+def even(x, window_s=1.0):
+    """`x` con su envolvente lenta llevada a la mediana (como mucho ±12 dB): lo que crezca encima ya no tropieza con sus olas."""
+    import numpy as np
+    power = envelope(x, window_s)
+    gain = np.clip(np.median(power) / (power + 1e-12), 0.25, 4.0)
+    return x * gain[:, None]
 
 
 def level(x, window_s=0.05):
@@ -190,11 +202,14 @@ def letter(i, clips, target_db):
 
 def sea(clips):
     """El mar de toda la intro: velado y abierto según la tabla, y al principio el agua contra el casco."""
+    import numpy as np
     x = gorhorn.filtered(clips["mar"], 45, 9000)[round(0.5 * RATE):][:SIZE]
     if len(x) < SIZE:
         raise ValueError("el recorte del mar no llega al final")
     calm = slice(round(CALM[0] * RATE), round(CALM[1] * RATE))
     x = x * (10 ** (CALM_DB / 20) / ((x[calm] ** 2).mean() ** 0.5))
+    flat = np.interp(np.arange(SIZE) / RATE, EVEN_FROM, (0.0, 1.0))[:, None]
+    x = x * (1 - flat) + even(x) * flat
     muffled = gorhorn.filtered(x, 45, 700)
     opening = (curve_linear(OPEN))[:, None]
     out = (muffled * (1 - opening) + x * opening) * curve(SEA)[:, None]
@@ -213,7 +228,7 @@ def wave_(clips):
     """La ola: el grave que sube desde 15, la cresta desde 18, el rompiente y la espuma que se apaga."""
     low = gorhorn.filtered(clips["ola-grave"], 55, 500)
     low = scaled(low, WAVE_DB["ola-grave"], 0.5)
-    out = placed(low, 15.0) * curve(WAVE_LOW)[:, None]
+    out = placed(even(low), 14.5) * curve(WAVE_LOW)[:, None]
     for name, at, points, high, top_hz in (("cresta", CREST_AT, CREST, 80, 9000), ("espuma", FOAM_AT, FOAM, 350, 10000)):
         x = gorhorn.filtered(clips[name], high, top_hz)
         out += placed(scaled(x, WAVE_DB[name]), at - peak_at(x)) * curve(points)[:, None]
@@ -234,12 +249,12 @@ def stems(clips):
 
 
 def tones(x, over_db=14.0, frames=4):
-    """[(segundo, Hz)] de los tonos sueltos entre 800 y 4000 Hz: una frecuencia `over_db` sobre lo que la rodea durante `frames` ventanas seguidas (~170 ms)."""
+    """[(segundo, Hz)] de los tonos sueltos entre 800 y 9000 Hz: una frecuencia `over_db` sobre lo que la rodea durante `frames` ventanas seguidas (~170 ms)."""
     import numpy as np
     from scipy.ndimage import median_filter, uniform_filter1d
     from scipy.signal import stft
     f, t, z = stft(x.mean(1), RATE, nperseg=4096, noverlap=2048)
-    band = (f >= 800) & (f < 4000)
+    band = (f >= 800) & (f < 9000)
     power = uniform_filter1d(np.abs(z[band]) ** 2, 3, axis=1)
     around = median_filter(power, size=(41, 1)) + 1e-20
     heard = power.sum(0)
@@ -255,6 +270,33 @@ def tones(x, over_db=14.0, frames=4):
             if not found or second - found[-1][0] > 0.2:
                 found.append((second, hz))
     return found
+
+
+def events(x, over_db=EVENT_DB):
+    """[(segundo, Hz)] de los sucesos cortos con tono entre 500 y 9000 Hz (desde unos 60 ms): un reclamo, un golpe que suena."""
+    import numpy as np
+    from scipy.ndimage import find_objects, label, median_filter, uniform_filter
+    from scipy.signal import stft
+    f, t, z = stft(x.mean(1), RATE, nperseg=4096, noverlap=3072)
+    band = (f >= 500) & (f < 9000)
+    power = uniform_filter(np.abs(z[band]) ** 2, (3, 4))
+    near = 10 * np.log10(power / (median_filter(power, (41, 1)) + 1e-20) + 1e-9)
+    past = 10 * np.log10(power / (median_filter(power, (1, 95)) + 1e-20) + 1e-9)
+    both = np.minimum(near, past)
+    lab, _ = label((both > over_db) & (power > power.sum(0).max() * 1e-5), structure=np.ones((3, 3)))
+    found = []
+    for k, box in enumerate(find_objects(lab)):
+        if box[1].stop - box[1].start >= 3:
+            top = np.unravel_index(np.where(lab[box] == k + 1, both[box], 0).argmax(), lab[box].shape)[0]
+            found.append((round(float(t[box[1].start]), 2), round(float(f[band][box[0].start + top]))))
+    return sorted(found)
+
+
+def climb(x):
+    """Los dBFS de `x` en cada medio segundo de la subida de la ola."""
+    import numpy as np
+    return [round(float(10 * np.log10(np.mean(x[round(at * RATE):round((at + 0.5) * RATE)] ** 2) + 1e-20)), 1)
+            for at in np.arange(CLIMB[0], CLIMB[1], 0.5)]
 
 
 def calm_level(water):
@@ -278,6 +320,7 @@ def measures(made):
                        "sitio": where, "lados_db": round(float(10 * np.log10((part[:, 1] ** 2).sum() / (part[:, 0] ** 2).sum())), 1),
                        "grave_80_250_db": gorhorn.measure(part)["bandas"]["80-250"]})
     return {"que": WHAT, "mar_en_calma_dbfs": round(float(20 * np.log10(quiet)), 1), "roturas": breaks,
+            "sucesos_en_calma": events(made["mar"]), "subida_ola_db": climb(made["agua"]),
             "pistas": {name: {**gorhorn.measure(x), "pico_dbfs": round(float(20 * np.log10(np.abs(x).max() + 1e-12)), 1), "tonos_sueltos": tones(x)}
                        for name, x in made.items()}}
 
@@ -295,6 +338,12 @@ def problems(report):
     for name, got in report["pistas"].items():
         if got["tonos_sueltos"]:
             found.append(f"{name}: tonos sueltos en {got['tonos_sueltos'][:5]}")
+    if report["sucesos_en_calma"]:
+        found.append(f"mar: sucesos con tono en {report['sucesos_en_calma'][:5]}")
+    levels = report["subida_ola_db"]
+    drops = [round(max(levels[:i + 1]) - got, 1) for i, got in enumerate(levels)]
+    if max(drops) > CLIMB_DROP_DB or levels[-1] - levels[0] < CLIMB_DB:
+        found.append(f"la ola no crece sin bajones de {CLIMB[0]} a {CLIMB[1]} s: {levels}")
     return found
 
 
@@ -383,6 +432,11 @@ def fill(work, new, catalogue):
     loud = sonido.loudness(work / "agua.f64.wav")
     gain = min(0.0, CEILING_DBTP - 0.2 - loud["pico"])
     pieces, report["ganancia_db"] = {}, round(gain, 2)
+    # Las fichas dicen los niveles de lo que se escribe: la ganancia es una sola, así que se suma.
+    report["mar_en_calma_dbfs"] = round(report["mar_en_calma_dbfs"] + gain, 1)
+    report["subida_ola_db"] = [round(v + gain, 1) for v in report["subida_ola_db"]]
+    for got in report["pistas"].values():
+        got["pico_dbfs"] = round(got["pico_dbfs"] + gain, 1)
     for name in STEMS:
         wav = tracks / f"{name}.wav"
         gorhorn.write24(work / f"{name}.f64.wav", wav, gain)
