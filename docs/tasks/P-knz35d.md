@@ -25,7 +25,14 @@ guion está en el repo del Origen (`content/marca/youtube/guion-gvterm.md`) y no
 
 ## Pasos
 
-1. [ ] Dos muestras cortas (unos 20 s) y distintas, montadas sobre una guía visual con el texto en pantalla. Nada de pistas sueltas a la vista.
+1. [x] Dos muestras cortas y distintas, montadas sobre una guía visual con el texto en pantalla (2026-12-30).
+   - `python3 prototipo/gvterm.py hacer --salida ~/.local/share/galivelop-audio/escuchas/gvterm` (32 s en la Deck). Duran 25 s, diez compases: las escenas 1
+     a 3 del guion, que cambian en 10 y 17,5 s (tiempos estimados), y un cierre. Se escuchan en `escucha/`. Hoja: `encargos/P-knz35d.direccion.json`.
+   - `gvterm-1-paso`: el contrabajo anda, el piano canta en frases cortas y el arpa contesta. `gvterm-2-trama`: chelos y violas pellizcados llevan el pulso y
+     el piano pone notas largas. Las dos, a 96 y en do mayor; el motivo de la entrada de marca abre la escena del panel.
+   - Las dos: −19,6 LUFS, pico de −4,4 y −3,2 dBTP, de 1 a 4 kHz a −16,4 y −17,6 dB del total, sin clics ni huecos. **Sin probar con una voz:** el sitio
+     para ella lo mide `montaje.py` cuando llegue la locución.
+   - El texto de la guía está fuera del repo, en `~/.local/share/galivelop-audio/textos/P-knz35d.json`. El código (`gvterm.py`), sin revisar: paso 5.
 2. [ ] Escucha de la persona: elige una.
 3. [ ] Pieza entera con tiempos estimados, de 60 a 70 s; test y comprobador.
 4. [ ] Ajuste a la locución (`P-tzyh4v`, pedida por el Origen a `galivelop-voice-generator`). Ver si una sola pieza vale para los dos idiomas.

@@ -893,3 +893,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a, aceptar: hay tiempo hasta el 15 de enero y ninguna Pieza aprobada sirve tal cual (la del taller dura 25 s y la de la presentación es de otro vídeo); se parte del sonido de taller-1-piano, que ya eligió la persona
 - Answer: a
 - Answered: 2026-12-30
+
+## Q-100
+- Refs: GVMG-99
+- Status: open
+- Asked: 2026-12-30
+- Question: ¿Qué muestra para el vídeo de GVTerm (~/.local/share/galivelop-audio/escuchas/gvterm/escucha/)? a) gvterm-1-paso, el piano canta y el contrabajo anda; b) gvterm-2-trama, las cuerdas pellizcadas llevan el pulso; c) ninguna, y qué le sobra
+- Recommendation: a, gvterm-1-paso: se parece más al sonido de taller-1-piano, que ya eligió la persona; de oído decide ella

@@ -1,0 +1,33 @@
+{
+  "id": "P-knz35d",
+  "sin_video": "el vídeo no ha salido y el repo es público: las muestras se oyen sobre una guía hecha aquí, con el texto guardado fuera del repo",
+  "funcion": "Acompaña una explicación tranquila: anda, no llama la atención, y deja sitio a la voz",
+  "vetos": [
+    {
+      "que": "competir con la voz",
+      "origen": "petición de galivelop-social-manage (gvsd show P-knz35d, 2026-12-30)"
+    },
+    {
+      "que": "melodía aguda, de xilófono",
+      "origen": "la persona, 2026-12-25 (Q-66)"
+    },
+    {
+      "que": "tambores de Tarkor en otros proyectos",
+      "origen": "la persona"
+    }
+  ],
+  "muestras": [
+    {
+      "id": "gvterm-1-paso",
+      "direccion": "El contrabajo anda y el piano canta en frases cortas; el arpa contesta en los huecos",
+      "fuera_de_lo_conocido": false,
+      "huella": "b7197a9b9ae1ae4f84db4bb411eb8a8b49d622f33d83e22fee5b6dedaf8f03b6"
+    },
+    {
+      "id": "gvterm-2-trama",
+      "direccion": "Una trama de cuerdas pellizcadas lleva el pulso; el piano solo pone notas largas",
+      "fuera_de_lo_conocido": true,
+      "huella": "9d59bd493a6f3098fa93a6fecf5139ad9a8af99522a56cd5f814a1cb3968a3a8"
+    }
+  ]
+}

@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/GVMG-99-gvterm`; vuelve por PR a `version/0.3.0` (creada desde `main`, `b2793e0`) |
-| **Fase / tarea** | 0.3.0 «Taller»: GVMG-99, música del vídeo de GVTerm (`docs/tasks/P-knz35d.md`), sin empezar a componer |
+| **Fase / tarea** | 0.3.0 «Taller»: GVMG-99, música del vídeo de GVTerm (`docs/tasks/P-knz35d.md`): hechas las dos muestras (`prototipo/gvterm.py`), falta que la persona elija |
 | **Último punto estable** | 0.2.0 «Comprobador» en `main` (PR #19, `b2793e0`, 2026-12-30; confirmado por la persona, Q-98) |
-| **Siguiente paso** | GVMG-99, paso 1: dos muestras de unos 20 s sobre una guía visual, con el sonido de `taller-1-piano` (`prototipo/taller.py`), y la Escucha; entrega antes del 15 de enero. Esperan, en la 0.3.0: GVMG-83 (marcha, 2 de enero; pieza entera, antes del 8), la locución, sin fecha; su Entrega nombra `qwen3-tts` en `fuentes`; GVMG-93 (18 de enero), los tiempos de vídeo; GVMG-94, voz y animación, y saber si cambia las escenas 3 y 4 de `P-nqezbg`. Entregadas, sin cerrar por el Origen: `P-1qyg5z`, `P-nza5wd`. `P-ghffwg`, no rehacer sin su visto. `escuchas`, `trabajo` y `models`, en la SD. Presupuesto de compactaciones: 4 |
+| **Siguiente paso** | GVMG-99, paso 2: la Escucha de `escuchas/gvterm/escucha/` (Q-100); con la elegida, `direccion.py elegir` y la pieza entera, de 60 a 70 s; entrega antes del 15 de enero. Esperan, en la 0.3.0: GVMG-83 (marcha, 2 de enero; pieza entera, antes del 8), la locución, sin fecha; su Entrega nombra `qwen3-tts` en `fuentes`; GVMG-93 (18 de enero), los tiempos de vídeo; GVMG-94, voz y animación, y saber si cambia las escenas 3 y 4 de `P-nqezbg`. Entregadas, sin cerrar por el Origen: `P-1qyg5z`, `P-nza5wd`. `P-ghffwg`, no rehacer sin su visto. `escuchas`, `trabajo` y `models`, en la SD. Presupuesto de compactaciones: 4 |
 | **Check** | `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`, `python3 prototipo/correr_tests.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde |
 
 ## Para la próxima publicación
