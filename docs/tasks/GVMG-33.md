@@ -41,3 +41,9 @@ Comprobaciones nuevas, cambiar umbrales y juzgar el gusto. Que una comprobación
 ## Hecho cuando
 
 Los huecos de la tabla tienen su test, cada uno rojo sin la comprobación que prueba; una `entrega.json` nueva sin sello pone el check en rojo; el check pasa.
+
+## Repaso antes de cerrar la 0.2.0 (2026-12-30)
+
+Las cinco piezas entregadas antes del sello (`P-afnkdj`, `P-ghffwg`, `P-h7jkhy` en español e inglés y `P-rcq2hn`), pasadas otra vez con el comprobador de hoy y sus archivos
+reales: las cinco, «vale» y con la misma huella. Las dos de `P-h7jkhy`, también con voz (el `voice.wav` del proyecto de vídeo), mezcla e imagen: 15,1 LU bajo la voz, sin
+desfase, y ningún fotograma distinto del borrador. Las demás entregadas llevan su sello.
