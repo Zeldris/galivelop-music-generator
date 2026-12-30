@@ -61,6 +61,7 @@ git -C salamander checkout 3382bf9496bba2486f5ab0de55a264d1dfc38404
 - Los SFZ los escribe `sonido.py`, con la afinación, el nivel y el arranque medidos en cada muestra. En VCSL y VSCO 2 el do central se llama C3
   (salvo en el arpa de concierto); en Salamander, C4. Si la octava no cuadra con lo que suena, el script se para.
 - Arpa, marimba, strumstick y piano traen una sola toma por nota y fuerza: se alterna con la nota vecina. Las cuerdas traen dos tomas.
+- Una pieza nueva pasa `even=True` a `mix_parts` para que las tomas que se alternan suenen al mismo nivel (en el arpa se separaban 5 dB); las aprobadas no lo pasan, para seguir sonando igual.
 
 ## Obra
 
@@ -75,7 +76,7 @@ curl -o ~/.local/share/galivelop-audio/muestreado/obra/ComeAgain.mid https://www
 
 ```bash
 python3 prototipo/sonido.py comprobar
-gvrun hold cpu --app gvmg -- python3 prototipo/sonido.py hacer --salida <carpeta> --referencias <wav>...
+gvrun hold cpu --app gvmg -- python3 prototipo/sonido.py hacer --salida <carpeta> [--referencias <audio>...] [--extractos <nombre>...]
 ```
 
 `comprobar` falla y dice qué notas quedan sin muestra cercana si una descarga está a medias. `--salida` va fuera del repo (es público y el audio no
@@ -84,7 +85,8 @@ entra en git): dentro, `hacer` se niega.
 Entre los cuatro cambian los instrumentos y la sala, y además cómo se toca: en `sonido-2` y `sonido-4` (piano en la melodía) los acordes no van
 desplegados y la cola de cada nota es más corta. `fuentes.json` lo apunta en cada extracto.
 
-Escribe `sonido-1..4` en WAV y MP3 y `fuentes.json`. Solo sirve para extractos de hasta 45 s; una pieza entera pasa por la puerta de `direccion.py`.
+Escribe `sonido-1..4` (o los de `--extractos`) en WAV y MP3 y `fuentes.json`, y solo pasan a `--salida` si salen todos: si algo falla, queda lo que había.
+Las referencias pueden venir en cualquier formato que lea ffmpeg. Solo sirve para extractos de hasta 45 s; una pieza entera pasa por la puerta de `direccion.py`.
 El volumen es el mismo en los cuatro y no hay limitador: si a un extracto no le caben los picos a -18 LUFS, bajan los cuatro.
 
 ## Las tres muestras de dirección (`prototipo/arreglos.py`)

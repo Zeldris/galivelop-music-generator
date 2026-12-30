@@ -10,11 +10,9 @@ el guion no ha salido. `--salida` va fuera del repo y se sustituye entera. Instr
 """
 import argparse
 import array
-import contextlib
 import hashlib
 import json
 import random
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -397,13 +395,7 @@ def check_folder(out, names, redo=False):
         raise SystemExit(f"en {out} ya hay muestras: para sustituirlas, --rehacer")
 
 
-@contextlib.contextmanager
-def temporary(folder, prefix):
-    path = Path(tempfile.mkdtemp(dir=folder, prefix=prefix))
-    try:
-        yield path
-    finally:
-        shutil.rmtree(path, ignore_errors=True)
+temporary = sonido.temporary     # la usan también los demás scripts
 
 
 def make(base, out, text=TEXT, redo=False, score_path=SCORE):

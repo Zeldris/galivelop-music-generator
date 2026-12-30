@@ -2,17 +2,20 @@
 """Prueba de sonido con instrumentos grabados (GVMG-5): cuatro extractos de la misma obra.
 
   python3 sonido.py comprobar [--base <carpeta>]
-  python3 sonido.py hacer --salida <carpeta> [--referencias <carpeta>] [--base <carpeta>]
+  python3 sonido.py hacer --salida <carpeta> [--referencias <audio>...] [--extractos <nombre>...] [--base <carpeta>]
 
 No es una entrega ni una elección de Dirección. Las notas son de John Dowland y salen de un MIDI de dominio público; aquí se decide cómo se tocan
 y con qué se mezclan, no qué se toca. Entre extractos cambian los instrumentos y la sala y, donde el piano lleva la melodía, también cómo se toca:
 sin desplegar los acordes y con la cola de cada nota más corta (`fuentes.json` lo apunta por extracto). `--salida` va fuera del repo. Lo instalado y sus licencias: `motor/muestreado.md`.
+
+Las referencias son audios en cualquier formato que lea ffmpeg. Los resultados pasan a `--salida` solo si salen todos los extractos pedidos.
 
 En el anfitrión solo hacen falta podman y ffmpeg. El análisis de las muestras, `sfizz_render` y la mezcla corren en la imagen, sin red.
 Las medidas no dicen si suena bien: eso es la Escucha de la persona.
 """
 import argparse
 import bisect
+import contextlib
 import hashlib
 import json
 import os
@@ -22,12 +25,13 @@ import shutil
 import struct
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 BASE = Path.home() / ".local/share/galivelop-audio/muestreado"
 IMAGE = "localhost/galivelop-muestreado:1"
 RATE = 48000
-MAX_S = 45            # por encima es una pieza y manda la puerta de direccion.py
+MAX_S = 45            # por encima es una pieza y manda la puerta de direccion.py; repite `direccion.MAX_SAMPLE_S` (aquí no se importa) y un test los compara
 LUFS, PEAK = -18.0, -3.0
 SEED = 1597
 WIDTH = 0.6           # cuánto se conserva de la anchura estéreo de una toma al mezclar (las voces graves, menos)
@@ -326,10 +330,13 @@ def choose(found, note, layer, reach=None):
     return pool[:1] + [s for s in pool[1:2] if abs(s[0] - note) <= 5]
 
 
-def sfz(name, found, facts, notes, folder, extra=""):
+def sfz(name, found, facts, notes, folder, extra="", even=False):
     """SFZ con lo justo para las notas que se tocan. `facts`: {archivo: {cents, rms, cresta, offset}} medido en cada muestra.
 
-    `extra`: opcodes que se añaden a cada región."""
+    `extra`: opcodes que se añaden a cada región.
+
+    `even`: las tomas que se alternan en una nota y capa salen al mismo nivel rms, la media en dB de lo que daría cada una sin él (con picos muy
+    distintos se separan hasta 5 dB). Apagado si no se pide: las piezas aprobadas tienen que seguir sonando igual."""
     spec = INSTRUMENTS[name]
     layers = len(spec["capas"])
     edges = [0] + [round(40 + 60 * i / layers) for i in range(1, layers)] + [128]
@@ -337,9 +344,13 @@ def sfz(name, found, facts, notes, folder, extra=""):
     for note in sorted(set(notes)):
         for layer in range(layers):
             picks = choose(found, note, layer, spec["lejos"])
-            for turn, (root, _, path) in enumerate(picks, 1):
-                f = facts[str(path)]
-                level = min(max(-24 - f["rms"] - 0.6 * (f["cresta"] - 13), -20), 45)   # iguala el nivel entre muestras; la fuerza la pone la interpretación
+            takes = [facts[str(path)] for _, _, path in picks]
+            # Iguala el nivel entre muestras; la fuerza la pone la interpretación.
+            volumes = [min(max(-24 - f["rms"] - 0.6 * (f["cresta"] - 13), -20), 45) for f in takes]
+            if even:
+                mean = sum(f["rms"] + v for f, v in zip(takes, volumes)) / len(takes)
+                volumes = [min(max(mean - f["rms"], -20), 45) for f in takes]
+            for turn, ((root, _, path), f, level) in enumerate(zip(picks, takes, volumes), 1):
                 out.append(f"<region> key={note} pitch_keycenter={root} tune={-round(f['cents'])} volume={level:.1f} offset={f['offset']} "
                            f"lovel={edges[layer]} hivel={edges[layer + 1] - 1} seq_length={len(picks)} seq_position={turn} "
                            f"{extra}sample={os.path.relpath(path, folder)}")
@@ -445,7 +456,8 @@ def floor_db(x):
     return round(float(20 * np.log10(min(levels) / np.sqrt(np.mean(x ** 2)))), 1)
 
 
-def mix_parts(base, work, name, parts, notes_of, hall, room_db, length, facts, used, loose, low=("bassus",), tail_s=1.6, measure_width=None, pad=False, regions=None, levels=None):
+def mix_parts(base, work, name, parts, notes_of, hall, room_db, length, facts, used, loose, low=("bassus",), tail_s=1.6, measure_width=None, pad=False, regions=None, levels=None,
+              even=False):
     """La mezcla estéreo (pico 0,5) de unas partes: (voz, instrumento, dB, posición), con sus notas en `notes_of`, en el mismo orden.
 
     `low`: las voces graves, que quedan casi en el centro. `length`: segundos, con un fundido final de `tail_s`.
@@ -453,6 +465,8 @@ def mix_parts(base, work, name, parts, notes_of, hall, room_db, length, facts, u
     `measure_width`: ver `width` en `measure_sample`. `pad`: si las notas acaban antes de `length`, se rellena con silencio (la sala sigue sonando) para
     que el fundido caiga donde se dice y no sobre el final de la mezcla; y cada parte se toca hasta que se apaga su última nota, no hasta que se
     suelta. `facts` no mezcla niveles medidos con anchos distintos.
+
+    `even`: ver `sfz`.
 
     Por voz: `regions`, opcodes de más para su SFZ; `levels`, [(segundo, dB)] que sube y baja su nivel, en línea recta entre puntos."""
     import numpy as np
@@ -470,7 +484,7 @@ def mix_parts(base, work, name, parts, notes_of, hall, room_db, length, facts, u
                 raise ValueError(f"la toma ya está medida con otro ancho ({facts[str(path)].get('width')}) y ahora se pide {measure_width}: {path}")
             used.setdefault(instrument, set()).add(str(path.relative_to(base / "bancos")))
         stem = work / f"{name}-{n}"
-        stem.with_suffix(".sfz").write_text(sfz(instrument, found, facts, keys, work, (regions or {}).get(voice, "")))
+        stem.with_suffix(".sfz").write_text(sfz(instrument, found, facts, keys, work, (regions or {}).get(voice, ""), even))
         stem.with_suffix(".mid").write_bytes(write_midi(notes))
         subprocess.run(["sfizz_render", "--sfz", f"{stem}.sfz", "--midi", f"{stem}.mid", "--wav", f"{stem}.wav", "-s", str(RATE), "-q", "10",
                         "-p", "128", *([] if pad else ["--use-eot"])], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -510,13 +524,13 @@ def mix_parts(base, work, name, parts, notes_of, hall, room_db, length, facts, u
     return mix / np.abs(mix).max() * 0.5
 
 
-def inside(base, work, references):
+def inside(base, work, references, extracts=None):
     import numpy as np
     from scipy.io import wavfile
     base, work = Path(base), Path(work)
     voices = excerpt(read_midi((base / WORK["archivo"]).read_bytes()))
     facts, report, hall = {}, {"extractos": {}, "referencias": {}, "partes_sueltas": {}}, room()
-    for name, spec in EXCERPTS.items():
+    for name, spec in chosen(extracts).items():
         played, used = perform(voices, playing(spec)["acordes_desplegados"]), {}
         mix = mix_parts(base, work, name, spec["partes"], without_unisons(spec["partes"], played), hall, spec["sala"],
                         clock(LAST - FIRST) + 0.15 + RING, facts, used, report["partes_sueltas"])
@@ -569,48 +583,88 @@ def check_outside_repo(out):
         raise SystemExit(f"--salida está dentro del repo ({out}): el repo es público y el audio no entra en git. Elige una carpeta de fuera.")
 
 
-def make(base, out, references):
+def chosen(extracts=None):
+    """Los extractos pedidos, en su orden; sin pedir ninguno, todos."""
+    return {name: spec for name, spec in EXCERPTS.items() if extracts is None or name in extracts}
+
+
+@contextlib.contextmanager
+def temporary(folder, prefix):
+    """Una carpeta nueva dentro de `folder`, que se borra al salir."""
+    path = Path(tempfile.mkdtemp(dir=folder, prefix=prefix))
+    try:
+        yield path
+    finally:
+        shutil.rmtree(path, ignore_errors=True)
+
+
+def reference_files(references):
+    """Las referencias como rutas absolutas; para si falta alguna o dos comparten nombre, que es su clave en `fuentes.json`."""
+    paths = [Path(r).resolve() for r in references]
+    absent = [str(p) for p in paths if not p.is_file()]
+    if absent:
+        raise SystemExit("alguna referencia no existe: " + ", ".join(absent))
+    names = [p.name for p in paths]
+    twice = sorted({n for n in names if names.count(n) > 1})
+    if twice:
+        raise SystemExit(f"hay dos referencias con el mismo nombre ({', '.join(twice)}): en `fuentes.json` una taparía a la otra; renombra una")
+    return paths
+
+
+def to_wav(source, target):
+    """La referencia en WAV: dentro de la imagen solo hay scipy, que no lee otra cosa."""
+    try:
+        subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", str(source), "-map", "0:a:0", "-c:a", "pcm_f32le", str(target)], check=True)
+    except subprocess.CalledProcessError:
+        raise SystemExit(f"no se puede leer como audio la referencia {source}") from None
+
+
+def make(base, out, references, extracts=None):
     check_length(clock(LAST - FIRST) + 0.15 + RING)
     check_outside_repo(out)
+    sources = reference_files(references)
     problems = missing(base)
     if problems:
         raise SystemExit("No se puede tocar; instálalo como dice motor/muestreado.md:\n- " + "\n- ".join(problems))
     base, out = Path(base).resolve(), Path(out).resolve()
-    work = base / "trabajo"
-    shutil.rmtree(work, ignore_errors=True)
-    work.mkdir(parents=True)
+    names = chosen(extracts)
+    (base / "trabajo").mkdir(parents=True, exist_ok=True)
     out.mkdir(parents=True, exist_ok=True)
-    wavs = [str(p) for r in references for p in ([Path(r).resolve()] if Path(r).is_file() else [])]
-    if len(wavs) != len(references):
-        raise SystemExit("alguna referencia no existe: " + ", ".join(references))
-    order = ["podman", "run", "--rm", "--network", "none", "-v", f"{base}:{base}:ro", "-v", f"{work}:{work}", "-v", f"{Path(__file__).resolve()}:/sonido.py:ro"]
-    for wav in wavs:
-        order += ["-v", f"{wav}:{wav}:ro"]
-    subprocess.run([*order, IMAGE, "python3", "-I", "/sonido.py", "dentro", "--base", str(base), "--trabajo", str(work), "--referencias", *wavs], check=True)
-    report = json.loads((work / "medidas.json").read_text())
-    levels = {name: loudness(work / f"{name}.f32.wav") for name in EXCERPTS}
-    target, gains = shared_gain(levels)
-    card = {"que_es": "Prueba de sonido con la misma obra. No es una entrega ni una dirección. Nadie la ha oído todavía: las cifras son hechos, no calidad.",
-            "obra": {**WORK, "extracto": "estribillo entero, cuatro voces, sin cambiar ninguna nota; los unísonos del mismo instrumento suenan una vez"},
-            "cadena": {"interprete": "sfizz_render 1.2.3", "interpretacion": f"dinámica y tempo por frase, semilla {SEED}; acordes y cola de nota, en cada extracto",
-                       "por_instrumento": {n: {k: s[k] for k in ("corte", "eq", "ataque", "caida")} for n, s in INSTRUMENTS.items()},
-                       "ataque": "% del nivel al empezar cada nota; llega al 100 en 80 ms",
-                       "sala": "una sola, por convolución, cola de 0,9 s", "limitador": "no hay; reducción 0 dB", "objetivo_lufs": round(target, 1)},
-            "bancos": BANKS, "extractos": {}, "bandas_referencias": report["referencias"], "afinacion_corregida_solo_25_cents": report["dudosas"]}
-    for name, spec in EXCERPTS.items():
-        wav, mp3 = out / f"{name}.wav", out / f"{name}.mp3"
-        quiet = ["ffmpeg", "-v", "error", "-y", "-i"]
-        subprocess.run([*quiet, str(work / f"{name}.f32.wav"), "-af", f"volume={gains[name]:.3f}dB:precision=double", "-ar", str(RATE), "-c:a", "pcm_s24le",
-                        str(wav)], check=True)
-        subprocess.run([*quiet, str(wav), "-c:a", "libmp3lame", "-b:a", "320k", str(mp3)], check=True)
-        seconds, final = seconds_of(wav), loudness(wav)
-        check_length(seconds, name)
-        if final["pico"] > PEAK or abs(final["lufs"] - target) > 0.3:
-            raise SystemExit(f"{name}: {final} fuera de {target:.1f} LUFS ±0,3 y {PEAK} dBTP")
-        card["extractos"][name] = {"que": spec["que"], "partes": [dict(zip(("voz", "instrumento", "db", "posicion"), p)) for p in spec["partes"]], **playing(spec),
-                                   "segundos": round(seconds, 2), **final, "pico_mp3": loudness(mp3)["pico"], "reduccion_limitador_db": 0,
-                                   **report["extractos"][name], "sha256": hashlib.sha256(wav.read_bytes()).hexdigest()}
-    (out / "fuentes.json").write_text(json.dumps(card, ensure_ascii=False, indent=1) + "\n")
+    # Cada uno con su carpeta: en `trabajo/` hay cosas de otros scripts, y a `out` solo se pasa lo que salió entero.
+    with temporary(base / "trabajo", "sonido-") as work, temporary(out.parent, ".nuevas-") as new:
+        wavs = [work / f"referencia-{i}.wav" for i in range(len(sources))]
+        for source, wav in zip(sources, wavs):
+            to_wav(source, wav)
+        order = ["podman", "run", "--rm", "--network", "none", "-v", f"{base}:{base}:ro", "-v", f"{work}:{work}", "-v", f"{Path(__file__).resolve()}:/sonido.py:ro"]
+        subprocess.run([*order, IMAGE, "python3", "-I", "/sonido.py", "dentro", "--base", str(base), "--trabajo", str(work),
+                        "--referencias", *map(str, wavs), "--extractos", *names], check=True)
+        report = json.loads((work / "medidas.json").read_text())
+        report["referencias"] = {source.name: report["referencias"][wav.name] for source, wav in zip(sources, wavs)}
+        levels = {name: loudness(work / f"{name}.f32.wav") for name in names}
+        target, gains = shared_gain(levels)
+        card = {"que_es": "Prueba de sonido con la misma obra. No es una entrega ni una dirección. Nadie la ha oído todavía: las cifras son hechos, no calidad.",
+                "obra": {**WORK, "extracto": "estribillo entero, cuatro voces, sin cambiar ninguna nota; los unísonos del mismo instrumento suenan una vez"},
+                "cadena": {"interprete": "sfizz_render 1.2.3", "interpretacion": f"dinámica y tempo por frase, semilla {SEED}; acordes y cola de nota, en cada extracto",
+                           "por_instrumento": {n: {k: s[k] for k in ("corte", "eq", "ataque", "caida")} for n, s in INSTRUMENTS.items()},
+                           "ataque": "% del nivel al empezar cada nota; llega al 100 en 80 ms",
+                           "sala": "una sola, por convolución, cola de 0,9 s", "limitador": "no hay; reducción 0 dB", "objetivo_lufs": round(target, 1)},
+                "bancos": BANKS, "extractos": {}, "bandas_referencias": report["referencias"], "afinacion_corregida_solo_25_cents": report["dudosas"]}
+        for name, spec in names.items():
+            wav, mp3 = new / f"{name}.wav", new / f"{name}.mp3"
+            quiet = ["ffmpeg", "-v", "error", "-y", "-i"]
+            subprocess.run([*quiet, str(work / f"{name}.f32.wav"), "-af", f"volume={gains[name]:.3f}dB:precision=double", "-ar", str(RATE), "-c:a", "pcm_s24le",
+                            str(wav)], check=True)
+            subprocess.run([*quiet, str(wav), "-c:a", "libmp3lame", "-b:a", "320k", str(mp3)], check=True)
+            seconds, final = seconds_of(wav), loudness(wav)
+            check_length(seconds, name)
+            if final["pico"] > PEAK or abs(final["lufs"] - target) > 0.3:
+                raise SystemExit(f"{name}: {final} fuera de {target:.1f} LUFS ±0,3 y {PEAK} dBTP")
+            card["extractos"][name] = {"que": spec["que"], "partes": [dict(zip(("voz", "instrumento", "db", "posicion"), p)) for p in spec["partes"]], **playing(spec),
+                                       "segundos": round(seconds, 2), **final, "pico_mp3": loudness(mp3)["pico"], "reduccion_limitador_db": 0,
+                                       **report["extractos"][name], "sha256": hashlib.sha256(wav.read_bytes()).hexdigest()}
+        (new / "fuentes.json").write_text(json.dumps(card, ensure_ascii=False, indent=1) + "\n")
+        for file in [f"{name}{suffix}" for name in names for suffix in (".wav", ".mp3")] + ["fuentes.json"]:      # la ficha, la última
+            os.replace(new / file, out / file)
     return card
 
 
@@ -621,9 +675,10 @@ def main(argv=None):
     parser.add_argument("--salida")
     parser.add_argument("--trabajo")
     parser.add_argument("--referencias", nargs="*", default=[], help="audios con los que comparar la energía por bandas")
+    parser.add_argument("--extractos", nargs="+", choices=tuple(EXCERPTS), help="solo estos; sin él, todos")
     args = parser.parse_args(argv)
     if args.orden == "dentro":
-        inside(args.base, args.trabajo, args.referencias)
+        inside(args.base, args.trabajo, args.referencias, args.extractos)
         return 0
     if args.orden == "comprobar":
         problems = missing(args.base)
@@ -631,7 +686,7 @@ def main(argv=None):
         return 1 if problems else 0
     if not args.salida:
         parser.error("hacer necesita --salida")
-    for name, data in make(args.base, args.salida, args.referencias)["extractos"].items():
+    for name, data in make(args.base, args.salida, args.referencias, args.extractos)["extractos"].items():
         print(f"{name}: {data['segundos']} s, {data['lufs']} LUFS, {data['pico']} dBTP, {data['lra']} LU, {data['bandas']}")
     return 0
 
