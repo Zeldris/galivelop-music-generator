@@ -271,12 +271,19 @@ class Sharp(base.Audio):
         code, said = self.run_main(0.12, marcas={"golpe": mark(1, "ataque")})
         self.assertEqual(code, 1, said)
         self.assertTrue(said.startswith("FALLA"), said)
+        self.assertIn("marcas.golpe", said)
         self.assertIn("aviso: aguda:", said)
 
     def test_only_families_with_approved_music(self):
-        for family in comprobador.SHARP_FAMILIES:
-            self.assertGreater(self.measured(0.12, family), comprobador.SHARP_SHARE, family)
-        self.assertIsNone(self.measured(0.12, "ambientes"))
+        warned = {"marca", "clasica", "tambores", "camara", "orquestal", "comedia", "terror"}
+        self.assertEqual(set(comprobador.SHARP_FAMILIES), warned)
+        for family in encargo.FAMILIES:
+            with self.subTest(family):
+                share = self.measured(0.12, family)
+                if family in warned:
+                    self.assertGreater(share, comprobador.SHARP_SHARE)
+                else:
+                    self.assertIsNone(share)
         code, said = self.run_main(0.12, "ambientes")
         self.assertEqual(code, 0, said)
         self.assertNotIn("aguda", said)
