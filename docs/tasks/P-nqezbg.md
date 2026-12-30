@@ -158,7 +158,7 @@ Q-56 contestada (veto levantado, avisado en el hilo de gvsd). Q-57, contestada (
    - `marcha-A`: el ritmo del trozo aprobado; tras el silencio vuelve la misma marcha desde lejos; acaba en mayor, con los trombones.
    - `marcha-B`: los mismos tambores y gritos a galope de tresillos, casi sin melodía; tras el silencio, pasos que se aceleran; acaba en menor.
    - Las dos usan tiempos de texto nuevos, con pausas para los gritos (`textos/P-nqezbg-marcha.json`, fuera de git): el paso 4 sale de ahí cuando elija.
-4. [x] (2026-12-25, en el hilo de `P-nqezbg`; sin respuesta) Decir a social-manage dónde necesita la locución pausas de 1 a 1,5 s: con los tiempos estimados, la voz casi no calla mientras suena la marcha.
+4. [x] (2026-12-25, en el hilo de `P-nqezbg`; contestado el 2026-12-30: las tres pausas de la escena 7 valen, la locución sigue sin fecha) Decir a social-manage dónde necesita la locución pausas de 1 a 1,5 s: con los tiempos estimados, la voz casi no calla mientras suena la marcha.
 5. [ ] Con las palabras nuevas de `P-2fqf5g`: medir en qué segundo rompe cada toma, cambiar `SHOUTS` y los `gritos` de `march_b`, y que la persona lo oiga.
    - [x] (2026-12-25) «Tugh» y «Rokthar»: 16 tomas aprobadas por la persona en el repo de voces, copiadas a `trabajo/gritos/elegidas/`. Obra `marcha-B2`: la
      música de `marcha-B` sin tocar, con llamada y respuesta (la larga llama, todos contestan con la corta; en el corte y el final, todos la larga).

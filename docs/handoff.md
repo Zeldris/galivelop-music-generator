@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/tras-GVMG-90`, desde `version/0.2.0`; vuelve a ella por PR |
-| **Fase / tarea** | 0.2.0 «Comprobador»: GVMG-9, 28, 10, 30, 31, 32, 33, 7, 13 y 82, hechas. Queda lo que espera a otros |
+| **Rama** | `claude/tras-GVMG-82`, desde `version/0.2.0`; vuelve a ella por PR |
+| **Fase / tarea** | 0.2.0 «Comprobador»: GVMG-9, 28, 10, 30, 31, 32, 33, 7, 13 y 82, hechas; en cierre |
 | **Último punto estable** | 0.1.0 «Primeras Piezas» en `main` (PR #6, `255669d`, 2026-12-24) |
-| **Siguiente paso** | PR de `claude/tras-GVMG-90` a `version/0.2.0` (GVMG-82 ya revisada y arreglada; fusiona el agente con el CI en verde). Esperan: GVMG-83 (**2 de enero**): `marcha-B2`, falta la locución, sin fecha (social-manage, 30-dic), Encargo y sello; Tarkor `P-nqezbg` (antes del 8 de enero): pieza entera con su visto, la Entrega espera la locución (`A-c8qchg`, `A-dcrmtp`); GVMG-93 (`P-8c2gm9`, la cola de la fragua, antes del 18 de enero; sale el 2 de febrero, según el hilo `P-d7sjvz`; espera los tiempos de vídeo); GVMG-94 (`P-hfva98`, apertura de Tarkor: quizá cambia las escenas 3 y 4 de `P-nqezbg`; preguntado en el hilo). La Entrega de `P-nqezbg` nombra `qwen3-tts` en sus `fuentes` (GVMG-7). Entregadas, sin cerrar por el Origen: `P-1qyg5z`, `P-nza5wd`. Sin decidir: GVMG-39. `P-ghffwg`, no rehacer sin su visto. `escuchas`, `trabajo` y `models`, en la SD. Avisos `A-qhzpb7`, `A-56zcr8`, `A-5aqvbv`, `A-mnc2sz` (la entrega final de vídeos es de `video-generator`). Presupuesto de compactaciones: 4 |
+| **Siguiente paso** | Cierre de la 0.2.0 (Q-96: a, 2026-12-30): código revisado hasta `3fd2490`; retro aplicada (Q-97) y su código revisado; faltan la marca (`reviewed.sh`), PR a `version/0.2.0` y PR a `main` (con su confirmación). Esperan, en la 0.3.0: GVMG-83 (marcha, 2 de enero; pieza entera, antes del 8), la locución, sin fecha; su Entrega nombra `qwen3-tts` en `fuentes`; GVMG-93 (18 de enero), los tiempos de vídeo; GVMG-94, voz y animación, y saber si cambia las escenas 3 y 4 de `P-nqezbg`. Entregadas, sin cerrar por el Origen: `P-1qyg5z`, `P-nza5wd`. `P-ghffwg`, no rehacer sin su visto. `escuchas`, `trabajo` y `models`, en la SD. Presupuesto de compactaciones: 4 |
 | **Check** | `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`, `python3 prototipo/correr_tests.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde |
 
 ## Para la próxima publicación

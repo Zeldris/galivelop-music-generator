@@ -141,7 +141,7 @@ planea, decide y revisa. Esta línea es la autorización que piden las instrucci
 
 <!-- Las rellena el proyecto: stack, arranque, lo que nunca se hace, reglas del dominio, dónde está cada cosa. Breve. -->
 
-- Instalar: `ffmpeg`, numpy y scipy (los usan los tests; sin los dos últimos se saltan 10).
+- Instalar: `ffmpeg`, y numpy y scipy en `~/.local/share/gvmg/venv-tests` (la orden, al principio de `prototipo/correr_tests.py`): sin ellos se saltan unos 70 tests, los que miden audio.
 - **Versiones** (`docs/roadmap.md`): rama de trabajo → PR → `version/0.x.0` → PR → `main`. En la de versión fusiona el agente, con el CI en
   verde y el código revisado. Las 0.x son beta; la 1.0.0, la final estable.
 - Una Entrega se sella con `python3 prototipo/sellar.py <P-id> <pieza>` y se sube antes de `gvsd deliver`.

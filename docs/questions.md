@@ -857,3 +857,21 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a, aceptar: es la continuación de Tarkor y hay medios (viento de Gorhorn, tambores); se empieza cuando estén la voz y la animación
 - Answer: a
 - Answered: 2026-12-30
+
+## Q-96
+- Refs: GVMG-83, GVMG-93, GVMG-94
+- Status: answered
+- Asked: 2026-12-30
+- Question: ¿Se cierra ya la 0.2.0 «Comprobador»? Solo le quedan tres encargos que esperan a otros repos (GVMG-83, la marcha de Tarkor; GVMG-93, la cola de la fragua; GVMG-94, la apertura de Tarkor). a) cerrarla: esos tres pasan a la 0.3.0 y se prepara el PR a main (revisión de lo que falte, retro contigo y tu confirmación); b) esperar a los tres
+- Recommendation: a, cerrarla ya: el comprobador cumple su «hecho cuando» y main lleva desde el 24 de diciembre sin recibir nada; los tres encargos se entregan igual cuando llegue lo que esperan
+- Answer: a
+- Answered: 2026-12-30
+
+## Q-97
+- Refs: GVMG-33
+- Status: answered
+- Asked: 2026-12-30
+- Question: ¿Qué propuestas de la retro de la 0.2.0 se aplican (docs/records/retro-2026-12-30-0.2.0.md)? P1, el check local usa numpy y scipy; P2, los tests no llevan la lista de Encargos escrita; P3, el check más rápido y sin restos; P4, barrido de los leves de defectos.py (GVMG-98)
+- Recommendation: P1, P2 y P3 ahora, en esta rama; P4 en la 0.3.0
+- Answer: sí: P1, P2 y P3 en esta rama; P4 (GVMG-98) en la 0.3.0
+- Answered: 2026-12-30

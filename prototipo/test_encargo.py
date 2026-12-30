@@ -3,6 +3,7 @@ import contextlib
 import copy
 import io
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -470,15 +471,31 @@ class Files(unittest.TestCase):
             self.assertIn("no hay ningún", text)
 
     def test_every_order_of_the_repo_is_valid(self):
-        self.assertEqual({path.name.split(".")[0] for path in encargo.orders()}, {"P-h7jkhy", "P-afnkdj", "P-ghffwg", "P-rcq2hn", "P-tdb30k", "P-bmtc0n", "P-xdmjw5", "P-a3dayv", "P-1qyg5z", "P-nza5wd"})
         code, text = self.check()
         self.assertEqual(code, 0, text)
 
+    def test_no_order_or_delivery_ever_added_is_missing(self):
+        """La lista es la del historial de la rama: borrar uno falla, y añadir uno no obliga a tocar esta prueba."""
+        log = subprocess.run(["git", "-C", str(encargo.FOLDER), "log", "--no-renames", "--diff-filter=A", "--format=", "--name-only", "HEAD", "--", "."],
+                             capture_output=True, text=True)
+        if log.returncode:
+            self.skipTest(f"no se puede leer el historial: {log.stderr.strip()}")
+        added = {Path(name).name for name in log.stdout.splitlines() if name.endswith((".encargo.json", ".entrega.json"))}
+        self.assertTrue(added)
+        self.assertEqual(sorted(added - {path.name for path in encargo.FOLDER.iterdir()}), [], "falta un Encargo o una Entrega que estaba en el repo")
+
+    def test_every_delivery_has_its_order(self):
+        orders = {path.name.replace(".encargo.", ".entrega.") for path in encargo.orders()}
+        self.assertEqual({path.name for path in encargo.FOLDER.glob("*.entrega.json")} - orders, set())
+
     def test_the_approved_pieces_meet_their_order(self):
-        """Lo que mide cada entrega cabe en lo que pide su Encargo, o en una excepción aceptada."""
-        for path in encargo.orders():
+        """Lo que mide cada entrega cabe en lo que pide su Encargo, o en una excepción aceptada. Un Encargo puede no tener aún la suya."""
+        pairs = [(path, path.with_name(path.name.replace(".encargo.", ".entrega."))) for path in encargo.orders()]
+        pairs = [(path, delivery) for path, delivery in pairs if delivery.exists()]
+        self.assertTrue(pairs)
+        for path, delivery in pairs:
             asked = encargo.load(path)["piezas"]
-            given = json.loads(path.with_name(path.name.replace(".encargo.", ".entrega.")).read_text())["piezas"]
+            given = json.loads(delivery.read_text())["piezas"]
             self.assertEqual(sorted(asked), sorted(given), path.name)
             for name, piece in asked.items():
                 with self.subTest(path.name, pieza=name):
