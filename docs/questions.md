@@ -875,3 +875,17 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: P1, P2 y P3 ahora, en esta rama; P4 en la 0.3.0
 - Answer: sí: P1, P2 y P3 en esta rama; P4 (GVMG-98) en la 0.3.0
 - Answered: 2026-12-30
+
+## Q-98
+- Refs: GVMG-33
+- Status: open
+- Asked: 2026-12-30
+- Question: ¿Se fusiona en main el PR de version/0.2.0 («Comprobador»)? a) sí; b) todavía no
+- Recommendation: a, fusionar: código revisado, retro aplicada y CI en verde
+
+## Q-99
+- Refs: P-knz35d
+- Status: open
+- Asked: 2026-12-30
+- Question: ¿Se acepta P-knz35d (social-manage: base instrumental de 60 a 70 s para el vídeo de GVTerm, sobria, con pulso ligero y bajo la voz, para el 15 de enero)? a) aceptar; b) rechazar
+- Recommendation: a, aceptar: hay tiempo hasta el 15 de enero y ninguna Pieza aprobada sirve tal cual (la del taller dura 25 s y la de la presentación es de otro vídeo); se parte del sonido de taller-1-piano, que ya eligió la persona
