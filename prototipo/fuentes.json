@@ -375,6 +375,42 @@
       "licencia": "PDM-1.0",
       "licencia_en": "https://archive.org/metadata/aporee_58002_66467",
       "comprobada": "2026-12-30"
+    },
+    "ace-step": {
+      "tipo": "modelo",
+      "para": "musica",
+      "nombre": "ACE-Step 1.5 turbo (GGUF)",
+      "autor": "ACE-Step; conversión de Serveurperso",
+      "url": "https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF",
+      "commit": "666ac70204440867d8c01ba4b119cc79c95b370a",
+      "licencia": "MIT",
+      "licencia_en": "https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/raw/666ac70204440867d8c01ba4b119cc79c95b370a/LICENSE",
+      "licencia_sha256": "05a6bce42a62636d2cfb24139cc008b6b899754e244175814bb5dd2f4a485357",
+      "comprobada": "2026-12-30",
+      "carpeta": "models",
+      "pesos": {
+        "Qwen3-Embedding-0.6B-Q8_0.gguf": "972f23255e46adfe744a0eb9a0039f3c63988f65753b0968d776e8b27168c321",
+        "acestep-5Hz-lm-0.6B-Q8_0.gguf": "bdaf9e292d4470f31c19cafeaca1b74936a114667e3a85e5d33b65247e9908ec",
+        "acestep-v15-turbo-Q8_0.gguf": "288f708a61cfc241013a98a62f98ba331f83fe34d0d3559acdd9b0f6a2f7cd6b",
+        "vae-BF16.gguf": "0599862ac5d15cd308e1d2e368373aea6c02e25ebd1737ad4a4562a0901b0ef8"
+      }
+    },
+    "qwen3-tts": {
+      "tipo": "modelo",
+      "para": "voz",
+      "nombre": "Qwen3-TTS 1.7B, VoiceDesign y Base (GGUF)",
+      "autor": "Qwen (Alibaba); conversión de Serveurperso",
+      "url": "https://huggingface.co/Serveurperso/Qwen3-TTS-GGUF",
+      "commit": "b7ee2e8c7459c3bea99da23e3d178125a7d1713c",
+      "licencia": "Apache-2.0",
+      "licencia_en": "https://huggingface.co/Serveurperso/Qwen3-TTS-GGUF/raw/b7ee2e8c7459c3bea99da23e3d178125a7d1713c/README.md",
+      "licencia_sha256": "120cf739d983f43444432165bc88fca51869199dccb5ba9a8edc7587144fa409",
+      "comprobada": "2026-12-30",
+      "pesos": {
+        "qwen-talker-1.7b-voicedesign-Q8_0.gguf": "575610ab1ddcca4dca6bd9a64bcd859d93bbad8764f9cab24e1dbc0c51f62276",
+        "qwen-talker-1.7b-base-Q8_0.gguf": "4b9a33a236908dd9435a42f7a396e38038329d053b704342a6413c08544c4fda",
+        "qwen-tokenizer-12hz-Q8_0.gguf": "1883beeed99348fc35e23dd225e9082f93f6f8c109330a33d935baa8acdbfd94"
+      }
     }
   }
 }

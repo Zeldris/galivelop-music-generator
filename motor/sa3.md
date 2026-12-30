@@ -92,7 +92,10 @@ la había aceptado ella misma.
   them», y las obras derivadas «do not include the output of any Model». Publicar solo el audio no parece exigirla; repartir los pesos o un servicio, sí.
 - **Usos vetados:** no usar las salidas para crear o mejorar otro modelo fundacional. La [política de uso](https://stability.ai/use-policy) prohíbe engañar sobre su origen («such
   as pretending it was made by a human»): no se presenta como grabada por músicos.
-- Medium figura en los [Core Models](https://stability.ai/core-models), los que cubre la licencia; Stability puede quitar modelos de esa lista.
+- Medium figura en los [Core Models](https://stability.ai/core-models) como «Stable Audio 3.0 Medium» (vuelto a mirar el 2026-12-30), los que cubre la licencia;
+  Stability puede quitar modelos de esa lista.
+- **No está en el catálogo** (`prototipo/fuentes.json`): registro, límite de ingresos y usos vetados son más que citar, que es lo máximo que admite D-17. Una entrega
+  que lo nombre no pasa. Hoy ninguna pieza entregada lo usa.
 
 **Codificador de texto (T5Gemma):** [Gemma Terms of Use](https://ai.google.dev/gemma/terms), del 1 de abril de 2026; T5Gemma está en su apéndice.
 
