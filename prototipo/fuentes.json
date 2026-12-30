@@ -232,6 +232,138 @@
       "licencia": "CC0-1.0",
       "licencia_en": "https://freesound.org/people/mikala_oidua/sounds/347562/",
       "comprobada": "2026-12-29"
+    },
+    "roca-al-agua": {
+      "tipo": "grabacion",
+      "nombre": "Rocks Thrown in Water",
+      "autor": "Kraftaggregat",
+      "url": "https://freesound.org/people/Kraftaggregat/sounds/737644/",
+      "archivo": "efectos/freesound_737644.mp3",
+      "sha256": "7a37095be9aaf9d0474565af50137df1300d5c17f2e942ad42d801cae371e804",
+      "licencia": "CC0-1.0",
+      "licencia_en": "https://freesound.org/people/Kraftaggregat/sounds/737644/",
+      "comprobada": "2026-12-29"
+    },
+    "roca-salpica": {
+      "tipo": "grabacion",
+      "nombre": "Rock Splash",
+      "autor": "Fission9",
+      "url": "https://freesound.org/people/Fission9/sounds/583348/",
+      "archivo": "efectos/freesound_583348.mp3",
+      "sha256": "b782b47618a73a019ebc6a2925053e7cf8df70ce92eff3953667bb5c14971cbc",
+      "licencia": "CC0-1.0",
+      "licencia_en": "https://freesound.org/people/Fission9/sounds/583348/",
+      "comprobada": "2026-12-29"
+    },
+    "chapuzon": {
+      "tipo": "grabacion",
+      "nombre": "SPLASH.wav",
+      "autor": "petenice",
+      "url": "https://freesound.org/people/petenice/sounds/9508/",
+      "archivo": "efectos/freesound_9508.mp3",
+      "sha256": "518a558134f09724dedbedc102fd59d0cb81208a3313f01a5412f4bc0ea2a5aa",
+      "licencia": "CC0-1.0",
+      "licencia_en": "https://freesound.org/people/petenice/sounds/9508/",
+      "comprobada": "2026-12-29"
+    },
+    "piedra-al-agua": {
+      "tipo": "grabacion",
+      "nombre": "Medium Rock Splash",
+      "autor": "decadylan",
+      "url": "https://freesound.org/people/decadylan/sounds/825807/",
+      "archivo": "efectos/freesound_825807.mp3",
+      "sha256": "3bcd42f823020d83bbedb1f955bc9751ff6eb33b4a0545b20404f2283e6701ee",
+      "licencia": "CC0-1.0",
+      "licencia_en": "https://freesound.org/people/decadylan/sounds/825807/",
+      "comprobada": "2026-12-29"
+    },
+    "zambullida": {
+      "tipo": "grabacion",
+      "nombre": "Head dunk into bathtub_big water splash.wav",
+      "autor": "tlcolbe",
+      "url": "https://freesound.org/people/tlcolbe/sounds/406665/",
+      "archivo": "efectos/freesound_406665.mp3",
+      "sha256": "79fbf76bdf56e8080a7954e3a8708844a388af7cfd2e9bb895d7a1b415caa8fc",
+      "licencia": "CC0-1.0",
+      "licencia_en": "https://freesound.org/people/tlcolbe/sounds/406665/",
+      "comprobada": "2026-12-29"
+    },
+    "burbujas-agua": {
+      "tipo": "grabacion",
+      "nombre": "WATRUndwtr_Underwater Bubble Flow Loop_KOLBYR_FREE SOUNDS",
+      "autor": "KolbyRFX",
+      "url": "https://freesound.org/people/KolbyRFX/sounds/852478/",
+      "archivo": "efectos/freesound_852478.mp3",
+      "sha256": "2042d28150a528774278343ca749cc10a9441216e036031dbd6c95e17b71d7e4",
+      "licencia": "CC0-1.0",
+      "licencia_en": "https://freesound.org/people/KolbyRFX/sounds/852478/",
+      "comprobada": "2026-12-29"
+    },
+    "cascada-agua": {
+      "tipo": "grabacion",
+      "nombre": "waterfall small or water fountain splashy close stream into water.flac",
+      "autor": "kyles",
+      "url": "https://freesound.org/people/kyles/sounds/454340/",
+      "archivo": "efectos/freesound_454340.mp3",
+      "sha256": "2c9813b00cf3f41bf3fdf9748b71551e726ec8a8a2584bf20052d70b6468fd3c",
+      "licencia": "CC0-1.0",
+      "licencia_en": "https://freesound.org/people/kyles/sounds/454340/",
+      "comprobada": "2026-12-29"
+    },
+    "goteo-piedra": {
+      "tipo": "grabacion",
+      "nombre": "water trickle small dripping among rocks.flac",
+      "autor": "kyles",
+      "url": "https://freesound.org/people/kyles/sounds/454336/",
+      "archivo": "efectos/freesound_454336.mp3",
+      "sha256": "c15c37d21a8caad378d4bb5fbefbc808053d83d2024d4cead7f1c59973e580aa",
+      "licencia": "CC0-1.0",
+      "licencia_en": "https://freesound.org/people/kyles/sounds/454336/",
+      "comprobada": "2026-12-29"
+    },
+    "casco-agua": {
+      "tipo": "grabacion",
+      "nombre": "boat knocks fiberglass water laps on hull.flac",
+      "autor": "kyles",
+      "url": "https://freesound.org/people/kyles/sounds/637206/",
+      "archivo": "ambiente/freesound_637206.mp3",
+      "sha256": "3fe46d86e80d5ca1715264e9927ec93bdfe86f90023d33e83ae8b65da15b8f4d",
+      "licencia": "CC0-1.0",
+      "licencia_en": "https://freesound.org/people/kyles/sounds/637206/",
+      "comprobada": "2026-12-29"
+    },
+    "ola-bajo-agua": {
+      "tipo": "grabacion",
+      "nombre": "Sea waves underwater, back and forth, close to the rocks with water bubbles",
+      "autor": "felix.blume",
+      "url": "https://freesound.org/people/felix.blume/sounds/705058/",
+      "archivo": "ambiente/freesound_705058.mp3",
+      "sha256": "8e7ec5a27617122e0a2a262584fcc55713c59f1166bef2562a84c33730d04b73",
+      "licencia": "CC0-1.0",
+      "licencia_en": "https://freesound.org/people/felix.blume/sounds/705058/",
+      "comprobada": "2026-12-29"
+    },
+    "ola-rompe": {
+      "tipo": "grabacion",
+      "nombre": "Crashing Waves into Rocks 2",
+      "autor": "amholma",
+      "url": "https://freesound.org/people/amholma/sounds/376801/",
+      "archivo": "ambiente/freesound_376801.mp3",
+      "sha256": "2531e3ee02ece344eeb45ada44921e5c1d20795b194bd322ec2a139c0d46ca7d",
+      "licencia": "CC0-1.0",
+      "licencia_en": "https://freesound.org/people/amholma/sounds/376801/",
+      "comprobada": "2026-12-29"
+    },
+    "espuma-ola": {
+      "tipo": "grabacion",
+      "nombre": "Beach Waves Crashing and Fizzing",
+      "autor": "flumpytripod",
+      "url": "https://freesound.org/people/flumpytripod/sounds/845414/",
+      "archivo": "ambiente/freesound_845414.mp3",
+      "sha256": "13050f3a8f5c16d8df619f15b4dbfbbf9dd6821cd31eee8575e84f3ba298007a",
+      "licencia": "CC0-1.0",
+      "licencia_en": "https://freesound.org/people/flumpytripod/sounds/845414/",
+      "comprobada": "2026-12-29"
     }
   }
 }
