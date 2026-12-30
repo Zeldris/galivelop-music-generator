@@ -1,0 +1,77 @@
+{
+  "id": "P-xdmjw5",
+  "fecha": "2026-12-29",
+  "que_es": "Entrega por la carpeta local del equipo: el audio no se publica en este repo. Los dos efectos del cartón de «Solo cambia la música», candidata 1, elegida por la persona el 2026-12-28.",
+  "obra": "Montaje propio (prototipo/efectos.py) de grabaciones CC0 de Freesound, bajadas como escucha en MP3 de alta calidad; recorte, fundidos cortos, filtros y nivel",
+  "licencia": "CC0 1.0: se pueden publicar en redes y YouTube, sin crédito obligatorio",
+  "limitador": "no hay",
+  "creditos": null,
+  "grabaciones": {
+    "carton-desliza-1": {
+      "nombre": "Cardboard_Slide_01.wav",
+      "autor": "BenDrain",
+      "url": "https://freesound.org/people/BenDrain/sounds/487850/",
+      "licencia": "CC0-1.0",
+      "sha256": "6f0e498c332eba37aeff572fb9748231a012679a77b26f9f67d85425c6ff658b"
+    },
+    "carton-desliza-2": {
+      "nombre": "Cardboard_Slide_03.wav",
+      "autor": "BenDrain",
+      "url": "https://freesound.org/people/BenDrain/sounds/487852/",
+      "licencia": "CC0-1.0",
+      "sha256": "7c9f848254bef005f53b7317ce5469bf8e9812231e082d34dfd733d1e0a8e2c8"
+    },
+    "carton-golpe": {
+      "nombre": "hit-tap-strike-cardboard-box-13-times.wav",
+      "autor": "newagesoup",
+      "url": "https://freesound.org/people/newagesoup/sounds/364932/",
+      "licencia": "CC0-1.0",
+      "sha256": "8120964dcaef3baa2f2f01db348cd0f0ae3e71809f7d6dfc293879a8a22bec53"
+    }
+  },
+  "piezas": {
+    "roce-1": {
+      "archivo": "~/.local/share/galivelop-audio/escuchas/efectos/pistas/roce-1.wav",
+      "sha256": "24c6d24f58bf3e8e1e467874b2c5a40eb6ca98717e33eecac6d73e6b53a26f36",
+      "fuentes": [
+        "carton-desliza-1",
+        "carton-desliza-2"
+      ],
+      "composicion": "propia",
+      "segundos": 0.86,
+      "formato": {
+        "codec": "pcm_s24le",
+        "hz": 48000,
+        "canales": 2
+      },
+      "pico_dbtp": -14.3,
+      "lufs": -33.1,
+      "nivel_50ms_dbfs": -31.0,
+      "comprobado": {
+        "sha256": "24c6d24f58bf3e8e1e467874b2c5a40eb6ca98717e33eecac6d73e6b53a26f36",
+        "encargo_sha256": "10418c6372a620ffbd435fab522f95a537cde9634a6d186ad5e663a4aa0e93e6"
+      }
+    },
+    "encaje-1": {
+      "archivo": "~/.local/share/galivelop-audio/escuchas/efectos/pistas/encaje-1.wav",
+      "sha256": "9db8508f2d9b0b8f41c99fe358634b59ad7b98393fa59b9ce0d2ebe0197d4a63",
+      "fuentes": [
+        "carton-golpe"
+      ],
+      "composicion": "propia",
+      "segundos": 0.25,
+      "formato": {
+        "codec": "pcm_s24le",
+        "hz": 48000,
+        "canales": 2
+      },
+      "pico_dbtp": -11.6,
+      "lufs": null,
+      "nivel_50ms_dbfs": -24.0,
+      "comprobado": {
+        "sha256": "9db8508f2d9b0b8f41c99fe358634b59ad7b98393fa59b9ce0d2ebe0197d4a63",
+        "encargo_sha256": "10418c6372a620ffbd435fab522f95a537cde9634a6d186ad5e663a4aa0e93e6"
+      }
+    }
+  }
+}

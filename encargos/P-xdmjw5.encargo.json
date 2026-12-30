@@ -1,0 +1,34 @@
+{
+  "esquema": "gvmg.encargo/1",
+  "id": "P-xdmjw5",
+  "piezas": {
+    "roce-1": {
+      "familia": "foley",
+      "uso": "solo",
+      "segundos": 0.86,
+      "margen_s": 0,
+      "final": "corte",
+      "volumen": {
+        "lufs": null,
+        "pico_dbtp": -9
+      },
+      "marcas": {},
+      "silencios": [],
+      "aceptado": {}
+    },
+    "encaje-1": {
+      "familia": "foley",
+      "uso": "solo",
+      "segundos": 0.25,
+      "margen_s": 0,
+      "final": "cola",
+      "volumen": {
+        "lufs": null,
+        "pico_dbtp": -9
+      },
+      "marcas": {},
+      "silencios": [],
+      "aceptado": {}
+    }
+  }
+}

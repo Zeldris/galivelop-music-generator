@@ -1,0 +1,42 @@
+{
+  "id": "P-a3dayv",
+  "fecha": "2026-12-29",
+  "que_es": "Entrega por la carpeta local del equipo: el audio no se publica en este repo. Candidata viento-2, elegida por la persona el 2026-12-29. Sin percusión, por decisión de la persona.",
+  "obra": "Música propia compuesta para este encargo",
+  "tonalidad": "re mayor",
+  "limitador": "no hay",
+  "creditos": null,
+  "instrumentos": {
+    "vsco2": {
+      "nombre": "VSCO 2 Community Edition",
+      "url": "https://github.com/sgossner/VSCO-2-CE",
+      "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+      "licencia": "CC0 1.0"
+    }
+  },
+  "pulsos_por_minuto": 100,
+  "primer_pulso_s": 0.0,
+  "huella_marcas": "f9073867",
+  "piezas": {
+    "viento-2": {
+      "archivo": "~/.local/share/galivelop-audio/escuchas/video/faro-trailer-viento/viento-2.wav",
+      "sha256": "7ff0c615abd6e2bc66422d551d7e9724ffd268bcd657d1544cc4d2036ef105d3",
+      "fuentes": [
+        "vsco2"
+      ],
+      "composicion": "propia",
+      "segundos": 18.0,
+      "formato": {
+        "codec": "pcm_s24le",
+        "hz": 48000,
+        "canales": 2
+      },
+      "lufs": -20.0,
+      "pico_dbtp": -1.3,
+      "comprobado": {
+        "sha256": "7ff0c615abd6e2bc66422d551d7e9724ffd268bcd657d1544cc4d2036ef105d3",
+        "encargo_sha256": "52574ffcb95907f3cd7b5f6b27a9fe7838d22e9d2c72e3e3595ef37f3436ea43"
+      }
+    }
+  }
+}

@@ -1,0 +1,243 @@
+{
+  "id": "P-1qyg5z",
+  "fecha": "2026-12-29",
+  "que_es": "Entrega por la carpeta local del equipo: el audio no se publica en este repo. Sonido de Gorhorn con los tambores «hoguera», elegidos de oído por la persona el 2026-12-29. Junto a los WAV, `viento-por-fotograma.json`, la fuerza del viento en cada fotograma de la mezcla, para animar la tormenta. `rafaga-arena` no lleva granos de arena: a la persona le sonaban a arrastre. El nivel bajo la voz no se ha comprobado: la voz aún no existe y los volúmenes se mezclan en vídeo. La mezcla es un trozo de 9 s de una escena que sigue: acaba con un fundido de 0,6 s, no con la cola de los tambores.",
+  "obra": "Tambores compuestos para este encargo con muestras CC0, y montaje propio (prototipo/gorhorn.py) de grabaciones CC0 de Freesound, bajadas como escucha en MP3 de alta calidad",
+  "limitador": "no hay",
+  "creditos": null,
+  "pulsos_por_minuto": 96,
+  "primer_pulso_s": 0.0,
+  "instrumentos": {
+    "vsco2": {
+      "nombre": "VSCO 2 Community Edition",
+      "url": "https://github.com/sgossner/VSCO-2-CE",
+      "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+      "licencia": "CC0 1.0"
+    },
+    "vcsl": {
+      "nombre": "Versilian Community Sample Library",
+      "url": "https://github.com/sgossner/VCSL",
+      "commit": "c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+      "licencia": "CC0 1.0"
+    }
+  },
+  "grabaciones": {
+    "viento-ulula": {
+      "nombre": "wind_howl2_stereo.wav",
+      "autor": "swiftoid",
+      "url": "https://freesound.org/people/swiftoid/sounds/117611/",
+      "licencia": "CC0-1.0",
+      "sha256": "171cd2bd2352ece87563a0c9b61bd6abd08eff66e9787324d53f29ff6830c360"
+    },
+    "soplido-grave": {
+      "nombre": "Storm_Boelo_Heavy_Wind_Gusts_3",
+      "autor": "SignatureSoundsOrg",
+      "url": "https://freesound.org/people/SignatureSoundsOrg/sounds/876000/",
+      "licencia": "CC0-1.0",
+      "sha256": "568fcadaec0770c99e247f36476c71fcb08073081d51b1df473cb62d01ef1890"
+    },
+    "soplido-silbido": {
+      "nombre": "Storm_Boelo_Heavy_Wind_Gusts_Whistling_5",
+      "autor": "SignatureSoundsOrg",
+      "url": "https://freesound.org/people/SignatureSoundsOrg/sounds/875997/",
+      "licencia": "CC0-1.0",
+      "sha256": "ab0c734910c64f6463f53241e9871e1989bcf48a3fbd203cf9b9898de3fc5239"
+    },
+    "pluma-roce": {
+      "nombre": "Feather - Rustle",
+      "autor": "Vrymaa",
+      "url": "https://freesound.org/people/Vrymaa/sounds/805465/",
+      "licencia": "CC0-1.0",
+      "sha256": "99edf3031d66e81d76f309c5f9fc92eae707d2a01b2783e4443fcd2a33052d70"
+    },
+    "cuero-tension": {
+      "nombre": "Foley_Leather_Stress_Mono.wav",
+      "autor": "Nox_Sound",
+      "url": "https://freesound.org/people/Nox_Sound/sounds/559079/",
+      "licencia": "CC0-1.0",
+      "sha256": "86b276a98a69ed740996e1fd4a7d3af3781eb35dfde94cab5106ba2b97964aff"
+    },
+    "trueno-lejano": {
+      "nombre": "Distant Thunder Clap_Gentle.wav",
+      "autor": "mikala_oidua",
+      "url": "https://freesound.org/people/mikala_oidua/sounds/347562/",
+      "licencia": "CC0-1.0",
+      "sha256": "4812353aae8d844e6b72a721acac7839d0c754e24db0765d31f18458efe60902"
+    }
+  },
+  "piezas": {
+    "tambores-hoguera": {
+      "archivo": "~/.local/share/galivelop-audio/escuchas/gorhorn/pistas/tambores-hoguera.wav",
+      "sha256": "9bc8b9c1b03177f0375ba9e2e5b72752bf4c494e527ab26d238a165dbfd835ce",
+      "fuentes": [
+        "vsco2",
+        "vcsl"
+      ],
+      "composicion": "propia",
+      "segundos": 20.0,
+      "formato": {
+        "codec": "pcm_s24le",
+        "hz": 48000,
+        "canales": 2
+      },
+      "lufs": -24.0,
+      "pico_dbtp": -3.6,
+      "comprobado": {
+        "sha256": "9bc8b9c1b03177f0375ba9e2e5b72752bf4c494e527ab26d238a165dbfd835ce",
+        "encargo_sha256": "099ee6c09bc4ca554032e8931fe086be12b08ba85ce7bfa5645bda43f7d924a5"
+      }
+    },
+    "ambiente-viento": {
+      "archivo": "~/.local/share/galivelop-audio/escuchas/gorhorn/pistas/ambiente-viento.wav",
+      "sha256": "773fe15d8a294838d0ddcc6540b10db30ff87205a7f72a10a3f1dc6b3c92a6bc",
+      "fuentes": [
+        "viento-ulula"
+      ],
+      "composicion": "propia",
+      "segundos": 20.0,
+      "formato": {
+        "codec": "pcm_s24le",
+        "hz": 48000,
+        "canales": 2
+      },
+      "lufs": -28.0,
+      "pico_dbtp": -11.6,
+      "comprobado": {
+        "sha256": "773fe15d8a294838d0ddcc6540b10db30ff87205a7f72a10a3f1dc6b3c92a6bc",
+        "encargo_sha256": "099ee6c09bc4ca554032e8931fe086be12b08ba85ce7bfa5645bda43f7d924a5"
+      }
+    },
+    "rafaga-suave": {
+      "archivo": "~/.local/share/galivelop-audio/escuchas/gorhorn/pistas/rafaga-suave.wav",
+      "sha256": "2204028754b915684f9526ef1c040f822bf6a3ab11fc1cd2e4b9a828b8a00af4",
+      "fuentes": [
+        "soplido-grave",
+        "soplido-silbido"
+      ],
+      "composicion": "propia",
+      "segundos": 2.3,
+      "formato": {
+        "codec": "pcm_s24le",
+        "hz": 48000,
+        "canales": 2
+      },
+      "lufs": -28.1,
+      "pico_dbtp": -13.5,
+      "nivel_50ms_dbfs": -24.0,
+      "comprobado": {
+        "sha256": "2204028754b915684f9526ef1c040f822bf6a3ab11fc1cd2e4b9a828b8a00af4",
+        "encargo_sha256": "099ee6c09bc4ca554032e8931fe086be12b08ba85ce7bfa5645bda43f7d924a5"
+      }
+    },
+    "rafaga-arena": {
+      "archivo": "~/.local/share/galivelop-audio/escuchas/gorhorn/pistas/rafaga-arena.wav",
+      "sha256": "74adff9c42c5de4518207280e67f59a41cb8b50deaf4eb84e7656ec69ef89450",
+      "fuentes": [
+        "soplido-grave",
+        "soplido-silbido"
+      ],
+      "composicion": "propia",
+      "segundos": 3.6,
+      "formato": {
+        "codec": "pcm_s24le",
+        "hz": 48000,
+        "canales": 2
+      },
+      "lufs": -28.9,
+      "pico_dbtp": -14.1,
+      "nivel_50ms_dbfs": -24.0,
+      "comprobado": {
+        "sha256": "74adff9c42c5de4518207280e67f59a41cb8b50deaf4eb84e7656ec69ef89450",
+        "encargo_sha256": "099ee6c09bc4ca554032e8931fe086be12b08ba85ce7bfa5645bda43f7d924a5"
+      }
+    },
+    "plumas": {
+      "archivo": "~/.local/share/galivelop-audio/escuchas/gorhorn/pistas/plumas.wav",
+      "sha256": "1dcc705f4687c7a04ad96c32cea49514ac1d732ee822d6ca0559e9f1ce8f41af",
+      "fuentes": [
+        "pluma-roce"
+      ],
+      "composicion": "propia",
+      "segundos": 1.9,
+      "formato": {
+        "codec": "pcm_s24le",
+        "hz": 48000,
+        "canales": 2
+      },
+      "lufs": -22.2,
+      "pico_dbtp": -9.2,
+      "nivel_50ms_dbfs": -24.0,
+      "comprobado": {
+        "sha256": "1dcc705f4687c7a04ad96c32cea49514ac1d732ee822d6ca0559e9f1ce8f41af",
+        "encargo_sha256": "099ee6c09bc4ca554032e8931fe086be12b08ba85ce7bfa5645bda43f7d924a5"
+      }
+    },
+    "cuero": {
+      "archivo": "~/.local/share/galivelop-audio/escuchas/gorhorn/pistas/cuero.wav",
+      "sha256": "4ff20d51806e70244656442e3fe56448e7a64f07af6124ef506a90493c0ed628",
+      "fuentes": [
+        "cuero-tension"
+      ],
+      "composicion": "propia",
+      "segundos": 0.6,
+      "formato": {
+        "codec": "pcm_s24le",
+        "hz": 48000,
+        "canales": 2
+      },
+      "lufs": -23.7,
+      "pico_dbtp": -6.0,
+      "nivel_50ms_dbfs": -25.5,
+      "comprobado": {
+        "sha256": "4ff20d51806e70244656442e3fe56448e7a64f07af6124ef506a90493c0ed628",
+        "encargo_sha256": "099ee6c09bc4ca554032e8931fe086be12b08ba85ce7bfa5645bda43f7d924a5"
+      }
+    },
+    "trueno-lejano": {
+      "archivo": "~/.local/share/galivelop-audio/escuchas/gorhorn/pistas/trueno-lejano.wav",
+      "sha256": "f8bf1a25f644df806f2a55f7625a74adcc56bcf9f57925d561ae47ea5a9b1aca",
+      "fuentes": [
+        "trueno-lejano"
+      ],
+      "composicion": "propia",
+      "segundos": 16.0,
+      "formato": {
+        "codec": "pcm_s24le",
+        "hz": 48000,
+        "canales": 2
+      },
+      "lufs": -37.4,
+      "pico_dbtp": -13.1,
+      "nivel_50ms_dbfs": -24.0,
+      "comprobado": {
+        "sha256": "f8bf1a25f644df806f2a55f7625a74adcc56bcf9f57925d561ae47ea5a9b1aca",
+        "encargo_sha256": "099ee6c09bc4ca554032e8931fe086be12b08ba85ce7bfa5645bda43f7d924a5"
+      }
+    },
+    "mezcla-hoguera": {
+      "archivo": "~/.local/share/galivelop-audio/escuchas/gorhorn/pistas/mezcla-hoguera.wav",
+      "sha256": "55b94af33a49f0013cbb27a2b382af79268055c79874d76e4277ff9d10b80648",
+      "fuentes": [
+        "vsco2",
+        "vcsl",
+        "viento-ulula",
+        "soplido-grave",
+        "soplido-silbido",
+        "trueno-lejano"
+      ],
+      "composicion": "propia",
+      "segundos": 9.0,
+      "formato": {
+        "codec": "pcm_s24le",
+        "hz": 48000,
+        "canales": 2
+      },
+      "lufs": -23.8,
+      "pico_dbtp": -4.7,
+      "comprobado": {
+        "sha256": "55b94af33a49f0013cbb27a2b382af79268055c79874d76e4277ff9d10b80648",
+        "encargo_sha256": "099ee6c09bc4ca554032e8931fe086be12b08ba85ce7bfa5645bda43f7d924a5"
+      }
+    }
+  }
+}

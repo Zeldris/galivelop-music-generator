@@ -32,10 +32,12 @@ Construir necesita red; tocar no: `sonido.py` corre la imagen con `--network non
 
 ## Muestras
 
+La lista de fuentes, con su licencia y la fecha en que se comprobó, es `prototipo/fuentes.json`; `python3 prototipo/procedencia.py disco` mira que lo instalado sea eso (GVMG-32).
+
 | Banco (`bancos/…`) | Commit | Licencia | Qué se bajó |
 |---|---|---|---|
-| `vsco2`: https://github.com/sgossner/VSCO-2-CE | `440300901dfe9275fd84e0b7763af1f8443ae62e` | CC0 1.0 | contrabajo, chelos, violas, violines y violín solo, en pizzicato; chelos y contrabajo con arco, tuba, trombón tenor, tambor grande étnico y tronco (*log drum*) |
-| `vcsl`: https://github.com/sgossner/VCSL | `c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e` | CC0 1.0 | arpa de concierto, arpa celta, strumstick con dedo, marimba, salterio pulsado, tambor de marco y bombo |
+| `vsco2`: https://github.com/sgossner/VSCO-2-CE | `440300901dfe9275fd84e0b7763af1f8443ae62e` | CC0 1.0 | contrabajo, chelos, violas, violines y violín solo, en pizzicato; chelos y contrabajo con arco, tuba, trombón tenor, tambor grande étnico y tronco (*log drum*); fagot picado y sostenido; trompa (sostenida y corta), trombón y tuba cortos, clarinete (largo y corto), oboe y flauta cortos |
+| `vcsl`: https://github.com/sgossner/VCSL | `c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e` | CC0 1.0 | arpa de concierto, arpa celta, strumstick con dedo, marimba, salterio pulsado, tambor de marco, bombo, campanas tubulares, campanillas nepalíes, gong y yunques |
 | `salamander`: https://github.com/sfzinstruments/SalamanderGrandPiano | `3382bf9496bba2486f5ab0de55a264d1dfc38404` | **CC BY 3.0** | octavas 1 a 6, capas de fuerza 2 a 12 |
 
 **Crédito obligatorio si se publica algo con el piano:** «Salamander Grand Piano, Alexander Holm, CC BY 3.0
@@ -46,10 +48,10 @@ Clon parcial, solo con las carpetas necesarias:
 ```bash
 mkdir -p ~/.local/share/galivelop-audio/muestreado/bancos && cd ~/.local/share/galivelop-audio/muestreado/bancos
 git clone --filter=blob:none --no-checkout https://github.com/sgossner/VSCO-2-CE vsco2
-git -C vsco2 sparse-checkout set --no-cone /LICENSE /README.md /Readme.txt '/Strings/Solo Contrabass/Pizz/' '/Strings/Cello Section/pizzT/' '/Strings/Viola Section/pizz/' '/Strings/Violin Section/Pizz/' '/Strings/Solo Violin/Pizz/' '/Strings/Cello Section/susvib/' '/Strings/Solo Contrabass/SusVib/' '/Brass/Tuba/sus/' '/Brass/Tenor Trombone/sus/' '/VSCO 1 Percussion/drums/other/ethnic/giant/' '/VSCO 1 Percussion/varWood/log_drum/'
+git -C vsco2 sparse-checkout set --no-cone /LICENSE /README.md /Readme.txt '/Strings/Solo Contrabass/Pizz/' '/Strings/Cello Section/pizzT/' '/Strings/Viola Section/pizz/' '/Strings/Violin Section/Pizz/' '/Strings/Solo Violin/Pizz/' '/Strings/Cello Section/susvib/' '/Strings/Solo Contrabass/SusVib/' '/Brass/Tuba/sus/' '/Brass/Tenor Trombone/sus/' '/VSCO 1 Percussion/drums/other/ethnic/giant/' '/VSCO 1 Percussion/varWood/log_drum/' '/Woodwinds/Bassoon/stac/' '/Brass/F Horn/sus/' '/Brass/F Horn/stac/' '/Brass/Tenor Trombone/stac/' '/Brass/Tuba/stac/' '/Woodwinds/Clarinet/stac/' '/Woodwinds/Clarinet/susLong/' '/Woodwinds/Bassoon/sus/' '/Woodwinds/Oboe/Stacc/' '/Woodwinds/Flute/stac/'
 git -C vsco2 checkout 440300901dfe9275fd84e0b7763af1f8443ae62e
 git clone --filter=blob:none --no-checkout https://github.com/sgossner/VCSL vcsl
-git -C vcsl sparse-checkout set --no-cone /LICENSE /README.md '/Chordophones/Composite Chordophones/Concert Harp/' '/Chordophones/Composite Chordophones/Folk Harp/' '/Chordophones/Composite Chordophones/Strumstick/Finger/' '/Idiophones/Struck Idiophones/Marimba/' '/Chordophones/Zithers/Psaltery, Bowed and Plucked/Pluck/' '/Membranophones/Struck Membranophones/Frame Drum/' '/Membranophones/Struck Membranophones/Bass Drum 2/'
+git -C vcsl sparse-checkout set --no-cone /LICENSE /README.md '/Chordophones/Composite Chordophones/Concert Harp/' '/Chordophones/Composite Chordophones/Folk Harp/' '/Chordophones/Composite Chordophones/Strumstick/Finger/' '/Idiophones/Struck Idiophones/Marimba/' '/Idiophones/Struck Idiophones/Gong 2/' '/Idiophones/Struck Idiophones/Anvil/' '/Chordophones/Zithers/Psaltery, Bowed and Plucked/Pluck/' '/Membranophones/Struck Membranophones/Frame Drum/' '/Membranophones/Struck Membranophones/Bass Drum 2/' '/Idiophones/Struck Idiophones/Tubular Bells 1/' '/Idiophones/Struck Idiophones/Hand Bells, Nepalese/'
 git -C vcsl checkout c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e
 git clone --filter=blob:none --no-checkout https://github.com/sfzinstruments/SalamanderGrandPiano salamander
 git -C salamander sparse-checkout set --no-cone /LICENSE /README.md '/Salamander Grand Piano V3.sfz' '/Samples/*[ACF#D]*[1-6]v[2-9].flac' '/Samples/*[1-6]v1[0-2].flac'
@@ -59,6 +61,7 @@ git -C salamander checkout 3382bf9496bba2486f5ab0de55a264d1dfc38404
 - Los SFZ los escribe `sonido.py`, con la afinación, el nivel y el arranque medidos en cada muestra. En VCSL y VSCO 2 el do central se llama C3
   (salvo en el arpa de concierto); en Salamander, C4. Si la octava no cuadra con lo que suena, el script se para.
 - Arpa, marimba, strumstick y piano traen una sola toma por nota y fuerza: se alterna con la nota vecina. Las cuerdas traen dos tomas.
+- Una pieza nueva pasa `even=True` a `mix_parts` para que las tomas que se alternan suenen al mismo nivel (en el arpa se separaban 5 dB); las aprobadas no lo pasan, para seguir sonando igual.
 
 ## Obra
 
@@ -73,7 +76,7 @@ curl -o ~/.local/share/galivelop-audio/muestreado/obra/ComeAgain.mid https://www
 
 ```bash
 python3 prototipo/sonido.py comprobar
-gvrun hold cpu --app gvmg -- python3 prototipo/sonido.py hacer --salida <carpeta> --referencias <wav>...
+gvrun hold cpu --app gvmg -- python3 prototipo/sonido.py hacer --salida <carpeta> [--referencias <audio>...] [--extractos <nombre>...]
 ```
 
 `comprobar` falla y dice qué notas quedan sin muestra cercana si una descarga está a medias. `--salida` va fuera del repo (es público y el audio no
@@ -82,7 +85,9 @@ entra en git): dentro, `hacer` se niega.
 Entre los cuatro cambian los instrumentos y la sala, y además cómo se toca: en `sonido-2` y `sonido-4` (piano en la melodía) los acordes no van
 desplegados y la cola de cada nota es más corta. `fuentes.json` lo apunta en cada extracto.
 
-Escribe `sonido-1..4` en WAV y MP3 y `fuentes.json`. Solo sirve para extractos de hasta 45 s; una pieza entera pasa por la puerta de `direccion.py`.
+Escribe `sonido-1..4` (o los de `--extractos`) en WAV y MP3 y `fuentes.json`, y solo pasan a `--salida` si salen todos: si algo falla, queda lo que había.
+Con `--extractos`, se niega si en `--salida` ya hay otros: la ficha nueva no los llevaría y el volumen sale solo de los pedidos.
+Las referencias pueden venir en cualquier formato que lea ffmpeg. Solo sirve para extractos de hasta 45 s; una pieza entera pasa por la puerta de `direccion.py`.
 El volumen es el mismo en los cuatro y no hay limitador: si a un extracto no le caben los picos a -18 LUFS, bajan los cuatro.
 
 ## Las tres muestras de dirección (`prototipo/arreglos.py`)
@@ -186,7 +191,7 @@ gvrun hold cpu --app gvmg -- python3 prototipo/tribu.py hacer --salida <carpeta>
 - **La carpeta de `--salida` se sustituye entera**: con otras cosas dentro se niega, y si ya hay muestras pide `--rehacer`.
 - **Cada golpe se redondea** (`ROUND`). Sin eso, los picos del tambor dejaban la mezcla en -27 LUFS; los armónicos que añade son parte de lo que se oye en la tele.
 - El tambor grande suena en 66 y 131 Hz, dentro de lo que da un altavoz de tele; el bombo, en 43 Hz, casi solo en cascos: refuerza, nunca lleva el ritmo solo.
-- Los yunques de VCSL se midieron y se descartaron: casi toda su energía está entre 1 y 10 kHz.
+- Los yunques de VCSL se midieron y se descartaron para los tambores de `tribu.py`: casi toda su energía está entre 1 y 10 kHz.
 
 ## El sonido de marca (`marca.py`)
 
@@ -239,3 +244,49 @@ gvrun hold cpu --app gvmg -- python3 prototipo/tarkor.py hacer --salida <carpeta
   `excepcion_de_volumen`.
 - **Una marca tiene su ataque** si entre 40 y 200 Hz la energía sube 9 dB o más (80 ms antes y después) a `margen_s` o menos de su segundo.
 - La carpeta de `--salida` se sustituye entera: con otras cosas dentro se niega, también si aparecen mientras toca.
+
+## Las tres muestras de eco (`eco.py`)
+
+Las muestras de dirección de `P-nqezbg`: toca las partituras de `encargos/P-nqezbg.partituras.json` con las notas de `sonido.py` y los tambores de `tribu.py`.
+
+```bash
+python3 prototipo/eco.py comprobar
+podman run --rm --network none -v "$PWD":/repo:ro localhost/galivelop-muestreado:1 python3 -B -m unittest discover -s /repo/prototipo -p test_eco.py -k Signal
+gvrun hold cpu --app gvmg -- python3 prototipo/eco.py hacer --salida <carpeta de fuera del repo> [--texto <json>] [--rehacer]
+```
+
+- Por muestra: la mezcla, `-musica` (sin los pasos) y `-pasos` en WAV con la misma ganancia, MP3 y un MP4 con el texto de las escenas; `fuentes.json` con las medidas.
+- El texto (`[[desde, hasta, "texto"], …]`) se lee de un archivo de fuera del repo: el guion no ha salido.
+- Se para si fallan la duración, el volumen, el pico, el silencio a cero, la suma de las pistas o si algo empieza en el silencio o en un hueco (esto se mira en la partitura ya humanizada, no en el audio).
+- El cero exacto del silencio es el de los WAV: el MP3 y el MP4, al comprimir, no quedan a cero en los bordes.
+- Las anclas de una partitura pueden acabar antes que la muestra: pasada la última, sigue el tempo del último tramo.
+
+## Las tres músicas de «Solo cambia la música» (`cambia.py`)
+
+`P-bmtc0n` y `P-qazc24` (`docs/tasks/P-bmtc0n.md`): dos candidatas, cada una con la versión traviesa, inquietante y triste de una melodía corta, 8 s cada una, sin voz.
+
+```bash
+python3 prototipo/cambia.py comprobar
+podman run --rm --network none -v "$PWD":/repo:ro localhost/galivelop-muestreado:1 python3 -B -m unittest discover -s /repo/prototipo -p test_cambia.py -k Signal
+gvrun hold cpu --app gvmg -- python3 prototipo/cambia.py hacer --salida <carpeta de fuera del repo> [--texto <json>] [--rehacer]
+```
+
+- Los rótulos y la frase de la guía no están en el repo: se leen de `~/.local/share/galivelop-audio/textos/P-bmtc0n.json` (o `--texto`).
+- Con `--rehacer` se niega si en `escucha/` hay algo que no sea `candidatas-<n>.mp4`.
+
+- Por música: WAV 48 kHz 24 bits, MP3 y un JSON con el mismo nombre (inicio, duración, altura y voz de cada nota); además `medidas.json`, `fuentes.json`,
+  `licencia.txt` y `escucha/candidatas-1.mp4` y `-2.mp4` (las tres seguidas sobre una guía visual).
+- Los tiempos del JSON salen de la partitura; la duración de las notas de 1,8 s o más, de tocarlas solas y ver dónde se apagan.
+- La frase hablada cae en `VOICE` (3,4 a 6,2 s), provisional hasta que se mida la voz.
+- Se para si algo suena pasados los 7,5 s en la partitura, si bajo la frase hay más de la mitad de notas que antes, si no se apaga solo al final, si una nota de arco se apaga antes de lo escrito, si una música con `hueco` no cae 4 dB bajo la frase, o si las seis
+  no quedan a menos de 0,3 LU del mismo volumen.
+
+## Los vientos de la muestra del faro (`faro_trailer.py`)
+
+`P-a3dayv` (`docs/tasks/P-a3dayv.md`): dos candidatas de 18 s solo con viento grabado. Los instrumentos cortos y sostenidos están en `WINDS`, en el script.
+Las carpetas de viento son de `vsco2`; con un clon anterior se añaden con `git -C vsco2 sparse-checkout add` y las mismas rutas.
+
+```bash
+python3 prototipo/faro_trailer.py comprobar
+gvrun hold cpu --app gvmg -- python3 prototipo/faro_trailer.py hacer --salida <carpeta de fuera del repo> [--rehacer]
+```

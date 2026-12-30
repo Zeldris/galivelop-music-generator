@@ -1,0 +1,69 @@
+{
+  "esquema": "gvmg.encargo/1",
+  "id": "P-bmtc0n",
+  "piezas": {
+    "traviesa-1": {
+      "familia": "comedia",
+      "uso": "solo",
+      "segundos": 8.0,
+      "margen_s": 0,
+      "final": "cola",
+      "volumen": {
+        "lufs": -20.1,
+        "tolerancia_lu": 0.3,
+        "pico_dbtp": -1
+      },
+      "marcas": {
+        "entra": {
+          "s": 0.75,
+          "margen_s": 0.75,
+          "pide": "ataque"
+        }
+      },
+      "silencios": [],
+      "aceptado": {}
+    },
+    "inquietante-1": {
+      "familia": "terror",
+      "uso": "solo",
+      "segundos": 8.0,
+      "margen_s": 0,
+      "final": "cola",
+      "volumen": {
+        "lufs": -20.1,
+        "tolerancia_lu": 0.3,
+        "pico_dbtp": -1
+      },
+      "marcas": {
+        "entra": {
+          "s": 0.75,
+          "margen_s": 0.75,
+          "pide": "ataque"
+        }
+      },
+      "silencios": [],
+      "aceptado": {}
+    },
+    "triste-1": {
+      "familia": "camara",
+      "uso": "solo",
+      "segundos": 8.0,
+      "margen_s": 0,
+      "final": "cola",
+      "volumen": {
+        "lufs": -20.1,
+        "tolerancia_lu": 0.3,
+        "pico_dbtp": -1
+      },
+      "marcas": {
+        "entra": {
+          "s": 0.75,
+          "margen_s": 0.75,
+          "pide": "ataque"
+        }
+      },
+      "silencios": [],
+      "aceptado": {}
+    }
+  }
+}

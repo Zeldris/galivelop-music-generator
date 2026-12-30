@@ -46,16 +46,25 @@ La validación determinista, que es la más importante. Todo lo demás se apoya 
 
 | ID | Tarea | Estado |
 |---|---|---|
-| GVMG-9 | Encargo con esquema versionado: familia, uso (solo o bajo voz), duración exacta, cola o bucle, volumen y marcas | pendiente |
-| GVMG-28 | Comprobador único del audio terminado, aparte del código que lo toca: recibe archivo y Encargo y dice «vale» o qué falla y en qué segundo (formato, duración, volumen, pico, huecos, marcas, colas, distancia y desfase con la voz, imagen intacta, huellas y borrador vigente) (pedido por la persona, 2026-12-24) | pendiente |
-| GVMG-10 | Umbrales por familia; medidas que bloquean, separadas de la Puntuación que solo ordena | pendiente |
-| GVMG-30 | Defectos de sonido: clics, recortes, cortes al inicio y al final, fase, graves en mono y costura del bucle | pendiente |
-| GVMG-31 | Coherencia: tonalidad, tempo estable, Motivo presente, repetición excesiva, golpes en sus marcas y sitio para la voz | pendiente |
-| GVMG-32 | Procedencia: licencia admitida (D-17), autor, enlace, fecha y huella de cada banco, modelo y grabación; créditos escritos solos | pendiente |
-| GVMG-33 | Batería de pruebas: por cada comprobación, un audio roto que tiene que fallar por ese motivo y uno sano que tiene que pasar | pendiente |
-| GVMG-13 | Veredicto de la Escucha con su porqué; si el rechazo se puede medir, se convierte en una comprobación nueva | pendiente |
-| GVMG-7 | Licencia de los modelos ya montados, comprobada en su fuente y escrita en la Ficha | pendiente |
-| GVMG-82 | Barrido de `prototipo/sonido.py`: `hacer` borra `muestreado/trabajo/` entera, `--referencias` y el MP3 que rompe al final, `MAX_S` repetido, el arpa que alterna 5 dB y una prueba de humo con sfizz y ffmpeg reales (retro de la 0.1.0) | pendiente |
+| GVMG-9 | Encargo con esquema versionado: familia, uso (solo o bajo voz), duración exacta, cola o bucle, volumen y marcas | hecho (2026-12-26) |
+| GVMG-28 | Comprobador único del audio terminado, aparte del código que lo toca: recibe archivo y Encargo y dice «vale» o qué falla y en qué segundo (formato, duración, volumen, pico, huecos, marcas, colas, distancia y desfase con la voz, imagen intacta, huellas y borrador vigente) (pedido por la persona, 2026-12-24) | hecho (2026-12-26) |
+| GVMG-10 | Umbrales por familia; medidas que bloquean, separadas de la Puntuación que solo ordena | hecho (2026-12-26) |
+| GVMG-30 | Defectos de sonido: clics, recortes, cortes al inicio y al final, fase, graves en mono y costura del bucle | hecho (2026-12-26) |
+| GVMG-31 | Coherencia: tonalidad, tempo estable, Motivo presente, repetición excesiva, golpes en sus marcas y sitio para la voz | hecho (2026-12-27) |
+| GVMG-32 | Procedencia: licencia admitida (D-17), autor, enlace, fecha y huella de cada banco, modelo y grabación; créditos escritos solos | hecho (2026-12-27) |
+| GVMG-33 | Batería de pruebas: por cada comprobación, un audio roto que tiene que fallar por ese motivo y uno sano que tiene que pasar | hecho (2026-12-27) |
+| GVMG-13 | Veredicto de la Escucha con su porqué; si el rechazo se puede medir, se convierte en una comprobación nueva | hecho (2026-12-30) |
+| GVMG-7 | Licencia de los modelos ya montados, comprobada en su fuente y escrita en la Ficha | hecho (2026-12-30) |
+| GVMG-82 | Barrido de `prototipo/sonido.py`: `hacer` borra `muestreado/trabajo/` entera, `--referencias` y el MP3 que rompe al final, `MAX_S` repetido, el arpa que alterna 5 dB y una prueba de humo con sfizz y ffmpeg reales (retro de la 0.1.0) | hecho (2026-12-30) |
+| GVMG-84 | `P-rcq2hn`: música de 25 s sin voz para el vídeo del taller, sin fecha (registro: `docs/tasks/P-rcq2hn.md`) | hecho (2026-12-25) |
+| GVMG-85 | `P-b9n7r3`: dos bases cortas para clips, la A **antes del 7 de enero** y la B **para el 18** (registro: `docs/tasks/P-b9n7r3.md`) | hecho (2026-12-26) |
+| GVMG-86 | `P-bmtc0n`: tres músicas de 8 s sin voz (traviesa, inquietante y triste) para «Solo cambia la música», **antes del 18 de enero de 2027** y después de Tarkor (GVMG-83) | hecho (2026-12-28) |
+| GVMG-87 | `P-a3dayv`: música de 18 s sin voz para la muestra de tráiler del faro (100 pulsos por minuto, golpes en sus marcas), sin fecha, después de Tarkor (GVMG-83) y a la vez que GVMG-86 | hecho (2026-12-29) |
+| GVMG-88 | `P-qazc24`: las notas (segundo, duración y altura) de cada música de `P-bmtc0n`, un MIDI o JSON junto a cada WAV, **antes del 18 de enero de 2027** (se entrega con GVMG-86) | hecho (2026-12-28) |
+| GVMG-89 | `P-xdmjw5`: dos efectos para «Solo cambia la música» (el cartón del organillo que roza, 0,6 a 1 s, y el que encaja, menos de 0,3 s), **antes del 18 de enero de 2027**, con GVMG-86 | hecho (2026-12-29) |
+| GVMG-90 | `P-tdb30k`: el sonido de la entrada del faro en 3D pasa de 3,2 a 5 s, con las mismas fuentes, **para el 29 de diciembre de 2026** (registro: `docs/tasks/P-tdb30k.md`) | hecho (2026-12-28) |
+| GVMG-91 | `P-1qyg5z`: sonido de Gorhorn (base de tambores graves y ambiente de desierto repetibles, efectos sueltos y mezcla de 9 s sobre la muestra), sin fecha | hecho (2026-12-29) |
+| GVMG-92 | `P-nza5wd`: música y sonido de la intro de cine del faro (22,46 s, nueve letras de piedra que salen del agua), sin fecha, después de GVMG-8 | hecho (2026-12-30) |
 
 ## `0.3.0` «Taller»
 
@@ -76,6 +85,12 @@ La orden `gvmg` y las otras dos validaciones.
 | GVMG-12 | Formato de la Receta y de la Guía de familia | pendiente |
 | GVMG-14 | Índice de Fichas en git, con el audio aparte y su huella (D-5) | pendiente |
 | GVMG-38 | Carpetas configurables, SD comprobada antes de escribir y aviso al pasar de 20 GB en el disco interno | pendiente |
+| GVMG-95 | Cara pública en inglés y luego en español, como `gvig` (D-25): `README.md` y `README.es.md` (hoy no hay ninguno), descripción y temas del repo en GitHub, y `languages.public` de `.claude/gw.json` | pendiente |
+| GVMG-96 | `gvmg` pensada para cualquiera desde el diseño (D-25, antes de GVMG-21): separar la aplicación de nuestros encargos, que funcione sin `gvsd` ni rutas de esta máquina, y textos en inglés y español | pendiente |
+| GVMG-83 | `P-nqezbg`: dos bocetos distintos de unos 40 s para el nuevo vídeo de Tarkor, **para el 2 de enero de 2027** (registro: `docs/tasks/P-nqezbg.md`) | pendiente |
+| GVMG-93 | `P-8c2gm9`: música de las caídas (desde `traviesa-1`), final resuelto y efectos de «la cola de la fragua», **antes del 18 de enero de 2027**, después de GVMG-83 y Tarkor; los tiempos exactos los da vídeo por el hilo | pendiente |
+| GVMG-94 | `P-hfva98`: apertura nueva de Tarkor (tormenta de arena que afloja, eco del grito y música por debajo), sin fecha; espera la voz y la animación (registro: `docs/tasks/P-hfva98.md`) | pendiente |
+| GVMG-98 | Barrido de los leves de `defectos.py` (retro de la 0.2.0, P4): clics a menos de 10 ms que cuentan como uno y recortes desfasados que se suman (`events`); canal mudo de 0,200 s justos que pasa (`mute`); recortes y microcortes falsos en audio muy flojo (`SAME`); y D05 «en 1 s» sin un WAV que lo pruebe | pendiente |
 
 ## `0.4.0` «Primeras familias»
 
@@ -204,6 +219,7 @@ Depende de que `galivelop-voice-generator` sepa cantar; hoy sus documentos no lo
 | GVMG-24 | Montar todo desde cero con la documentación: motores, bancos y `gvmg` | pendiente |
 | GVMG-25 | Congelar los formatos del Encargo, la Ficha y la Receta | pendiente |
 | GVMG-81 | Repasar con la persona las 30 familias: admitida, beta o aplazada, y por qué | pendiente |
+| GVMG-97 | Instalarla sin clonar el repo, como `gvig` (D-25): `install.sh`, `gvmg doctor`, `CHANGELOG`, `galivelop-product.json` y qué máquinas valen; la prueba alguien que no sea la persona (con GVMG-24) | pendiente |
 
 ## `1.0.0` «Estable»
 

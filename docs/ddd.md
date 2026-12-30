@@ -29,7 +29,7 @@ con lo necesario para volver a generarlo.
 | **Dirección** | La hoja de un Encargo (`encargos/<id>.direccion.json`): vídeo mirado, qué tiene que hacer sentir la música, vetos y quién los pidió, Muestras y elección |
 | **Muestra** | Un audio de 45 s o menos que prueba una Dirección posible. No pide hoja ni admite `audio_codes` |
 | **Puerta** | Control que niega generar la pieza entera mientras la Dirección no esté elegida por la persona |
-| **Registro de Escuchas** | `docs/records/escuchas.jsonl`: lo elegido, aprobado y rechazado, con `palabras` (cita literal) o `resumen` (si no lo es), la fuente y el caso al que se aplica |
+| **Registro de Escuchas** | `docs/records/escuchas.jsonl`: lo elegido, aprobado y rechazado, con `palabras` (cita literal) o `resumen` (si no lo es), la fuente y el caso al que se aplica. Un rechazo nuevo lleva sus `causas` |
 
 ## 3. Recorrido
 
@@ -59,7 +59,7 @@ Se obliga el proceso, no el gusto: ningún script mira ni lista géneros, instru
   menos. Si no está en la máquina, `huella` sola: el sha256 del WAV. Dos Muestras no pueden ser el mismo audio.
 - La elección solo la apunta `direccion.py elegir`, con las palabras literales de la persona. Manda la última Muestra elegida del
   Registro: la hoja tiene que coincidir con ella en muestra, palabras y fecha, y un rechazo posterior de esa Muestra cierra la Puerta.
-- El Registro es uno, el de este repo; solo crece (`direccion.py escucha`) y se lee antes de proponer (`direccion.py consultar`). Un rechazo vale para su caso, no como veto.
+- El Registro es uno, el de este repo; solo crece (`direccion.py escucha`) y se lee antes de proponer (`direccion.py consultar`). Un rechazo vale para su caso, no como veto. Cada rechazo nuevo lleva sus causas (GVMG-13): la comprobación que las cubre o por qué no se miden.
 - Los avisos (ritmo plano, compases iguales, voces dobladas) no bloquean; se aceptan con un motivo en `avisos_aceptados` del plan.
 - Excepción: `encargos/D-lofi.json`, decidido antes de la Puerta, mientras no cambie. `lofi.mjs`, `prueba.mjs` y
   `prueba2.mjs` son historia y no la aplican.
@@ -149,3 +149,5 @@ Ninguna. El repo es público, con licencia MIT.
 - **D-22** (persona, 2026-12-24, Q-47 y Q-48): la vía de cada familia sale de un torneo; el estudio de voz es trabajo conjunto con `galivelop-voice-generator`.
 - **D-23** (persona, 2026-12-24, Q-49 y Q-50): escuchas, trabajo y pesos de ACE-Step, en la SD; tope de 20 GB en el disco interno. La herramienta se llama `gvmg`.
 - **D-24** (persona, 2026-12-24): aprobado el roadmap de `docs/roadmap.md` hasta la 1.0.0, y su fusión en `version/0.1.0`.
+- **D-25** (persona, 2026-12-30): `gvmg` acaba siendo, como `gvig`, una aplicación que cualquiera pueda instalar y usar, aunque se use sobre todo aquí. Lo público en
+  GitHub va primero en inglés y luego en español, como en los demás repos. Amplía D-12.

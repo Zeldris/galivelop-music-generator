@@ -1,0 +1,213 @@
+{
+  "id": "P-nza5wd",
+  "fecha": "2026-12-30",
+  "que_es": "Entrega por la carpeta local del equipo: el audio no se publica en este repo. Música y sonido de la intro de cine del faro: la candidata de piano, elegida por la persona el 2026-12-30. `intro-faro` es la mezcla que va en el vídeo; `musica` y `agua` son sus dos partes, ya a su volumen: sumadas dan la mezcla. Junto a la carpeta, `2-piano.mp4`, el vídeo mudo con la mezcla, con la imagen sin recodificar. Sin gaviotas, aunque se vean aves: en la prueba del Origen una risa de gaviota sonaba «como una gallina». El volumen queda por debajo de los -18 LUFS de la entrada de la marca, para no usar limitador.",
+  "obra": "Música propia compuesta para este encargo (prototipo/intro_musica.py) y montaje propio de grabaciones de agua (prototipo/intro_agua.py)",
+  "tonalidad": "do mayor",
+  "limitador": "no hay",
+  "creditos": "Salamander Grand Piano, Alexander Holm, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), modificado: ecualizado y mezclado",
+  "instrumentos": {
+    "salamander": {
+      "nombre": "Salamander Grand Piano",
+      "url": "https://github.com/sfzinstruments/SalamanderGrandPiano",
+      "commit": "3382bf9496bba2486f5ab0de55a264d1dfc38404",
+      "licencia": "CC BY 3.0 (hay que acreditar)"
+    },
+    "vcsl": {
+      "nombre": "Versilian Community Sample Library",
+      "url": "https://github.com/sgossner/VCSL",
+      "commit": "c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+      "licencia": "CC0 1.0"
+    },
+    "vsco2": {
+      "nombre": "VSCO 2 Community Edition",
+      "url": "https://github.com/sgossner/VSCO-2-CE",
+      "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+      "licencia": "CC0 1.0"
+    }
+  },
+  "grabaciones": {
+    "mar-rocas": {
+      "nombre": "AMB_LANCOYEN_OCEAN_WAVES_ROCKS_CLOSE_2_MS (Loncoyén, Valdivia, Chile)",
+      "autor": "henry.yohann",
+      "url": "https://archive.org/details/aporee_58002_66467",
+      "licencia": "PDM-1.0",
+      "sha256": "0ec06c384fd6478d8395005daa1915bf8cc2660c1d53b213edb68949bb11fc5f"
+    },
+    "casco-orilla": {
+      "nombre": "water lake waves light gentle lap at boats on beach.flac",
+      "autor": "kyles",
+      "url": "https://freesound.org/people/kyles/sounds/637945/",
+      "licencia": "CC0-1.0",
+      "sha256": "07a3543ac4af9b2dcf79520fb4f3bac565cd9536e76f34d8cab8092785c2ab4f"
+    },
+    "ola-bajo-agua": {
+      "nombre": "Sea waves underwater, back and forth, close to the rocks with water bubbles",
+      "autor": "felix.blume",
+      "url": "https://freesound.org/people/felix.blume/sounds/705058/",
+      "licencia": "CC0-1.0",
+      "sha256": "8e7ec5a27617122e0a2a262584fcc55713c59f1166bef2562a84c33730d04b73"
+    },
+    "ola-rompe": {
+      "nombre": "Crashing Waves into Rocks 2",
+      "autor": "amholma",
+      "url": "https://freesound.org/people/amholma/sounds/376801/",
+      "licencia": "CC0-1.0",
+      "sha256": "2531e3ee02ece344eeb45ada44921e5c1d20795b194bd322ec2a139c0d46ca7d"
+    },
+    "espuma-ola": {
+      "nombre": "Beach Waves Crashing and Fizzing",
+      "autor": "flumpytripod",
+      "url": "https://freesound.org/people/flumpytripod/sounds/845414/",
+      "licencia": "CC0-1.0",
+      "sha256": "13050f3a8f5c16d8df619f15b4dbfbbf9dd6821cd31eee8575e84f3ba298007a"
+    },
+    "roca-al-agua": {
+      "nombre": "Rocks Thrown in Water",
+      "autor": "Kraftaggregat",
+      "url": "https://freesound.org/people/Kraftaggregat/sounds/737644/",
+      "licencia": "CC0-1.0",
+      "sha256": "7a37095be9aaf9d0474565af50137df1300d5c17f2e942ad42d801cae371e804"
+    },
+    "burbujas-paja": {
+      "nombre": "stereo bubbles (straw)",
+      "autor": "Yuval",
+      "url": "https://freesound.org/people/Yuval/sounds/192351/",
+      "licencia": "CC0-1.0",
+      "sha256": "9e68d6455c1b990ffa0a42a3cdd36a585ce5a3c8a930863d18e7ea8e449745d4"
+    },
+    "cascada-agua": {
+      "nombre": "waterfall small or water fountain splashy close stream into water.flac",
+      "autor": "kyles",
+      "url": "https://freesound.org/people/kyles/sounds/454340/",
+      "licencia": "CC0-1.0",
+      "sha256": "2c9813b00cf3f41bf3fdf9748b71551e726ec8a8a2584bf20052d70b6468fd3c"
+    },
+    "goteo-piedra": {
+      "nombre": "water trickle small dripping among rocks.flac",
+      "autor": "kyles",
+      "url": "https://freesound.org/people/kyles/sounds/454336/",
+      "licencia": "CC0-1.0",
+      "sha256": "c15c37d21a8caad378d4bb5fbefbc808053d83d2024d4cead7f1c59973e580aa"
+    },
+    "roca-salpica": {
+      "nombre": "Rock Splash",
+      "autor": "Fission9",
+      "url": "https://freesound.org/people/Fission9/sounds/583348/",
+      "licencia": "CC0-1.0",
+      "sha256": "b782b47618a73a019ebc6a2925053e7cf8df70ce92eff3953667bb5c14971cbc"
+    },
+    "chapuzon": {
+      "nombre": "SPLASH.wav",
+      "autor": "petenice",
+      "url": "https://freesound.org/people/petenice/sounds/9508/",
+      "licencia": "CC0-1.0",
+      "sha256": "518a558134f09724dedbedc102fd59d0cb81208a3313f01a5412f4bc0ea2a5aa"
+    },
+    "piedra-al-agua": {
+      "nombre": "Medium Rock Splash",
+      "autor": "decadylan",
+      "url": "https://freesound.org/people/decadylan/sounds/825807/",
+      "licencia": "CC0-1.0",
+      "sha256": "3bcd42f823020d83bbedb1f955bc9751ff6eb33b4a0545b20404f2283e6701ee"
+    },
+    "zambullida": {
+      "nombre": "Head dunk into bathtub_big water splash.wav",
+      "autor": "tlcolbe",
+      "url": "https://freesound.org/people/tlcolbe/sounds/406665/",
+      "licencia": "CC0-1.0",
+      "sha256": "79fbf76bdf56e8080a7954e3a8708844a388af7cfd2e9bb895d7a1b415caa8fc"
+    }
+  },
+  "piezas": {
+    "intro-faro": {
+      "archivo": "~/.local/share/galivelop-audio/escuchas/intro-faro/mezcla/pistas/2-piano.wav",
+      "sha256": "063d4613d1a3ec8a1cd48fcef822aa48f3fa4943b130caa18e62928e56347599",
+      "fuentes": [
+        "mar-rocas",
+        "casco-orilla",
+        "ola-bajo-agua",
+        "ola-rompe",
+        "espuma-ola",
+        "roca-al-agua",
+        "burbujas-paja",
+        "cascada-agua",
+        "goteo-piedra",
+        "roca-salpica",
+        "chapuzon",
+        "piedra-al-agua",
+        "zambullida",
+        "salamander",
+        "vcsl",
+        "vsco2"
+      ],
+      "composicion": "propia",
+      "segundos": 22.458,
+      "formato": {
+        "codec": "pcm_s24le",
+        "hz": 48000,
+        "canales": 2
+      },
+      "lufs": -21.3,
+      "pico_dbtp": -1.4,
+      "comprobado": {
+        "sha256": "063d4613d1a3ec8a1cd48fcef822aa48f3fa4943b130caa18e62928e56347599",
+        "encargo_sha256": "5259b1adaad1614cce49ea34f66797b89d445f2a171a8c836e982fa2cac524c5"
+      }
+    },
+    "musica": {
+      "archivo": "~/.local/share/galivelop-audio/escuchas/intro-faro/mezcla/pistas/2-piano-musica.wav",
+      "sha256": "e08c55dcfa742ac654cd06ac11da13c8a55bf8297be290011f40b0247a3519c3",
+      "fuentes": [
+        "salamander",
+        "vcsl",
+        "vsco2"
+      ],
+      "composicion": "propia",
+      "segundos": 22.458,
+      "formato": {
+        "codec": "pcm_s24le",
+        "hz": 48000,
+        "canales": 2
+      },
+      "lufs": -27.5,
+      "pico_dbtp": -13.4,
+      "comprobado": {
+        "sha256": "e08c55dcfa742ac654cd06ac11da13c8a55bf8297be290011f40b0247a3519c3",
+        "encargo_sha256": "5259b1adaad1614cce49ea34f66797b89d445f2a171a8c836e982fa2cac524c5"
+      }
+    },
+    "agua": {
+      "archivo": "~/.local/share/galivelop-audio/escuchas/intro-faro/mezcla/pistas/agua.wav",
+      "sha256": "40796103e019da8b5ddb6165152b644052c7733b83ead4468e3882a7450d6d9d",
+      "fuentes": [
+        "mar-rocas",
+        "casco-orilla",
+        "ola-bajo-agua",
+        "ola-rompe",
+        "espuma-ola",
+        "roca-al-agua",
+        "burbujas-paja",
+        "cascada-agua",
+        "goteo-piedra",
+        "roca-salpica",
+        "chapuzon",
+        "piedra-al-agua",
+        "zambullida"
+      ],
+      "composicion": "propia",
+      "segundos": 22.458,
+      "formato": {
+        "codec": "pcm_s24le",
+        "hz": 48000,
+        "canales": 2
+      },
+      "lufs": -22.0,
+      "pico_dbtp": -1.6,
+      "comprobado": {
+        "sha256": "40796103e019da8b5ddb6165152b644052c7733b83ead4468e3882a7450d6d9d",
+        "encargo_sha256": "5259b1adaad1614cce49ea34f66797b89d445f2a171a8c836e982fa2cac524c5"
+      }
+    }
+  }
+}

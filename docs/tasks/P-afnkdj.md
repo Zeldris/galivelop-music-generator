@@ -30,6 +30,10 @@ Texto completo, con la muestra y los tiempos: `gvsd show P-afnkdj`. **No ha sali
 6. [x] Entregada con `gvsd deliver` (`b155197`) y la ficha `encargos/P-afnkdj.entrega.json`, por la carpeta local como en Q-23; cerrada por el Origen el 2026-12-24.
 7. [x] Revisados `marca.py` y `test_marca.py`: 4 hallazgos medios, arreglados sin cambiar el audio; los 7 leves, en `docs/records/pending.md`.
 
+8. [x] Rehechos los dos cierres (la persona, 2026-12-28: `cierre-6` y `cierre-8` no armonizaban con como acaba la entrada y sonaban tropezados): la frase de la entrada a su
+   mismo pulso (0,3 s), sin nada debajo y entrando más floja, y re y do más anchos; en el de 8 s el mi sigue en 3,1 s. «Más bajo» entendido como más flojo.
+   En `escuchas/marca/cierre-2/`; los entregados, sin tocar. Aprobados por la persona el 2026-12-28 («todo bien»). Comprobador: los dos «vale». Avisado el Origen (`A-kff4qj`).
+
 ## Mensaje del Origen (2026-12-24, 09:03 UTC)
 
 La persona cambió y aprobó la imagen (`P-gh7ncq`). Duraciones iguales, 3,2 s y 6 s, y la muestra en la misma ruta.

@@ -55,11 +55,11 @@ class Runner(unittest.TestCase):
         # Lanzada con `&` desde un script, SIGINT llega ignorada y la suite de la prueba la heredaría.
         self.addCleanup(signal.signal, signal.SIGINT, signal.signal(signal.SIGINT, signal.default_int_handler))
         for sent, code in ((signal.SIGINT, -signal.SIGINT), (signal.SIGTERM, 143)):
-            with self.subTest(sent=sent.name), tempfile.TemporaryDirectory() as tmp:
+            with self.subTest(sent=sent.name), tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as left:
                 for name in ("test_a", "test_b"):
                     (Path(tmp) / f"{name}.py").write_text(WAITS)
                 suite = subprocess.Popen([sys.executable, correr_tests.__file__, tmp, "--a-la-vez", "1"],
-                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=dict(os.environ, TMPDIR=left))
                 self.addCleanup(suite.kill)
                 mark, limit = Path(tmp) / "test_a.pid", time.monotonic() + 30
                 while not (mark.exists() and mark.read_text()) and time.monotonic() < limit:
@@ -67,6 +67,7 @@ class Runner(unittest.TestCase):
                 child = int(mark.read_text())
                 suite.send_signal(sent)
                 self.assertEqual(suite.wait(20), code)
+                self.assertEqual(os.listdir(left), [], "ha dejado sus temporales")
                 self.assertFalse((Path(tmp) / "test_b.pid").exists(), "ha arrancado el que esperaba")
                 with self.assertRaises(ProcessLookupError):
                     os.kill(child, 0)
@@ -86,13 +87,44 @@ class Temporary(unittest.TestCase):
     def test_without_tmpdir_it_goes_to_the_cache(self):
         with tempfile.TemporaryDirectory() as home, mock.patch.dict(os.environ):
             os.environ.pop("TMPDIR", None)
-            folder = Path(correr_tests.environment(home)["TMPDIR"])
-            self.assertEqual(folder, Path(home) / ".cache/gvmg-tmp")
+            folder = Path(correr_tests.temporary(home))
+            self.assertEqual(folder.parent, Path(home) / ".cache/gvmg-tmp")
             self.assertTrue(folder.is_dir())
 
-    def test_a_given_tmpdir_is_kept(self):
-        with mock.patch.dict(os.environ, TMPDIR="/otra"):
-            self.assertEqual(correr_tests.environment()["TMPDIR"], "/otra")
+    def test_what_the_tests_leave_is_deleted_and_the_rest_of_the_folder_is_kept(self):
+        leaves = ("import pathlib, tempfile, unittest\nclass E(unittest.TestCase):\n    def test_f(self):\n"
+                  "        made = tempfile.mkdtemp()\n        pathlib.Path(__file__).with_suffix('.made').write_text(made)\n")
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as tests:
+            (Path(tmp) / "de-otro").mkdir()
+            (Path(tests) / "test_deja.py").write_text(leaves)
+            with mock.patch.dict(os.environ, TMPDIR=tmp), contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(correr_tests.main([tests]), 0)
+            made = Path((Path(tests) / "test_deja.made").read_text())
+            self.assertEqual(made.parent.parent, Path(tmp))
+            self.assertEqual([path.name for path in Path(tmp).iterdir()], ["de-otro"])
+
+
+class Interpreter(unittest.TestCase):
+    def test_this_python_first_then_the_one_of_the_environment(self):
+        other = str(Path("/casa") / correr_tests.VENV / "bin/python")
+        for have, expected in (((sys.executable, other), (sys.executable, True)), ((other,), (other, True)), ((), (sys.executable, False))):
+            with self.subTest(have), mock.patch.object(correr_tests, "measures_audio", lambda python: python in have):
+                self.assertEqual(correr_tests.interpreter("/casa"), expected)
+
+    def test_an_environment_that_is_not_there_does_not_count(self):
+        self.assertFalse(correr_tests.measures_audio("/no/existe/python"))
+
+    def test_the_tests_run_with_the_one_chosen_and_without_numpy_it_is_said(self):
+        for complete in (True, False):
+            with self.subTest(complete), tempfile.TemporaryDirectory() as tests:
+                (Path(tests) / f"test_con_{complete}.py".lower()).write_text(GOOD)
+                chosen, out = Path(tests) / "elegido", io.StringIO()
+                chosen.write_text(f'#!/bin/sh\ntouch "$0.usado"\nexec "{sys.executable}" "$@"\n')
+                chosen.chmod(0o755)
+                with mock.patch.object(correr_tests, "interpreter", return_value=(str(chosen), complete)), contextlib.redirect_stdout(out):
+                    self.assertEqual(correr_tests.main([tests]), 0)
+                self.assertTrue(chosen.with_name("elegido.usado").exists())
+                self.assertEqual("sin numpy y scipy" in out.getvalue(), not complete)
 
 
 if __name__ == "__main__":

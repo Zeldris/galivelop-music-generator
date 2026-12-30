@@ -1,0 +1,100 @@
+{
+  "esquema": "gvmg.encargo/1",
+  "id": "P-nza5wd",
+  "piezas": {
+    "intro-faro": {
+      "familia": "marca",
+      "uso": "solo",
+      "segundos": 22.458,
+      "margen_s": 0.001,
+      "final": "cola",
+      "volumen": {
+        "lufs": null,
+        "pico_dbtp": -1
+      },
+      "marcas": {
+        "G": {
+          "s": 7.81,
+          "margen_s": 0.042,
+          "pide": "ataque"
+        },
+        "A": {
+          "s": 8.37,
+          "margen_s": 0.042,
+          "pide": "ataque"
+        },
+        "L-1": {
+          "s": 8.93,
+          "margen_s": 0.042,
+          "pide": "ataque"
+        },
+        "I": {
+          "s": 9.68,
+          "margen_s": 0.042,
+          "pide": "ataque"
+        },
+        "V": {
+          "s": 10.03,
+          "margen_s": 0.042,
+          "pide": "ataque"
+        },
+        "E": {
+          "s": 10.57,
+          "margen_s": 0.042,
+          "pide": "ataque"
+        },
+        "L-2": {
+          "s": 11.11,
+          "margen_s": 0.042,
+          "pide": "ataque"
+        },
+        "O": {
+          "s": 11.63,
+          "margen_s": 0.042,
+          "pide": "ataque"
+        },
+        "P": {
+          "s": 12.13,
+          "margen_s": 0.042,
+          "pide": "ataque"
+        }
+      },
+      "silencios": [],
+      "aceptado": {}
+    },
+    "musica": {
+      "familia": "orquestal",
+      "uso": "solo",
+      "segundos": 22.458,
+      "margen_s": 0.001,
+      "final": "cola",
+      "volumen": {
+        "lufs": null,
+        "pico_dbtp": -1
+      },
+      "marcas": {},
+      "silencios": [
+        {
+          "desde_s": 6.7,
+          "hasta_s": 7.8,
+          "tipo": "cola"
+        }
+      ],
+      "aceptado": {}
+    },
+    "agua": {
+      "familia": "efectos",
+      "uso": "solo",
+      "segundos": 22.458,
+      "margen_s": 0.001,
+      "final": "cola",
+      "volumen": {
+        "lufs": null,
+        "pico_dbtp": -1
+      },
+      "marcas": {},
+      "silencios": [],
+      "aceptado": {}
+    }
+  }
+}
