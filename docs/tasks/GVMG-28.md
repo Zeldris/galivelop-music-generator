@@ -40,6 +40,7 @@ Los valores comunes de los umbrales que una familia puede cambiar (GVMG-10) vive
 | Imagen | El vídeo entregado no lleva los fotogramas del borrador, a su hora y del derecho, o alguno no se descodifica; dice el primero distinto. Recodificado vale si no se nota; cambiar solo la etiqueta del rango, sin convertir los píxeles, no |
 | Huellas | El audio no es el de `--huella-audio`, o las marcas vigentes no son las de `huella_marcas` |
 | Borrador vigente | El borrador de ahora no es el de `--huella-borrador`, con el que se hizo la pieza |
+| Demasiado aguda (GVMG-13) | **No falla, avisa:** más de 0,47 de la potencia por encima de 600 Hz, solo en `marca`, `clasica`, `tambores`, `camara`, `orquestal`, `comedia` y `terror` (lo medido, en `docs/tasks/GVMG-13.md`) |
 
 Lo medido en las siete piezas aprobadas (2026-12-26), de donde salen los umbrales:
 

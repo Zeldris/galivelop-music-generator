@@ -43,8 +43,8 @@ Parte de la potencia que hay por encima de 600 Hz, medida el 2026-12-30 en todo 
 
 ## Hecho cuando
 
-1. [ ] Un rechazo sin causas, con una causa a medias o con una comprobación que no existe no se apunta, y el mensaje dice por qué.
-2. [ ] El Registro actual se lee igual, y un test falla si se le añade a mano un rechazo sin causas.
+1. [x] Un rechazo sin causas, con una causa a medias o con una comprobación que no existe no se apunta, y el mensaje dice por qué.
+2. [x] El Registro actual se lee igual, y un test falla si se le añade a mano un rechazo sin causas.
 3. [ ] Con los audios reales, A-1, A-2 y A-3 dan el aviso y ninguna pieza entregada lo da.
-4. [ ] `docs/ddd.md` y la tabla de `docs/tasks/GVMG-28.md` lo cuentan.
+4. [x] `docs/ddd.md` y la tabla de `docs/tasks/GVMG-28.md` lo cuentan.
 5. [ ] Revisado y con el check en verde.

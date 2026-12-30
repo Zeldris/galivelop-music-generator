@@ -4,6 +4,7 @@
   python3 direccion.py puerta <archivo del encargo> --id <id> --segundos <n> [--tipo muestra]
   python3 direccion.py escucha --encargo <id> (--muestra <id> | --pieza <nombre>) --veredicto <v>
                                (--palabras "…" | --resumen "…") --ambito "…" [--fuente "…"]
+                               [--causa-medida "<qué falló>" <módulo.función>]… [--causa-sin-medir "<qué falló>" "<por qué no se mide>"]…
   python3 direccion.py elegir <hoja.direccion.json> --muestra <id> --palabras "…" --ambito "…"
   python3 direccion.py consultar [--encargo <id>] [--veredicto <v>] [--texto <t>]
   python3 direccion.py avisos <ficha.json> --plan <plan.json>
@@ -11,9 +12,11 @@
 Se obliga el proceso, no el gusto: aquí no se mira ni se lista ningún género, instrumento, tempo, armonía ni medio. La elección es de la
 persona: solo se apunta con argumentos explícitos y sus palabras. La hoja va junto al archivo del encargo, `<id>.direccion.json`. El registro
 es uno solo, `docs/records/escuchas.jsonl` de este repo, esté donde esté el encargo. En él, `palabras` es una cita literal de la persona; lo
-que no lo sea va en `resumen`.
+que no lo sea va en `resumen`. Una `rechazada` nueva lleva al menos una causa (GVMG-13): la comprobación que la cubre, una función de
+primer nivel de `prototipo/<módulo>.py`, o por qué no se puede medir.
 """
 import argparse
+import ast
 import datetime
 import hashlib
 import json
@@ -25,6 +28,8 @@ import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+# Donde viven las comprobaciones que cita una causa: junto a este archivo, se sustituya `ROOT` o no.
+CODE = Path(__file__).resolve().parent
 # Sin opción para cambiarlo: con otro registro no se verían los rechazos. Los tests lo sustituyen.
 LOG = ROOT / "docs/records/escuchas.jsonl"
 VERDICTS = ("elegida", "aprobada", "rechazada")
@@ -112,12 +117,64 @@ def entry_problems(entry):
         bad.append(f"`veredicto` no es uno de {', '.join(VERDICTS)}")
     if sum(text(entry.get(key)) for key in ("muestra", "pieza")) != 1:
         bad.append("lleva `muestra` o `pieza`, una de las dos")
+    if "causas" in entry:
+        bad += cause_problems(entry)
     return bad
+
+
+def cause_problems(entry):
+    """La forma de `causas`; que la comprobación citada exista solo se mira al apuntarla (`function_problem`)."""
+    if entry.get("veredicto") != "rechazada":
+        return ["`causas` solo va en una `rechazada`"]
+    causes = entry["causas"]
+    if not (isinstance(causes, list) and causes):
+        return ["`causas` es una lista con al menos una causa"]
+    bad = []
+    for number, cause in enumerate(causes, 1):
+        where = f"la causa {number}"
+        if not isinstance(cause, dict):
+            bad.append(f"{where} no es un objeto")
+            continue
+        unknown = sorted(set(cause) - {"que", "comprobacion", "sin_medir"})
+        if unknown:
+            bad.append(f"{where} lleva claves que no se conocen: {', '.join(unknown)}")
+        if not text(cause.get("que")):
+            bad.append(f"{where} no dice `que` falló")
+        given = [key for key in ("comprobacion", "sin_medir") if key in cause]
+        if len(given) != 1:
+            bad.append(f"{where} lleva `comprobacion` o `sin_medir`, una de las dos")
+        bad += [f"{where}: `{key}` está vacío" for key in given if not text(cause[key])]
+    return bad
+
+
+def function_problem(name):
+    """None si `<módulo>.<función>` es una función de primer nivel de `prototipo/<módulo>.py`; si no, por qué. No importa el módulo."""
+    parts = name.split(".")
+    if len(parts) != 2 or not all(part.isidentifier() for part in parts):
+        return f"«{name}» no es `<módulo>.<función>`"
+    module, function = parts
+    path = CODE / f"{module}.py"
+    if not path.is_file():
+        return f"«{name}»: no existe prototipo/{module}.py"
+    try:
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+    except (SyntaxError, ValueError):
+        return f"«{name}»: prototipo/{module}.py no se puede leer"
+    if not any(isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == function for node in tree.body):
+        return f"«{name}»: prototipo/{module}.py no tiene una función de primer nivel «{function}»"
+    return None
 
 
 def append_listening(path, entry):
     """Añade una línea; lo ya escrito no se toca."""
     bad = entry_problems(entry)
+    if not bad and entry["veredicto"] == "rechazada":
+        if "causas" not in entry:
+            bad = ["un rechazo lleva sus `causas`: `--causa-medida \"<qué falló>\" <módulo.función>` o "
+                   "`--causa-sin-medir \"<qué falló>\" \"<por qué no se mide>\"`"]
+        else:
+            said = (function_problem(cause["comprobacion"]) for cause in entry["causas"] if "comprobacion" in cause)
+            bad = [problem for problem in said if problem]
     if bad:
         raise ValueError("; ".join(bad))
     path = Path(path)
@@ -396,6 +453,10 @@ def main(argv):
     heard.add_argument("--palabras", help="cita literal de la persona")
     heard.add_argument("--resumen", help="lo que dijo, si no es literal")
     heard.add_argument("--fuente", help="de dónde sale")
+    heard.add_argument("--causa-medida", nargs=2, action="append", default=[], metavar=("QUE", "MODULO.FUNCION"),
+                       help="por qué se rechaza y qué comprobación lo cubre")
+    heard.add_argument("--causa-sin-medir", nargs=2, action="append", default=[], metavar=("QUE", "PORQUE"),
+                       help="por qué se rechaza y por qué no se puede medir")
     choose.add_argument("--palabras", required=True, help="cita literal de la persona")
     for command in (heard, choose):
         command.add_argument("--ambito", required=True)
@@ -417,6 +478,9 @@ def main(argv):
         elif args.command == "escucha":
             entry = {"fecha": args.fecha, "encargo": args.encargo, "muestra": args.muestra, "pieza": args.pieza,
                      "veredicto": args.veredicto, "palabras": args.palabras, "resumen": args.resumen, "ambito": args.ambito, "fuente": args.fuente}
+            causes = [{"que": what, key: value} for key, given in (("comprobacion", args.causa_medida), ("sin_medir", args.causa_sin_medir))
+                      for what, value in given]
+            entry["causas"] = causes or None
             if args.muestra is not None:
                 check_sample_id(args.encargo, args.muestra)
             append_listening(LOG, {key: value for key, value in entry.items() if value is not None})
@@ -426,7 +490,9 @@ def main(argv):
             for e in read_log(LOG):
                 line = "\n    ".join([f"{e['fecha']}  {e['encargo']}  {e.get('muestra') or e.get('pieza')}  {e['veredicto']}",
                                       *(f"{label}: {e[key]}" for label, key in (("palabras", "palabras"), ("resumen", "resumen"),
-                                                                                ("caso", "ambito"), ("fuente", "fuente")) if key in e)])
+                                                                                ("caso", "ambito"), ("fuente", "fuente")) if key in e),
+                                      *(f"causa: {c['que']} ({'comprobación: ' + c['comprobacion'] if 'comprobacion' in c else 'sin medir: ' + c['sin_medir']})"
+                                        for c in e.get("causas", []))])
                 if ((not args.encargo or e["encargo"] == args.encargo) and (not args.veredicto or e["veredicto"] == args.veredicto)
                         and (not args.texto or same(args.texto) in same(line))):
                     print(line)

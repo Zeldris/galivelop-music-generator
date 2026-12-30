@@ -1,4 +1,7 @@
-"""Pruebas de los huecos, los silencios, las marcas y el final del comprobador; aparte de `test_comprobador.py` para que corran a la vez."""
+"""Pruebas de los huecos, los silencios, las marcas, el final y el aviso de aguda del comprobador; aparte de `test_comprobador.py` para que corran a la vez."""
+import contextlib
+import io
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -6,6 +9,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import comprobador  # noqa: E402
+import encargo  # noqa: E402
 import test_comprobador as base  # noqa: E402
 from test_comprobador import HEALTHY, PIECE, RATE, bare, mark, piece, samples, setUpModule, tearDownModule, tone, write  # noqa: E402, F401
 
@@ -231,6 +235,57 @@ class Marks(base.Audio):
 
     def test_stays_the_same_needs_something_to_compare_with(self):
         self.assertFails(self.healthy(), piece(marcas={"igual": mark(1, "sigue")}), "marcas.igual", "con que comparar", "en 1 s")
+
+
+class Sharp(base.Audio):
+    """El aviso de demasiado aguda: un tono de 200 Hz y otro de 1700, cuya amplitud pone la parte por encima de 600 Hz."""
+
+    def tones(self, high):
+        return self.wav(f"agudos_{high}", [tone(0, 2, 200, 0.1), tone(0, 2, 1700, high)], 2)
+
+    def run_main(self, high, family="camara", **changes):
+        data = {"esquema": encargo.SCHEMA, "id": "P-prueba3", "piezas": {"una": bare(segundos=2, familia=family, **changes)}}
+        path = Path(base.FOLDER.name) / "P-prueba3.encargo.json"
+        path.write_text(json.dumps(data), encoding="utf-8")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = comprobador.main([str(path), "una", str(self.tones(high))])
+        return code, out.getvalue()
+
+    def measured(self, high, family="camara"):
+        return self.assertPasses(self.tones(high), bare(segundos=2, familia=family)).get("agudos")
+
+    def test_the_limit(self):
+        below, above = self.measured(0.089), self.measured(0.091)
+        self.assertTrue(0.46 < below <= 0.47 < above < 0.48, (below, above))
+        code, said = self.run_main(0.089)
+        self.assertEqual(code, 0, said)
+        self.assertNotIn("aguda", said)
+        code, said = self.run_main(0.091)
+        self.assertEqual(code, 0, said)
+        self.assertTrue(said.startswith("vale"), said)
+        self.assertIn(f"aviso: aguda: {above:g} de la potencia está por encima de 600 Hz y el tope es 0.47", said)
+        self.assertIn("docs/tasks/GVMG-13.md", said)
+
+    def test_it_is_said_with_a_failure_too(self):
+        code, said = self.run_main(0.12, marcas={"golpe": mark(1, "ataque")})
+        self.assertEqual(code, 1, said)
+        self.assertTrue(said.startswith("FALLA"), said)
+        self.assertIn("aviso: aguda:", said)
+
+    def test_only_families_with_approved_music(self):
+        for family in comprobador.SHARP_FAMILIES:
+            self.assertGreater(self.measured(0.12, family), comprobador.SHARP_SHARE, family)
+        self.assertIsNone(self.measured(0.12, "ambientes"))
+        code, said = self.run_main(0.12, "ambientes")
+        self.assertEqual(code, 0, said)
+        self.assertNotIn("aguda", said)
+
+    def test_a_mute_piece_has_nothing_to_measure(self):
+        self.assertIsNone(comprobador.high_share(comprobador.Levels([[0.0] * (len(comprobador.BANDS) + 2)] * 100, -70)))
+        found, measures = comprobador.audio_problems(write("mudo.wav", [0] * (2 * RATE)), bare(segundos=2, familia="camara"))
+        self.assertIn("todas las muestras son 0", found[0])
+        self.assertNotIn("agudos", measures)
 
 
 class Ending(base.Audio):
