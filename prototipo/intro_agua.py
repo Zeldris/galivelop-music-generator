@@ -34,18 +34,20 @@ CALM = (0.5, 3.0)                    # el mar en calma con el que se comparan la
 CALM_DB = -38.0                      # su RMS en dBFS
 MARK_S = 0.020                       # lo que puede apartarse de su marca el máximo de una rotura
 SEEK_S = 0.15                        # dónde se busca ese máximo alrededor de la marca
+RISE_DB = 6.0                        # lo que tiene que subir sobre lo de justo antes: un máximo hay siempre, aunque no rompa nada
+WHAT = "agua de la intro del faro (P-nza5wd)"     # lo que dice `medidas.json`: así se reconoce una carpeta de esta orden
 OVER_SEA_DB = (10.0, 14.0)
 BIG = ("G", "I")
 
 # La tabla de la ficha: (letra, marca en s, sitio en pantalla de 0 a 1, dB sobre el mar en calma, toma de la rotura (fuente, desde, hasta), lo que dura la cascada).
 LETTERS = (
-    ("G", 7.81, 0.43, 13.6, ("roca-al-agua", 10.65, 12.15), 1.5),
-    ("A", 8.37, 0.49, 11.5, ("roca-salpica", 0.0, 1.5), 1.2),
+    ("G", 7.81, 0.43, 13.0, ("roca-al-agua", 10.65, 12.15), 1.5),
+    ("A", 8.37, 0.49, 11.4, ("roca-salpica", 0.0, 1.5), 1.2),
     ("L", 8.93, 0.53, 11.0, ("roca-al-agua", 0.0, 1.5), 1.3),
-    ("I", 9.68, 0.56, 13.8, ("roca-al-agua", 7.75, 9.25), 1.5),
+    ("I", 9.68, 0.56, 12.5, ("roca-al-agua", 7.75, 9.25), 1.5),
     ("V", 10.03, 0.59, 11.8, ("chapuzon", 0.0, 1.5), 1.0),
     ("E", 10.57, 0.65, 11.2, ("roca-al-agua", 2.55, 4.05), 1.1),
-    ("L", 11.11, 0.67, 10.6, ("piedra-al-agua", 0.0, 1.2), 1.2),
+    ("L", 11.11, 0.67, 11.1, ("piedra-al-agua", 0.0, 1.2), 1.2),
     ("O", 11.63, 0.72, 12.0, ("roca-al-agua", 4.95, 6.45), 1.4),
     ("P", 12.13, 0.75, 11.4, ("zambullida", 0.2, 1.7), 1.5),
 )
@@ -55,7 +57,7 @@ FALL = ("cascada-agua", 5.0, 7.0, 1.6)
 DRIPS = ("goteo-piedra", 17.0, 4.0, 1.3)
 BUBBLES_LEAD_S = 0.45                # el burbujeo crece desde aquí antes de la marca
 # Tramos largos: (fuente, desde, hasta).
-LONG = {"mar": ("olas", 129.0, 152.0), "casco": ("casco-agua", 0.6, 4.6), "ola-grave": ("ola-bajo-agua", 8.0, 16.0),
+LONG = {"mar": ("olas", 103.0, 126.0), "casco": ("casco-agua", 0.6, 4.6), "ola-grave": ("ola-bajo-agua", 8.0, 16.0),
         "cresta": ("ola-rompe", 23.3, 28.3), "espuma": ("espuma-ola", 10.0, 16.0)}
 # Las curvas: (segundo, dB). Entre puntos, en línea recta en dB; −90 es silencio.
 SEA = ((0, 0), (3.3, 0), (3.65, -20), (4.0, -20), (4.6, -9), (6.0, 0), (15.0, 0), (18.0, 1), (20.0, -4), (20.6, -10), (SECONDS, -30))
@@ -112,6 +114,15 @@ def peak_at(x, around=None, seek=SEEK_S):
     return (first + int(np.argmax(power[first:last]))) / RATE
 
 
+def rise(x, second):
+    """Los dB que sube la envolvente de 20 ms en `second` sobre lo más bajo de los 200 ms anteriores (hasta 40 ms antes)."""
+    import numpy as np
+    power = envelope(x, 0.02)
+    top = round(second * RATE)
+    before = power[max(top - round(0.2 * RATE), 0):max(top - round(0.04 * RATE), 1)]
+    return float(20 * np.log10((power[top] + 1e-12) / (before.min() + 1e-12)))
+
+
 def placed(x, at, size=None):
     """`x` sobre silencio, con su muestra 0 en el segundo `at`; lo que se sale se corta."""
     import numpy as np
@@ -145,14 +156,14 @@ def scaled(x, db, window_s=0.05):
     return x * (10 ** (db / 20) / top)
 
 
-def splash(x):
+def splash(x, weight_db=-2.0):
     """(rotura, segundo de su máximo): el agua que salpica y, a media velocidad, su peso; sube en 120 ms y cae tras el máximo."""
     import numpy as np
     bright, heavy = gorhorn.filtered(x, 110, 9000), gorhorn.filtered(slowed(x), 75, 260)
     top, low = peak_at(bright), peak_at(heavy)
     heavy = heavy[max(round((low - top) * RATE), 0):]
     heavy = placed(heavy, max(top - low, 0.0), len(bright))
-    body = bright + scaled(heavy, 20 * np.log10(level(bright)) - 2.0)
+    body = bright + scaled(heavy, 20 * np.log10(level(bright)) + weight_db)
     top = peak_at(body)
     t = np.arange(len(body)) / RATE - top
     gain = np.where(t < -0.12, -90.0, np.where(t < 0, t / 0.12 * 24, np.interp(t, (0, 0.03, 0.3, 0.6, 1.0), (0, 0, -15, -30, -90))))
@@ -162,8 +173,8 @@ def splash(x):
 def letter(i, clips, target_db):
     """La pista entera de una letra, con su rotura de `target_db` dBFS en la marca."""
     import numpy as np
-    _, mark, where, _, _, fall_s = LETTERS[i]
-    break_, top = splash(clips[f"rotura-{i}"])
+    name, mark, where, _, _, fall_s = LETTERS[i]
+    break_, top = splash(clips[f"rotura-{i}"], 1.0 if name in BIG else -2.0)
     out = placed(scaled(break_, target_db), mark - top)
     # El burbujeo: crece hasta justo antes de la marca y lo tapa la rotura.
     bubbling = gorhorn.filtered(slowed(clips[f"burbujeo-{i}"]), 70, 600)[:round((BUBBLES_LEAD_S + 0.15) * RATE)]
@@ -213,9 +224,10 @@ def stems(clips):
     """{pista: señal} de las cuatro, desde los recortes."""
     import numpy as np
     water = sea(clips)
+    quiet = 20 * np.log10(calm_level(water))          # las letras se ponen sobre el mar que ha salido, medido como en `measures`
     letters = np.zeros((SIZE, 2))
     for i, (_, _, _, over, _, _) in enumerate(LETTERS):
-        letters += letter(i, clips, CALM_DB + over)
+        letters += letter(i, clips, quiet + over)
     letters = gorhorn.faded(letters, 0.01, 0.5)
     ola = wave_(clips)
     return {"mar": water, "letras": letters, "ola": ola, "agua": water + letters + ola}
@@ -245,21 +257,27 @@ def tones(x, over_db=14.0, frames=4):
     return found
 
 
+def calm_level(water):
+    """El RMS de 50 ms habitual (la mediana) del mar en calma."""
+    import numpy as np
+    return float(np.median(envelope(water[round(CALM[0] * RATE):round(CALM[1] * RATE)], 0.05)))
+
+
 def measures(made):
     """Lo que se mide de las pistas: cada rotura en la suma de las letras, cuánto sobresale del mar en calma, las bandas, la mono y los tonos."""
     import numpy as np
-    calm = made["mar"][round(CALM[0] * RATE):round(CALM[1] * RATE)]
-    quiet = float(np.median(envelope(calm, 0.05)))
+    quiet = calm_level(made["mar"])
     breaks = []
     for i, (name, mark, where, *_) in enumerate(LETTERS):
         found = peak_at(made["letras"], mark)
         around = slice(round((mark - SEEK_S) * RATE), round((mark + SEEK_S) * RATE))
         over = float(20 * np.log10(envelope(made["agua"], 0.05)[around].max() / quiet))
         part = made["letras"][round((mark - 0.05) * RATE):round((mark + 0.3) * RATE)]
-        breaks.append({"letra": name, "marca": mark, "medido": round(found, 3), "desvio_ms": round((found - mark) * 1000, 1), "sobre_mar_db": round(over, 1),
+        breaks.append({"letra": name, "marca": mark, "medido": round(found, 3), "desvio_ms": round((found - mark) * 1000, 1),
+                       "subida_db": round(rise(made["letras"], found), 1), "sobre_mar_db": round(over, 1),
                        "sitio": where, "lados_db": round(float(10 * np.log10((part[:, 1] ** 2).sum() / (part[:, 0] ** 2).sum())), 1),
                        "grave_80_250_db": gorhorn.measure(part)["bandas"]["80-250"]})
-    return {"mar_en_calma_dbfs": round(float(20 * np.log10(quiet)), 1), "roturas": breaks,
+    return {"que": WHAT, "mar_en_calma_dbfs": round(float(20 * np.log10(quiet)), 1), "roturas": breaks,
             "pistas": {name: {**gorhorn.measure(x), "pico_dbfs": round(float(20 * np.log10(np.abs(x).max() + 1e-12)), 1), "tonos_sueltos": tones(x)}
                        for name, x in made.items()}}
 
@@ -270,6 +288,8 @@ def problems(report):
     for got in report["roturas"]:
         if abs(got["desvio_ms"]) > MARK_S * 1000:
             found.append(f"{got['letra']} ({got['marca']} s): la rotura cae a {got['desvio_ms']} ms de su marca")
+        if got["subida_db"] < RISE_DB:
+            found.append(f"{got['letra']} ({got['marca']} s): no hay rotura: solo sube {got['subida_db']} dB, menos de {RISE_DB}")
         if not OVER_SEA_DB[0] <= got["sobre_mar_db"] <= OVER_SEA_DB[1]:
             found.append(f"{got['letra']} ({got['marca']} s): {got['sobre_mar_db']} dB sobre el mar en calma, fuera de {OVER_SEA_DB}")
     for name, got in report["pistas"].items():
@@ -297,6 +317,18 @@ def outputs():
     return {"pistas", *(f"pistas/{n}" for n in (*(f"{s}.wav" for s in STEMS), "medidas.json", "fuentes.json", "licencia.txt"))}
 
 
+def own(out):
+    """Si lo que hay en `out` es de una vez anterior: cada cosa de su tipo (una carpeta y archivos, sin enlaces) y un `medidas.json` que lo diga."""
+    for path in out.rglob("*"):
+        folder = str(path.relative_to(out)) == "pistas"
+        if path.is_symlink() or not (path.is_dir() if folder else path.is_file()):
+            return False
+    try:
+        return json.loads((out / "pistas" / "medidas.json").read_text(encoding="utf-8")).get("que") == WHAT
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
 def check_folder(out, redo=False):
     sonido.check_outside_repo(out)
     out = Path(out).resolve()
@@ -310,6 +342,8 @@ def check_folder(out, redo=False):
     foreign = sorted(there - outputs())
     if foreign:
         raise SystemExit(f"en {out} hay cosas que no son de intro_agua.py ({', '.join(foreign)}): no se toca, elige otra en --salida")
+    if there - {"pistas"} and not own(out) or there == {"pistas"} and not (out / "pistas").is_dir():
+        raise SystemExit(f"{out} no es una carpeta de intro_agua.py (por el tipo de lo que hay o por su medidas.json): no se toca, elige otra en --salida")
     if there and not redo:
         raise SystemExit(f"en {out} ya hay pistas: para sustituirlas, --rehacer")
 

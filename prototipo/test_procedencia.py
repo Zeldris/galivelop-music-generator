@@ -18,6 +18,7 @@ import arreglos  # noqa: E402
 import efectos  # noqa: E402
 import encargo  # noqa: E402
 import gorhorn  # noqa: E402
+import intro_agua  # noqa: E402
 import marca  # noqa: E402
 import procedencia  # noqa: E402
 import sonido  # noqa: E402
@@ -529,7 +530,8 @@ class Repository(unittest.TestCase):
         recordings = self.of("grabacion")
         used = {part[0] for recipe in efectos.EFFECTS.values() for part in recipe["partes"]}
         gorhorn_used = {source for source, *_ in gorhorn.cuts().values()}
-        self.assertEqual(set(recordings), set(marca.SOURCES) | used | gorhorn_used)
+        water_used = set(intro_agua.sources_of("agua"))
+        self.assertEqual(set(recordings), set(marca.SOURCES) | used | gorhorn_used | water_used)
         for name in gorhorn_used:
             self.assertEqual(recordings[name]["licencia"], "CC0-1.0", name)
             self.assertIn(recordings[name]["archivo"].split("/")[0], ("ambiente", "efectos"), name)
