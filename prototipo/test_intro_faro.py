@@ -15,6 +15,7 @@ import intro_faro  # noqa: E402
 
 NUMPY = bool(importlib.util.find_spec("numpy") and importlib.util.find_spec("scipy"))
 FFMPEG = bool(shutil.which("ffmpeg") and shutil.which("ffprobe"))
+GIT = bool(shutil.which("git"))     # la puerta de «fuera del repo» lo usa; la imagen del taller no lo trae
 RATE, SIZE = intro_faro.RATE, intro_faro.SIZE
 
 
@@ -71,6 +72,7 @@ def inputs(folder, made=None):
 
 
 class Inputs(unittest.TestCase):
+    @unittest.skipUnless(GIT, "sin git")
     def test_a_stamp_that_does_not_match_stops_with_the_file_and_the_reason(self):
         with tempfile.TemporaryDirectory() as folder:
             agua, musica = inputs(folder)
@@ -92,6 +94,7 @@ class Inputs(unittest.TestCase):
             self.assertRegex(said, "no caen en las marcas")
 
 
+@unittest.skipUnless(GIT, "sin git")
 class Folder(unittest.TestCase):
     def test_only_an_own_folder_is_replaced_and_only_with_redo(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -125,7 +128,7 @@ class Signal(unittest.TestCase):
             self.assertLess(intro_faro.loudness(mix), intro_faro.LUFS - 1)
 
 
-@unittest.skipUnless(NUMPY and FFMPEG, "sin numpy, scipy y ffmpeg")
+@unittest.skipUnless(NUMPY and FFMPEG and GIT, "sin numpy, scipy, ffmpeg y git")
 class Made(unittest.TestCase):
     """`make` de punta a punta, con la señal que iría en la imagen corriendo aquí."""
 
