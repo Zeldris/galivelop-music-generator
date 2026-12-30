@@ -67,6 +67,7 @@ La validación determinista, que es la más importante. Todo lo demás se apoya 
 | GVMG-91 | `P-1qyg5z`: sonido de Gorhorn (base de tambores graves y ambiente de desierto repetibles, efectos sueltos y mezcla de 9 s sobre la muestra), sin fecha | hecho (2026-12-29) |
 | GVMG-92 | `P-nza5wd`: música y sonido de la intro de cine del faro (22,46 s, nueve letras de piedra que salen del agua), sin fecha, después de GVMG-8 | hecho (2026-12-30) |
 | GVMG-93 | `P-8c2gm9`: música de las caídas (desde `traviesa-1`), final resuelto y efectos de «la cola de la fragua», **antes del 18 de enero de 2027**, después de GVMG-83 y Tarkor; los tiempos exactos los da vídeo por el hilo | pendiente |
+| GVMG-94 | `P-hfva98`: apertura nueva de Tarkor (tormenta de arena que afloja, eco del grito y música por debajo), sin fecha; espera la voz y la animación (registro: `docs/tasks/P-hfva98.md`) | pendiente |
 
 ## `0.3.0` «Taller»
 

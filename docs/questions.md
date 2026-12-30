@@ -851,7 +851,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-95
 - Refs: P-hfva98
-- Status: open
+- Status: answered
 - Asked: 2026-12-30
 - Question: ¿Se acepta P-hfva98 (video-generator, apertura nueva de Tarkor: tormenta de arena que afloja en «los Maktor», eco del grito del niño y música por debajo)? a) aceptar; b) rechazar
 - Recommendation: a, aceptar: es la continuación de Tarkor y hay medios (viento de Gorhorn, tambores); se empieza cuando estén la voz y la animación
+- Answer: a
+- Answered: 2026-12-30
