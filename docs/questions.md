@@ -848,3 +848,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí: el vídeo ya está aprobado y es corto (22 s). Música y golpes de agua por letra con sonido grabado de licencia libre, sin GPU; va después de Tarkor
 - Answer: sí
 - Answered: 2026-12-29
+
+## Q-95
+- Refs: P-hfva98
+- Status: open
+- Asked: 2026-12-30
+- Question: ¿Se acepta P-hfva98 (video-generator, apertura nueva de Tarkor: tormenta de arena que afloja en «los Maktor», eco del grito del niño y música por debajo)? a) aceptar; b) rechazar
+- Recommendation: a, aceptar: es la continuación de Tarkor y hay medios (viento de Gorhorn, tambores); se empieza cuando estén la voz y la animación
