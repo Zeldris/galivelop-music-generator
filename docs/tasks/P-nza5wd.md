@@ -7,8 +7,11 @@ toca: 1920×1080, 24 fps, 539 fotogramas, 22,458 s (`intro-v1.mp4`, en la SD). L
 
 1. [x] Agua: grabaciones CC0 o de dominio público en `fuentes.json` y las capas de efectos (`prototipo/intro_agua.py`).
 2. [x] Música: dos candidatas (`prototipo/intro_musica.py`).
-3. [ ] Mezcla de las dos sobre el vídeo (`prototipo/intro_faro.py`) y Escucha: dos vídeos como mucho, una sola pregunta.
-4. [ ] Encargo, sello y `gvsd deliver`. La entrega dice que va sin gaviotas y por qué.
+3. [x] Mezcla de las dos sobre el vídeo y Escucha (2026-12-30). La persona, literal: «piano»: `2-piano`, sin pedir cambios. No ha dicho si en cascos o en la tele.
+4. [ ] `prototipo/intro_faro.py`, que hace la mezcla: fusionar con los arreglos de su revisión (las comprobaciones, no el sonido).
+5. [ ] Encargo y entrega en `encargos/`, tres piezas selladas (`vale`): la mezcla y sus dos partes. Falta `gvsd deliver`; dice que va sin gaviotas y por qué.
+   Las marcas se piden a la mezcla con un fotograma de margen (0,042 s a 24 fps): con 0,03 s fallaban la I y la segunda L, que rompen 0,04 s antes.
+   A `musica` se le declara en silencio 6,7-7,8 s, el hueco buscado antes de la G.
 
 ## Lo que ya dijo la persona de la prueba del Origen
 
