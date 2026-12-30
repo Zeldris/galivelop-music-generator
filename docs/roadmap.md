@@ -56,7 +56,6 @@ La validación determinista, que es la más importante. Todo lo demás se apoya 
 | GVMG-13 | Veredicto de la Escucha con su porqué; si el rechazo se puede medir, se convierte en una comprobación nueva | hecho (2026-12-30) |
 | GVMG-7 | Licencia de los modelos ya montados, comprobada en su fuente y escrita en la Ficha | hecho (2026-12-30) |
 | GVMG-82 | Barrido de `prototipo/sonido.py`: `hacer` borra `muestreado/trabajo/` entera, `--referencias` y el MP3 que rompe al final, `MAX_S` repetido, el arpa que alterna 5 dB y una prueba de humo con sfizz y ffmpeg reales (retro de la 0.1.0) | hecho (2026-12-30) |
-| GVMG-83 | `P-nqezbg`: dos bocetos distintos de unos 40 s para el nuevo vídeo de Tarkor, **para el 2 de enero de 2027** (registro: `docs/tasks/P-nqezbg.md`) | pendiente |
 | GVMG-84 | `P-rcq2hn`: música de 25 s sin voz para el vídeo del taller, sin fecha (registro: `docs/tasks/P-rcq2hn.md`) | hecho (2026-12-25) |
 | GVMG-85 | `P-b9n7r3`: dos bases cortas para clips, la A **antes del 7 de enero** y la B **para el 18** (registro: `docs/tasks/P-b9n7r3.md`) | hecho (2026-12-26) |
 | GVMG-86 | `P-bmtc0n`: tres músicas de 8 s sin voz (traviesa, inquietante y triste) para «Solo cambia la música», **antes del 18 de enero de 2027** y después de Tarkor (GVMG-83) | hecho (2026-12-28) |
@@ -66,8 +65,6 @@ La validación determinista, que es la más importante. Todo lo demás se apoya 
 | GVMG-90 | `P-tdb30k`: el sonido de la entrada del faro en 3D pasa de 3,2 a 5 s, con las mismas fuentes, **para el 29 de diciembre de 2026** (registro: `docs/tasks/P-tdb30k.md`) | hecho (2026-12-28) |
 | GVMG-91 | `P-1qyg5z`: sonido de Gorhorn (base de tambores graves y ambiente de desierto repetibles, efectos sueltos y mezcla de 9 s sobre la muestra), sin fecha | hecho (2026-12-29) |
 | GVMG-92 | `P-nza5wd`: música y sonido de la intro de cine del faro (22,46 s, nueve letras de piedra que salen del agua), sin fecha, después de GVMG-8 | hecho (2026-12-30) |
-| GVMG-93 | `P-8c2gm9`: música de las caídas (desde `traviesa-1`), final resuelto y efectos de «la cola de la fragua», **antes del 18 de enero de 2027**, después de GVMG-83 y Tarkor; los tiempos exactos los da vídeo por el hilo | pendiente |
-| GVMG-94 | `P-hfva98`: apertura nueva de Tarkor (tormenta de arena que afloja, eco del grito y música por debajo), sin fecha; espera la voz y la animación (registro: `docs/tasks/P-hfva98.md`) | pendiente |
 
 ## `0.3.0` «Taller»
 
@@ -90,6 +87,9 @@ La orden `gvmg` y las otras dos validaciones.
 | GVMG-38 | Carpetas configurables, SD comprobada antes de escribir y aviso al pasar de 20 GB en el disco interno | pendiente |
 | GVMG-95 | Cara pública en inglés y luego en español, como `gvig` (D-25): `README.md` y `README.es.md` (hoy no hay ninguno), descripción y temas del repo en GitHub, y `languages.public` de `.claude/gw.json` | pendiente |
 | GVMG-96 | `gvmg` pensada para cualquiera desde el diseño (D-25, antes de GVMG-21): separar la aplicación de nuestros encargos, que funcione sin `gvsd` ni rutas de esta máquina, y textos en inglés y español | pendiente |
+| GVMG-83 | `P-nqezbg`: dos bocetos distintos de unos 40 s para el nuevo vídeo de Tarkor, **para el 2 de enero de 2027** (registro: `docs/tasks/P-nqezbg.md`) | pendiente |
+| GVMG-93 | `P-8c2gm9`: música de las caídas (desde `traviesa-1`), final resuelto y efectos de «la cola de la fragua», **antes del 18 de enero de 2027**, después de GVMG-83 y Tarkor; los tiempos exactos los da vídeo por el hilo | pendiente |
+| GVMG-94 | `P-hfva98`: apertura nueva de Tarkor (tormenta de arena que afloja, eco del grito y música por debajo), sin fecha; espera la voz y la animación (registro: `docs/tasks/P-hfva98.md`) | pendiente |
 
 ## `0.4.0` «Primeras familias»
 
