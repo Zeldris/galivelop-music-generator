@@ -474,14 +474,15 @@ class Files(unittest.TestCase):
         code, text = self.check()
         self.assertEqual(code, 0, text)
 
-    def test_no_order_or_delivery_of_main_is_missing(self):
-        """La lista es la de `main`: borrar uno ya publicado falla, y añadir uno no obliga a tocar esta prueba."""
-        listed = subprocess.run(["git", "-C", str(encargo.FOLDER), "ls-tree", "--name-only", "origin/main", "./"], capture_output=True, text=True)
-        if listed.returncode:
-            self.skipTest(f"no se puede leer origin/main: {listed.stderr.strip()}")
-        published = {name for name in listed.stdout.split() if name.endswith((".encargo.json", ".entrega.json"))}
-        self.assertTrue(published)
-        self.assertEqual(published - {path.name for path in encargo.FOLDER.iterdir()}, set())
+    def test_no_order_or_delivery_ever_added_is_missing(self):
+        """La lista es la del historial de la rama: borrar uno falla, y añadir uno no obliga a tocar esta prueba."""
+        log = subprocess.run(["git", "-C", str(encargo.FOLDER), "log", "--no-renames", "--diff-filter=A", "--format=", "--name-only", "HEAD", "--", "."],
+                             capture_output=True, text=True)
+        if log.returncode:
+            self.skipTest(f"no se puede leer el historial: {log.stderr.strip()}")
+        added = {Path(name).name for name in log.stdout.splitlines() if name.endswith((".encargo.json", ".entrega.json"))}
+        self.assertTrue(added)
+        self.assertEqual(sorted(added - {path.name for path in encargo.FOLDER.iterdir()}), [], "falta un Encargo o una Entrega que estaba en el repo")
 
     def test_every_delivery_has_its_order(self):
         orders = {path.name.replace(".encargo.", ".entrega.") for path in encargo.orders()}

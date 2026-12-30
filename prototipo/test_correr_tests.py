@@ -55,11 +55,11 @@ class Runner(unittest.TestCase):
         # Lanzada con `&` desde un script, SIGINT llega ignorada y la suite de la prueba la heredaría.
         self.addCleanup(signal.signal, signal.SIGINT, signal.signal(signal.SIGINT, signal.default_int_handler))
         for sent, code in ((signal.SIGINT, -signal.SIGINT), (signal.SIGTERM, 143)):
-            with self.subTest(sent=sent.name), tempfile.TemporaryDirectory() as tmp:
+            with self.subTest(sent=sent.name), tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as left:
                 for name in ("test_a", "test_b"):
                     (Path(tmp) / f"{name}.py").write_text(WAITS)
                 suite = subprocess.Popen([sys.executable, correr_tests.__file__, tmp, "--a-la-vez", "1"],
-                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=dict(os.environ, TMPDIR=left))
                 self.addCleanup(suite.kill)
                 mark, limit = Path(tmp) / "test_a.pid", time.monotonic() + 30
                 while not (mark.exists() and mark.read_text()) and time.monotonic() < limit:
@@ -67,6 +67,7 @@ class Runner(unittest.TestCase):
                 child = int(mark.read_text())
                 suite.send_signal(sent)
                 self.assertEqual(suite.wait(20), code)
+                self.assertEqual(os.listdir(left), [], "ha dejado sus temporales")
                 self.assertFalse((Path(tmp) / "test_b.pid").exists(), "ha arrancado el que esperaba")
                 with self.assertRaises(ProcessLookupError):
                     os.kill(child, 0)
