@@ -1,10 +1,12 @@
 import copy
 import importlib.util
+import json
 import sys
 import tempfile
 import unittest
 import wave
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))     # para correrlo también desde la raíz
 import intro_musica as intro  # noqa: E402
@@ -101,14 +103,20 @@ class Music(unittest.TestCase):
         self.assertTrue(0 < max(moved) <= 0.0141, max(moved))
 
     def test_measures_out_of_the_request_are_refused(self):
-        good = {"muestras": intro.SIZE, "desvio_ms": {"G 7.81": 14, "A 8.37": -15}, "hueco_bajo_letras_db": 20.0}
+        good = {"muestras": intro.SIZE, "desvio_ms": {"G 7.81": 14, "A 8.37": -15}, "subida_db": {"G 7.81": intro.MIN_RISE_DB}, "hueco_bajo_letras_db": 20.0}
         intro.check_measured("x", good)
-        for change, why in (({"muestras": intro.SIZE - 1}, "muestras"), ({"desvio_ms": {"G 7.81": 16}}, "fuera de su marca"), ({"hueco_bajo_letras_db": 10.0}, "hueco")):
+        for change, why in (({"muestras": intro.SIZE - 1}, "muestras"), ({"desvio_ms": {"G 7.81": 16}}, "fuera de su marca"),
+                            ({"subida_db": {"G 7.81": intro.MIN_RISE_DB - 0.1}}, "sin un ataque claro"), ({"hueco_bajo_letras_db": 10.0}, "hueco")):
             with self.subTest(why), self.assertRaisesRegex(SystemExit, why):
                 intro.check_measured("x", {**good, **change})
 
 
 class Folder(unittest.TestCase):
+    def podman(self, render):
+        """Un `subprocess.run` que en vez de la imagen llama a `render(carpeta de trabajo)`; lo demás (git) corre de verdad."""
+        run = intro.subprocess.run
+        return lambda order, **more: render(Path(order[order.index("--trabajo") + 1])) if order[0] == "podman" else run(order, **more)
+
     def test_a_folder_with_other_things_is_never_replaced(self):
         with tempfile.TemporaryDirectory() as folder:
             out = Path(folder) / "musica"
@@ -120,9 +128,56 @@ class Folder(unittest.TestCase):
             intro.check_folder(out, redo=True)
             for strange in (out / "agua.wav", out / "pistas" / "agua.wav"):
                 strange.write_bytes(b"x")
-                with self.subTest(strange), self.assertRaisesRegex(SystemExit, "no son de intro_musica.py: agua.wav"):
+                with self.subTest(strange), self.assertRaisesRegex(SystemExit, "no son de intro_musica.py: (pistas/)?agua.wav"):
                     intro.check_folder(out, redo=True)
                 strange.unlink()
+
+    def test_the_right_names_with_other_contents_are_not_ours(self):
+        def folder_wav(out):
+            (out / f"{ORCHESTRA}.wav").mkdir()
+            (out / f"{ORCHESTRA}.wav" / "ajeno.txt").write_text("x")
+
+        def folder_stem(out):
+            (out / "pistas" / f"{PIANO}-arpa.wav").mkdir(parents=True)
+        cases = {"pistas": lambda out: (out / "pistas").write_text("x"), f"{ORCHESTRA}.wav": folder_wav, f"pistas/{PIANO}-arpa.wav": folder_stem}
+        for i, text in enumerate(('{"candidatas": {"otra": {}}}', '{"notas": 1}', "[1]", "no es json")):
+            cases[f"medidas.json#{i}"] = lambda out, text=text: (out / "medidas.json").write_text(text)
+        for name, put in cases.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as folder:
+                put(Path(folder))
+                with self.assertRaisesRegex(SystemExit, f"no son de intro_musica.py: {name.split('#')[0]}$"):
+                    intro.check_folder(folder, redo=True)
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "medidas.json").write_text(json.dumps({"candidatas": {ORCHESTRA: {}, PIANO: {}}}))
+            intro.check_folder(folder, redo=True)
+
+    def test_the_copy_of_a_swap_cut_short_stops_it_before_the_render(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder) / "musica"
+            old = Path(folder) / ".musica-vieja"
+            old.mkdir()
+            with mock.patch.object(intro, "problems", return_value=[]), mock.patch.object(intro.subprocess, "run", self.podman(lambda work: self.fail("ha renderizado"))), \
+                    self.assertRaisesRegex(SystemExit, "copia de un intento anterior en .*musica-vieja"):
+                intro.make(folder, out)
+            self.assertTrue(old.is_dir())
+
+    def test_what_arrives_during_the_render_is_not_deleted(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder) / "musica"
+            out.mkdir()
+            (out / f"{PIANO}.wav").write_bytes(b"x")
+
+            def render(work):
+                (work / "medidas.json").write_text(json.dumps({"dudosas": [], ORCHESTRA: {}, PIANO: {}}))
+                (out / "ajeno.wav").write_text("de otra persona")
+            with mock.patch.object(intro, "problems", return_value=[]), mock.patch.object(intro.subprocess, "run", self.podman(render)), \
+                    mock.patch.object(intro, "check_measured"), mock.patch.object(intro.sonido, "loudness", return_value={"lufs": intro.LUFS, "pico": -6.0}), \
+                    mock.patch.object(intro.gorhorn, "write24", lambda source, wav, gain: wav.write_bytes(b"x")), \
+                    mock.patch.object(intro, "frames_of", return_value=(intro.SIZE, intro.RATE, 2, 24)), \
+                    self.assertRaisesRegex(SystemExit, "no son de intro_musica.py: ajeno.wav"):
+                intro.make(folder, out, redo=True)
+            self.assertEqual((out / "ajeno.wav").read_text(), "de otra persona")
+            self.assertEqual((out / f"{PIANO}.wav").read_bytes(), b"x")
 
     def test_the_audio_never_goes_inside_the_repo(self):
         with self.assertRaisesRegex(SystemExit, "dentro del repo"):
@@ -170,19 +225,39 @@ class Signal(unittest.TestCase):
         self.assertLess(np.abs(mix[-1]).max(), 1e-6)
         self.assertLess(intro.level(mix, intro.SECONDS - 0.02, intro.SECONDS), intro.level(mix, 21, 21.4) - 40)
 
-    def test_the_attacks_are_measured_where_they_sound(self):
+    def struck(self, floor, without=(), late=()):
+        """Un golpe de ruido en cada marca, sobre `floor`: los de `without` no suenan y los de `late` llegan 30 ms tarde."""
         import numpy as np
         rng = np.random.default_rng(1)
         burst = rng.standard_normal((intro.RATE // 3, 2)) * np.exp(-np.arange(intro.RATE // 3) / intro.RATE * 12)[:, None] * 0.2
-        mix = self.tone(147, -50)
-        for i, at in enumerate((*intro.AT, *intro.M)):
-            begin = round((at + (0.03 if i == 3 else 0)) * intro.RATE)
-            mix[begin:begin + len(burst)] += burst
-        got = intro.measure(mix)
+        out = floor.copy()
+        for at in (*intro.AT, *intro.M):
+            if at not in without:
+                begin = round((at + (0.03 if at in late else 0)) * intro.RATE)
+                out[begin:begin + len(burst)] += burst
+        return out
+
+    def test_the_attacks_are_measured_where_they_sound(self):
+        mix = self.struck(self.tone(147, -50), late=(9.68,))
+        got = intro.measure(mix, mix.mean(1))
         self.assertEqual({k for k, ms in got["desvio_ms"].items() if abs(ms) > 15}, {"I 9.68"})
         self.assertAlmostEqual(got["desvio_ms"]["I 9.68"], 30, delta=3)
         with self.assertRaisesRegex(SystemExit, "fuera de su marca.*I 9.68"):
             intro.check_measured("x", got)
+
+    def test_a_missing_attack_is_refused_for_that_even_if_noise_or_other_voices_cover_it(self):
+        import numpy as np
+        for seed in range(12):
+            noise = np.random.default_rng(seed + 10).standard_normal((intro.SIZE, 2)) * 0.02
+            whole, lead = self.struck(noise), self.struck(noise, without=(9.68,))
+            with self.subTest(seed):
+                with self.assertRaisesRegex(SystemExit, "sin un ataque claro en su marca; [^{]*{'I 9.68': [0-9.]+}"):
+                    intro.check_measured("x", intro.measure(whole, lead.mean(1)))
+        self.assertGreater(min(intro.measure(whole, whole.mean(1))["subida_db"].values()), intro.MIN_RISE_DB)
+
+    def test_the_measures_show_the_whole_gap(self):
+        x = self.tone(220)
+        self.assertLess({"6.0-6.6", "6.6-7.7"}, set(intro.measure(x, x.mean(1))["tramos_db"]))
 
 
 if __name__ == "__main__":

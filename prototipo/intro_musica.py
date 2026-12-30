@@ -8,7 +8,7 @@ No es una entrega: elige la persona tras la Escucha, con el agua ya puesta (`int
 mezcla y sus pistas por grupo, que sumadas dan la mezcla. Sin limitador, percusión ni voces. `--salida` va fuera del repo.
 Dirección: `docs/tasks/P-nza5wd.md`.
 
-En disco no hay violines ni violas con arco, ni un chelo solo: la cuerda con arco es la sección de chelos (llega al fa5) y el contrabajo de VSCO 2 CE.
+En disco no hay violines ni violas con arco, ni un chelo solo (bancos de `sonido.BANKS`, mirado el 2026-12-29): la cuerda con arco es la sección de chelos (llega al fa5) y el contrabajo de VSCO 2 CE.
 """
 import argparse
 import contextlib
@@ -23,7 +23,6 @@ import wave
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))     # dentro de la imagen se corre con -I
-import arreglos  # noqa: E402
 import eco  # noqa: E402
 import faro_trailer as faro  # noqa: E402
 import gorhorn  # noqa: E402
@@ -31,6 +30,7 @@ import marca  # noqa: E402
 import procedencia  # noqa: E402
 import sonido  # noqa: E402
 import tribu  # noqa: E402
+import voz  # noqa: E402
 
 RATE = sonido.RATE
 FRAMES, FPS = 539, 24
@@ -38,6 +38,9 @@ SIZE = FRAMES * RATE // FPS                     # 1.078.000 muestras
 SECONDS = SIZE / RATE
 LUFS, PEAK = -20.0, -3.0                        # la mezcla con el agua sube luego a -18
 TOLERANCE = 0.015                               # lo que puede separarse un ataque medido de su marca
+# Un ataque se busca por encima de `ATTACK_HZ`: con todo el espectro, el batido de las notas del arpa que siguen sonando sube hasta 4,8 dB y pasa por ataque.
+# Medido quitando cada nota (2026-12-30): las que están suben 4,7 dB o más; donde falta la nota, 1,6 como mucho.
+ATTACK_HZ, MIN_RISE_DB = 3000, 3.0
 
 LETTERS = (("G", 7.81), ("A", 8.37), ("L", 8.93), ("I", 9.68), ("V", 10.03), ("E", 10.57), ("L", 11.11), ("O", 11.63), ("P", 12.13))
 # El GV empieza a teñirse en 14,17 y llega a su azul más vivo en 14,54 (color del disco, fotograma a fotograma, el 2026-12-29): en 14,25 ya se ve encenderse.
@@ -347,13 +350,18 @@ def assemble(dry, send, room, room_db):
     return {k: gorhorn.narrow_below(eco.faded(veiled(dry[k] + wet[k] * scale), FADE), 120) for k in dry}
 
 
-def measure(mix):
+def measure(mix, lead):
+    """Las medidas de la mezcla. Los ataques, en `lead`: la voz de `LETTER_VOICE` sola y en mono. En la mezcla, los de otras voces taparían que falta uno."""
     marks = {**{f"{k} {at}": at for k, at in LETTERS}, **{f"motivo {n} {at}": at for n, at in MOTIF}}
-    found = {k: round(arreglos.onset_near(mix, at, 0.06), 3) for k, at in marks.items()}
+    from scipy.signal import butter, sosfilt
+    lead = sosfilt(butter(4, ATTACK_HZ, "high", fs=RATE, output="sos"), lead)
+    heard = {k: voz.onset(lead, at, 0.06) for k, at in marks.items()}
+    found = {k: round(at, 3) for k, (at, _) in heard.items()}
     loud = level(mix, LETTERS[0][1], M[0])
     return {"muestras": len(mix), "ataques_s": found, "desvio_ms": {k: round((found[k] - at) * 1000) for k, at in marks.items()},
+            "subida_db": {k: round(db, 1) for k, (_, db) in heard.items()},
             "hueco_bajo_letras_db": round(loud - level(mix, *GAP_QUIET), 1),
-            "tramos_db": {f"{a}-{b}": round(level(mix, a, b), 1) for a, b in ((0, 3), (3.3, 4), (4.1, 6), GAP_QUIET, (7.8, 9.6), (9.6, 12.5), (12.7, 14.2), (14.2, 15),
+            "tramos_db": {f"{a}-{b}": round(level(mix, a, b), 1) for a, b in ((0, 3), (3.3, 4), (4.1, 6), (GAP[0], GAP_QUIET[0]), GAP_QUIET, (7.8, 9.6), (9.6, 12.5), (12.7, 14.2), (14.2, 15),
                                                                               (15.4, 17.5), (17.5, 19), (19, 20.5), (20.5, 21), (21, 22))},
             "ultimos_20_ms_db": round(level(mix, SECONDS - 0.02, SECONDS), 1), **gorhorn.measure(mix)}
 
@@ -361,6 +369,9 @@ def measure(mix):
 def check_measured(name, got):
     if got["muestras"] != SIZE:
         raise SystemExit(f"{name}: {got['muestras']} muestras y tienen que ser {SIZE}")
+    weak = {k: db for k, db in got["subida_db"].items() if db < MIN_RISE_DB}
+    if weak:
+        raise SystemExit(f"{name}: sin un ataque claro en su marca; la energía sube, en dB, {weak} y hacen falta {MIN_RISE_DB}")
     late = {k: ms for k, ms in got["desvio_ms"].items() if abs(ms) > TOLERANCE * 1000}
     if late:
         raise SystemExit(f"{name}: ataques fuera de su marca, en ms: {late}")
@@ -369,6 +380,7 @@ def check_measured(name, got):
 
 
 def render(base, work, name, facts, used, loose):
+    """({grupo: señal}, la voz de las letras sola, en mono y sin sala)."""
     import numpy as np
     music = CANDIDATES[name]
     dry, send = ({g: np.zeros((SIZE, 2)) for g in GROUPS[name]} for _ in range(2))
@@ -384,9 +396,11 @@ def render(base, work, name, facts, used, loose):
             x = sosfilt(butter(2, eco.cutoff(far), "low", fs=RATE, output="sos"), x, axis=0)
             send[part["grupo"]] += x * 10 ** (eco.SPLIT_DB * 2 * far / 20)
         dry[part["grupo"]] += x
+        if label == LETTER_VOICE[name]:
+            lead = x.mean(1)
         loose[label] = {f"{a}-{b}": round(level(x, a, b), 1) for a, b in ((0, 3), (3.3, 6), (7.8, 12.5), (12.7, 15), (15.4, 20.5), (20.9, 22))}
     tail, room_db = music["sala"]
-    return assemble(dry, send, hall(tail), room_db)
+    return assemble(dry, send, hall(tail), room_db), lead
 
 
 def inside(base, work, names):
@@ -396,13 +410,13 @@ def inside(base, work, names):
     with instruments():
         for name in names:
             used, loose = {}, {}
-            stems = render(base, work, name, facts, used, loose)
+            stems, lead = render(base, work, name, facts, used, loose)
             mix = sum(stems.values())
             scale = 0.5 / np.abs(mix).max()
             wavfile.write(work / f"{name}.f64.wav", RATE, mix * scale)
             for group, x in stems.items():
                 wavfile.write(work / f"{name}-{group}.f64.wav", RATE, x * scale)
-            report[name] = {**measure(mix * scale), "grupos_db": {g: round(level(x * scale, 0, SECONDS), 1) for g, x in stems.items()}, "voces_db": loose,
+            report[name] = {**measure(mix * scale, lead * scale), "grupos_db": {g: round(level(x * scale, 0, SECONDS), 1) for g, x in stems.items()}, "voces_db": loose,
                             "tomas": {k: sorted(v) for k, v in used.items()}}
     report["dudosas"] = sorted(str(Path(p).relative_to(base / "bancos")) for p, f in facts.items() if f["dudosa"])
     (work / "medidas.json").write_text(json.dumps(report, ensure_ascii=False, indent=1))
@@ -414,13 +428,28 @@ def outputs():
     return {*(f"{name}.wav" for name in CANDIDATES), "medidas.json", "pistas"}
 
 
+def own_card(path):
+    """Si ese `medidas.json` es de aquí: tiene estas candidatas."""
+    try:
+        return set(json.loads(path.read_text())["candidatas"]) == set(CANDIDATES)
+    except (ValueError, KeyError, TypeError):
+        return False
+
+
 def check_folder(out, redo=False):
     """La carpeta de salida: fuera del repo y, si ya tiene algo, solo lo de aquí y con `--rehacer`."""
     sonido.check_outside_repo(out)
     out = Path(out).resolve()
+    old = tribu.old_copy(out)
+    if old.exists():
+        raise SystemExit(f"quedó una copia de un intento anterior en {old}: mírala antes de seguir")
     there = {p.name for p in out.iterdir()} if out.is_dir() else set()
-    stems = {p.name for p in (out / "pistas").iterdir()} if (out / "pistas").is_dir() else set()
-    strange = there - outputs() | stems - {f"{name}-{g}.wav" for name, groups in GROUPS.items() for g in groups}
+    stems = {f"{name}-{g}.wav" for name, groups in GROUPS.items() for g in groups}
+    strange = {n for n in there if n not in outputs() or not ((out / n).is_dir() if n == "pistas" else (out / n).is_file())}
+    if (out / "pistas").is_dir():
+        strange |= {f"pistas/{p.name}" for p in (out / "pistas").iterdir() if p.name not in stems or not p.is_file()}
+    if (out / "medidas.json").is_file() and not own_card(out / "medidas.json"):
+        strange.add("medidas.json")
     if out.exists() and not out.is_dir() or strange:
         raise SystemExit(f"{out} tiene cosas que no son de intro_musica.py: {', '.join(sorted(strange)) or 'es un archivo'}")
     if there and not redo:
@@ -472,6 +501,7 @@ def make(base, out, redo=False):
                                         "composicion": procedencia.OWN, "creditos": procedencia.credits(sources, catalogue)}
         (new / "medidas.json").write_text(json.dumps(card, ensure_ascii=False, indent=1) + "\n")
         new.chmod(0o755)
+        check_folder(out, redo)                 # otra vez: durante el render pudo llegar algo, y `swap` borra la carpeta de antes
         tribu.swap(new, out)
         return card
     finally:
