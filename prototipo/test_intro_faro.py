@@ -1,4 +1,5 @@
 import contextlib
+import functools
 import importlib.util
 import json
 import shutil
@@ -34,6 +35,7 @@ def write(path, x=None):
         f.writeframes(data)
 
 
+@functools.lru_cache(maxsize=None)
 def signals():
     """(pistas del agua, músicas) inventadas: mar flojo, un golpe de ruido en cada letra, una ola que crece; un tono por nota."""
     import numpy as np
@@ -46,11 +48,31 @@ def signals():
     musics = {}
     for name in intro_faro.NAMES:
         x = 0.03 * np.sin(2 * np.pi * 110 * t)[:, None] * span(0, 6)
-        for (_, at), pitch in zip(intro_faro.LETTERS, intro_faro.pitches(name)):
-            x = x + 0.07 * np.sin(2 * np.pi * 440 * 2 ** ((pitch - 69) / 12) * t)[:, None] * span(at, at + 0.7)
+        x = x + tones(name)[:, :1]
         x = x + 0.12 * np.sin(2 * np.pi * 523 * t)[:, None] * span(12.7, 19) + 0.02 * np.sin(2 * np.pi * 392 * t)[:, None] * span(19, 22)
-        musics[name] = np.repeat(x, 2, 1) if x.shape[1] == 1 else x
+        musics[name] = np.repeat(x, 2, 1)
     return water, musics
+
+
+def stems(name, music=None):
+    """Las pistas por grupo de una música inventada: en la de la voz solista, las notas de las letras; en otra, el resto. Suman la música."""
+    groups, lead = intro_faro.intro_musica.GROUPS[name], intro_faro.intro_musica.LETTER_VOICE[name]
+    if music is None:
+        return dict.fromkeys(groups)
+    import numpy as np
+    solo = tones(name)
+    rest = next(g for g in groups if g != lead)
+    return {g: solo if g == lead else music - solo if g == rest else np.zeros_like(music) for g in groups}
+
+
+@functools.lru_cache(maxsize=None)
+def tones(name):
+    """Un tono por letra, en su marca."""
+    import numpy as np
+    t = np.arange(SIZE) / RATE
+    x = sum(0.07 * np.sin(2 * np.pi * 440 * 2 ** ((pitch - 69) / 12) * t) * ((t >= at) & (t < at + 0.7))
+            for (_, at), pitch in zip(intro_faro.LETTERS, intro_faro.pitches(name)))
+    return np.repeat(x[:, None], 2, 1)
 
 
 def inputs(folder, made=None):
@@ -61,6 +83,8 @@ def inputs(folder, made=None):
         write(agua / f"{stem}.wav", water.get(stem))
     for name in intro_faro.NAMES:
         write(musica / f"{name}.wav", musics.get(name))
+        for group, x in stems(name, musics.get(name)).items():
+            write(musica / "pistas" / f"{name}-{group}.wav", x)
     stamp = intro_faro.procedencia.file_hash
     (agua / "medidas.json").write_text(json.dumps({"que": intro_faro.intro_agua.WHAT,
                                                   "roturas": [{"letra": n, "marca": m} for n, m in intro_faro.LETTERS]}))
@@ -114,11 +138,198 @@ class Folder(unittest.TestCase):
             self.assertEqual((out / "foto.jpg").read_bytes(), b"ajeno")
 
 
+def good():
+    """Lo medido de una mezcla que cumple, justo en los límites donde el límite cumple."""
+    return {"roturas": [{"letra": n, "marca": m, "agua_sobre_musica_db": 0.1, "nota_sobre_agua_db": intro_faro.NOTE_DB,
+                         "nota_sube_db": intro_faro.NOTE_RISE_DB} for n, m in intro_faro.LETTERS],
+            "tramos_agua_sobre_musica_db": {"12.7-15": -0.1, "19-20.5": 0.1}, "hueco_bajo_letras_db": intro_faro.intro_musica.GAP_UNDER_DB}
+
+
+class Rules(unittest.TestCase):
+    def test_a_report_on_the_limits_has_no_problems(self):
+        self.assertEqual(intro_faro.problems("x", good()), [])
+
+    def test_each_rule_says_what_is_wrong(self):
+        hit = lambda key, value: lambda got: got["roturas"][3].update({key: value})                    # noqa: E731
+        span = lambda key, value: lambda got: got["tramos_agua_sobre_musica_db"].update({key: value})  # noqa: E731
+        cases = {"x, I (9.68 s): la rotura queda a 0.0 dB": hit("agua_sobre_musica_db", 0.0),
+                 "x, I (9.68 s): la nota no está en su voz: sube 2.9 dB": hit("nota_sube_db", 2.9),
+                 "x, I (9.68 s): la nota no se nota después: -0.1 dB": hit("nota_sobre_agua_db", -0.1),
+                 "x: de 12,7 a 15 s no manda la música": span("12.7-15", 0.0),
+                 "x: desde 19 s no manda la ola": span("19-20.5", 0.0),
+                 "x: de 6 a 7,8 s la música queda solo 17.9 dB": lambda got: got.update(hueco_bajo_letras_db=17.9)}
+        for said, break_it in cases.items():
+            with self.subTest(said):
+                got = good()
+                break_it(got)
+                found = intro_faro.problems("x", got)
+                self.assertEqual(len(found), 1, found)
+                self.assertIn(said, found[0])
+
+
+@unittest.skipUnless(NUMPY, "sin numpy y scipy")
+class Measured(unittest.TestCase):
+    """Lo que mide `measures`, con señales inventadas."""
+
+    @classmethod
+    def setUpClass(cls):
+        import numpy as np
+        water, musics = signals()
+        cls.water, cls.music = water["agua"], musics["2-piano"]
+        cls.lead, cls.notes = tones("2-piano"), intro_faro.pitches("2-piano")
+        cls.t = np.arange(SIZE) / RATE
+
+    def said(self, water, music, lead):
+        return intro_faro.problems("x", intro_faro.measures(water, music, lead, self.notes))
+
+    def test_without_the_solo_voice_every_letter_lacks_its_note_even_if_others_sound_there(self):
+        others = self.music - self.lead
+        self.assertFalse([x for x in self.said(self.water, self.music, self.lead) if "la nota" in x])
+        # Otra voz sostiene las mismas frecuencias: en la mezcla la nota «se nota», y aun así falta.
+        import numpy as np
+        drone = sum(np.sin(2 * np.pi * 440 * 2 ** ((p - 69) / 12) * self.t) for p in self.notes)[:, None] * 0.03
+        said = self.said(self.water, others + drone, self.lead * 0)
+        self.assertEqual(len([x for x in said if "la nota no está en su voz: sube 0.0 dB" in x]), len(intro_faro.LETTERS), said)
+        self.assertFalse([x for x in said if "no se nota después" in x])
+
+    def test_a_note_under_the_water_is_not_noticed(self):
+        said = self.said(self.water + 20 * self.lead, self.music, self.lead)
+        self.assertEqual(len([x for x in said if "no se nota después" in x]), len(intro_faro.LETTERS), said)
+
+    def test_music_that_does_not_stop_before_the_letters_is_said_even_if_the_mix_has_its_gap(self):
+        gap, letters = (((self.t >= a) & (self.t < b))[:, None] for a, b in ((6, 7.8), (7.8, 12.5)))
+        loud = self.water + letters * ((self.t * 997) % 1 - 0.5)[:, None]       # en la mezcla, el agua de las letras hace el «hueco»
+        said = self.said(loud, self.music + 0.02 * gap, self.lead)
+        self.assertEqual(len([x for x in said if "de 6 a 7,8 s la música queda solo" in x]), 1, said)
+
+    def test_the_letter_that_rules_the_volume_is_the_one_most_covered(self):
+        import numpy as np
+        flat = np.random.default_rng(2).standard_normal((SIZE, 2)) * 0.01
+        music = flat.copy()
+        music[round(11.11 * RATE):round(11.36 * RATE)] *= 4
+        over, letter = intro_faro.loudest(flat, music)
+        self.assertEqual(intro_faro.LETTERS[letter], ("L", 11.11))
+        self.assertAlmostEqual(over, 12, delta=0.3)
+
+@unittest.skipUnless(NUMPY, "sin numpy y scipy")
+class SameTime(unittest.TestCase):
+    def test_tracks_that_do_not_add_up_to_their_mix_stop_the_mix(self):
+        names = [f"agua-{s}" for s in (*intro_faro.STEMS, "agua")]
+        names += [f"musica-{n}" for n in intro_faro.NAMES]
+        names += [f"pista-{n}-{g}" for n in intro_faro.NAMES for g in intro_faro.intro_musica.GROUPS[n]]
+        import numpy as np
+        for wrong, said in (("agua-agua", "`agua.wav` no es la suma"), ("pista-2-piano-chelo", "2-piano: las pistas por grupo no suman")):
+            with self.subTest(wrong), tempfile.TemporaryDirectory() as folder:
+                for name in names:
+                    write(Path(folder) / f"{name}.wav")
+                write(Path(folder) / f"{wrong}.wav", np.full((SIZE, 2), 0.01))
+                with self.assertRaisesRegex(SystemExit, said):
+                    intro_faro.inside(folder)
+
+
+class Filled(unittest.TestCase):
+    """Las puertas de `fill`, con el taller y ffmpeg sustituidos."""
+
+    def fill(self, peak=(-2.0, -2.0), lufs=-18.0, same=True, frames=(SIZE, RATE, 2, 24), got=None):
+        report = {"ganancia_agua_db": 1.0, "candidatas": {n: {**(got or good()), "lufs_calculado": lufs} for n in intro_faro.NAMES}}
+        with tempfile.TemporaryDirectory() as folder:
+            work, new = Path(folder) / "work", Path(folder) / "new"
+            work.mkdir()
+            new.mkdir()
+            (work / "medidas.json").write_text(json.dumps(report))
+            loud = lambda p: {"lufs": lufs, "pico": peak[Path(p).suffix == ".mp4"], "lra": 1.0}                       # noqa: E731
+            md5 = lambda p: "a" if same or Path(p).parent != new else "b"                                             # noqa: E731
+            with mock.patch.object(intro_faro.gorhorn, "write24", lambda source, wav, gain: wav.write_bytes(b"x")), \
+                    mock.patch.object(intro_faro.intro_musica, "frames_of", return_value=frames), \
+                    mock.patch.object(intro_faro.arreglos, "ffmpeg"), mock.patch.object(intro_faro.sonido, "loudness", loud), \
+                    mock.patch.object(intro_faro, "video_md5", md5):
+                used = {"agua": ["mar-rocas"], **dict.fromkeys(intro_faro.NAMES, ["vsco2"])}
+                return intro_faro.fill(work, new, used, intro_faro.procedencia.load(), Path(folder) / "intro.mp4")
+
+    def test_the_card_says_how_much_volume_gave_way(self):
+        for lufs, given in ((-18.0, 0.0), (-20.2, 2.2)):
+            with self.subTest(lufs):
+                self.assertEqual({c["cedido_db"] for c in self.fill(lufs=lufs)["candidatas"].values()}, {given})
+
+    def test_each_gate_stops_with_its_reason(self):
+        silent = good()
+        silent["roturas"][0]["nota_sube_db"] = 0.0
+        cases = {"no cumple la ficha:(.|\n)*la nota no está en su voz": {"got": silent},
+                 "tiene que ser \\(1078000": {"frames": (10, RATE, 2, 24)},
+                 "pico -0.5 dBTP": {"peak": (-0.5, -2.0)},
+                 "en el mp4 -0.5": {"peak": (-2.0, -0.5)},
+                 "-17.0 LUFS": {"lufs": -17.0},
+                 "1-orquesta.mp4: el vídeo no es el mismo": {"same": False}}
+        for said, case in cases.items():
+            with self.subTest(said), self.assertRaisesRegex(SystemExit, said):
+                self.fill(**case)
+
+
+@unittest.skipUnless(GIT, "sin git")
+class Changed(unittest.TestCase):
+    """Lo que `make` protege mientras mezcla."""
+
+    def make(self, folder, during=lambda *a: None, copy=shutil.copyfile):
+        agua, musica = inputs(folder)
+        video = Path(folder) / "intro.mp4"
+        video.write_bytes(b"v")
+        with mock.patch.object(intro_faro, "video_problems", return_value=[]), mock.patch.object(intro_faro.shutil, "copyfile", copy), \
+                mock.patch.object(intro_faro, "run_inside", lambda work: during(Path(folder))), \
+                mock.patch.object(intro_faro, "fill", return_value={}):
+            return intro_faro.make(Path(folder) / "mezcla", water=agua, music=musica, video=video)
+
+    def test_a_copy_or_an_input_that_changes_stops_the_mix(self):
+        bad_copy = lambda source, target: Path(target).write_bytes(b"otro")                            # noqa: E731
+        touch = lambda name: lambda folder: (folder / name).write_bytes(b"otro")                       # noqa: E731
+        for case, said in (({"copy": bad_copy}, "mar.wav ha cambiado durante la mezcla"),
+                           ({"during": touch("intro.mp4")}, "han cambiado durante la mezcla: .*intro.mp4"),
+                           ({"during": touch("musica/pistas/2-piano-piano.wav")}, "han cambiado durante la mezcla: .*2-piano-piano.wav")):
+            with self.subTest(said), tempfile.TemporaryDirectory() as folder:
+                with self.assertRaisesRegex(SystemExit, said):
+                    self.make(folder, **case)
+                self.assertFalse((Path(folder) / "mezcla").exists())
+
+    def test_something_foreign_that_arrives_while_mixing_is_not_replaced(self):
+        def arrive(folder):
+            (folder / "mezcla").mkdir()
+            (folder / "mezcla" / "foto.jpg").write_bytes(b"ajeno")
+
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaisesRegex(SystemExit, "no son de intro_faro.py: foto.jpg"):
+                self.make(folder, during=arrive)
+            self.assertEqual((Path(folder) / "mezcla" / "foto.jpg").read_bytes(), b"ajeno")
+
+
+@unittest.skipUnless(FFMPEG, "sin ffmpeg")
+class Video(unittest.TestCase):
+    def test_fps_frames_and_picture_are_read_from_the_video(self):
+        with tempfile.TemporaryDirectory() as folder:
+            made = {}
+            for key, rate, frames, source in (("bien", 24, 539, "testsrc"), ("fps", 30, 539, "testsrc"), ("corto", 24, 538, "testsrc"),
+                                              ("otro", 24, 539, "testsrc2")):
+                made[key] = Path(folder) / f"{key}.mp4"
+                subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", f"{source}=s=32x32:r={rate}", "-frames:v", str(frames),
+                                "-pix_fmt", "yuv420p", made[key]], check=True)
+            self.assertEqual(intro_faro.video_problems(made["bien"]), [])
+            for key, said in (("fps", "30/1,539 y tiene que ser"), ("corto", "24/1,538 y tiene que ser")):
+                with self.subTest(key):
+                    self.assertIn(said, "; ".join(intro_faro.video_problems(made[key])))
+            self.assertNotEqual(intro_faro.video_md5(made["bien"]), intro_faro.video_md5(made["otro"]))
+
+
 @unittest.skipUnless(NUMPY, "sin numpy y scipy")
 class Signal(unittest.TestCase):
+    def test_the_duck_has_no_steps(self):
+        import numpy as np
+        curve = 20 * np.log10(intro_faro.ducking(4.0))
+        self.assertLess(np.abs(np.diff(curve)).max(), 1e-3)
+        for second, down in ((6.9, 0), (7.375, -2), (7.75, -4), (12.4, -4), (12.8, -2), (13.3, 0)):
+            with self.subTest(second):
+                self.assertAlmostEqual(curve[round(second * RATE)], down, places=2)
+
     def test_water_that_peaks_gives_way_in_volume_and_the_duck_stays_in_its_limit(self):
         water, musics = signals()
-        W = water["agua"]
+        W = water["agua"].copy()
         W[round(7.82 * RATE)] = 0.9
         gw, gains = intro_faro.solve(W, musics)
         for name, (gm, depth) in gains.items():
@@ -185,6 +396,12 @@ class Made(unittest.TestCase):
             got = self.card["candidatas"][name]
             gain = intro_faro.ducking(got["agachado_db"])[:, None] * 10 ** (got["ganancia_musica_db"] / 20)
             same(self.got[f"{name}-musica"] / gain, self.musics[name])
+
+    def test_the_card_says_which_letter_rules_the_volume(self):
+        for name, got in self.card["candidatas"].items():
+            with self.subTest(name):
+                over = {r["marca"]: r["agua_sobre_musica_db"] for r in got["roturas"]}
+                self.assertEqual(over[got["letra_que_manda"]["marca"]], min(over.values()))
 
     def test_each_break_is_over_the_ducked_music_and_the_card_says_so(self):
         for name in intro_faro.NAMES:

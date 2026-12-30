@@ -4,7 +4,8 @@
   python3 intro_faro.py comprobar [--agua <carpeta>] [--musica <carpeta>] [--video <mp4>]
   python3 intro_faro.py hacer --salida <carpeta> [--agua <carpeta>] [--musica <carpeta>] [--video <mp4>] [--rehacer]
 
-Lee lo que dejaron `intro_agua.py` (`--agua`, con sus `pistas/`) e `intro_musica.py` (`--musica`) y comprueba sus huellas. En la raíz de `--salida`, fuera
+Lee lo que dejaron `intro_agua.py` (`--agua`, con sus `pistas/`) e `intro_musica.py` (`--musica`) y comprueba sus huellas; las pistas por grupo de la
+música no la llevan en su ficha: tienen que sumar la mezcla, que sí. En la raíz de `--salida`, fuera
 del repo, solo `1-orquesta.mp4` y `2-piano.mp4` (el vídeo copiado sin recodificar); en `pistas/`, las mezclas, el agua (la misma en las dos), la música de
 cada una como entra en la mezcla, `medidas.json`, `fuentes.json` y `licencia.txt`. Sin limitador: si no caben los LUFS y el pico, baja el volumen y
 `medidas.json` lo dice en `cedido_db`. La señal (numpy y scipy) corre en la imagen del taller. Dirección: `docs/tasks/P-nza5wd.md`.
@@ -46,9 +47,13 @@ DUCK = ((7.0, 0.0), (7.75, 1.0), (12.40, 1.0), (13.2, 0.0))
 RISE_S, FALL_S = 0.02, 0.5            # entrada y fundido final, los mismos para el agua y la música
 NOTE_S = (0.25, 0.6)                  # donde se busca la nota de cada letra, ya pasada la rotura
 NOTE_DB = 0.0                         # lo que su mejor parcial tiene que sacarle al agua
+# La nota está si, en la pista de la voz solista (`intro_musica.LETTER_VOICE`), alguno de sus parciales sube tras la marca respecto a justo antes. En la
+# mezcla entera no se puede saber: otras voces suenan en las mismas frecuencias.
+RISE_WINDOW_S = 0.25                  # lo que se mira a cada lado de la marca
+NOTE_RISE_DB = intro_musica.MIN_RISE_DB
+STEM_SUM = 8 / 2 ** 23                # lo que las pistas por grupo, sumadas, pueden separarse de la mezcla por el redondeo a 24 bits
 SPANS = {"0-3": (0, 3), "4-6": (4, 6), "6-7.4": (6, 7.4), "7.8-12.5": (7.8, 12.5), "12.7-15": (12.7, 15), "15-17": (15, 17), "17-19": (17, 19),
          "19-20.5": (19, 20.5), "20.5-22.4": (20.5, 22.4)}
-GAP_DB = 6.0                          # lo que el hueco de 6-7,4 s queda por debajo de las letras, al menos (la mitad en amplitud)
 STEMS = ("mar", "letras", "ola")
 TRACKS = ("agua", *(f"{n}-musica" for n in NAMES), *NAMES)
 KWEIGHT = (((1.53512485958697, -2.69169618940638, 1.19839281085285), (1.0, -1.69065929318241, 0.73248077421585)),
@@ -101,14 +106,16 @@ def ducking(depth, size=None):
     return 10 ** (-depth * np.interp(np.arange(SIZE if size is None else size) / RATE, at, share) / 20)
 
 
+def loudest(water, music):
+    """(dB de la música sobre el agua, índice de la letra) en la rotura más tapada: la que manda en el volumen."""
+    water_b, music_b = banded(water), banded(music)
+    return max((db(part(music_b, at, at + BREAK_S)) - db(part(water_b, at, at + BREAK_S)), i) for i, (_, at) in enumerate(LETTERS))
+
+
 def solve(water, musics):
     """(ganancia del agua, {nombre: (ganancia de la música, bajada)}), en dB. El agua es la misma en las dos; cada música entra lo más fuerte que deja
     la rotura más tapada (con `DUCK_MAX_DB` como mucho) sin pasar de `LUFS`. Si el pico no cabe, baja todo."""
-    water_b = banded(water)
-    deficit = {}
-    for name, music in musics.items():
-        music_b = banded(music)
-        deficit[name] = max(db(part(music_b, at, at + BREAK_S)) - db(part(water_b, at, at + BREAK_S)) for _, at in LETTERS)
+    deficit = {name: loudest(water, music)[0] for name, music in musics.items()}
 
     def depth(name, gw, gm):
         return float(min(max(deficit[name] - (gw - gm) + MARGIN_DB, 0.0), DUCK_MAX_DB))
@@ -141,20 +148,30 @@ def solve(water, musics):
     raise SystemExit("no hay ganancia con la que quepan el pico y el volumen")
 
 
-def note_over(music, water, at, pitch):
-    """Los dB que el mejor de los tres primeros parciales de la nota le saca al agua, pasada la rotura."""
+def partials(x, a, b, pitch):
+    """La energía de los tres primeros parciales de la nota entre los segundos `a` y `b`."""
     import numpy as np
-    powers = []
-    for x in (music, water):
-        piece = part(x, at + NOTE_S[0], at + NOTE_S[1]).mean(1)
-        powers.append(np.abs(np.fft.rfft(piece * np.hanning(len(piece)), 1 << 16)) ** 2)
+    piece = part(x, a, b).mean(1)
+    power = np.abs(np.fft.rfft(piece * np.hanning(len(piece)), 1 << 16)) ** 2
     freqs = np.fft.rfftfreq(1 << 16, 1 / RATE)
     f0 = 440 * 2 ** ((pitch - 69) / 12)
-    ratios = []
-    for k in (1, 2, 3):
-        near = (freqs > f0 * k * 0.97) & (freqs < f0 * k * 1.03)
-        ratios.append(10 * np.log10((powers[0][near].sum() + 1e-20) / (powers[1][near].sum() + 1e-20)))
-    return float(max(ratios))
+    return np.array([power[(freqs > f0 * k * 0.97) & (freqs < f0 * k * 1.03)].sum() for k in (1, 2, 3)])
+
+
+def best_db(x, y):
+    """Los dB que el parcial de `x` que más destaca le saca al mismo de `y`."""
+    import numpy as np
+    return float(max(10 * np.log10((x + 1e-20) / (y + 1e-20))))
+
+
+def note_over(music, water, at, pitch):
+    """Los dB que el mejor de los tres primeros parciales de la nota le saca al agua, pasada la rotura."""
+    return best_db(*(partials(x, at + NOTE_S[0], at + NOTE_S[1], pitch) for x in (music, water)))
+
+
+def note_rise(lead, at, pitch):
+    """Los dB que sube, en la pista de la voz solista, el parcial que más sube en la marca."""
+    return best_db(partials(lead, at, at + RISE_WINDOW_S, pitch), partials(lead, at - RISE_WINDOW_S, at, pitch))
 
 
 def pitches(name):
@@ -163,8 +180,8 @@ def pitches(name):
     return [next(n for n, at, *_ in voice if abs(at - mark) < 1e-6) for _, mark in LETTERS]
 
 
-def measures(water, music, notes):
-    """Lo que se mide de una mezcla, del agua y la música tal como entran en ella."""
+def measures(water, music, lead, notes):
+    """Lo que se mide de una mezcla, del agua, la música y la pista de la voz solista tal como entran en ella."""
     import numpy as np
     from scipy.signal import butter, sosfiltfilt
     mix = water + music
@@ -175,10 +192,11 @@ def measures(water, music, notes):
     high = sosfiltfilt(butter(4, 150, "high", fs=RATE, output="sos"), mix, axis=0)
     return {**gorhorn.measure(mix),
             "roturas": [{"letra": letter, "marca": at, "agua_sobre_musica_db": over(at, at + BREAK_S),
-                         **({"nota_sobre_agua_db": round(note_over(music, water, at, note), 1)} if notes else {})}
-                        for (letter, at), note in zip(LETTERS, notes or [None] * len(LETTERS))],
+                         "nota_sobre_agua_db": round(note_over(music, water, at, note), 1), "nota_sube_db": round(note_rise(lead, at, note), 1)}
+                        for (letter, at), note in zip(LETTERS, notes)],
             "tramos_agua_sobre_musica_db": {key: over(*span) for key, span in SPANS.items()},
-            "hueco_bajo_letras_db": round(db(part(mix, *SPANS["7.8-12.5"])) - db(part(mix, *SPANS["6-7.4"])), 1),
+            # Solo la música: en la mezcla manda el agua y el hueco parece estar aunque la música no calle.
+            "hueco_bajo_letras_db": round(db(part(music, *SPANS["7.8-12.5"])) - db(part(music, *intro_musica.GAP)), 1),
             "bajo_150_hz": {"energia_respecto_al_total_db": round(float(10 * np.log10(spectrum[low].sum() / spectrum.sum() + 1e-20)), 1),
                             "lo_que_pierde_sin_ello_db": round(db(mix) - db(high), 1)},
             "primera_muestra": float(np.abs(mix[0]).max()), "ultima_muestra": float(np.abs(mix[-1]).max())}
@@ -191,15 +209,18 @@ def problems(name, got):
         where = f"{name}, {hit['letra']} ({hit['marca']} s)"
         if hit["agua_sobre_musica_db"] <= 0:
             found.append(f"{where}: la rotura queda a {hit['agua_sobre_musica_db']} dB de la música y tiene que quedar por encima")
-        if hit.get("nota_sobre_agua_db", NOTE_DB) < NOTE_DB:
+        if hit["nota_sube_db"] < NOTE_RISE_DB:
+            found.append(f"{where}: la nota no está en su voz: sube {hit['nota_sube_db']} dB en la marca y tiene que subir {NOTE_RISE_DB}")
+        if hit["nota_sobre_agua_db"] < NOTE_DB:
             found.append(f"{where}: la nota no se nota después: {hit['nota_sobre_agua_db']} dB sobre el agua")
     spans = got["tramos_agua_sobre_musica_db"]
     if spans["12.7-15"] >= 0:
         found.append(f"{name}: de 12,7 a 15 s no manda la música ({spans['12.7-15']} dB el agua sobre ella)")
     if spans["19-20.5"] <= 0:
         found.append(f"{name}: desde 19 s no manda la ola ({spans['19-20.5']} dB el agua sobre la música)")
-    if got["hueco_bajo_letras_db"] < GAP_DB:
-        found.append(f"{name}: el hueco de 6 a 7,4 s queda solo {got['hueco_bajo_letras_db']} dB bajo las letras")
+    if got["hueco_bajo_letras_db"] < intro_musica.GAP_UNDER_DB:
+        found.append(f"{name}: de 6 a 7,8 s la música queda solo {got['hueco_bajo_letras_db']} dB bajo las letras y tiene que quedar "
+                     f"{intro_musica.GAP_UNDER_DB}")
     return found
 
 
@@ -220,19 +241,31 @@ def inside(work):
     if np.abs(water - read(work / "agua-agua.wav")).max() > 4 / 2 ** 23:
         raise SystemExit("`agua.wav` no es la suma de `mar`, `letras` y `ola`: las pistas del agua no son de la misma vez")
     water = gorhorn.faded(water, RISE_S, FALL_S)
-    musics = {name: gorhorn.faded(read(work / f"musica-{name}.wav"), RISE_S, FALL_S) for name in NAMES}
+    musics, leads = {}, {}
+    for name in NAMES:
+        music = read(work / f"musica-{name}.wav")
+        stems = {g: read(work / f"pista-{name}-{g}.wav") for g in intro_musica.GROUPS[name]}
+        if np.abs(sum(stems.values()) - music).max() > STEM_SUM:
+            raise SystemExit(f"{name}: las pistas por grupo no suman su música: no son de la misma vez")
+        musics[name] = gorhorn.faded(music, RISE_S, FALL_S)
+        leads[name] = gorhorn.faded(stems[intro_musica.LETTER_VOICE[name]], RISE_S, FALL_S)
     gw, gains = solve(water, musics)
+    ruling = {name: loudest(water, music) for name, music in musics.items()}
     water = water * 10 ** (gw / 20)
     wavfile.write(work / "agua.f64.wav", RATE, water)
     report = {"ganancia_agua_db": round(gw, 4), "candidatas": {}}
     for name, (gm, depth) in gains.items():
-        music = musics[name] * ducking(depth, len(water))[:, None] * 10 ** (gm / 20)
+        gain = ducking(depth, len(water))[:, None] * 10 ** (gm / 20)
+        music, lead = musics[name] * gain, leads[name] * gain
+        over, letter = ruling[name]
         wavfile.write(work / f"{name}-musica.f64.wav", RATE, music)
         wavfile.write(work / f"{name}.f64.wav", RATE, water + music)
         report["candidatas"][name] = {
             "ganancia_musica_db": round(gm, 4), "agachado_db": round(depth, 4),
             "curva_agachado": [[at, round(-depth * share, 2)] for at, share in DUCK],
-            "lufs_calculado": round(loudness(water + music), 2), **measures(water, music, pitches(name))}
+            # Por qué se cede lo que se cede: la rotura que la música, sin bajar y a la misma ganancia que el agua, más tapa.
+            "letra_que_manda": {"letra": LETTERS[letter][0], "marca": LETTERS[letter][1], "musica_sobre_agua_sin_ajustar_db": round(over, 1)},
+            "lufs_calculado": round(loudness(water + music), 2), **measures(water, music, lead, pitches(name))}
     (work / "medidas.json").write_text(json.dumps(report, ensure_ascii=False, indent=1))
 
 
@@ -257,10 +290,12 @@ def inputs(water, music):
         wrong.append(f"{water / 'medidas.json'}: las roturas no caen en las marcas de las letras")
     stamps = {f"agua-{s}": (water / f"{s}.wav", sources.get("piezas", {}).get(s, {}).get("sha256")) for s in (*STEMS, "agua")}
     stamps.update({f"musica-{n}": (music / f"{n}.wav", cards.get("candidatas", {}).get(n, {}).get("sha256")) for n in NAMES})
+    unstamped = object()                 # las pistas por grupo: `inside` comprueba que suman la música
+    stamps.update({f"pista-{n}-{g}": (music / "pistas" / f"{n}-{g}.wav", unstamped) for n in NAMES for g in intro_musica.GROUPS[n]})
     for key, (path, stamp) in stamps.items():
         if not path.is_file():
             wrong.append(f"{path}: falta")
-        elif procedencia.file_hash(path) != stamp:
+        elif stamp is not unstamped and procedencia.file_hash(path) != stamp:
             wrong.append(f"{path}: la huella no es la de su ficha")
         elif intro_musica.frames_of(path) != (SIZE, RATE, 2, 24):
             wrong.append(f"{path}: {intro_musica.frames_of(path)} y tiene que ser {(SIZE, RATE, 2, 24)}")
