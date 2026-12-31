@@ -44,6 +44,7 @@ guion está en el repo del Origen (`content/marca/youtube/guion-gvterm.md`) y no
      Los 15 LU del Encargo son una suposición, tomada de la Q-22: se confirma con la locución.
    - El texto de la guía, fuera del repo: `~/.local/share/galivelop-audio/textos/P-knz35d-entera.json`.
    - **Se generó sin pasar la Puerta de Dirección:** pide tres muestras y había dos; `check_choice` solo miraba la elección. Lo vio la revisión del 2026-12-31.
-     Ya pasa por `direccion.sheet_problems`, así que `hacer` se niega hasta que la persona conteste la Q-102. El audio hecho no se ha tocado.
+     Ya pasa por `direccion.sheet_problems`. La persona decidió ese día que bastan dos, también en adelante (Q-102, a), y la Puerta la deja pasar.
+     El audio hecho no se ha tocado.
 4. [ ] Ajuste a la locución (`P-tzyh4v`, pedida por el Origen a `galivelop-voice-generator`). Ver si una sola pieza vale para los dos idiomas.
 5. [ ] Escucha final, revisión del código, sello con `prototipo/sellar.py` y `gvsd deliver`.

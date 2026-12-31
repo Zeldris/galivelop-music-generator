@@ -51,8 +51,8 @@ final y duración pedida ±3 s.
 
 Se obliga el proceso, no el gusto: ningún script mira ni lista géneros, instrumentos, tempo, armonía ni medio.
 
-- La Puerta pide una hoja válida, tres Muestras o más con direcciones distintas, al menos una fuera de lo conocido y una elección de la persona que
-  conste en el Registro de Escuchas. La aplican `tomas.py` y `ghffwg.mjs`. Para una Muestra, el encargo lleva `"tipo": "muestra"`.
+- La Puerta pide una hoja válida, dos Muestras o más con direcciones distintas (Q-102), al menos una fuera de lo conocido y una elección de la persona
+  que conste en el Registro de Escuchas. La aplican `tomas.py` y `ghffwg.mjs`. Para una Muestra, el encargo lleva `"tipo": "muestra"`.
 - La pieza entera nace de la Muestra elegida: su encargo o plan lleva en `muestra` el id de esa Muestra. Sin él, o con otro, no se genera. El plan
   `encargos/P-ghffwg.plan.json` es el vals rechazado, no nace de ninguna y queda negado.
 - En la hoja, cada Muestra lleva `ficha` (la de `tomas.py`; absoluta, con `~` o desde la carpeta de la hoja), que tiene que existir y ser de 45 s o

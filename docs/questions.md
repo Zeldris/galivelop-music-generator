@@ -914,7 +914,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-102
 - Refs: GVMG-99
-- Status: open
+- Status: answered
 - Asked: 2026-12-31
 - Question: La Puerta de Dirección pide tres muestras antes de una pieza entera, y la de GVTerm se hizo con dos por un fallo del agente. ¿Qué se hace? a) bastan dos, también en adelante, y se cambia la regla (docs/ddd.md y MIN_SAMPLES); b) se acepta solo para GVTerm; c) hacer una tercera muestra y volver a elegir
 - Recommendation: a: el 2026-12-26 pediste pocas opciones en cada Escucha, y tres muestras lo contradicen
+- Answer: a
+- Answered: 2026-12-31

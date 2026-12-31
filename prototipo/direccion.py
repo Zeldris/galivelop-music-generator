@@ -34,7 +34,7 @@ CODE = Path(__file__).resolve().parent
 LOG = ROOT / "docs/records/escuchas.jsonl"
 VERDICTS = ("elegida", "aprobada", "rechazada")
 FAVOURABLE = ("elegida", "aprobada")
-MIN_SAMPLES = 3
+MIN_SAMPLES = 2       # Q-102: la persona pide pocas opciones en cada Escucha
 MAX_SAMPLE_S = 45
 # Decidido antes de que existiera la puerta. Va atado al contenido exacto: si el Encargo cambia, pide su hoja como los demás.
 EARLIER = {
