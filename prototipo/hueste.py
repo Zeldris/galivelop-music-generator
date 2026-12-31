@@ -7,8 +7,8 @@
 Escribe `hueste.wav` (48 kHz, 24 bits, estéreo, las muestras exactas de la apertura, a cero en el sitio del grito y sin limitador), su `fuentes.json` y
 `medidas.json`. La monta con la voz `apertura.py`, que es quien la baja bajo cada frase: aquí se escribe a su fuerza.
 
-Lo que se recuerda es la **llamada**, corta-corta-larga con una caída de medio tono al final (re, re, si bemol-la): entra al callar la voz, siempre en el
-mismo sitio del pulso. Bajo la voz queda cortada o ausente y sigue el tambor; entera, y con toda la hueste, solo suena al final. Arriba, la partitura: todo
+Lo que se recuerda es la **llamada**, corta-corta-larga con una caída de medio tono al final (re, re, si bemol-la): entra al callar la voz y cambia
+de altura con el acorde. Bajo la voz calla y sigue el tambor; su sitio más agudo y más fuerte es el final. Arriba, la partitura: todo
 en pulsos de una de las dos rejillas de `frases.py`; `score()` la da en segundos. Abajo, la mezcla. `--tomas`: un JSON donde guardar lo que se mide de cada
 toma, para no medirlo otra vez.
 """
@@ -42,15 +42,15 @@ END = 4 * frases.BARS                               # el pulso, en la segunda, e
 
 # Voz: (instrumento, dB, posición, papel). «hueco»: solo en las pausas de la voz; «suelo»: también debajo de ella, y entonces no pasa de `FLOOR_TOP`.
 VOICES = {
-    "llamada trompas": ("trompas", 2, -0.3, "hueco"), "llamada trompas cortas": ("trompas cortas", 2, -0.3, "hueco"),
-    "llamada trombones": ("trombones", 1, 0.3, "hueco"), "llamada trombones cortos": ("trombones cortos", 1, 0.3, "hueco"),
-    "llamada trompetas": ("trompetas", -1, 0.15, "hueco"), "llamada trompetas cortas": ("trompetas cortas", -1, 0.15, "hueco"),
-    "llamada tuba corta": ("tuba corta", 0, 0.0, "hueco"),
-    "muro tuba": ("tuba", 0, 0.0, "hueco"), "muro contrabajos": ("contrabajos", 0, 0.1, "hueco"), "muro trombones": ("trombones", -1, 0.35, "hueco"),
-    "muro chelos": ("chelos", -1, 0.25, "hueco"), "muro trompas": ("trompas", 0, -0.35, "hueco"), "muro violas": ("violas trémolo", -1, 0.1, "hueco"),
-    "muro violines": ("violines trémolo", 0, -0.3, "hueco"),
-    "timbales": ("timbales", 0, 0.1, "suelo"), "redoble": ("redoble de timbales", 0, 0.1, "hueco"),
-    "pedal": ("didyeridú", -5, 0.0, "suelo"), "suelo tuba": ("tuba", -5, 0.0, "suelo"), "suelo contrabajos": ("contrabajos", -2, 0.1, "suelo"),
+    "llamada trompas": ("trompas", 0, -0.3, "hueco"), "llamada trompas cortas": ("trompas cortas", 0, -0.3, "hueco"),
+    "llamada trombones": ("trombones", -1, 0.3, "hueco"), "llamada trombones cortos": ("trombones cortos", -1, 0.3, "hueco"),
+    "llamada trompetas": ("trompetas", -3, 0.15, "hueco"), "llamada trompetas cortas": ("trompetas cortas", -3, 0.15, "hueco"),
+    "llamada tuba corta": ("tuba corta", 1, 0.0, "hueco"),
+    "muro tuba": ("tuba", 3, 0.0, "hueco"), "muro contrabajos": ("contrabajos", 5, 0.1, "hueco"), "muro trombones": ("trombones", -3, 0.35, "hueco"),
+    "muro chelos": ("chelos", -2, 0.25, "hueco"), "muro trompas": ("trompas", -3, -0.35, "hueco"), "muro violas": ("violas trémolo", -3, 0.1, "hueco"),
+    "muro violines": ("violines trémolo", -2, -0.3, "hueco"),
+    "timbales": ("timbales", 3, 0.1, "suelo"), "redoble": ("redoble de timbales", 2, 0.1, "hueco"),
+    "pedal": ("didyeridú", -3, 0.0, "suelo"), "suelo tuba": ("tuba", -3, 0.0, "suelo"), "suelo contrabajos": ("contrabajos", 1, 0.1, "suelo"),
     "galope contrabajos": ("contrabajos spiccato", -1, 0.1, "suelo"), "galope chelos": ("chelos spiccato", -4, 0.25, "suelo"),
 }
 FLOOR_TOP = 50                                      # la nota más aguda que se toca bajo la voz: un re de 147 Hz
@@ -64,7 +64,7 @@ CALLS = (
     (A, 5.25, (46, 46, 54, 53), 0.4, 100, False),                           # 9,86: más oscura, con si bemol abajo
     (A, 9.25, (43, 43, 51), 0.2, 104, False),                               # 12,05: se queda sin caer
     (A, 12.05, (50, 50, 58, 57), 0.4, 106, True), (A, 13.5, (57, 57, 65, 64), 0.45, 114, True),     # 13,57: la subida
-    (B, 2.75, (50, 50, 58, 57), 0.65, 106, False),                          # 22,83: vuelve, firme
+    (B, 2.75, (50, 50, 58, 57), 0.65, 106, True),                          # 22,83: vuelve, firme
     (B, 7.75, (46, 53), 0.4, 108, True),                                    # 25,55: solo dos golpes
     (B, 12.25, (52, 52, 57), 0.7, 112, True),                               # 28,01: con el redoble y el grito
     (B, 18, (53, 53, 62, 60), 0.6, 112, True),                              # 31,15: el corro
@@ -76,7 +76,7 @@ CHORDS = {"Dm": (38, (45, 50), (57, 62), (74, 81)), "Bb": (34, (46, 53), (58, 62
           "A": (33, (45, 52), (57, 61), (76, 81))}
 # rejilla, pulso, largo, acorde, fuerza: el muro de la orquesta, solo donde calla la voz
 WALL = (
-    (A, ZERO, 2.5, "Dm", 112),
+    (A, ZERO, 2.5, "Dm", 118),
     (A, -8.25, 1.6, "Dm", 92),
     (A, -3.25, 1.75, "Dm", 100), (A, -1.5, 0.75, "Gm", 106), (A, -0.75, 0.55, "A", 112),
     (A, 5.25, 1.3, "Bb", 88), (A, 9.25, 0.9, "Eb", 92),
@@ -88,7 +88,7 @@ WALL = (
 )
 # rejilla, pulso, largo, nota del suelo, fuerza: lo que se tiene bajo la voz
 GROUND = (
-    (A, ZERO + 2.4, 2.1, 38, 84), (A, -6.6, 3.3, 38, 82),
+    (A, ZERO + 2.4, 2.1, 38, 108), (A, -6.6, 3.3, 38, 82),
     (A, 0, 4, 38, 84), (A, 4, 4, 34, 88), (A, 8, 2, 31, 92), (A, 10, 2, 33, 96),
     (B, 0.5, 3.5, 38, 92), (B, 4, 4, 34, 94), (B, 8, 2, 36, 96), (B, 10, 2.2, 33, 98),
     (B, 14, 2, 38, 100), (B, 16, 2, 41, 102), (B, 19.7, 2.3, 34, 104), (B, 22, 2, 31, 106), (B, 24, 1, 33, 108),
@@ -120,8 +120,8 @@ def drums():
 
     def swell(beat, force, pan=0.3):
         return [("platos en crescendo", force, beat, pan, 0.0)]
-    opening = [("gong", 112, ZERO, 0.0, 0.0), ("platos", 104, ZERO, 0.25, 0.0), ("freno", 96, ZERO, -0.4, 0.0)] + blow(ZERO, 120)
-    opening += blow(-11, 100) + tenors(-11.75, -11, 76, 92) + tenors(-10.75, -10, 84, 100)                      # 1,00: contesta el tambor, y entra la voz
+    opening = [("gong", 72, ZERO, 0.0, 0.0), ("platos cortos", 104, ZERO, 0.25, 0.0), ("freno", 96, ZERO, -0.4, 0.0)] + blow(ZERO, 120)
+    opening += blow(-11, 100) + tenors(-11.75, -11, 76, 92) + tenors(-10.75, -10.25, 80, 88)                      # 1,00: contesta el tambor, y entra la voz
     opening += drum("maza", [(-10, 88), (-9, 80)]) + talk(-10, ((0.5, 0), (0.75, -4), (1, 8), (1.5, 2)), 64)
     opening += swell(-8.25, 80) + blow(-8.25, 108) + blow(-7.5, 114) + drum("maza", [(-6.5, 84)])
     opening += drum("maza", [(-6, 84), (-5.25, 76), (-4.5, 78)]) + talk(-6, ((0.5, 0), (1, 6), (1.75, 0), (2, 4)), 62)
@@ -131,11 +131,12 @@ def drums():
     boy += drum("bombo", [(4, 94), (4.75, 78), (6.75, 86), (7.5, 86)]) + blow(5.25, 98) + blow(6, 104) + talk(4, ((0.5, 0), (3, 8), (3.25, 2), (3.75, 6)), 66)
     boy += drum("bombo", [(8, 98), (8.5, 84), (10.5, 92), (11.25, 90)]) + drum("maza", [(8, 92), (10.5, 90), (11.25, 88), (11.5, 90), (11.75, 92)]) + blow(9.25, 104) + blow(10, 108)
     boy += talk(8, ((0.75, 0), (1, 6), (2.75, 4), (3, 8)), 72) + tenors(11, 12, 68, 84) + swell(9.25, 76, -0.3)
-    fall = blow(12.05, 108) + blow(12.8, 104) + tenors(12.25, 15, 86, 114) + blow(13.5, 110) + blow(14.25, 112) + drum("bombo", [(14.75, 106)])
-    fall += swell(15, 108) + [("gong en crescendo", 100, 15, 0.0, 0.0)] + blow(15, 114) + [("platos cortos", 104, 15, -0.25, 0.0), ("gong", 104, 15, 0.0, 0.0)]
+    fall = blow(12.05, 108) + blow(12.8, 104) + tenors(12.25, 15, 86, 114) + blow(13.5, 110) + blow(14.25, 112) + drum("bombo", [(14.75, 94)])
+    fall += swell(15, 108) + [("gong en crescendo", 100, 15, 0.0, 0.0)] + blow(15, 118) + [("platos cortos", 104, 15, -0.25, 0.0), ("gong", 104, 15, 0.0, 0.0)]
     fall += tenors(15.25, 16.25, 104, 92)
     now = drum("bombo", [(1, 100), (2.25, 90)]) + drum("maza", [(0.75, 84), (1, 96), (2.25, 88)]) + talk(0, ((1.5, 0), (1.75, 2), (2, 6)), 74)
     now += blow(2.75, 106) + blow(3.5, 112) + tenors(4, 4.5, 88, 98)
+    now += [("platos cortos", 96, 3.5, 0.3, 0.0)]
     now += drum("bombo", [(4.75, 98), (5.5, 88), (6.5, 96), (7.25, 90)]) + drum("maza", [(4.75, 94), (6.5, 92), (7.25, 88)]) + talk(4, ((1, 8), (1.25, 0), (2, 8), (3, 8), (3.5, 6)), 72)
     now += swell(7.75, 90) + blow(7.75, 110) + blow(8, 114) + [("freno", 100, 8, -0.4, 0.0)]
     now += drum("bombo", [(9, 100), (9.75, 90), (11, 98), (11.75, 94)]) + drum("maza", [(9, 96), (9.75, 88), (10.5, 94), (11, 96), (11.75, 94)])
@@ -148,7 +149,7 @@ def drums():
     ring += drum("bombo", [(20, 106), (21, 98), (21.5, 104), (22.25, 98), (23, 106), (23.75, 100)]) + drum("maza", [(20, 104), (20.5, 92), (21.5, 102), (22.25, 96), (23, 104), (23.75, 100)])
     ring += tenors(20, 24, 82, 98, 0.5) + talk(20, ((0.25, 0), (1.25, 4), (2.5, 4), (2.75, 6), (3.25, 6)), 84)
     ring += drum("bombo", [(24, 108), (24.5, 104)]) + drum("maza", [(24, 104), (24.5, 104), (24.75, 106)]) + tenors(24, 25, 92, 110)
-    end = blow(25, 122) + blow(25.75, 118) + blow(26, 120) + blow(26.75, 118) + blow(27, 124) + tenors(25.25, END, 106, 120)
+    end = blow(25, 120) + blow(25.75, 110) + blow(26, 116) + drum("bombo", [(26.5, 104)]) + blow(27, 124) + tenors(25.25, END, 106, 120)
     end += swell(25, 112) + [("platos", 114, 25, 0.25, 0.0), ("gong", 112, 25, 0.0, 0.0), ("platos cortos", 112, 26, -0.3, 0.0), ("platos", 118, 27, -0.25, 0.0),
                              ("freno", 110, 25.75, -0.4, 0.0), ("freno", 112, 27, 0.4, 0.0), ("bombo", 114, 27.5, 0.0, 0.0), ("maza", 116, 27.75, 0.0, 0.0)]
     return [(A, opening + boy + fall), (B, now + ring + end)]
@@ -157,9 +158,9 @@ def drums():
 # Los gritos aprobados (`marcha.SHOUTS`): (toma, rejilla, pulso en que rompe, dB, posición). Uno que avisa, el corro que contesta y, al final, la tribu.
 SHOUTS = (("rokthar-m-03", B, 13, 0, -0.15),
           ("tugh-m-02", B, 18.25, -2, -0.35), ("tugh-f-03", B, 18.25, -3, 0.35),
-          ("tugh-m-01", B, 18.75, -2, -0.2), ("tugh-f-02", B, 18.75, -3, 0.45), ("tugh-m-03", B, 18.75, -3, -0.55), ("tugh-f-04", B, 18.75, -4, 0.2),
+          ("tugh-m-04", B, 18.75, -2, -0.2), ("tugh-f-02", B, 18.75, -3, 0.45), ("tugh-m-03", B, 18.75, -3, -0.55), ("tugh-f-04", B, 18.75, -4, 0.2),
           ("rokthar-m-02", B, 26, -1, -0.2), ("rokthar-f-02", B, 26, -2, 0.5), ("rokthar-m-04", B, 26, -2, -0.55), ("rokthar-f-04", B, 26, -3, 0.25),
-          ("tugh-m-04", B, 27, -1, -0.3), ("tugh-f-01", B, 27, -2, 0.4), ("tugh-m-01", B, 27, -2, 0.1), ("tugh-f-03", B, 27, -3, -0.5))
+          ("tugh-m-04", B, 26.75, -1, -0.3), ("tugh-f-01", B, 26.75, -2, 0.4), ("tugh-m-01", B, 26.75, -2, 0.1), ("tugh-f-03", B, 26.75, -3, -0.5))
 SHOUT_SPANS = ((PHRASES[7][1], PHRASES[8][0]), (PHRASES[8][1], PHRASES[9][0]), (PHRASES[9][1], SECONDS))      # antes de la promesa, en su pausa y al final
 
 
@@ -247,7 +248,7 @@ def check_score(piece, lengths=None):
             stop(f"{count} compases iguales seguidos en la {name} rejilla: como mucho, {REPEATS}")
     for take, at, *_ in shouts:
         start = at - marcha.SHOUTS[take]
-        end = start + (lengths[take] if lengths else marcha.SHOUTS[take])
+        end = start + (lengths[take] + SPREAD_S if lengths else marcha.SHOUTS[take])
         if not any(a <= start and end <= b for a, b in SHOUT_SPANS):
             stop(f"el grito {take} ({start:.2f}-{end:.2f} s) no cabe en una pausa de la promesa ni en el final")
 
@@ -258,7 +259,8 @@ def check_score(piece, lengths=None):
 LEAD = {"trompas": 0.04, "trombones": 0.04, "trompetas": 0.03, "tuba": 0.04, "chelos": 0.05, "contrabajos": 0.05, "violas trémolo": 0.1, "violines trémolo": 0.1}
 MARKS = (0.0, frases.second_of(frases.BLOW, A), frases.second_of(25, B))       # los golpes que van con la imagen o con el final: exactos
 HUMAN_S, HUMAN_FORCE = 0.006, 3
-SHOUTS_DB = 1.0                                     # los gritos, respecto a la música que suena con ellos (Q-56: a su nivel)
+SHOUTS_DB = -2.0                                    # los gritos, respecto a la música que suena con ellos (Q-56: a su nivel); por encima, su pico baja el final
+SPREAD_S = 0.035                                    # una tribu no rompe a la vez: lo que se retrasa, como mucho, cada voz tras la primera
 SHOUT_S = 0.45                                      # lo que se mira de cada uno desde que rompe
 TAIL_S = 0.1
 SHOUTS_FROM = "qwen3-tts"                           # el modelo de voz con que se hicieron, en el catálogo
@@ -292,11 +294,12 @@ def shout_bus(shouts, folder, music, hall, used):
     out = np.zeros_like(music)
     for at in sorted({s[1] for s in shouts}):
         bus = np.zeros_like(music)
-        for take, _, db, pan in (s for s in shouts if s[1] == at):
+        for i, (take, _, db, pan) in enumerate(s for s in shouts if s[1] == at):
+            late = random.Random(f"{take}-{at:.2f}").uniform(0.3, 1) * SPREAD_S if i else 0
             path = Path(folder) / f"{take}-grave.wav"
             x, hit = sonido.load(path)[1][:, 0], marcha.SHOUTS[take]
             x = (marcha.even(x) if take in marcha.WHOLE else marcha.level_syllables(x, round(hit * RATE))) * 10 ** (db / 20)
-            start, angle = round((at - hit) * RATE), (pan + 1) * np.pi / 4
+            start, angle = round((at + late - hit) * RATE), (pan + 1) * np.pi / 4
             x = x[:len(bus) - start]
             bus[start:start + len(x)] += x[:, None] * np.array([np.cos(angle), np.sin(angle)]) * 2 ** 0.5
             used.setdefault("gritos", set()).add(path.name)
