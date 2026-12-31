@@ -42,7 +42,7 @@ FLATNESS = 0.1                       # la ráfaga de arena rechazada medía 0,53
 
 # Volumen de lo cercano, en (segundo, dB): fuerte, cede para la voz, casi nada en `CALM`, vuelve y se aleja con el cambio de imagen.
 V1, (CALM, CALM_END), CHILD = tiempos.VOICE[1], tiempos.CALM, tiempos.IMAGES["nino"]
-NEAR = ((0, 0), (V1[0] - 0.1, 0), (V1[0] + 0.4, -6.5), (CALM - YIELD_S, -6.5), (CALM, -28), (CALM_END - 0.05, -28), (V1[1] + 0.15, -3), (V1[1] + 0.6, 0),
+NEAR = ((0, 0), (V1[0] - 0.1, 0), (V1[0] + 0.4, -10), (CALM - YIELD_S, -10), (CALM, -28), (CALM_END - 0.05, -28), (V1[1] + 0.15, -3), (V1[1] + 0.6, 0),
         (CHILD - 0.3, 0), (CHILD + 0.1, -14), (CHILD + 0.5, -40))
 FALL, ECHO_END, TODAY = tiempos.FALL[0], tiempos.ECHO_END, tiempos.IMAGES["hoy"]
 # Capas seguidas: fuente, segundo de la grabación (o de la vuelta de `gorhorn.ambient`, si es el ulular), entra, acaba, (paso alto, paso bajo), volumen.

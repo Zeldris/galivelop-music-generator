@@ -279,7 +279,9 @@ class Make(unittest.TestCase):
         self.assertEqual((self.out / "tormenta.wav").read_bytes(), b"vieja")
 
     def test_the_first_seven_seconds_are_at_their_loudness(self):
-        flat = recorded(tiempos.SECONDS, 5) * tormenta.levels(tormenta.NEAR, 0, tormenta.SIZE)       # sin picos: manda el volumen
+        import numpy as np
+        noise = 0.2 * np.tanh(recorded(tiempos.SECONDS, 5) / 0.2)                                   # picos redondeados, sin ondas planas
+        flat = noise * tormenta.levels(tormenta.NEAR, 0, tormenta.SIZE)                             # sin picos: manda el volumen
         self.make((tormenta.gorhorn.faded(flat, 0.02, 0.12), invented_storm()[1]))
         self.assertAlmostEqual(tormenta.loudness_between(self.out / "tormenta.wav", 0, 7.0, self.folder), -18.0, delta=0.3)
 
