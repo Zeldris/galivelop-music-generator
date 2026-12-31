@@ -923,7 +923,30 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-103
 - Refs: GVMG-94
-- Status: open
+- Status: answered
 - Asked: 2026-12-31
 - Question: Apertura de Tarkor (36,6 s), en escuchas/tarkor-apertura-3: ¿cuál va, a) 1-hueste.mp4, b) 2-leyenda.mp4 o c) ninguna, y por qué?
 - Recommendation: A, «La hueste»: pediste tambor, bombo y voces orcas para Tarkor. Es por lo que pediste, no por cómo suena: el agente no oye
+- Answer: c, ninguna: mejora la idea, pero es un orco: tribu, tambores, sonidos tribales y quizá alguna respiración; la música no se corta, baja de volumen; los defectos del grito se camuflan con efectos; propone no generar hasta tener la foto de todo
+- Answered: 2026-12-31
+
+## Q-104
+- Refs: GVMG-94
+- Status: open
+- Asked: 2026-12-31
+- Question: ¿Se cambia el método a tres fases: 1) guion con imágenes, para decidir dirección e instrumentos; 2) prueba corta de sonidos; 3) la pieza, solo con imagen, voz y efectos definitivos?
+- Recommendation: Sí: en docs/ddd.md y con una comprobación que no deje generar la pieza sin todo cerrado
+
+## Q-105
+- Refs: GVMG-94
+- Status: open
+- Asked: 2026-12-31
+- Question: ¿Se avisa a video-generator de que la música de la apertura espera a la caída animada y al grito definitivos, y se le pide fecha y, mientras, el guion con imágenes?
+- Recommendation: Sí: un mensaje en el hilo de P-hfva98
+
+## Q-106
+- Refs: GVMG-94
+- Status: open
+- Asked: 2026-12-31
+- Question: ¿Se hace ya una prueba corta de sonidos de tribu (tambores, percusión de hueso y madera, voces graves, respiraciones), sin componer la pieza?
+- Recommendation: Sí: es barata y decide el sonido antes de componer
