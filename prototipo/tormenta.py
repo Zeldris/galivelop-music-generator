@@ -40,7 +40,8 @@ STEADY, STEADY_S = 0.5, 0.6          # cuánto se empareja la fuerza de la graba
 YIELD_S, BREATH_S, SHORT_S = 0.35, 0.4, 0.75       # lo que tarda en ceder antes de una frase y en respirar después; en una pausa más corta no respira
 FLATNESS = 0.1                       # la ráfaga de arena rechazada medía 0,53; los soplidos aprobados, menos de 0,01
 CALM_DROP_DB = 12.0                  # lo que baja en `CALM` frente a la frase en la que cae
-VOICE_DROP_DB, MORE_IN_VOICE_DB = 14.0, 4.0        # de la entrada a las frases 1 y 2: entre 200 Hz y 4 kHz, y cuánto más que en el grave
+VOICE_DROP_DB, MORE_IN_VOICE_DB = 20.0, 4.0        # de la entrada a cada frase: entre 200 Hz y 4 kHz, y cuánto más que en el grave
+OFF_S, NEIGHBOUR_S = 0.12, 1.0       # lo que puede apartarse el máximo medido del escrito, y a qué distancia de la racha una frase es su vecina
 
 # Bandas: (paso alto, paso bajo) y cuánto les toca de cada racha. La racha abre el filtro: lo agudo sube más que lo grave.
 PARTS = {"grave": (28, 200, 0.6), "cuerpo": (200, 900, 1.0), "alta": (900, 5000, 1.5)}
@@ -62,21 +63,23 @@ LEVELS = (
     (tiempos.IMAGES["hoy"], tiempos.VOICE[4][1], (-21, -31, -38), (-19, -27, -34)),
 )
 CALM_DB, FALLING_DB, THREAD_DB, LAST_DB = (-30, -42, -48), (-25, -32, -40), (-36, -42, -50), (-25, -33, -41)
-# Rachas: segundo del máximo, subida, caída y dB. Caen en las pausas, desiguales como ellas; ninguna sobre una frase.
+# Rachas: segundo del máximo, subida, caída y dB. Caen en las pausas, desiguales como ellas; ninguna sobre una frase, y cada una con dB de sobra para sonar más que sus vecinas.
 GUSTS = {
     "entrada": {"maximo": 0.6, "subida": 0.6, "caida": 0.9, "db": 3},
-    "pausa-1": {"maximo": 2.9, "subida": 0.35, "caida": 0.5, "db": 2},
-    "vuelta": {"maximo": 6.15, "subida": 0.8, "caida": 0.75, "db": 4},
-    "pausa-2": {"maximo": 10.25, "subida": 0.35, "caida": 0.35, "db": 2},
-    "caida": {"maximo": 13.95, "subida": 0.4, "caida": 1.3, "db": 3},
-    "pausa-3": {"maximo": 23.2, "subida": 0.4, "caida": 0.55, "db": 2},
+    "pausa-1": {"maximo": 2.95, "subida": 0.4, "caida": 0.45, "db": 6},
+    "vuelta": {"maximo": 5.95, "subida": 0.6, "caida": 0.95, "db": 5},
+    "pausa-2": {"maximo": 10.25, "subida": 0.35, "caida": 0.35, "db": 3},
+    "caida": {"maximo": 13.95, "subida": 0.4, "caida": 1.3, "db": 4},
+    "pausa-3": {"maximo": 23.2, "subida": 0.4, "caida": 0.55, "db": 3.5},
     "pausa-4": {"maximo": 28.45, "subida": 0.4, "caida": 0.5, "db": 3},
-    "pausa-5": {"maximo": 31.7, "subida": 0.45, "caida": 0.35, "db": 2},
+    "pausa-5": {"maximo": 31.7, "subida": 0.45, "caida": 0.35, "db": 6},
 }
-SPOKEN = [p for p in tiempos.PHRASES if p[1] <= tiempos.VOICE[1][1]]
+# Las diez frases; la segunda, hasta que afloja para la calma, que se mide aparte.
+SPOKEN = {f"frase-{number}": (start, tiempos.CALM[0] - YIELD_S if start < tiempos.CALM[0] < end else end)
+          for number, (start, end) in enumerate(tiempos.PHRASES, 1)}
 # Lo que se mide: los tramos de la dirección.
-STRETCHES = {"entrada": (0.0, tiempos.VOICE[1][0] - YIELD_S), "frase-1": SPOKEN[0], "pausa-1": (SPOKEN[0][1] + BREATH_S / 2, SPOKEN[1][0] - YIELD_S),
-             "frase-2": (SPOKEN[1][0], tiempos.CALM[0] - YIELD_S), "calma": tiempos.CALM, "vuelta": (tiempos.VOICE[1][1] + 0.2, CHILD - YIELD_S),
+STRETCHES = {"entrada": (0.0, tiempos.VOICE[1][0] - YIELD_S), **SPOKEN, "calma": tiempos.CALM,
+             "pausa-1": (tiempos.PHRASES[0][1] + BREATH_S / 2, tiempos.PHRASES[1][0] - YIELD_S), "vuelta": (tiempos.VOICE[1][1] + 0.2, CHILD - YIELD_S),
              "lejos": (CHILD, tiempos.VOICE_STOPS), "caida": (tiempos.VOICE_STOPS, tiempos.SCREAM[0]), "hilo": (tiempos.SCREAM[0] + 0.1, tiempos.ECHO_END),
              "suave": (tiempos.IMAGES["hoy"], tiempos.VOICE[4][1]), "final": (tiempos.VOICE[4][1] + 0.2, END - OUT_S)}
 MASKING = {"grave": (20, 200), "voz": (200, 4000)}               # donde la voz se tapa, y donde no
@@ -88,10 +91,12 @@ def phrase_at(second):
 
 
 def check_maxima(maxima):
-    """Ninguna racha tiene su máximo sobre una frase; `maxima` es {racha: segundo}."""
+    """Ninguna racha tiene su máximo sobre una frase ni lejos de donde está escrito; `maxima` es {racha: segundo}."""
     for name, second in maxima.items():
         if phrase_at(second):
             raise ValueError(f"la racha «{name}» tiene su máximo en {second:.2f} s, sobre la frase de {phrase_at(second)[0]:.2f} s")
+        if abs(second - GUSTS[name]["maximo"]) > OFF_S + 1e-9:
+            raise ValueError(f"la racha «{name}» tiene su máximo en {second:.2f} s y está escrito en {GUSTS[name]['maximo']:.2f} s")
 
 
 def check_plan():
@@ -203,12 +208,21 @@ def strength(x, seconds):
     return np.sqrt(np.maximum(power[last] - power[first], 0) / np.maximum(last - first, 1))
 
 
+def around(name):
+    """(desde, hasta) donde una racha tiene que ser lo más fuerte: ella y sus frases vecinas enteras, menos la media ventana que ya coge la pausa de al lado."""
+    spec, half = GUSTS[name], gorhorn.ENVELOPE_S / 2
+    start, end = spec["maximo"] - spec["subida"], spec["maximo"] + spec["caida"]
+    before = [p[0] + half for p in tiempos.PHRASES if 0 <= start - p[1] < NEIGHBOUR_S]
+    after = [p[1] - half for p in tiempos.PHRASES if 0 <= p[0] - end < NEIGHBOUR_S]
+    return max(before, default=start), min(after, default=end)
+
+
 def maxima_of(x):
-    """{racha: segundo de más fuerza entre su principio y su final}."""
+    """{racha: segundo de más fuerza entre ella y sus frases vecinas}: si una frase suena más que su pausa, el máximo cae en la frase."""
     import numpy as np
     found = {}
-    for name, spec in GUSTS.items():
-        seconds = np.arange(spec["maximo"] - spec["subida"], spec["maximo"] + spec["caida"], 0.01)
+    for name in GUSTS:
+        seconds = np.arange(*around(name), 0.01)
         found[name] = round(float(seconds[np.argmax(strength(x, seconds))]), 2)
     return found
 
@@ -297,7 +311,7 @@ def check_report(report):
     drops = {"calma": round(level["frase-2"]["voz"] - level["calma"]["voz"], 1)}
     if drops["calma"] < CALM_DROP_DB:
         raise SystemExit(f"la calma baja {drops['calma']} dB y tienen que ser {CALM_DROP_DB:g} o más")
-    for name in ("frase-1", "frase-2"):
+    for name in SPOKEN:
         low, voice = (level["entrada"][band] - level[name][band] for band in MASKING)
         drops[name] = {"grave": round(low, 1), "voz": round(voice, 1)}
         if voice < VOICE_DROP_DB or voice - low < MORE_IN_VOICE_DB:

@@ -51,6 +51,15 @@ class Plan(unittest.TestCase):
             tormenta.check_plan()
         with self.assertRaisesRegex(ValueError, "«pausa-1».*sobre la frase de 3.50 s"):
             tormenta.check_maxima({"entrada": 0.5, "pausa-1": 3.6})
+        with self.assertRaisesRegex(ValueError, "«pausa-5» tiene su máximo en 31.40 s y está escrito en 31.70 s"):
+            tormenta.check_maxima({"entrada": 0.5, "pausa-5": 31.4})
+
+    def test_a_gust_is_compared_with_the_phrases_on_both_sides_and_not_with_a_far_one(self):
+        wanted = {"entrada": (0.0, 2.25), "pausa-1": (1.7, 4.91), "pausa-5": (29.2, 34.74), "caida": (12.78, 15.25)}
+        for name, (start, end) in wanted.items():
+            got = tormenta.around(name)
+            self.assertAlmostEqual(got[0], start, msg=name)
+            self.assertAlmostEqual(got[1], end, msg=name)
 
     def test_a_gust_that_does_not_fit_in_the_opening_is_refused(self):
         with mock.patch.dict(tormenta.GUSTS, {"pausa-5": {**tormenta.GUSTS["pausa-5"], "maximo": 36.4}}), \
@@ -106,7 +115,8 @@ class Report(unittest.TestCase):
             tormenta.check_report(bad)
 
     def test_a_storm_that_follows_the_direction_passes_and_says_how_much_it_yields(self):
-        self.assertEqual(tormenta.check_report(report()), {"calma": 17, "frase-1": {"grave": 15, "voz": 23}, "frase-2": {"grave": 15, "voz": 23}})
+        self.assertEqual(tormenta.check_report(report()), {"calma": 17, **{f"frase-{n}": {"grave": 15, "voz": 23} if n < 3 else {"grave": 35, "voz": 45}
+                                                                          for n in range(1, 11)}})
 
     def test_a_storm_that_whistles_is_refused_with_seconds_and_hz(self):
         tone = {"segundos": [0.6, 1.4], "hz": [1000, 1750], "dura_s": 0.8, "prominencia_db": 18.0, "desliza": True}
@@ -120,6 +130,13 @@ class Report(unittest.TestCase):
     def test_a_storm_that_does_not_yield_to_the_voice_or_yields_the_same_in_the_low_is_refused(self):
         self.refused("no cede en la frase-1: baja 10.0 dB", lambda r: r["tramos"]["frase-1"]["nivel"].update(voz=-25, grave=-16))
         self.refused("no cede en la frase-2: baja 23.0 dB.* y 22.0 en el grave", lambda r: r["tramos"]["frase-2"]["nivel"].update(grave=-37))
+        self.refused("no cede en la frase-1: baja 19.0 dB", lambda r: r["tramos"]["frase-1"]["nivel"].update(voz=-34))
+
+    def test_every_phrase_is_measured_whole_but_for_the_calm(self):
+        for number, phrase in enumerate(tiempos.PHRASES, 1):
+            name = f"frase-{number}"
+            self.assertEqual(tormenta.STRETCHES[name], phrase if number != 2 else (3.5, tiempos.CALM[0] - tormenta.YIELD_S))
+            self.refused(f"no cede en la {name}: baja 5.0 dB", lambda r: r["tramos"][name]["nivel"].update(voz=-20))
 
 
 class Folder(unittest.TestCase):
@@ -219,7 +236,7 @@ class Storm(unittest.TestCase):
 
     def test_the_sound_yields_more_where_the_voice_is_than_in_the_low(self):
         entry = self.bands("entrada")
-        for name in ("frase-1", "frase-2", "lejos", "suave"):
+        for name in (*tormenta.SPOKEN, "lejos", "suave"):
             low, voice = (entry[band] - self.bands(name)[band] for band in ("grave", "voz"))
             self.assertGreater(voice, tormenta.VOICE_DROP_DB, name)
             self.assertGreater(voice - low, tormenta.MORE_IN_VOICE_DB, name)
@@ -253,10 +270,20 @@ class Storm(unittest.TestCase):
         self.assertLess(np.abs(np.diff(self.x[-48:], axis=0)).max(), 0.01)
         self.assertGreater(self.level(36.3, 36.45), self.level(35.3, 36.3) - 6)
 
-    def test_the_measured_maxima_are_inside_their_gusts_and_out_of_every_phrase(self):
+    def test_the_measured_maxima_are_where_they_are_written_and_out_of_every_phrase(self):
+        self.assertEqual(sorted(self.maxima), sorted(tormenta.GUSTS))
         for name, spec in tormenta.GUSTS.items():
-            self.assertTrue(spec["maximo"] - spec["subida"] <= self.maxima[name] <= spec["maximo"] + spec["caida"], name)
+            self.assertAlmostEqual(self.maxima[name], spec["maximo"], delta=0.12, msg=name)
+            self.assertIsNone(tormenta.phrase_at(self.maxima[name]), name)
         tormenta.check_maxima(self.maxima)
+
+    def test_a_phrase_louder_than_its_pause_takes_the_maximum_and_is_refused(self):
+        x = self.x.copy()
+        x[round(29.3 * RATE):round(29.8 * RATE)] *= 4
+        maxima = tormenta.maxima_of(x)
+        self.assertAlmostEqual(maxima["pausa-5"], 29.55, delta=0.2)
+        with self.assertRaisesRegex(ValueError, "sobre la frase de 29.00 s"):
+            tormenta.check_maxima({"pausa-5": maxima["pausa-5"]})
 
     def test_the_flatness_tells_running_sand_from_a_gust(self):
         import numpy as np
@@ -413,7 +440,7 @@ class Make(Making):
                 first = round((start - tormenta.gorhorn.PRE_S) * RATE)
                 self.assertGreater(np.corrcoef(got, wavfile.read(long, mmap=True)[1][first:first + len(got)])[0, 1], 0.99, name)
                 seen.append(name)
-            with mock.patch.object(tormenta, "storm", lambda cut: invented_storm()):
+            with mock.patch.object(tormenta, "storm", return_value=invented_storm()):
                 tormenta.inside(work)
 
         with self.doubled(inside, long):
@@ -446,6 +473,22 @@ class Make(Making):
         with mock.patch.object(tormenta, "storm", lambda cut: (x, maxima)):
             tormenta.inside(self.folder)
         with self.assertRaisesRegex(SystemExit, "silba, .*tonos:\n- .*Hz.*se desliza"):
+            tormenta.check_report(json.loads((self.folder / "medidas.json").read_text()))
+
+
+    def test_running_sand_in_a_recording_is_measured_before_the_filter_and_refused(self):
+        import numpy as np
+        from scipy.io import wavfile
+        name = "cerca-1"
+        size = round((tormenta.BEDS[name]["acaba"] + tormenta.gorhorn.PRE_S) * RATE)
+        sand = 0.1 * np.random.default_rng(1).standard_normal((size, 2))
+        wavfile.write(self.folder / f"corte-{name}.wav", RATE, sand)
+        self.assertLess(tormenta.flatness(sum(tormenta.bed(name, sand).values())), tormenta.FLATNESS, "tras el filtro ya no se distingue")
+        storm = invented_storm()                                  # antes de doblar `cuts`, que usa
+        with mock.patch.object(tormenta, "cuts", return_value={name: tormenta.cuts()[name]}), \
+                mock.patch.object(tormenta, "storm", return_value=storm):
+            tormenta.inside(self.folder)
+        with self.assertRaisesRegex(SystemExit, rf"suena a roce .*: {name}$"):
             tormenta.check_report(json.loads((self.folder / "medidas.json").read_text()))
 
 

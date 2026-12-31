@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Busca en una grabación de viento los tonos estrechos que se sostienen o se deslizan: lo que la persona oyó como gaviotas en la tormenta de P-hfva98.
 
-  python3 tonos.py <wav>        segundos y Hz de cada tono; sale en 1 si hay alguno
+  python3 tonos.py <wav>        segundos y Hz de cada tono; sale en 1 si hay alguno y en 2 si es demasiado corto para medirlo
 
 Un tono es un pico de 400 a 4000 Hz que sobresale más de `PROMINENCE_DB` de la mediana de lo que tiene alrededor durante más de `HOLD_S` seguidos. El viento
 ancho no tiene ninguno; la tormenta rechazada, decenas. No dice si el viento es bueno: solo que no silba. Necesita numpy y scipy; si este Python no los
@@ -9,6 +9,7 @@ tiene, corre con el de los tests (`correr_tests.py`).
 """
 import argparse
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -16,15 +17,17 @@ from pathlib import Path
 LOW_HZ, HIGH_HZ = 400, 4000
 PROMINENCE_DB, HOLD_S = 10.0, 0.15
 SLIDE = 1.06                         # más de un semitono entre lo más grave y lo más agudo: se desliza, y es peor
-RANGE_DB = 60.0                      # un pico tan por debajo del momento más fuerte de la pista no se oye
+FLOOR_DBFS = -95.0                   # por debajo no se oye; absoluto, para que un principio fuerte no esconda un silbido en lo más callado
 WORK_RATE = 12000                    # basta para 4 kHz
 WINDOW, HOP, PADDED = 768, 120, 1536       # 64 ms cada 10 ms
 AROUND_HZ = 250                      # la mediana local, a cada lado
-STEP_HZ, HOLES = 32, 1               # lo que puede moverse un tono de una trama a otra, y las tramas que puede faltar
+STEP_HZ, HOLES = 128, 1              # lo que puede moverse un tono de una trama a otra (una gaviota recorre 900 Hz en 0,15 s), y las tramas que puede faltar
+SHORTEST_S = 2 * WINDOW / WORK_RATE
+RELAUNCHED = "GVMG_TONOS_RELANZADO"
 
 
 def spectrum(x, rate):
-    """(segundos, Hz, dB) de la potencia de los canales juntos, a `WORK_RATE`."""
+    """(segundos, Hz, dBFS) de la potencia de los canales juntos, a `WORK_RATE`."""
     import numpy as np
     from math import gcd
     from scipy.signal import resample_poly, stft
@@ -47,19 +50,18 @@ def local_floor(power, bins):
 def find(x, rate):
     """Los tonos, del más largo al más corto: [{segundos, hz, dura_s, prominencia_db, desliza}]."""
     import numpy as np
-    if len(x) < rate * WINDOW / WORK_RATE * 2:
-        return []
+    if len(x) < rate * SHORTEST_S:
+        raise ValueError(f"dura {len(x) / rate * 1000:.0f} ms y hacen falta {SHORTEST_S * 1000:.0f} para buscar tonos")
     seconds, freqs, power = spectrum(x, rate)
     width = freqs[1]
     keep = freqs <= HIGH_HZ + AROUND_HZ
     above = power[keep] - local_floor(power[keep], 2 * round(AROUND_HZ / width) + 1)
     power = power[keep]
-    heard = power.max() - RANGE_DB
     first, last, near = round(LOW_HZ / width), round(HIGH_HZ / width), round(STEP_HZ / width)
     done, active = [], []
     for frame in range(power.shape[1]):
         column = power[:, frame]
-        loud = first + np.flatnonzero((above[first:last, frame] > PROMINENCE_DB) & (column[first:last] > heard))
+        loud = first + np.flatnonzero((above[first:last, frame] > PROMINENCE_DB) & (column[first:last] > FLOOR_DBFS))
         peaks = [int(i) for i in loud if column[i] == column[max(i - near, 0):i + near + 1].max()]
         going = []
         for track in active:
@@ -103,20 +105,29 @@ def read(path):
     return (x / float(2 ** (8 * x.dtype.itemsize - 1)) if x.dtype.kind == "i" else x), rate
 
 
+def relaunch(args):
+    """Corre con el Python de los tests, una sola vez, y devuelve su código."""
+    import correr_tests
+    python, complete = correr_tests.interpreter()
+    if not complete or os.environ.get(RELAUNCHED):
+        raise SystemExit("tonos.py necesita numpy y scipy: cómo se instalan, al principio de correr_tests.py")
+    command = [python, str(Path(__file__).resolve()), args.wav, *(["--json"] if args.json else [])]
+    return subprocess.run(command, env={**os.environ, RELAUNCHED: "1"}).returncode
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("wav")
     parser.add_argument("--json", action="store_true", help="el resumen, para una ficha")
     args = parser.parse_args(argv)
     try:
-        import scipy  # noqa: F401
+        import numpy, scipy  # noqa: F401, E401
     except ImportError:
-        import correr_tests
-        python = Path.home() / correr_tests.VENV / "bin/python"
-        if not python.is_file():
-            raise SystemExit("tonos.py necesita numpy y scipy: cómo se instalan, al principio de correr_tests.py") from None
-        return subprocess.run([str(python), str(Path(__file__).resolve()), args.wav, *(["--json"] if args.json else [])]).returncode
-    tones = find(*read(args.wav))
+        return relaunch(args)
+    try:
+        tones = find(*read(args.wav))
+    except ValueError as error:
+        parser.error(f"{args.wav}: {error}")
     if args.json:
         print(json.dumps(summary(tones), ensure_ascii=False, indent=1))
     else:
