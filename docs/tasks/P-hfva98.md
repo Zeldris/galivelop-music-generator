@@ -66,7 +66,12 @@ menor, para entrar en la escena 5 sin salto. Los segundos de cada frase, en `PHR
    - [x] Escucha del 2026-12-31, en `escuchas/tarkor-apertura-3/`: **rechazadas las dos** (Q-103, Registro). Mejoran la idea, pero es un orco: tribu, tambores, sonidos
      tribales, quizá respiraciones. La música **no se corta** para dejar paso a nada: baja de volumen (el silencio de 16-21 s lo pusimos nosotros en la hoja y en el
      contrato; hay que darle la vuelta, también en las comprobaciones). Los defectos del grito los camufla este repo con efectos.
-   - [ ] **Parada:** no se compone otra pieza entera hasta tener la caída animada y el grito definitivos. Método nuevo y siguientes pasos, en Q-104 a Q-106.
+   - **Parada:** no se compone otra pieza entera hasta tener la caída animada y el grito definitivos (Q-104 a Q-106, las tres con un sí, 2026-12-31).
+   - [x] Aviso a vídeo en el hilo: qué falta, fecha de cada cosa y un guion con imágenes mientras tanto (2026-12-31). Espera respuesta.
+   - [ ] Método en tres fases en `docs/ddd.md` y en la Puerta (`agent/GVMG-94-puerta`): sin imagen, voz y efectos cerrados no hay pieza entera. Hoy una pieza de
+     36,6 s pasaba por «muestra» (tope de 45 s), y `apertura.py`, `hueste.py` y `leyenda.py` no preguntan a la Puerta.
+   - [ ] Prueba de sonidos de tribu (`agent/GVMG-94-sonidos`): dos paletas de unos 20 s con rótulos y una frase de Gorhorn al final, sin componer la pieza. Escucha.
+   - [ ] Al componer: cambiar en `apertura.py` el cero de 16-21 s por una bajada sin corte, y sus tests.
    Las músicas (2026-12-31): las pistas sueltas, en `~/.local/share/galivelop-audio/trabajo/apertura/`. En «La leyenda», la primera parte va a 108,5 pulsos, para que el golpe de 15,18 caiga en pulso; desde 21,3 s, a 110: el cambio cae en el silencio y la escena 5 entra sin salto.
    Estado de la tanda (2026-12-31): orquesta, tormenta y montaje, revisados y fusionados. La tormenta buena, en `~/.local/share/galivelop-audio/escuchas/tarkor-apertura-tormenta-2/`. El encargo de las dos músicas, en `docs/tasks/P-hfva98-musicas.md`. Para las dos:
    - Arranque grande desde el primer segundo, y cuerpo sostenido que sube antes del golpe de 15,18: un golpe casi solo deja 13,5-15,9 a -5 LU en vez de a +1,5. Ahí el pico no pasa de unos 12 dB sobre la sonoridad; en el final (35,1-36,6), de 11.

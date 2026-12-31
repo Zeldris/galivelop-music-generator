@@ -932,21 +932,27 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-104
 - Refs: GVMG-94
-- Status: open
+- Status: answered
 - Asked: 2026-12-31
 - Question: ¿Se cambia el método a tres fases: 1) guion con imágenes, para decidir dirección e instrumentos; 2) prueba corta de sonidos; 3) la pieza, solo con imagen, voz y efectos definitivos?
 - Recommendation: Sí: en docs/ddd.md y con una comprobación que no deje generar la pieza sin todo cerrado
+- Answer: sí
+- Answered: 2026-12-31
 
 ## Q-105
 - Refs: GVMG-94
-- Status: open
+- Status: answered
 - Asked: 2026-12-31
 - Question: ¿Se avisa a video-generator de que la música de la apertura espera a la caída animada y al grito definitivos, y se le pide fecha y, mientras, el guion con imágenes?
 - Recommendation: Sí: un mensaje en el hilo de P-hfva98
+- Answer: sí
+- Answered: 2026-12-31
 
 ## Q-106
 - Refs: GVMG-94
-- Status: open
+- Status: answered
 - Asked: 2026-12-31
 - Question: ¿Se hace ya una prueba corta de sonidos de tribu (tambores, percusión de hueso y madera, voces graves, respiraciones), sin componer la pieza?
 - Recommendation: Sí: es barata y decide el sonido antes de componer
+- Answer: sí
+- Answered: 2026-12-31
