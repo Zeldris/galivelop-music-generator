@@ -41,6 +41,15 @@ class Rules(unittest.TestCase):
         notes[at] = (*notes[at][:2], 1.5, notes[at][3])
         self.refused("«tema chelos» toca melodía bajo la voz")
 
+    def test_a_theme_note_that_does_not_leave_the_voice_its_breath(self):
+        notes = self.voices["tema trompas"]["notas"]
+        at = max(i for i, n in enumerate(notes) if PHRASES[0][1] < n[1] < PHRASES[1][0])
+        pitch, start, _, force = notes[at]
+        notes[at] = (pitch, start, PHRASES[1][0] - 0.1 - start, force)
+        self.refused("«tema trompas» calla a 0.10 s de la frase siguiente, en el 3.40, y tienen que ser 0.2 o más")
+        notes[at] = (pitch, start, PHRASES[1][0] - 0.21 - start, force)
+        leyenda.check_score(self.voices, self.hits)
+
     def test_the_three_blow_motif_in_drums_or_in_timpani(self):
         blows = [22.0 + i * entera.MOTIF_GAP for i in range(3)]
         hits = self.hits
@@ -100,6 +109,19 @@ class Theme(unittest.TestCase):
         self.assertAlmostEqual(leyenda.second(2, end[1] + end[2]), SECONDS, places=2)
 
 
+class Band(unittest.TestCase):
+    def test_the_tenors_play_the_last_beat_of_a_stretch_that_ends_in_half_a_beat(self):
+        with mock.patch.object(leyenda, "TENORS", ((2, 18, 19.5, 92, 104),)):
+            beats = {round(beat, 2) for name, _, beat, *_ in leyenda.written()[2][1] if name.startswith("tenor") and 18 <= beat < 20}
+        self.assertEqual(beats, {18, 18.5, 18.75, 19})
+
+    def test_under_the_voice_the_low_strings_lead_and_the_middle_ones_stay_out(self):
+        voices, _ = leyenda.score()
+        loud = {tag for tag, part in voices.items() for _, start, *_ in part["notas"] if any(a + 0.1 < start < b - 0.1 for a, b in PHRASES)}
+        self.assertLessEqual({tag for tag in loud if not tag.startswith("suave ")}, {"timbales", "redoble"})
+        self.assertGreater(leyenda.MIX["suave galope contrabajos"][1], leyenda.MIX["suave galope chelos"][1])
+
+
 class Card(unittest.TestCase):
     USED = {"trompas": ["vsco2/Brass/a.wav", "vsco2/Brass/b.wav"], "freno": ["vcsl/Idiophones/c.wav"]}
 
@@ -134,6 +156,20 @@ class Folder(unittest.TestCase):
             (out / "ajeno.txt").write_text("")
             with self.assertRaisesRegex(SystemExit, r"no son de leyenda.py \(ajeno.txt\)"):
                 leyenda.check_folder(out, redo=True)
+
+    def test_the_takes_file_is_looked_at_before_rendering(self):
+        with tempfile.TemporaryDirectory() as folder:
+            takes = Path(folder) / "tomas.json"
+            leyenda.check_takes(takes)
+            takes.write_text(json.dumps({"a.wav": dict.fromkeys(("cents", "rms", "offset", "dura", "golpe", "rate"), 1)}))
+            leyenda.check_takes(takes)
+            with self.assertRaisesRegex(SystemExit, "no existe la carpeta"):
+                leyenda.check_takes(Path(folder) / "otra" / "tomas.json")
+            for foreign in ('{"piezas": {"x": 1}}', "[1]", "no es json"):
+                takes.write_text(foreign)
+                with mock.patch.object(leyenda, "problems", side_effect=AssertionError("ha pasado de largo")), self.assertRaisesRegex(SystemExit, "no se pisa"):
+                    leyenda.main(["hacer", "--salida", f"{folder}/x", "--tomas", str(takes)])
+                self.assertEqual(takes.read_text(), foreign)
 
     def test_the_audio_does_not_go_into_the_repo(self):
         with self.assertRaisesRegex(SystemExit, "dentro del repo"):

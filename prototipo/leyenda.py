@@ -10,7 +10,9 @@ Escribe `leyenda.wav`, `fuentes.json` y `medidas.json`; el contrato, en `docs/ta
 bancos, para no volver a medirlo la próxima vez.
 
 La rejilla: los pulsos se cuentan desde el golpe de las rodillas (`BLOW_AT`, el 0) en la primera parte y desde `frases.SECOND_AT` en la segunda, que va a 110 clavado
-porque desemboca en la escena 5. La primera va a 108,5: así un pulso cae justo al callar la voz en el 2,45, el 5,11 y el 13,53, y otro en el golpe.
+porque desemboca en la escena 5. La primera va a 108,5, y no a 110, para que un pulso caiga en el golpe y otros justo después de callar la voz: en el 2,47 (calla en
+el 2,45), en el 5,23 (en el 5,11; ahí el re del tema se adelanta y entra al callar) y en el 13,52 (la voz acaba 7 ms después, y el tema la espera). A 110, contando desde el
+golpe, los dos primeros caerían en 2,64 y 5,36, y el tema respondería tarde. El cambio de pulso cae en el silencio del grito, donde no hay con qué compararlo.
 """
 import argparse
 import json
@@ -30,7 +32,7 @@ import orquesta  # noqa: E402
 import procedencia  # noqa: E402
 import sonido  # noqa: E402
 import tribu  # noqa: E402
-from apertura_tiempos import ECHO_END, IMAGES, PHRASES, SCREAM, SECONDS  # noqa: E402
+from apertura_tiempos import ECHO_END, IMAGES, PHRASES, SCREAM, SECONDS, VOICE  # noqa: E402
 
 RATE, FRAMES = apertura.RATE, apertura.FRAMES
 BLOW_AT = frases.second_of(frases.BLOW, frases.FIRST_AT)     # 15,18 s
@@ -51,18 +53,18 @@ THEME_D = 50                                        # el re de las trompas
 APPEARANCES = {
     "salida": {"parte": 1, "pulso": -27, "trozo": HEAD, "toca": "grande", "fuerza": 110, "primera": OPENING},
     "pausa 1": {"parte": 1, "pulso": -23, "trozo": HEAD, "toca": "medio", "fuerza": 104},
-    "entero": {"parte": 1, "pulso": -18, "trozo": slice(0, 7), "toca": "grande", "fuerza": 112},
+    "entero": {"parte": 1, "pulso": -18, "trozo": slice(0, 7), "toca": "grande", "fuerza": 112, "primera": -18.2},
     "pausa 3": {"parte": 1, "pulso": -10, "trozo": CALL, "toca": "medio", "fuerza": 104},
-    "pausa 4": {"parte": 1, "pulso": -6, "trozo": CALL, "notas": (5, 3, 8), "toca": "medio", "fuerza": 106},
+    "pausa 4": {"parte": 1, "pulso": -6.5, "trozo": slice(2, 4), "notas": (3, 8), "toca": "medio", "fuerza": 106},
     "caída": {"parte": 1, "pulso": -3, "trozo": slice(0, 7), "toca": "grande", "fuerza": 116, "ultima": (12, 3.0)},
-    "hoy": {"parte": 2, "pulso": 3, "trozo": HEAD, "toca": "oscuro", "fuerza": 106},
-    "eco": {"parte": 2, "pulso": 7, "trozo": slice(2, 4), "notas": (7, 12), "toca": "oscuro", "fuerza": 104},
+    "hoy": {"parte": 2, "pulso": 2.5, "trozo": HEAD, "toca": "oscuro", "fuerza": 106, "primera": 2.75},
+    "eco": {"parte": 2, "pulso": 6.75, "trozo": slice(3, 4), "notas": (12,), "toca": "oscuro", "fuerza": 104},
     "mayor": {"parte": 2, "pulso": 12, "trozo": HEAD, "notas": (0, 4, 2, 7), "toca": "metal", "fuerza": 112, "primera": 12.25},
     "promesa": {"parte": 2, "pulso": 18, "trozo": HEAD, "toca": "grande", "fuerza": 116},
     "final": {"parte": 2, "pulso": 25, "trozo": slice(0, 7), "toca": "todos", "fuerza": 124},
 }
-ECHOES = ("eco",)                                   # en 0,47 s solo cabe el salto del tema: no se le pide que se reconozca solo
-SPARE_S = 0.06                                      # lo que se calla antes de la frase siguiente
+CLEAR = 0.4                                         # pulsos que el metal calla antes de que vuelva la voz
+BREATH_S = 0.2                                      # lo que el tema calla, como poco, antes de la frase siguiente
 
 # Quién lleva el tema en cada caso: (voz, octavas sobre las trompas, dB de fuerza, qué notas: todas, solo las largas o solo las cortas y la llegada).
 HORNS = (("tema trompas", 0, 0, "todas"), ("tema trompas cortas", 0, 0, "todas"))
@@ -85,11 +87,11 @@ CHORDS = {
 }
 # (pulso, hasta, acorde, energía), por partes. Con la energía de la hoja: hasta 5, bajo la voz; 5,5 es la promesa, también bajo la voz; de 6 en adelante, sin ella.
 HARMONY = {
-    1: ((OPENING, -26, "Dm", 6), (-26, -24.8, "F", 6), (-24.7, -23, "Bb", 4), (-23, -22, "Dm", 6), (-22, -21.2, "F", 6), (-21, -20, "Gm", 4), (-20, -18, "A", 4),
-        (-18, -17, "Dm", 7), (-17, -16.25, "F", 7), (-16.25, -15.5, "Gm", 7), (-15.5, -14.8, "C", 7), (-14.5, -12, "Dm", 4), (-12, -10, "Bb", 5),
-        (-9.5, -9, "Dm", 6), (-9, -8.35, "F", 6), (-8, -5.75, "Gm", 4), (-5.5, -4.75, "Edim", 6), (-4.5, -3, "A", 5),
+    1: ((OPENING, -26, "Dm", 6), (-26, -24.8, "F", 6), (-24.7, -23, "Bb", 4), (-23, -22, "Dm", 6), (-22, -21.2, "F", 6), (-21, -20, "Gm", 4), (-20, -18.2, "A", 4),
+        (-18.2, -17, "Dm", 7), (-17, -16.25, "F", 7), (-16.25, -15.5, "Gm", 7), (-15.5, -14.8, "C", 7), (-14.5, -12, "Dm", 4), (-12, -10, "Bb", 5),
+        (-9.5, -9, "Dm", 6), (-9, -8.35, "F", 6), (-8, -5.8, "Gm", 4), (-5.75, -4.75, "Edim", 6), (-4.5, -3, "A", 5),
         (-3, -2, "Dm", 8), (-2, -1.25, "F", 8), (-1.25, -0.5, "Gm", 8), (-0.5, 0, "C", 8), (0, 1.3, "Bb", 9)),
-    2: ((0.4, 3, "Dm", 5), (3, 4, "Dm", 6), (4, 4.5, "F", 6), (4.75, 7.7, "Bb", 5), (7.75, 8.5, "Gm", 6), (8.75, 10, "Gm", 5), (10, 12.2, "A", 5), (12.25, 13.9, "D", 7),
+    2: ((0.4, 2.7, "Dm", 5), (2.75, 3.5, "Dm", 6), (3.5, 4.5, "F", 6), (4.75, 7.7, "Bb", 5), (7.75, 8.5, "Gm", 6), (8.75, 10, "Gm", 5), (10, 12.2, "A", 5), (12.25, 13.9, "D", 7),
         (14, 16, "Bb", 5.5), (16, 18, "C", 5.5), (18, 19, "Dm", 8), (19, 19.65, "F", 8), (20, 22, "Gm", 5.5), (22, 23, "Bb", 5.5), (23, 24, "C", 5.5), (24, 25, "A", 5.5),
         (25, 26, "Dm", 10), (26, 26.75, "F", 10), (26.75, 27.5, "Gm", 10), (27.5, LAST, "C", 10)),
 }
@@ -102,16 +104,16 @@ GALLOP = (((0, "r", 10), (0.5, "r", 0), (0.75, "r", 2)), ((0, "o", 4), (0.5, "q"
 # (tambor, fuerza, pulso, posición, distancia); el pulso de «en crescendo» es el de la llegada.
 STROKES = {
     1: [("maza", 106, OPENING, 0, 0), ("bombo", 108, OPENING, 0, 0), ("platos cortos", 112, OPENING, -0.2, 0), ("bombo", 104, -26, 0, 0), ("platos cortos", 112, -26, 0.2, 0), ("bombo", 98, -22, 0, 0),
-        ("platos en crescendo", 88, -17, 0.3, 0.1), ("bombo", 104, -18, 0, 0), ("bombo", 108, -17, 0, 0), ("bombo", 100, -16, 0, 0), ("platos", 98, -17, -0.2, 0.1), ("bombo", 104, -15.5, 0, 0),
+        ("platos en crescendo", 78, -17, 0.3, 0.1), ("bombo", 104, -18, 0, 0), ("bombo", 108, -17, 0, 0), ("bombo", 100, -16, 0, 0), ("platos", 98, -17, -0.2, 0.1), ("bombo", 104, -15.5, 0, 0),
         ("bombo", 96, -9, 0, 0), ("bombo", 98, -5, 0, 0), ("bombo", 104, -3, 0, 0), ("bombo", 106, -2, 0, 0), ("bombo", 108, -1, 0, 0),
         ("platos en crescendo", 96, 0, 0.3, 0), ("platos", 104, 0, -0.2, 0), ("maza", 108, 0, 0, 0), ("gong", 104, 0, 0, 0)],
     2: [("bombo", 96, 4, 0, 0), ("bombo", 92, 8, 0, 0), ("bombo", 104, 13, 0, 0), ("platos", 110, 13, -0.2, 0.1),
-        ("bombo", 106, 18, 0, 0), ("bombo", 110, 19, 0, 0), ("platos", 112, 19, -0.2, 0), ("platos en crescendo", 90, 25, 0.3, 0.2),
-        ("bombo", 114, 25, 0, 0), ("maza", 114, 26, 0, 0), ("bombo", 112, 27, 0, 0), ("bombo", 116, 27.5, 0, 0), ("platos", 116, 25, -0.2, 0), ("platos", 120, 26, 0.2, 0),
-        ("gong", 96, 26, 0, 0.2), ("maza", 118, 27.5, 0, 0), ("platos", 122, 27.5, 0, 0), ("platos en crescendo", 116, 27.9, -0.3, 0)],
+        ("bombo", 106, 18, 0, 0), ("bombo", 110, 19, 0, 0), ("platos", 112, 19, -0.2, 0), ("platos en crescendo", 80, 25, 0.3, 0.2),
+        ("bombo", 114, 25, 0, 0), ("maza", 114, 26, 0, 0), ("bombo", 112, 27, 0, 0), ("bombo", 116, 27.5, 0, 0), ("platos", 106, 25, -0.2, 0), ("platos", 110, 26, 0.2, 0),
+        ("gong", 96, 26, 0, 0.2), ("maza", 118, 27.5, 0, 0), ("platos", 114, 27.5, 0, 0), ("platos en crescendo", 104, 27.9, -0.3, 0)],
 }
 # Los tenores hacen el galope en los tramos sin voz con peso: (parte, desde, hasta, fuerza al empezar y al acabar).
-TENORS = ((1, -18, -15, 80, 98), (1, -3, 0, 86, 112), (2, 12.5, 14, 84, 96), (2, 18, 19.5, 92, 104), (2, 24, 25, 60, 84), (2, 25, LAST, 104, 118))
+TENORS = ((1, -18, -15, 80, 98), (1, -3, 0, 86, 112), (2, 12.5, 14, 84, 96), (2, 18, 19.5, 92, 104), (2, 24, 25, 60, 84), (2, 25, LAST, 94, 108))
 ROLLS = ((1, -19, -18, "A", 78, (-14, -4)), (1, -1, 0, "Gm", 104, (-12, 0)), (2, 24, 25, "A", 84, (-14, -3)), (2, 27.5, LAST, "C", 108, (-4, 0)))
 
 # --- La mezcla: voz → (instrumento, dB, posición) -------------------------------------------------------------------------------------------------
@@ -121,19 +123,23 @@ MIX = {
     "tema violines": ("violines", 0, -0.35), "tema violines spiccato": ("violines spiccato", -2, -0.35), "tema violas": ("violas", -2, 0.15),
     "tema violas spiccato": ("violas spiccato", -3, 0.15), "tema chelos": ("chelos", -1, 0.3), "tema chelos spiccato": ("chelos spiccato", -2, 0.3),
     "bajo contrabajos": ("contrabajos", -2, 0.1), "bajo tuba": ("tuba", -3, 0.05), "acorde trombones": ("trombones", -5.5, 0.35), "acorde trompas": ("trompas", -8, -0.35),
-    "acorde chelos": ("chelos", -6, 0.3), "acorde violas": ("violas trémolo", -9, 0.2), "aire violines": ("violines trémolo", -8, -0.35),
+    "acorde violas": ("violas trémolo", -9, 0.2), "aire violines": ("violines trémolo", -8, -0.35),
     "galope chelos": ("chelos spiccato", -3, 0.25), "galope contrabajos": ("contrabajos spiccato", -4, 0.1), "galope violas": ("violas spiccato", -6, -0.1),
+    "suave contrabajos": ("contrabajos", 1, 0.1), "suave tuba": ("tuba", -8, 0.05), "suave aire": ("violines trémolo", -8, -0.35),
+    "suave galope chelos": ("chelos spiccato", -10, 0.25), "suave galope contrabajos": ("contrabajos spiccato", 2.5, 0.1), "suave galope violas": ("violas spiccato", -14, -0.1),
     "timbales": ("timbales", -4, 0.1), "redoble": ("redoble de timbales", -5, 0.1),
 }
 # Lo que crece dentro de un tramo: voz → [(parte, pulso, dB)].
 LEVELS = {
-    "aire violines": ((1, OPENING, 0), (1, -25, 0), (1, -24.5, -12), (1, -20, -6), (1, -18, 0), (1, -14.8, 0), (1, -14, -7), (1, -5, -4), (1, 0, 1), (2, 0.4, -6), (2, 12, -3),
-                      (2, 14, -6), (2, 20, -6), (2, 24.5, -2), (2, 25, 1)),
-    "tema trompas": ((2, 24.9, 0), (2, 25, 1.5), (2, 27.4, 1.5), (2, 27.5, 3)), "tema trompetas": ((2, 24.9, 0), (2, 25, 1.5), (2, 27.4, 1.5), (2, 27.5, 3)),
-    "acorde trompas": ((2, 24.9, 0), (2, 25, -3)), "tema violines": ((2, 27.4, 0), (2, 27.5, 3)), "acorde trombones": ((2, 27.4, 0), (2, 27.5, 3)), "bajo tuba": ((2, 27.4, 0), (2, 27.5, 3)),
-    "galope chelos": ((1, OPENING, 0), (1, -14, -2), (1, -3, 1), (1, 0, 2), (2, 0.4, 0), (2, 14, -1), (2, 16, 2), (2, 18, 3), (2, 20, 0), (2, 25, 3)),
-    "galope violas": ((2, 14, -3), (2, 16, 0), (2, 18, 2), (2, 20, -1), (2, 25, 1)),
-    "bajo contrabajos": ((1, -14, -2), (1, -3, 0), (2, 0.4, 0), (2, 14, -1), (2, 16, 2), (2, 18, 3), (2, 20, 0), (2, 25, 1)),
+    "aire violines": ((1, -5, -4), (1, 0, 1), (2, 24.9, 0), (2, 25, 1)),
+    "suave aire": ((1, -25, -12), (1, -20, -6), (1, -18, 0), (1, -14, -7), (1, -5, -4), (2, 0.4, -6), (2, 12, -3), (2, 14, -6), (2, 20, -6), (2, 24.5, -2)),
+    "tema trompas": ((2, 24.9, 0), (2, 25, 2.5), (2, 27.4, 2.5), (2, 27.5, 4)), "tema trompetas": ((2, 24.9, 0), (2, 25, 3), (2, 27.4, 3), (2, 27.5, 4)),
+    "acorde trompas": ((2, 24.9, 0), (2, 25, -3)), "tema violines": ((2, 27.4, 0), (2, 27.5, 3)), "acorde trombones": ((2, 24.9, 0), (2, 25, -4), (2, 27.4, -4), (2, 27.5, -1)), "bajo tuba": ((2, 27.4, 0), (2, 27.5, 3)),
+    "galope chelos": ((1, -3, 1), (1, 0, 2), (2, 0.4, 0), (2, 24.9, 0), (2, 25, 3)),
+    "suave galope chelos": ((1, -14, -2), (1, -3, 1), (2, 0.4, 0), (2, 14, -1), (2, 16, 2), (2, 18, 3), (2, 20, 0), (2, 25, 3)),
+    "suave galope contrabajos": ((1, -22, -2), (1, -21, 1.5), (1, -18.5, 1.5), (1, -14, -2), (1, -3, 0), (2, 0.4, 0), (2, 14, -1), (2, 16, 1), (2, 18, 2), (2, 20, 0), (2, 25, 2)),
+    "suave galope violas": ((2, 14, -3), (2, 16, 0), (2, 18, 2), (2, 20, -1), (2, 25, 1)),
+    "suave contrabajos": ((1, -22, -2), (1, -21, 1), (1, -18.5, 1), (1, -14, -2), (1, -3, 0), (2, 0.4, 0), (2, 14, -1), (2, 16, 2), (2, 18, 3), (2, 20, 0), (2, 25, 1)),
 }
 STROKES_DB = -3.5
 THEME_DB = 2.0                                      # el tema, sobre lo demás
@@ -141,7 +147,9 @@ OPEN_S = 0.03                                       # el corte a la escena 5, si
 CUT_S = (CUT, CUT + 0.07)                           # la cola de la caída, cortada antes del grito
 PEAK, PEAK_AT = apertura.MIX_PEAK, -2.0             # dBTP: el tope del contrato y donde se deja
 FILES = ("leyenda.wav", "fuentes.json", "medidas.json")
-TUTTI = {"salida": (0.0, 1.5), "entero": (5.11, 7.0), "caída": (13.53, 15.9), "mayor": (27.98, 29.0), "promesa": (31.13, 32.09), "final": (35.1, SECONDS)}
+GAPS = frases.gaps()                                # los tramos sin voz: el de después de cada frase
+TUTTI = {"salida": (0.0, PHRASES[0][0]), "entero": GAPS[1], "caída": (GAPS[4][0], CUT), "mayor": GAPS[7], "promesa": GAPS[8], "final": (VOICE[4][1], SECONDS)}
+UNDER = {"grave": (30, 200), "cuerpo": (200, 1000), "presencia": (1000, 4000), "aire": (4000, 16000)}      # Hz; en el cuerpo vive la voz de Gorhorn
 THIRDS = {"grave": (30, 200), "medio": (200, 2000), "brillo": (2000, 16000)}
 
 
@@ -153,8 +161,13 @@ def second(part, beat):
 
 def next_phrase(at):
     """Cuándo vuelve la voz tras ese segundo, o dónde se corta la música si es antes."""
-    ends = [start for start, _ in PHRASES if start > at] + [SECONDS + SPARE_S]
-    return min([ends[0], *([CUT + SPARE_S] if at < CUT else [])])
+    return next((start for start, _ in PHRASES if start > at), SECONDS) if not PHRASES[4][1] - 0.02 < at < CUT else CUT
+
+
+def silent_by(at):
+    """Hasta cuándo puede sonar el tema que empieza en ese segundo."""
+    stop = next_phrase(at)
+    return stop if stop in (CUT, SECONDS) else stop - BREATH_S
 
 
 def melody(spec):
@@ -169,7 +182,7 @@ def melody(spec):
         notes.append([pitch, spec["pulso"] + at, 0])
     beat = FIRST_BEAT if spec["parte"] == 1 else frases.BEAT
     last = notes[-1][1]
-    notes[-1][2] = (next_phrase(second(spec["parte"], last)) - SPARE_S - second(spec["parte"], last)) / beat
+    notes[-1][2] = (silent_by(second(spec["parte"], last)) - second(spec["parte"], last)) / beat
     return [tuple(n) for n in notes]
 
 
@@ -186,38 +199,39 @@ def theme_voices(spec):
     return out
 
 
-def chord_voices(row):
-    """{voz: notas} del acorde: bajo la voz, graves y aire; sin ella, además el metal y el trémolo del medio."""
+def chord_voices(row, closing=()):
+    """{voz: notas} del acorde: bajo la voz, solo lo más grave y el aire; sin ella, además el metal y el trémolo del medio, que callan `CLEAR` pulsos antes si
+    detrás (`closing`) vuelve la voz: su cola no le pisa el arranque."""
     start, end, name, energy = row
     bass, tuba, _, trombones, violas, violins, _ = CHORDS[name]
     long, force = end - start, FORCE[energy]
-    out = {"bajo contrabajos": [(bass, start, long, force)], "aire violines": [(n, start, long, force - (0 if energy >= 6 else 16)) for n in violins]}
-    out["bajo tuba"] = [(tuba, start, long, force - (0 if energy >= 6 else 8))] if energy >= 4 else []
-    if energy >= 6:
-        out["acorde trombones"] = [(n, start, long, force) for n in trombones]
-        out["acorde violas"] = [(n, start, long, force) for n in violas]
-    else:
-        out["acorde chelos"] = [(n, start, long, force) for n in trombones[:2]]
+    if energy < 6:
+        return {"suave contrabajos": [(bass, start, long, force)], "suave tuba": [(tuba, start, long, force - 8)], "suave aire": [(n, start, long, force - 16) for n in violins]}
+    short = max(long - CLEAR, 0.3) if end in closing else long
+    out = {"bajo contrabajos": [(bass, start, long, force)], "bajo tuba": [(tuba, start, long, force)], "aire violines": [(n, start, long, force) for n in violins],
+           "acorde trombones": [(n, start, short, force) for n in trombones], "acorde violas": [(n, start, short, force) for n in violas]}
     if energy >= 8:
-        out["acorde trompas"] = [(n, start, long, force) for n in trombones[1:]]
+        out["acorde trompas"] = [(n, start, short, force) for n in trombones[1:]]
     return out
 
 
 def gallop_voices(row):
-    """{voz: notas} de la cuerda que no para: chelos siempre, contrabajos al pulso y violas donde hay peso."""
+    """{voz: notas} de la cuerda que no para. Sin voz lo llevan los chelos, con los contrabajos al pulso; bajo ella, al revés, y en la promesa se suman las violas."""
     start, end, name, energy = row
-    _, tuba, _, _, _, _, fifth = CHORDS[name]
-    grade, out = {"r": tuba, "q": tuba + fifth, "o": tuba + 12}, {}
+    bass, tuba, _, _, _, _, fifth = CHORDS[name]
+    grade, soft = {"r": tuba, "q": tuba + fifth, "o": tuba + 12}, energy < 6
+    lead, pulse = ("suave galope chelos", "suave galope contrabajos") if soft else ("galope chelos", "galope contrabajos")
+    out = {}
     for beat in range(int(start // 1), int(-(-end // 1))):
         for at, step, more in GALLOP[beat % 4]:
             if not start <= beat + at < end - 0.05:
                 continue
             force = min(FORCE[energy] - 6 + more, 124)
-            out.setdefault("galope chelos", []).append((grade[step], beat + at, 0.22, force))
-            if at == 0 or (at == 0.5 and energy >= 7):
-                out.setdefault("galope contrabajos", []).append((tuba, beat + at, 0.4, force))
+            out.setdefault(lead, []).append((grade[step], beat + at, 0.22, force))
+            if soft or at == 0 or (at == 0.5 and energy >= 7):
+                out.setdefault(pulse, []).append((bass if soft else tuba, beat + at, 0.22 if soft else 0.4, force))
             if energy >= 5.5:
-                out.setdefault("galope violas", []).append((grade[step] + 12, beat + at, 0.22, force - 4))
+                out.setdefault("suave galope violas" if soft else "galope violas", []).append((grade[step] + 12, beat + at, 0.22, force - 4))
     return out
 
 
@@ -237,7 +251,8 @@ def written():
     out = {}
     for part, rows in HARMONY.items():
         voices = {tag: [] for tag in MIX}
-        groups = [make(row) for row in rows for make in (chord_voices, gallop_voices)]
+        closing = {row[1] for row, after in zip(rows, rows[1:]) if row[3] >= 6 > after[3]}
+        groups = [group for row in rows for group in (chord_voices(row, closing), gallop_voices(row))]
         groups += [theme_voices(spec) for spec in APPEARANCES.values() if spec["parte"] == part]
         for group in groups:
             for tag, notes in group.items():
@@ -247,7 +262,7 @@ def written():
         hits = list(STROKES[part])
         for where, start, end, low, high in TENORS:
             if where == part:
-                beats = [b + at for b in range(int(start // 1), int(end)) for at in (0, 0.5, 0.75) if b + at >= start and b + at < end]
+                beats = [b + at for b in range(int(start // 1), int(-(-end // 1))) for at in (0, 0.5, 0.75) if b + at >= start and b + at < end]
                 hits += [("tenor agudo" if b % 1 else "tenor grave", round(low + (high - low) * i / max(1, len(beats) - 1)), b, 0.35 if b % 1 else -0.35, 0.0)
                          for i, b in enumerate(beats)]
         out[part] = voices, hits
@@ -315,6 +330,9 @@ def check_score(voices, hits, parts=None):
         under = frases.melody_under_voice(notes)
         if under:
             raise SystemExit(f"«{tag}» toca melodía bajo la voz en el {under[0][1]:.2f} s")
+        for _, start, length, _ in notes:
+            if start + length > silent_by(start) + 1e-3:
+                raise SystemExit(f"«{tag}» calla a {next_phrase(start) - start - length:.2f} s de la frase siguiente, en el {start + length:.2f}, y tienen que ser {BREATH_S:g} o más")
     for tag, voice in voices.items():
         for note, start, length, _ in voice["notas"]:
             if start < IMAGES["hoy"] and start + length > CUT + 1e-3:
@@ -330,7 +348,7 @@ def check_score(voices, hits, parts=None):
             raise SystemExit(f"parte {part}: {repeat} compases iguales seguidos, y como mucho dos")
     for name, spec in APPEARANCES.items():
         start = second(spec["parte"], melody(spec)[0][1])
-        wanted = 2 if name in ECHOES else len(THEME[spec["trozo"]])
+        wanted = len(THEME[spec["trozo"]])
         got = theme_in(tunes["tema trompas"], start, next_phrase(start))
         if got < wanted:
             raise SystemExit(f"en «{name}» ({start:.2f} s) no se reconoce el tema: {got} notas seguidas de {wanted}")
@@ -354,11 +372,11 @@ def shaped(x):
     return eco.faded(x, (SECONDS - OPEN_S, SECONDS))
 
 
-def balance(x):
-    """dB de cada tercio respecto al total del tramo."""
+def balance(x, bands=THIRDS):
+    """dB de cada banda respecto al total del tramo."""
     import numpy as np
     power, freqs = (np.abs(np.fft.rfft(x, axis=0)) ** 2).sum(1), np.fft.rfftfreq(len(x), 1 / RATE)
-    return {name: round(float(10 * np.log10(power[(freqs >= a) & (freqs < b)].sum() / power.sum() + 1e-12)), 1) for name, (a, b) in THIRDS.items()}
+    return {name: round(float(10 * np.log10(power[(freqs >= a) & (freqs < b)].sum() / power.sum() + 1e-12)), 1) for name, (a, b) in bands.items()}
 
 
 def lost_in_mono(x):
@@ -374,7 +392,7 @@ def measured(x):
     for name, (start, end) in TUTTI.items():
         part = x[round(start * RATE):round(end * RATE)]
         big[name] = {**balance(part), "pico_sobre_sonoridad_db": round(apertura.true_peak(part) - apertura.level(blocks, (start, end)), 1), "pierde_en_mono_db": lost_in_mono(part)}
-    under = {f"frase {i}": balance(x[round(start * RATE):round(end * RATE)]) for i, (start, end) in enumerate(PHRASES, 1)}
+    under = {f"frase {i}": balance(x[round(start * RATE):round(end * RATE)], UNDER) for i, (start, end) in enumerate(PHRASES, 1)}
     return {"lufs_por_tramo": stretches, "tutti": big, "bajo_la_voz": under, "pierde_en_mono_db": lost_in_mono(x)}
 
 
@@ -385,7 +403,7 @@ def theme_over(theme, rest):
     out = {}
     for name, spec in APPEARANCES.items():
         first = second(spec["parte"], melody(spec)[0][1])
-        span = slice(round(first * RATE), round(min(next_phrase(first), SECONDS) * RATE))
+        span = slice(round(first * RATE), round(next_phrase(first) * RATE))
         out[name] = round(float(10 * np.log10(np.mean(theme[span] ** 2) / np.mean(rest[span] ** 2))), 1)
     return out
 
@@ -456,6 +474,22 @@ def provenance(stamp, used, catalogue):
     return delivery
 
 
+def check_takes(path):
+    """`--tomas` se escribe al acabar: que su sitio exista y que lo que haya sea nuestro se mira antes de renderizar."""
+    path = Path(path)
+    if not path.parent.is_dir():
+        raise SystemExit(f"--tomas: no existe la carpeta {path.parent}")
+    if not path.exists():
+        return
+    try:
+        facts = json.loads(path.read_text())
+        ours = isinstance(facts, dict) and all({"cents", "rms", "offset", "dura", "golpe", "rate"} == set(fact) for fact in facts.values())
+    except (OSError, ValueError, TypeError):
+        ours = False
+    if not ours:
+        raise SystemExit(f"--tomas: {path} no es un archivo de medidas de tomas: no se pisa, da otro")
+
+
 def fill(work, new):
     """Escribe en `new` la pista y sus fichas; falla si no cumple el contrato."""
     wav, report = new / "leyenda.wav", json.loads((work / "medidas.json").read_text())
@@ -479,6 +513,8 @@ def fill(work, new):
 def make(base, out, takes=None, redo=False):
     check_score(*score())
     check_folder(out, redo)
+    if takes:
+        check_takes(takes)
     orquesta.refuse(problems(base))
     base, out = Path(base).resolve(), Path(out).resolve()
     (base / "trabajo").mkdir(parents=True, exist_ok=True)
