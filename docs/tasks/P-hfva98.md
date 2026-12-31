@@ -15,7 +15,7 @@ La voz está cerrada (cuatro WAV; la ruta, en el hilo) y sus momentos no se muev
 escena 5 sigue en el 60,6. La caída y el grito son topes: faltan el clip y la grabación. Todo, en `prototipo/apertura_tiempos.py`. La música, hacia el
 **10 de enero de 2027**; el vídeo sale el 14.
 
-## Dirección (del agente, 2026-12-31; la persona decide de oído)
+## Dirección rechazada (del agente, 2026-12-31): no repetir
 
 | Tramo (s) | Tormenta | Música |
 |---|---|---|
@@ -33,9 +33,15 @@ escena 5 sigue en el 60,6. La caída y el grito son topes: faltan el clip y la g
 ## Pasos
 
 1. [x] Respuesta del Origen: tiempos, duración y fecha (2026-12-31).
-2. [ ] Tormenta (`prototipo/tormenta.py`), desde los soplidos de `gorhorn.py`, con su curva por fotograma para vídeo.
-3. [ ] Las dos músicas y el montaje con voz y dibujos (`prototipo/apertura.py`).
-4. [ ] Escucha de la persona: elige una.
+2. [x] Tormenta (`prototipo/tormenta.py`), desde los soplidos de `gorhorn.py`, con su curva por fotograma para vídeo.
+3. [x] Las dos músicas y el montaje con voz y dibujos (`prototipo/apertura.py`).
+4. [x] Escucha del 2026-12-31: **rechazadas las dos, y la tormenta** (Registro; hoja `encargos/P-hfva98.direccion.json`). «No es nada épico», el viento «parecen gaviotas»
+   y «ensucia la voz, no la acompaña».
+   - Gaviotas: los silbidos de `viento-ulula`, tonos de 1 a 1,75 kHz que suben y bajan. Esa grabación no vuelve a usarse aquí.
+   - La dirección de abajo escondía la música bajo la voz, respetaba un veto a la épica que la persona ha levantado y se compuso sin hoja.
+   - [ ] Investigar cómo combinan música y escena los juegos de rol épicos cuando alguien narra.
+   - [ ] **Método** para toda pieza futura (lo pide la persona), y aplicarlo aquí.
+   - [ ] Tormenta sin silbidos y dos muestras nuevas, épicas; Escucha.
 5. [ ] Eco del grito, cuando llegue limpio.
 6. [ ] Llevar la elegida a `entera.py` en lugar de las escenas 3 y 4, sello y `gvsd deliver`.
 

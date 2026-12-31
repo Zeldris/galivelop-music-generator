@@ -1,0 +1,42 @@
+{
+  "id": "P-hfva98",
+  "sin_video": "el vídeo no ha salido y faltan la caída y el grito animados: se escucha con la voz cerrada sobre los tres dibujos aprobados, montado fuera del repo",
+  "funcion": "Épica de juego de rol: la música cuenta la escena con Gorhorn y le contesta en los huecos, sin ensuciar su voz (la persona, 2026-12-31)",
+  "vetos": [
+    {
+      "que": "épica de tráiler",
+      "origen": "petición de galivelop-social-manage para P-nqezbg (2026-12-24)",
+      "levantado": "por la persona, para esta apertura: «es un juego de rol epico» (2026-12-31)"
+    },
+    {
+      "que": "lento o lúgubre",
+      "origen": "la persona, 2026-12-25 (Registro, eco-A, eco-B y eco-C)"
+    },
+    {
+      "que": "viento con silbidos que suben y bajan: parecen gaviotas",
+      "origen": "la persona, 2026-12-31"
+    },
+    {
+      "que": "música o ambiente que ensucien la voz de Gorhorn",
+      "origen": "la persona, 2026-12-31"
+    },
+    {
+      "que": "el motivo de tres golpes completo: se guarda para otras escenas",
+      "origen": "la persona (Q-54, 2026-12-25)"
+    }
+  ],
+  "muestras": [
+    {
+      "id": "apertura-1-anda",
+      "direccion": "El contrabajo pellizcado anda con las manos, muy por debajo de la voz; el bombo y el metal grave, solo en la promesa",
+      "fuera_de_lo_conocido": false,
+      "huella": "0678401ce3c88c8b3eae2b13442a72551ce563f2fa08348512da77b98e24762a"
+    },
+    {
+      "id": "apertura-2-hoguera",
+      "direccion": "Tambores graves en corro alrededor del fuego, muy por debajo de la voz y sin contrabajo",
+      "fuera_de_lo_conocido": true,
+      "huella": "ab0e07fe67de186c60ac064e79ade1a201a8d38ab425ec77bd29d1e3a499a27d"
+    }
+  ]
+}

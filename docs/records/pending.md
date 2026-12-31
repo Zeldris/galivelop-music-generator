@@ -88,3 +88,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVMG-99 (revisión del 2026-12-31, leve): ningún test ejecuta `finish`, `render`, `inside` ni `make` de `gvterm.py`, ni `make` y `dentro` de `gvterm_entera.py`.
 - GVMG-99 (revisión del 2026-12-31, leve): los tests de la guía de GVTerm se saltan sin `eco.FONT`, una ruta de Arch: en el CI puede que no corran nunca. Instalar la letra en `ciInstall` y buscarla también en su ruta de Debian.
 - GVMG-99 (revisión del 2026-12-31, leve): las figuras `a`, `b` y `c` de `gvterm_entera.py` repiten las de `gvterm.weave`, y `TOP` repite el de `taller.py`.
+- GVMG-94 (2026-12-31, leve): `testMap.rules` está vacío en `.claude/gw.json`: `tests-for.py` no elige ningún test.
+- GVMG-94 (2026-12-31, leve): `gorhorn.check_folder` acepta una carpeta vacía con el nombre de una salida, y `tormenta.py` toma por suya la que solo tenga `medidas.json` o `fuentes.json`.
+- GVMG-94 (2026-12-31, leve): `test_tormenta.py` y `test_apertura.py` tardan unos 100 s cada uno con la máquina cargada; que compartan un solo montaje.
