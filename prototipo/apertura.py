@@ -6,7 +6,8 @@
 
 No es una entrega: elige la persona tras la Escucha. En la raíz de `--salida`, fuera del repo, solo `1-anda.mp4` y `2-hoguera.mp4`; lo demás, en `pistas/`.
 La elegida irá en `entera.py` en lugar de sus escenas 3 y 4, y por eso va a su pulso. Los tiempos, en `apertura_tiempos.py`; la dirección, en
-`docs/tasks/P-hfva98.md`. La tormenta es un WAV hecho aparte; sin ella se monta igual y se avisa. Sin limitador. Aquí no hay ni una frase del guion.
+`docs/tasks/P-hfva98.md`. La tormenta es un WAV hecho aparte, con su `fuentes.json` al lado; sin ella se monta igual y se avisa. Sin limitador. Aquí no hay ni
+una frase del guion.
 """
 import argparse
 import hashlib
@@ -14,6 +15,7 @@ import json
 import subprocess
 import sys
 import wave
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))     # dentro de la imagen se corre con -I
@@ -32,13 +34,16 @@ FRAMES = round(SECONDS * RATE)                      # 1.756.800: lo que duran la
 STORM_DB = 0.0                                      # ganancia de la tormenta en la mezcla
 UNDER_LU = 15.0                                     # lo que queda la música por debajo de la voz en los párrafos con música
 SOLO_LUFS = -24.0                                   # la música sola, medida en esos mismos párrafos
+# Lo que la voz queda, como poco, por encima de la música y la tormenta juntas en cada uno de los cuatro párrafos: criterio propio.
+VOICE_OVER_LU = 10.0                                # en todo
+VOICE_OVER_PRESENCE_LU = 8.0                        # y de 1 a 4 kHz
+VOICE_SLACK_S = 0.05                                # lo que un WAV de la voz puede pasarse del final de su párrafo
 MIX_PEAK = -2.0                                     # dBTP de la mezcla como mucho; si no cabe, baja todo a la vez
 VOICE_FOLDER = Path.home() / ".local/share/galivelop-voice/proyectos/portal/escucha/entrega-2026-12-30-tarkor-apertura/elegida"
 PICTURES = Path.home() / "Desktop/images-social/galivelop/Tarkor/2027-01"
 PICTURE = {"hondonada": "tarkor-1-hondonada.png", "nino": "tarkor-2-gorhorn-nino.png", "hoy": "tarkor-3-gorhorn-hoy.png"}
 LABELS = ((*FALL, "aquí cae de rodillas"), (SCREAM[0], ECHO_END, "aquí van el grito y su eco"))
 VIDEO_SIZE, FPS = (1920, 1080), 30
-BANKS = ("vsco2", "vcsl")
 
 # La rejilla: dos tramos, cada uno con su principio. El primero nace con la voz del párrafo 2; el segundo cuenta hacia atrás desde la escena 5.
 FIRST_AT = IMAGES["nino"]
@@ -52,7 +57,8 @@ EDGE_IN_S = 0.02                                    # y la mezcla entra así: la
 FAR = 0.6                                           # lo que suena antes del primer tramo, al menos a esta distancia
 TOP = 57                                            # nota más alta: por encima ya sería melodía
 # Lo que sube la música donde la voz calla, y en el párrafo 3, que vuelve firme: (segundo, dB).
-RIDE = ((VOICE_STOPS, 0), (FALL[0], 5), (SILENCE[0], 5), (SILENCE[1], 2.5), (28.1, 2.5), (28.35, 4), (28.75, 4), (29.0, 0), (35.1, 0), (35.6, 3), (SECONDS, 3))
+RIDE = ((VOICE_STOPS, 0), (FALL[0], 5), (SILENCE[0], 5), (SILENCE[1], 2.5), (VOICE[3][1], 2.5), (28.35, 4), (28.75, 4), (VOICE[4][0], 0), (VOICE[4][1], 0),
+        (35.6, 3), (SECONDS, 3))
 SCORED = (2, 3, 4)                                  # párrafos con música debajo
 
 
@@ -90,7 +96,7 @@ def walk_first():
             (43, 8, .8, 86), (41, 9, .8, 80), (45, 10, .8, 90), (46, 11, .45, 92), (49, 11.5, .9, 98),
             (38, BLOW, .5, 112)]
     hits = hands([(1, 66), (3, 60), (5, 70), (6.5, 54), (7, 68), (7.5, 58), (8.5, 62), (9, 76), (9.5, 64), (10.5, 70), (11, 82), (11.5, 78),
-                  (12, 84), (12.5, 70), (13, 56)])
+                  (12, 84)])
     return {"suelo": bass}, hits + drum("bombo", [(8, 74), (10, 80), (11, 86)]) + blow()
 
 
@@ -120,12 +126,16 @@ ROUND_PANS = (-0.6, -0.2, 0.2, 0.6, 0.45, 0.15, -0.15, -0.45)       # el corro: 
 
 
 def circle(bar, loud, level=0, skip=()):
-    """Un compás de la mano que anda en corcheas suaves de `gorhorn.hoguera`, repartida en corro. `loud`: qué corcheas llevan el acento."""
+    """Un compás de la mano que anda en corcheas suaves de `gorhorn.hoguera`, repartida en corro. `loud`: qué corcheas llevan el acento.
+
+    No es igual que allí: cambian las fuerzas y la segunda corchea de cada par no va retrasada."""
     return [("mano", (74 if i in loud else 54 if i % 2 == 0 else 48) + level, bar * 4 + i / 2, ROUND_PANS[i], 0.1) for i in range(8) if i not in skip]
 
 
 def heart(bar, level=0, beats=(0, 1.5)):
-    """El corazón de `gorhorn.floor`: bombo y, muy por debajo, la maza que le da cuerpo."""
+    """El corazón de `gorhorn.floor`: bombo y, muy por debajo, la maza que le da cuerpo.
+
+    No es igual que allí: cambian las fuerzas y la segunda corchea no va retrasada."""
     force = {0: (80, 66), 1.5: (74, 56)}
     return [(name, f + level, bar * 4 + at, 0.0, 0.0) for at in beats for name, f in zip(("bombo", "maza"), force.get(at, (76, 60)))]
 
@@ -135,7 +145,7 @@ def fire_first():
     far = [("bombo", force, beat, 0.0, 0.9) for beat, force in ((-12, 92), (-10.5, 84), (-8, 92), (-6.5, 84), (-2.5, 88))]
     hits = heart(0) + circle(0, (0, 5), -4, skip=(1, 3)) + heart(1, 4) + circle(1, (3, 6), 2)
     hits += heart(2, 9, (0, 1.5, 3)) + circle(2, (2, 5, 7), 9) + [("maza", f, b, p, 0.0) for b, f, p in ((10, 70, -.5), (10.5, 74, .5), (11.5, 82, -.4))]
-    hits += drum("bombo", [(12, 90)]) + drum("maza", [(12, 84)]) + drum("maza", [(13, 66)], 0.4)
+    hits += drum("bombo", [(12, 90)]) + drum("maza", [(12, 84)])
     return {}, far + hits + blow()
 
 
@@ -228,6 +238,8 @@ def check_music(name, parts=None):
     spans = [(at, at + length) for _, _, at, length, _ in notes] + [(h[2], h[2]) for h in hits]
     if any(at < SILENCE[1] - 1e-6 and end > SILENCE[0] for at, end in spans) or any(fall + 0.01 < at < SILENCE[1] - 1e-6 for at, _ in spans):
         raise ValueError(f"{name}: algo suena en el sitio del grito")
+    if any(FALL[0] - 1e-6 <= at < fall - 0.01 for at, _ in spans):
+        raise ValueError(f"{name}: en la caída solo suena el golpe: no empieza nada entre {FALL[0]:g} y {fall:.2f} s")
     if not any(abs(h[2] - fall) < 0.01 and h[0] == "bombo" for h in hits):
         raise ValueError(f"{name}: falta el golpe de la caída")
     for entry, start in ((first, FIRST_AT), (second, SECOND_AT)):
@@ -313,22 +325,41 @@ def check_storm(path):
         raise SystemExit(f"la tormenta: {path} tiene {frames} muestras y tienen que ser {FRAMES} ({SECONDS} s)")
 
 
+def storm_sources(storm, catalogue):
+    """Las grabaciones que lleva la tormenta, según el `fuentes.json` que está junto a ella y que tiene que ser el de ese WAV."""
+    card = Path(storm).parent / "fuentes.json"
+    if not card.is_file():
+        raise SystemExit(f"la tormenta: falta {card}: sin él no se sabe qué grabaciones lleva")
+    stamp = procedencia.file_hash(storm)
+    try:
+        found = [list(p["fuentes"]) for p in json.loads(card.read_text())["piezas"].values() if p.get("sha256") == stamp]
+    except (ValueError, KeyError, TypeError, AttributeError):
+        raise SystemExit(f"la tormenta: {card} no se puede leer como ficha de procedencia") from None
+    if not found:
+        raise SystemExit(f"la tormenta: la huella de {card} no es la de {Path(storm).name}")
+    if not found[0]:
+        raise SystemExit(f"la tormenta: {card} no dice qué grabaciones lleva")
+    unknown = [str(source) for source in found[0] if source not in catalogue["fuentes"]]
+    if unknown:
+        raise SystemExit(f"la tormenta: {card} nombra fuentes que no están en el catálogo: {', '.join(unknown)}")
+    return found[0]
+
+
 def voice_layers(folder):
-    """[(wav, segundo en que entra)] de los párrafos, comprobados con su SHA256SUMS y que cada uno acaba antes de que entre el siguiente."""
+    """[(wav, segundo en que entra)] de los párrafos, comprobados con su SHA256SUMS y que cada uno acaba donde acaba su párrafo."""
     folder = Path(folder)
     sums = folder / "SHA256SUMS"
     if not sums.is_file():
         raise SystemExit(f"falta {sums}: sin él no se sabe si la voz es la elegida")
     said = {line.split()[1].lstrip("*"): line.split()[0] for line in sums.read_text().splitlines() if len(line.split()) == 2}
     out = []
-    ends = [*(start for start, _ in list(VOICE.values())[1:]), SECONDS]
-    for (number, (start, _)), limit in zip(VOICE.items(), ends):
+    for number, (start, end) in VOICE.items():
         wav = folder / f"{number:02d}.wav"
         seconds = len(pcm_of(wav, "la voz")) / 6 / RATE
         if said.get(wav.name) != procedencia.file_hash(wav):
             raise SystemExit(f"la voz: {wav} no coincide con SHA256SUMS")
-        if start + seconds > limit + 1e-6:
-            raise SystemExit(f"la voz: {wav.name} acaba en {start + seconds:.2f} s y pisa lo que entra en {limit:g}")
+        if start + seconds > end + VOICE_SLACK_S:
+            raise SystemExit(f"la voz: {wav.name} acaba en {start + seconds:.2f} s y su párrafo acaba en {end:g}")
         out.append((wav, start))
     return out
 
@@ -356,27 +387,43 @@ def join(layers, out):
 
 
 def level(wav, spans, work, band=""):
-    """LUFS de unos tramos pegados, si se pide solo de una banda."""
-    piece = work / "tramo.wav"
+    """LUFS de unos tramos pegados, si se pide solo de una banda. Todo a cero cuenta como el suelo del medidor, -70."""
+    piece = work / f"tramo-{Path(wav).stem}-{spans[0][0]}-{len(band)}.wav"      # uno por medida: `by_paragraph` las hace a la vez
     keep = "+".join(f"between(t,{a},{b})" for a, b in spans)
-    arreglos.ffmpeg("-i", wav, "-af", f"{band}asetnsamples=480,aselect='{keep}',asetpts=N/SR/TB", "-c:a", "pcm_f32le", piece)
+    cut = f"atrim=end={max(b for _, b in spans)},{band}asetnsamples=480,aselect='{keep}',asetpts=N/SR/TB"      # el `atrim`, por no leer de más
+    arreglos.ffmpeg("-i", wav, "-af", cut, "-c:a", "pcm_f32le", piece)
+    if not piece.read_bytes().split(b"data", 1)[1][4:].strip(b"\0"):       # de un silencio entero, ffmpeg no da ni el pico
+        return -70.0
     return sonido.loudness(piece)["lufs"]
 
 
 PRESENCE = "highpass=f=1000,highpass=f=1000,lowpass=f=4000,lowpass=f=4000,"      # donde se entienden las consonantes
 
 
-def by_paragraph(music, gain, voice, work):
-    """Por párrafo: la voz, la música con la ganancia de la mezcla y cuánto queda debajo, en todo y de 1 a 4 kHz."""
+def by_paragraph(music, gain, bed, voice, work):
+    """Por párrafo: la voz, la música con la ganancia de la mezcla y `fondo` (esa música y la tormenta juntas), en todo y de 1 a 4 kHz.
+
+    `debajo_*` es cuánto queda el fondo por debajo de la voz."""
     out = {}
-    for number, span in VOICE.items():
-        if number not in SCORED:
-            continue
-        got = {f"{what}{tag}": round(level(wav, [span], work, band) + db, 1) for what, wav, db in (("voz", voice, 0.0), ("musica", music, gain))
-               for tag, band in (("_lufs", ""), ("_1_4khz_lufs", PRESENCE))}
-        out[number] = {**got, "debajo_lu": round(got["voz_lufs"] - got["musica_lufs"], 1),
-                       "debajo_1_4khz_lu": round(got["voz_1_4khz_lufs"] - got["musica_1_4khz_lufs"], 1)}
+    wanted = [(number, f"{what}{tag}", wav, db, span, band) for number, span in VOICE.items()
+              for what, wav, db in (("voz", voice, 0.0), ("musica", music, gain), ("fondo", bed, 0.0))
+              for tag, band in (("_lufs", ""), ("_1_4khz_lufs", PRESENCE))]
+    with ThreadPoolExecutor() as pool:
+        levels = list(pool.map(lambda w: round(level(w[2], [w[4]], work, w[5]) + w[3], 1), wanted))
+    for number in VOICE:
+        got = {key: value for (mine, key, *_), value in zip(wanted, levels) if mine == number}
+        out[number] = {**got, "debajo_lu": round(got["voz_lufs"] - got["fondo_lufs"], 1),
+                       "debajo_1_4khz_lu": round(got["voz_1_4khz_lufs"] - got["fondo_1_4khz_lufs"], 1)}
     return out
+
+
+def check_voice_over(name, paragraphs):
+    """La voz se entiende por encima de la música y la tormenta en los cuatro párrafos."""
+    for number, got in paragraphs.items():
+        for key, floor, where in (("debajo_lu", VOICE_OVER_LU, "en todo"), ("debajo_1_4khz_lu", VOICE_OVER_PRESENCE_LU, "de 1 a 4 kHz")):
+            if got[key] < floor:
+                raise SystemExit(f"{name}, párrafo {number}: la voz queda {got[key]:g} LU por encima de la música y la tormenta {where} y tienen que ser "
+                                 f"{floor:g} o más")
 
 
 def top_between(wav, start, end):
@@ -448,22 +495,33 @@ def check_folder(out, redo=False):
 
 
 def check_inputs(base, voice, storm, pictures):
-    """(párrafos, dibujos). Todo lo que puede faltar se mira antes de tocar nada."""
+    """(párrafos, dibujos, grabaciones de la tormenta). Todo lo que puede faltar se mira antes de tocar nada."""
     check_all()
     layers, paths = voice_layers(voice), picture_files(pictures)
+    sources = []
     if storm is not None:
         check_storm(storm)
+        sources = storm_sources(storm, procedencia.load())
     if not eco.FONT.is_file():
         raise SystemExit(f"falta la letra para el vídeo: {eco.FONT}")
     found = problems(base)
     if found:
         raise SystemExit("No se puede tocar; instálalo como dice motor/muestreado.md:\n- " + "\n- ".join(found))
-    return layers, paths
+    return layers, paths, sources
+
+
+def check_base(base):
+    """En `--base` van los temporales, que son audio: tampoco puede estar en el repo."""
+    try:
+        sonido.check_outside_repo(base)
+    except SystemExit as error:
+        raise SystemExit(str(error).replace("--salida", "--base")) from None
 
 
 def make(base, out, voice=VOICE_FOLDER, storm=None, pictures=PICTURES, redo=False):
     check_folder(out, redo)
-    layers, paths = check_inputs(base, voice, storm, pictures)
+    check_base(base)
+    layers, paths, sources = check_inputs(base, voice, storm, pictures)
     if storm is None:
         print("aviso: sin --tormenta, las dos se montan sin ella", file=sys.stderr)
     base, out = Path(base).resolve(), Path(out).resolve()
@@ -473,14 +531,14 @@ def make(base, out, voice=VOICE_FOLDER, storm=None, pictures=PICTURES, redo=Fals
         subprocess.run(["podman", "run", "--rm", "--network", "none", "-v", f"{base}:{base}:ro", "-v", f"{work}:{work}", "-v",
                         f"{Path(__file__).resolve().parent}:/p:ro", sonido.IMAGE, "python3", "-I", "/p/apertura.py", "dentro", "--base", str(base),
                         "--trabajo", str(work)], check=True)
-        card = fill(work, new, layers, storm, paths)
+        card = fill(work, new, layers, storm, sources, paths)
         new.chmod(0o755)
         check_folder(out, redo)        # otra vez: en lo que dura el cálculo puede haber llegado algo ajeno
         tribu.swap(new, out)
     return card
 
 
-def fill(work, new, layers, storm, paths):
+def fill(work, new, layers, storm, sources, paths):
     """Escribe en `new` las músicas, las mezclas, los vídeos y las fichas, con lo que dejó el contenedor en `work`."""
     tracks = new / "pistas"
     tracks.mkdir()
@@ -517,17 +575,28 @@ def fill(work, new, layers, storm, paths):
         final, coded = sonido.loudness(mix), sonido.loudness(video)
         if max(final["pico"], coded["pico"]) > MIX_PEAK:
             raise SystemExit(f"{mix.name}: el pico, {final['pico']} dBTP y {coded['pico']} en el mp4, pasa de {MIX_PEAK}")
+        bed = work / f"fondo-{name}.f32.wav"
+        join([(music, music_db, 0.0), *air], bed)
+        paragraphs = by_paragraph(music, music_db, bed, speech, work)
+        check_voice_over(name, paragraphs)
+        banks = sorted({path.split("/")[0] for played in report[name]["muestras_de_banco"].values() for path in played})
+        if not banks:
+            raise SystemExit(f"{name}: no se sabe qué muestras de banco ha tocado")
         measured[name] = {"que": SAMPLES[name]["que"], "musica_sola": sonido.loudness(music), "mezcla": {**final, "pico_mp4": coded["pico"]},
-                          "parrafos": by_paragraph(music, music_db, speech, work),
+                          "parrafos": paragraphs,
                           "musica_en_el_grito_pasos_de_24_bits": top_between(music, SCREAM[0], ECHO_END),
                           **report[name]}
-        for wav in (music, mix):
-            pieces[wav.stem] = {"sha256": hashlib.sha256(wav.read_bytes()).hexdigest(), "fuentes": list(BANKS), "composicion": procedencia.OWN}
-    delivery = {"piezas": pieces, "creditos": procedencia.credits(BANKS, catalogue)}
+        for wav, inside_it in ((music, banks), (mix, banks + [s for s in sources if s not in banks])):
+            pieces[wav.stem] = {"sha256": hashlib.sha256(wav.read_bytes()).hexdigest(), "fuentes": inside_it, "composicion": procedencia.OWN}
+    used = {source for piece in pieces.values() for source in piece["fuentes"]}
+    try:
+        delivery = {"piezas": pieces, "creditos": procedencia.credits(used, catalogue)}
+    except ValueError as error:
+        raise SystemExit(f"procedencia:\n- {error}") from None
     found, _ = procedencia.delivery_problems(delivery, catalogue)
     if found:
         raise SystemExit("procedencia:\n- " + "\n- ".join(found))
-    delivery["licencias"] = {b: {k: catalogue["fuentes"][b][k] for k in ("nombre", "autor", "url", "licencia")} for b in BANKS}
+    delivery["licencias"] = {s: {k: entry[k] for k in ("nombre", "autor", "url", "licencia")} for s, entry in catalogue["fuentes"].items() if s in used}
     outside = [("voz", wav) for wav, _ in layers] + [("dibujo", p) for p, _ in paths] + ([("tormenta", Path(storm))] if storm else [])
     delivery["de_fuera"] = [{"que": what, "archivo": p.name, "sha256": procedencia.file_hash(p)} for what, p in outside]
     delivery["nota"] = "Las licencias de lo de fuera van en la ficha de quien lo hizo: aquí solo se sabe qué archivo se usó."
