@@ -211,3 +211,14 @@ Los gritos, solo en 7 y 8. Para oírla: un montaje con el texto en pantalla (dos
 
 **Escucha (2026-12-29), pieza entera (`escuchas/tarkor-entera/`):** la persona: «lo veo genial!». Con su sí, enviada como versión con tiempos estimados, no como
 Entrega: respuesta en el hilo de `P-nqezbg` y aviso `A-c8qchg` a `video-generator`. Falta: ajustar a la locución entera, sellar y `gvsd deliver`.
+
+## Tiempos cerrados del vídeo (Buzón, 2026-12-31)
+
+Llegaron por el hilo de `P-hfva98` (`gvsd show P-hfva98`, respuesta de las 09:50 UTC) y sustituyen a los estimados de `entera.py`. El vídeo entero en español dura
+**172,0 s**, no 211,3. La voz completa (`voz-entera.wav`, con su sha256 en el hilo) y los segundos de cada frase (`tiempos.json`) ya están en `galivelop-video-generator`, así que el
+ajuste no tiene que esperar al 4 de enero; falta comprobar si esa voz es la definitiva de `P-y9gw47`.
+
+- Las escenas empiezan en 0, 8, 24, 44,8, 60,6, 69,8, 82,9, 102, 121,9, 140,4 y 155. La apertura (24 a 60,6) no cambia.
+- Escena 7: **corte en seco antes de 98,2 y silencio total, sin cola, hasta 103,8** (decisión de la persona del 2026-12-31, según el Origen).
+- Lo demás que hay que clavar (golpes de la escena 2, dados, gritos, pasos, eco y motivo final), segundo a segundo, en el hilo.
+- [ ] Rehacer los tiempos de `entera.py` con ellos y pasarla otra vez a la Escucha.
