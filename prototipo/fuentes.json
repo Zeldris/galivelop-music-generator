@@ -376,6 +376,39 @@
       "licencia_en": "https://archive.org/metadata/aporee_58002_66467",
       "comprobada": "2026-12-30"
     },
+    "respiracion-monstruo": {
+      "tipo": "grabacion",
+      "nombre": "MONSTER BREATH 1.wav",
+      "autor": "mucky_pete7",
+      "url": "https://freesound.org/people/mucky_pete7/sounds/574208/",
+      "archivo": "efectos/freesound_574208.mp3",
+      "sha256": "c21489ff1b4e6304e094edf7ab6ed25cc6324cafaaec0a143ef0302d97618cac",
+      "licencia": "CC0-1.0",
+      "licencia_en": "https://freesound.org/people/mucky_pete7/sounds/574208/",
+      "comprobada": "2026-12-31"
+    },
+    "pisadas-grupo": {
+      "tipo": "grabacion",
+      "nombre": "Group Walking, Group Footsteps",
+      "autor": "beautifuldaymonster1968",
+      "url": "https://freesound.org/people/beautifuldaymonster1968/sounds/758223/",
+      "archivo": "efectos/freesound_758223.mp3",
+      "sha256": "4259ebac2154d780b661d9493ba7c86949b3b2ee6bfe693cb4430090853f16a7",
+      "licencia": "CC0-1.0",
+      "licencia_en": "https://freesound.org/people/beautifuldaymonster1968/sounds/758223/",
+      "comprobada": "2026-12-31"
+    },
+    "quijada-hueso": {
+      "tipo": "grabacion",
+      "nombre": "Animal jaw teeth rattled with wooden pencil",
+      "autor": "kabaalmaker",
+      "url": "https://freesound.org/people/kabaalmaker/sounds/880100/",
+      "archivo": "efectos/freesound_880100.mp3",
+      "sha256": "e93a90e6586a7f4155b37719d33d874623286cbcc3de07cfc887d5aa8b9040fa",
+      "licencia": "CC0-1.0",
+      "licencia_en": "https://freesound.org/people/kabaalmaker/sounds/880100/",
+      "comprobada": "2026-12-31"
+    },
     "ace-step": {
       "tipo": "modelo",
       "para": "musica",

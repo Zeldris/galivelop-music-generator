@@ -22,6 +22,7 @@ import intro_agua  # noqa: E402
 import marca  # noqa: E402
 import procedencia  # noqa: E402
 import sonido  # noqa: E402
+import sonidos_tribu  # noqa: E402
 import voz  # noqa: E402
 
 SHA = "a" * 64
@@ -577,8 +578,9 @@ class Repository(unittest.TestCase):
         used = {part[0] for recipe in efectos.EFFECTS.values() for part in recipe["partes"]}
         gorhorn_used = {source for source, *_ in gorhorn.cuts().values()}
         water_used = set(intro_agua.sources_of("agua"))
-        self.assertEqual(set(recordings), set(marca.SOURCES) | used | gorhorn_used | water_used)
-        for name in gorhorn_used:
+        tribe_used = {sonidos_tribu.BREATH, sonidos_tribu.STEPS, sonidos_tribu.JAW}
+        self.assertEqual(set(recordings), set(marca.SOURCES) | used | gorhorn_used | water_used | tribe_used)
+        for name in gorhorn_used | tribe_used:
             self.assertEqual(recordings[name]["licencia"], "CC0-1.0", name)
             self.assertIn(recordings[name]["archivo"].split("/")[0], ("ambiente", "efectos"), name)
         for name in used:
