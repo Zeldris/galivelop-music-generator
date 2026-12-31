@@ -15,20 +15,28 @@ La voz está cerrada (cuatro WAV; la ruta, en el hilo) y sus momentos no se muev
 escena 5 sigue en el 60,6. La caída y el grito son topes: faltan el clip y la grabación. Todo, en `prototipo/apertura_tiempos.py`. La música, hacia el
 **10 de enero de 2027**; el vídeo sale el 14.
 
-## Dirección rechazada (del agente, 2026-12-31): no repetir
+## Dirección (2026-12-31, tras el rechazo)
 
-| Tramo (s) | Tormenta | Música |
-|---|---|---|
-| 0-7, hondonada | Muy fuerte; cede para la voz, casi desaparece en 4,5-5,1 y vuelve con un soplido grande | Nada, o un latido grave muy lejos |
-| 7-13,7, niño | Lejos, baja | Entra el pulso, tenso; crece hasta el final de la frase |
-| 13,8-21, caída, grito y eco | Un hilo | Un golpe seco en la caída y silencio: el sitio es del grito |
-| 21,5-28,1, Gorhorn hoy | Suave | Vuelve el pulso, firme: anda, no se lamenta |
-| 29-36,6, promesa | Suave | Crece con bombo y metal grave, y empuja hacia el ritmo de la escena 5 |
+**Intención:** la música hace que quien mira sienta que Gorhorn cuenta una leyenda, no un recuerdo: le contesta en las pausas y estalla al final. Pulso 110, en re
+menor, para entrar en la escena 5 sin salto. Los segundos de cada frase, en `PHRASES` de `apertura_tiempos.py` (medidos en los WAV de la voz).
 
-- **Pulso:** 110, el de la pieza entera, para que la escena 5 entre sin salto. **No:** lento o lúgubre, el arrastre de arena rechazado en `P-1qyg5z`, los gritos
-  de la marcha ni el motivo de tres golpes, que se guarda para la escena 10.
-- **Dos muestras** con la misma tormenta, montadas con la voz y los dibujos aprobados: `apertura-1-anda` (contrabajo y mano, la base de las escenas 3 y 4 que
-  gustó) y `apertura-2-hoguera` (tambores graves en corro, desde los que la persona eligió en `P-1qyg5z`, y sin contrabajo).
+| Tramo (s) | Manda · energía | A «La hueste»: manda el tambor | B «La leyenda»: manda el tema |
+|---|---|---|---|
+| 0-1,5 hondonada | Ambiente · 6 | Golpe enorme en 0, con gong y metal grave | Las trompas lanzan el tema sobre trémolo |
+| 1,5-5,3 | Voz · 3 | Pedal grave; contesta la pausa 2,45-3,50 con dos golpes de corro | Pedal y agudos tenidos; la cabeza del tema contesta en la pausa |
+| 5,3-7 | Música · 7 | Metales y redoble hacia el corte | El tema, completo |
+| 7-13,5 niño | Voz · 4 | Tambores graves que crecen; respuestas en 9,81-10,62 y 12,00-12,58 | Ostinato corto de cuerda, suave; la armonía se oscurece |
+| 13,5-16 caída | Música · 8 | Subida, golpe de rodillas en 15,18 y corte | Igual, con timbal y metal |
+| 16-21 grito y eco | Efecto · 1 | Silencio | Silencio, o una nota aguda que se apaga antes del grito |
+| 21,5-28,1 hoy | Voz · 5 | Vuelve la marcha, firme; metal en las pausas 22,76-23,82 y 25,54-26,01 | El tema en chelos y trompas, solo en las pausas |
+| 28,1-29 | Música · 7 | Redoble y un grito orco | Metales a mayor |
+| 29-35,1 promesa | Voz · 7 | Corro entero; gritos en la pausa 31,13-32,09 | El tema crece; tutti en la pausa |
+| 35,1-36,6 | Música · 10 | Tutti y grito de la tribu, que empujan a la escena 5 | Tema en tutti y platos, que empujan a la escena 5 |
+
+- **A** nace de la marcha aprobada (`marcha.py`). **B**, orquesta: trompas dobladas, trompetas, cuerdas y timbales, sin gritos. Las dos, con la misma tormenta.
+- **Paleta:** el 2026-12-31 se bajaron de los mismos bancos CC0 y commits (`prototipo/fuentes.json`) 579 muestras que faltaban: cuerdas con arco, trémolo y ataque
+  corto, trompeta, timbales, platos, gong, tambores tenores, didyeridú y tambor de freno.
+- **No:** el motivo de tres golpes (Q-54), gritos bajo la voz o en 16-21, lento o lúgubre, viento con silbidos, contrabajo que anda.
 
 ## Pasos
 
@@ -41,13 +49,12 @@ escena 5 sigue en el 60,6. La caída y el grito son topes: faltan el clip y la g
    - La dirección de abajo escondía la música bajo la voz, respetaba un veto a la épica que la persona ha levantado y se compuso sin hoja.
    - [x] Investigar cómo combinan música y escena los juegos de rol épicos: `docs/research/musica-y-escena.md` (2026-12-31, sin revisar por la sesión principal).
      Límite: ninguna fuente abierta dice qué suena bajo el narrador en esos juegos, y nadie ha oído ni medido ninguna referencia.
-   - [ ] **Método** para toda pieza futura (lo pide la persona): revisar los 11 pasos del informe, llevarlos a `docs/ddd.md` (la hoja de escenas, dentro de la hoja
-     de Dirección) y enseñárselo en corto. Aplicarlo aquí con las direcciones A «La hueste» (manda el tambor, desde la marcha) y B «La leyenda» (manda el tema,
-     trompas y cuerdas). Los gritos orcos valen cuando la voz calla (Q-56), fuera del sitio del grito del niño; el motivo de tres golpes sigue guardado (Q-54).
-   - [ ] Tormenta sin silbidos y dos muestras nuevas, épicas; Escucha.
-     Punto de partida: la marcha que le encantó (`marcha.py`), no el contrabajo. En disco hay trompas, trombón, tuba, secciones de violín, viola y chelo,
-     timbales y las voces orcas aprobadas (`trabajo/gritos/elegidas/`); no hay coro sin letra. Aprovechables: el montaje y los controles de `apertura.py`.
-     Una comprobación nueva: tonos que se deslizan en el viento.
+   - [x] **Método** para toda pieza futura: `docs/ddd.md`, § 4 (los 11 pasos del informe, revisados y en 10). Falta enseñárselo a la persona con las muestras.
+   - [ ] La hoja de escenas, comprobada por `direccion.py`.
+   - [ ] Orquesta (`prototipo/orquesta.py`): los instrumentos nuevos, y secciones a partir de tomas distintas.
+   - [ ] Tormenta sin silbidos, y una comprobación de tonos que se deslizan.
+   - [ ] Montaje (`apertura.py`): recibe cada música como WAV, y la baja por frases y por bandas.
+   - [ ] Las dos músicas: `prototipo/hueste.py` y `prototipo/leyenda.py`. Escucha.
 5. [ ] Eco del grito, cuando llegue limpio.
 6. [ ] Llevar la elegida a `entera.py` en lugar de las escenas 3 y 4, sello y `gvsd deliver`.
 

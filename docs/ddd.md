@@ -64,6 +64,25 @@ Se obliga el proceso, no el gusto: ningún script mira ni lista géneros, instru
 - Excepción: `encargos/D-lofi.json`, decidido antes de la Puerta, mientras no cambie. `lofi.mjs`, `prueba.mjs` y
   `prueba2.mjs` son historia y no la aplican.
 
+### Método para poner música a una escena (GVMG-94, 2026-12-31)
+
+Lo pidió la persona tras rechazar la primera apertura de Tarkor. Vale para cualquier vídeo y género; sus fuentes, en `docs/research/musica-y-escena.md`.
+**Regla de fondo:** la fuerza se pone en los huecos de la voz, no debajo de ella. La voz dice, la música contesta.
+
+1. **Medir la voz y la imagen**: cuándo habla, cada pausa de más de 0,4 s, los cortes. Las pausas son el sitio de la música.
+2. **Intención en una frase** («la música hace que … sienta …»), el género y sus rasgos. Un veto heredado se confirma o se suelta antes de componer.
+3. **Hoja de escenas** (`escenas` en la hoja de Dirección): por tramo, qué pasa, quién manda (voz, música, ambiente, efecto o silencio; **uno solo**), energía de
+   0 a 10 y qué hace la música. Un único máximo.
+4. **Referencias del género**: tres o más obras; se copian funciones y proporciones, nunca melodías ni timbres. Lo que no se haya oído ni medido se dice.
+5. **Paleta antes que notas**: qué instrumentos pide el género y cuáles faltan en disco; se buscan (libres, D-17) antes de componer con lo que haya.
+6. **Tema y arreglo**: un motivo propio de 3 a 5 notas que vuelve más grande; melodía y golpes en los huecos; bajo la voz, solo graves tenidos o agudos suaves.
+7. **Ambiente**: establece el sitio y cede. Sin tonos que se deslicen: el oído los toma por animales.
+8. **Mezcla por tiempos conocidos**: baja antes de cada frase y vuelve tras ella, más entre 200 Hz y 4 kHz que en los extremos. De partida, respecto a la voz:
+   música debajo −10 a −13 LU, ambiente −15 a −20, música en los huecos −4 a +2.
+9. **Tres pasadas antes de enseñar**: con voz (¿se entiende?), sin voz (¿es por sí sola lo que se pidió?) y tramo a tramo contra la hoja. El agente no oye: mide y
+   mira espectrogramas, y lo dice.
+10. **Muestra y veredicto**: dos como mucho, sobre la imagen, a igual sonoridad. Lo rechazado se apunta con su causa y, si se puede medir, pasa a comprobación.
+
 ## 5. Alcance
 
 - **Dentro:** toda clase de música y de sonido (las 30 familias de `docs/roadmap.md`), su control de calidad, su Biblioteca y su entrega; y el estudio de voz: mejorar, ajustar y montar la que da
