@@ -1,17 +1,17 @@
-"""La apertura de Tarkor: la música escrita, lo que llega de fuera, el montaje y la carpeta que se sustituye.
+"""El montaje de la apertura de Tarkor: los tramos, la automatización por frases, lo que llega de fuera y la carpeta que se sustituye.
 
-Sin bancos, voz ni podman, salvo la prueba de humo, que se salta a la vista si faltan."""
+Con voz, tormenta y músicas de ruido, sin podman: lo que corre dentro de la imagen se llama aquí mismo. La prueba de humo es la que entra en ella."""
 import contextlib
 import hashlib
 import io
 import json
-import os
 import shutil
 import subprocess
 import sys
 import tempfile
 import threading
 import unittest
+import wave
 from pathlib import Path
 from unittest import mock
 
@@ -21,122 +21,179 @@ import apertura_tiempos as tiempos  # noqa: E402
 import arreglos  # noqa: E402
 import defectos  # noqa: E402
 import eco  # noqa: E402
-import entera  # noqa: E402
 import procedencia  # noqa: E402
 import sonido  # noqa: E402
 from test_marcha import pcm  # noqa: E402
 
-BAR = 4 * entera.BEAT
+try:
+    import numpy as np
+    import scipy  # noqa: F401
+except ImportError:
+    np = None
+
+NAMES = ("una", "otra")
+PARTS = apertura.stretches()
+PHRASE = [i for i, part in enumerate(PARTS) if part["clase"] == "frase"]
+FONTS = [p for p in (eco.FONT, Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")) if p.is_file()]
 
 
-def events(name):
-    """[(qué, segundo en que empieza, segundo en que acaba lo escrito)] de los dos tramos."""
-    return [e for entry in apertura.entries(name) for e in
-            [*((v, n[1], n[1] + n[2]) for v, ns in entry["notas"].items() for n in ns), *((h[0], h[2], h[2]) for h in entry["golpes"])]]
+class Stretches(unittest.TestCase):
+    def test_they_cover_the_whole_opening_one_after_another(self):
+        self.assertEqual((PARTS[0]["desde"], PARTS[-1]["hasta"]), (0.0, tiempos.SECONDS))
+        self.assertTrue(all(a["hasta"] == b["desde"] for a, b in zip(PARTS, PARTS[1:])))
+        self.assertEqual([(PARTS[i]["desde"], PARTS[i]["hasta"]) for i in PHRASE], list(tiempos.PHRASES))
+
+    def test_the_gaps_between_paragraphs_are_where_the_music_plays_alone(self):
+        spans = [tuple(round(s, 1) for s in p["mide"]) for p in PARTS if p["clase"] == "sola"]
+        self.assertEqual(spans, [(5.3, 7.0), (13.5, 15.9), (28.1, 29.0), (35.1, 36.6)])
+        self.assertEqual([p["nombre"] for p in PARTS if p["clase"] == "pausa corta"], ["tras la frase 4", "tras la frase 7"])
+
+    def test_it_goes_down_before_each_phrase_and_comes_back_after_it(self):
+        for (start, end), after in zip(apertura.ramps(PARTS), PARTS[1:]):
+            with self.subTest(after["nombre"]):
+                if after["clase"] == "frase":
+                    self.assertEqual(end, after["desde"])
+                    self.assertTrue(0.15 <= round(end - start, 3) <= 0.25)
+                else:
+                    self.assertEqual(start, after["desde"])
+                    self.assertTrue(0.3 <= round(end - start, 3) <= 0.45)
+        self.assertTrue(all(a[1] <= b[0] + 1e-9 for a, b in zip(apertura.ramps(PARTS), apertura.ramps(PARTS)[1:])))
 
 
-class Music(unittest.TestCase):
-    def test_what_is_written_is_valid(self):
-        for name in apertura.SAMPLES:
-            with self.subTest(name):
-                apertura.check_music(name)
+@unittest.skipUnless(np, "sin numpy y scipy")
+class Signal(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        noise = np.random.default_rng(3).standard_normal((apertura.FRAMES, 1)) * 0.05          # un canal: la mitad de cuentas
+        cls.t = np.arange(apertura.FRAMES) / apertura.RATE
+        cls.noise, cls.bands = noise, apertura.Bands(noise)
+        cls.voices = [-20.0] * len(PARTS)
+        cls.wanted = [None if p["clase"] == "grito" else -20 + apertura.MUSIC[p["clase"]][2] for p in PARTS]
+        cls.wind = [-20 + (apertura.STORM[p["clase"]][2] if p["clase"] in apertura.STORM else apertura.STORM_ELSEWHERE[p["clase"]]) for p in PARTS]
 
-    def test_nothing_written_sounds_in_the_place_of_the_scream(self):
-        for name in apertura.SAMPLES:
-            for what, start, end in events(name):
-                with self.subTest(name, que=what, en=start):
-                    self.assertFalse(start < tiempos.IMAGES["hoy"] - 1e-6 and end > tiempos.SCREAM[0])
-        self.assertLessEqual(apertura.FADE[1], tiempos.SCREAM[0])
+    def measured(self, x, part):
+        return apertura.level(apertura.powers(apertura.weighted(x)), part["mide"])
 
-    def test_the_last_thing_before_the_silence_is_the_blow_of_the_knees(self):
-        for name in apertura.SAMPLES:
-            last = max(start for _, start, _ in events(name) if start < tiempos.SCREAM[0])
-            self.assertAlmostEqual(last, 15.2, delta=0.05)
-            self.assertTrue(tiempos.FALL[0] < last < tiempos.FALL[1])
+    def test_the_curve_is_flat_inside_a_phrase_and_never_jumps(self):
+        values = [-20.0 if i in PHRASE else 0.0 for i in range(len(PARTS))]
+        got = apertura.curve(values, PARTS, self.t)
+        for start, end in tiempos.PHRASES:
+            inside = got[(self.t >= start) & (self.t <= end)]
+            self.assertAlmostEqual(float(np.abs(inside + 20).max()), 0, places=6)
+        self.assertLess(float(np.abs(np.diff(got)).max()), 20 * np.pi / 2 / (apertura.TIGHT_DOWN_S * apertura.RATE) * 1.01)
+        self.assertAlmostEqual(float(got[round(6 * apertura.RATE)]), 0, places=6)
 
-    def test_in_the_fall_only_the_blow_starts(self):
-        fall = apertura.second_of(apertura.BLOW, apertura.FIRST_AT)
-        for name in apertura.SAMPLES:
-            with self.subTest(name):
-                self.assertEqual([what for what, start, _ in events(name) if tiempos.FALL[0] <= start < fall - 0.01], [])
-        first, second = apertura.entries("anda")
-        early = {**first, "golpes": [*first["golpes"], ("mano", 60, 14.09, 0.3, 0.0)]}
-        with self.assertRaisesRegex(ValueError, "en la caída solo suena el golpe"):
-            apertura.check_music("anda", (early, second))
+    def test_without_a_cut_the_bands_add_up_to_the_original(self):
+        same = self.bands.played([0.0] * len(PARTS), PARTS)
+        self.assertLess(float(np.abs(same - self.noise).max()), 1e-12)
 
-    def test_before_the_boy_there_is_at_most_a_far_heartbeat(self):
-        early = {name: [h for entry in apertura.entries(name) for h in entry["golpes"] if h[2] < tiempos.VOICE[2][0] - 1e-6] for name in apertura.SAMPLES}
-        self.assertEqual(early["anda"], [])
-        self.assertTrue(early["hoguera"])
-        self.assertTrue(all(h[0] == "bombo" and h[4] >= apertura.FAR for h in early["hoguera"]))
-        self.assertFalse(any(tiempos.CALM[0] <= h[2] <= tiempos.CALM[1] for h in early["hoguera"]))
-        self.assertTrue(all(n[1] >= 7 - 1e-6 for name in apertura.SAMPLES for e in apertura.entries(name) for ns in e["notas"].values() for n in ns))
+    def test_under_the_voice_the_middle_is_cut_more_than_the_extremes(self):
+        values = [-12.0 if i in PHRASE else 0.0 for i in range(len(PARTS))]
+        a, b = (round(s * apertura.RATE) for s in tiempos.PHRASES[2])
+        before, after = (np.abs(np.fft.rfft(x[a:b, 0])) ** 2 for x in (self.noise, self.bands.played(values, PARTS)))
+        freqs = np.fft.rfftfreq(b - a, 1 / apertura.RATE)
+        for low, high, cut in ((30, 140, -7), (220, 3900, -12), (6200, 15000, -7)):
+            band = (freqs > low) & (freqs < high)
+            self.assertAlmostEqual(float(10 * np.log10(after[band].sum() / before[band].sum())), cut, delta=0.3)
 
-    def test_scene_5_enters_at_the_beginning_of_a_bar(self):
-        bars = (tiempos.SECONDS - apertura.SECOND_AT) / BAR
-        self.assertAlmostEqual(bars, round(bars), places=9)
-        for name in apertura.SAMPLES:       # y la música va en esa rejilla: el último compás empieza justo un compás antes
-            self.assertTrue(any(abs(start - (tiempos.SECONDS - BAR)) < 1e-6 for what, start, _ in events(name) if what == "bombo"), name)
+    def test_the_extremes_never_rise_above_what_sounds_at_the_sides(self):
+        values = [-12.0 if i in PHRASE else -10.0 for i in range(len(PARTS))]
+        self.assertEqual({apertura.extremes(values, PARTS)[i] for i in PHRASE}, {-10.0})
 
-    def test_the_two_are_different_music(self):
-        steps, fire = ({(what, round(start, 2)) for what, start, _ in events(name)} for name in ("anda", "hoguera"))
-        self.assertLess(len(steps & fire) / min(len(steps), len(fire)), 0.5)
-        self.assertIn("suelo", {what for what, _ in steps})
-        self.assertNotIn("suelo", {what for what, _ in fire})
-        self.assertGreater(min(start for what, start in fire if what in ("ronco", "canto")), tiempos.VOICE[4][0])     # el metal, solo al final
+    @unittest.skipUnless(shutil.which("ffmpeg"), "sin ffmpeg")
+    def test_the_level_is_the_one_ffmpeg_measures(self):
+        from scipy.io import wavfile
+        with tempfile.TemporaryDirectory() as folder:
+            wavfile.write(Path(folder) / "ruido.wav", apertura.RATE, self.noise[:10 * apertura.RATE])
+            self.assertAlmostEqual(self.measured(self.noise, {"mide": (0, 10)}), sonido.loudness(Path(folder) / "ruido.wav")["lufs"], delta=0.1)
+        self.assertEqual(apertura.level(np.zeros(100), (0, 1)), apertura.FLOOR)
 
-    def test_no_bar_more_than_four_times_in_a_row(self):
-        for name in apertura.SAMPLES:
-            for entry, start in zip(apertura.entries(name), (apertura.FIRST_AT, apertura.SECOND_AT)):
-                self.assertLessEqual(apertura.longest_repeat(apertura.shapes(entry, start)), 4)
-        same = {"x": 1}
-        self.assertEqual(apertura.longest_repeat({0: same, 1: same, 2: same, 3: {}, 4: same}), 3)
-        self.assertEqual(apertura.longest_repeat({0: same, 2: same}), 1)
+    def test_every_stretch_ends_where_it_is_aimed_and_what_grows_keeps_growing(self):
+        growing = self.noise * (10 ** (0.3 * (self.t - 18) / 20))[:, None]          # 0,3 dB más cada segundo
+        bands = apertura.Bands(growing)
+        gains, capped = apertura.music_gains(bands, PARTS, self.wanted)
+        played = bands.played(gains, PARTS)
+        self.assertEqual(capped, [])
+        blocks = apertura.powers(apertura.weighted(played))
+        for part, aim in zip(PARTS, self.wanted):
+            if part["clase"] not in ("grito", "pausa corta"):
+                self.assertAlmostEqual(apertura.level(blocks, part["mide"]), aim, delta=0.1, msg=part["nombre"])
+        start, end = tiempos.PHRASES[2]
+        self.assertAlmostEqual(apertura.level(blocks, (end - 0.5, end)) - apertura.level(blocks, (start, start + 0.5)), 0.3 * (end - start - 0.5), delta=0.4)
 
-    def test_the_motif_of_scene_10_does_not_sound(self):
-        self.assertTrue(apertura.has_motif(entera.echo()["golpes"]))
-        soft = [("bombo", 60, 9.0 + i * entera.BEAT, 0.0, 0.0) for i in range(7)]          # escondido entre golpes flojos, también
-        self.assertTrue(apertura.has_motif(entera.echo()["golpes"] + soft))
-        for name in apertura.SAMPLES:
-            self.assertFalse(apertura.has_motif([h for entry in apertura.entries(name) for h in entry["golpes"]]))
+    def test_a_stretch_written_almost_mute_is_not_lifted_and_is_named(self):
+        x = self.noise.copy()
+        a, b = (round(s * apertura.RATE) for s in (13.6, 15.95))
+        x[a:b] *= 10 ** (-40 / 20)
+        bands = apertura.Bands(x)
+        gains, capped = apertura.music_gains(bands, PARTS, self.wanted)
+        self.assertEqual(capped, ["tras la frase 5"])
+        self.assertAlmostEqual(max(gains), max(a for a in self.wanted if a is not None) - bands.whole + apertura.LIFT_DB, places=6)
 
-    def test_what_is_ruled_out_is_refused(self):
-        first, second = apertura.entries("anda")
-        fall = apertura.second_of(apertura.BLOW, apertura.FIRST_AT)
+    def test_a_storm_is_lowered_under_the_voice_only_if_it_does_not_yield_already(self):
+        raw = apertura.storm_gains(self.bands, PARTS, self.wind)
+        for i in PHRASE:
+            self.assertLess(raw[i], raw[0] - 10)
+        ready = apertura.Bands(self.bands.played([v - raw[0] for v in raw], PARTS))
+        again = apertura.storm_gains(ready, PARTS, self.wind)
+        self.assertLess(max(again) - min(again), 0.1)
+        far = apertura.Bands(self.noise * np.where(self.t < 1.5, 1, 0.01)[:, None])       # y una que se aleja sola no se sube
+        self.assertLess(max(apertura.storm_gains(far, PARTS, self.wind)) - apertura.storm_gains(far, PARTS, self.wind)[0], 1e-9)
 
-        def hit(entry, *more):
-            return {**entry, "golpes": [*entry["golpes"], *more]}
+    def test_the_edges_do_not_click_and_a_blow_at_the_start_keeps_its_attack(self):
+        x = apertura.edged(np.ones((apertura.FRAMES, 2)), apertura.MUSIC_IN_S)
+        self.assertEqual(float(x[0, 0]), 0)
+        self.assertLess(float(x[-1, 0]), 1e-3)
+        self.assertEqual(float(x[round(0.003 * apertura.RATE), 0]), 1)
 
-        def note(entry, voice, *n):
-            return {**entry, "notas": {**entry["notas"], voice: [*entry["notas"].get(voice, []), n]}}
-        same = {**second, "golpes": [("mano", 70, apertura.SECOND_AT + (b + 1) * BAR, 0.0, 0.0) for b in range(5)], "notas": {}}
-        motif = [("bombo", 110, 22 + i * entera.MOTIF_GAP, 0.0, 0.0) for i in range(3)]
-        cases = (
-            ((first, hit(second, ("mano", 70, 18.0, 0.0, 0.0))), "sitio del grito"),
-            ((note(first, "suelo", 38, 15.4, 0.8, 80), second), "sitio del grito"),
-            ((note(first, "suelo", 38, 7.0, 9.5, 80), second), "sitio del grito"),
-            ((hit(first, ("mano", 60, 3.0, 0.0, 0.9)), second), "solo cabe un latido"),
-            ((hit(first, ("bombo", 60, 3.0, 0.0, 0.0)), second), "solo cabe un latido"),
-            ((note(first, "suelo", 38, 5.0, 0.5, 80), second), "se sale de la música"),
-            ((first, note(second, "suelo", 38, 36.4, 0.5, 80)), "se sale de la música"),
-            ((first, note(second, "canto", 69, 30.0, 0.5, 80)), "demasiado aguda"),
-            ((first, note(second, "flauta", 50, 30.0, 0.5, 80)), "sin instrumento"),
-            ((first, hit(second, ("tronco", 70, 30.0, 0.0, 0.0))), "tambor sin ganancia"),
-            ((first, hit(second, ("mano", 130, 30.0, 0.0, 0.0))), "fuerza"),
-            (({**first, "golpes": [h for h in first["golpes"] if abs(h[2] - fall) > 0.1]}, second), "falta el golpe"),
-            ((first, same), "más de cuatro veces"),
-            ((first, {**second, "golpes": motif}), "motivo"))
-        for parts, why in cases:
-            with self.subTest(why), self.assertRaisesRegex(ValueError, why):
-                apertura.check_music("anda", parts)
 
-    def test_the_music_only_rises_where_the_voice_is_silent_or_in_paragraph_3(self):
-        at, amounts = zip(*apertura.RIDE)
-        self.assertEqual(list(at), sorted(at))
-        for second, db in apertura.RIDE:
-            if tiempos.VOICE[2][0] <= second < tiempos.VOICE_STOPS or tiempos.VOICE[4][0] <= second <= tiempos.VOICE[4][1]:
-                self.assertEqual(db, 0)
-        self.assertEqual(at[-1], tiempos.SECONDS)
+def row(**kw):
+    return {"tramo": "frase 1", "clase": "frase", "desde_s": 1.5, "hasta_s": 2.45, "musica_respecto_a_la_voz_lu": -12.0, "objetivo_musica_lu": [-13.0, -10.0],
+            "tormenta_respecto_a_la_voz_lu": -17.0, "objetivo_tormenta_lu": [-20.0, -15.0], "voz_sobre_el_lecho_lu": 10.8,
+            "voz_sobre_el_lecho_1_4khz_lu": 9.0, **kw}
+
+
+class Checks(unittest.TestCase):
+    def test_what_is_out_of_its_goal_stops_it_and_what_is_the_score_or_the_storm_is_warned(self):
+        def look(capped=(), **kw):
+            return apertura.check_targets("una", {"tramos": [row(**kw)], "sin_llegar": list(capped)})
+        self.assertEqual(look(), [])
+        for kw, why in (({"musica_respecto_a_la_voz_lu": -9.0}, "la música queda a -9 LU de la voz y como mucho .* a -10"),
+                        ({"musica_respecto_a_la_voz_lu": -14.0}, "la música queda a -14 LU de la voz y como poco .* a -13"),
+                        ({"tormenta_respecto_a_la_voz_lu": -14.0}, "la tormenta queda a -14 LU .* a -15")):
+            with self.subTest(why), self.assertRaisesRegex(SystemExit, "una, frase 1 .*" + why):
+                look(**kw)
+        self.assertRegex(look(["frase 1"], musica_respecto_a_la_voz_lu=-30.0)[0], "una, frase 1 .*es cosa de la partitura")
+        self.assertRegex(look(tormenta_respecto_a_la_voz_lu=-30.0)[0], "la tormenta queda a -30 LU .*sin subirla")
+
+    def test_each_floor_under_the_voice_is_its_own(self):
+        for key, value, why in (("voz_sobre_el_lecho_lu", 9.0, "frase 1: la voz queda 9 LU .*en todo y tienen que ser 10"),
+                                ("voz_sobre_el_lecho_1_4khz_lu", 7.0, "frase 1: la voz queda 7 LU .*de 1 a 4 kHz y tienen que ser 8")):
+            with self.subTest(why), self.assertRaisesRegex(SystemExit, why):
+                apertura.check_voice_over("una", {"tramos": [row(**{key: value})]})
+        apertura.check_voice_over("una", {"tramos": [row(), {"clase": "pausa"}]})
+
+
+class Level(unittest.TestCase):
+    def gains(self, peaks, coded=0.0):
+        """Con mezclas de -10 y -12 LUFS y esos picos; `coded`, lo que sube el pico al codificar."""
+        raw = {"una": {"lufs": -10.0, "pico": peaks[0]}, "otra": {"lufs": -12.0, "pico": peaks[1]}}
+        made = {}
+
+        def loud(path):
+            name = path.name.split("-")[0]
+            return raw[name] if path.name.endswith("wav") else {"pico": raw[name]["pico"] + made[path] + coded}
+        with mock.patch.object(sonido, "loudness", loud), mock.patch.object(apertura, "coded", lambda source, gain, out: made.update({out: gain})):
+            return apertura.shared_level(Path("x"), NAMES)
+
+    def test_the_two_go_to_the_same_loudness_if_their_peaks_fit(self):
+        self.assertEqual(self.gains((2.0, -2.0)), {"una": -6.0, "otra": -4.0})
+
+    def test_if_one_peak_does_not_fit_both_go_down_together_without_a_limiter(self):
+        for coded in (0.0, 0.7):
+            got = self.gains((6.0, -2.0), coded)
+            self.assertAlmostEqual(6 + coded + got["una"], apertura.MIX_PEAK - apertura.PEAK_SPARE)
+            self.assertAlmostEqual(-10 + got["una"], -12 + got["otra"])
 
 
 class Outside(unittest.TestCase):
@@ -154,26 +211,6 @@ class Outside(unittest.TestCase):
     def test_each_paragraph_enters_at_its_second(self):
         layers = apertura.voice_layers(self.voice())
         self.assertEqual([(p.name, at) for p, at in layers], [("01.wav", 1.5), ("02.wav", 7.0), ("03.wav", 21.5), ("04.wav", 29.0)])
-
-    @unittest.skipUnless(shutil.which("ffmpeg"), "sin ffmpeg")
-    def test_the_mix_puts_each_paragraph_there_and_lasts_the_exact_samples(self):
-        out, final = self.folder / "suma.wav", self.folder / "final.wav"
-        apertura.join([(p, 0.0, at) for p, at in apertura.voice_layers(self.voice(mark=4_000_000))], out)
-        apertura.write24(out, final, 0.0)
-        raw = eco.read_pcm(final)
-        self.assertEqual(len(raw) // 6, 1756800)
-        left = eco.samples_of(raw)[::2]
-        self.assertEqual([i for i, v in enumerate(left) if abs(v) > 2 ** 28], [round(start * 48000) for start, _ in tiempos.VOICE.values()])
-
-    @unittest.skipUnless(shutil.which("ffmpeg"), "sin ffmpeg")
-    def test_a_storm_that_is_loud_from_end_to_end_does_not_click_at_the_edges(self):
-        storm, out, final = (self.folder / f"{n}.wav" for n in ("tormenta", "suma", "final"))
-        pcm(storm, tiempos.SECONDS, {0: 4_000_000, 20.0: 4_000_000, tiempos.SECONDS - 1 / 48000: 4_000_000})
-        apertura.join([(storm, 0.0, 0.0)], out)
-        apertura.write24(out, final, 0.0)
-        left = eco.samples_of(eco.read_pcm(final))[::2]
-        self.assertLess(max(abs(left[0]), abs(left[-1])), 2 ** 24)
-        self.assertGreater(left[20 * 48000], 2 ** 28)
 
     def test_another_voice_or_one_that_does_not_fit_is_refused(self):
         with self.assertRaisesRegex(SystemExit, "SHA256SUMS"):
@@ -205,19 +242,19 @@ class Outside(unittest.TestCase):
     def test_the_storm_has_to_keep_its_contract(self):
         storm = self.folder / "tormenta.wav"
         with self.assertRaisesRegex(SystemExit, "falta la tormenta"):
-            apertura.check_storm(storm)
+            apertura.check_track(storm, "la tormenta")
         storm.write_bytes(b"no es audio")
         with self.assertRaisesRegex(SystemExit, "no es un WAV"):
-            apertura.check_storm(storm)
+            apertura.check_track(storm, "la tormenta")
         for seconds in (tiempos.SECONDS - 0.001, tiempos.SECONDS + 0.001):
             pcm(storm, seconds)
             with self.assertRaisesRegex(SystemExit, "tienen que ser 1756800"):
-                apertura.check_storm(storm)
+                apertura.check_track(storm, "la tormenta")
         pcm(storm, tiempos.SECONDS, channels=1)
         with self.assertRaisesRegex(SystemExit, "estéreo de 48 kHz y 24 bits"):
-            apertura.check_storm(storm)
+            apertura.check_track(storm, "la tormenta")
         pcm(storm, tiempos.SECONDS)
-        apertura.check_storm(storm)
+        apertura.check_track(storm, "la tormenta")
 
     def test_a_missing_picture_is_named(self):
         with self.assertRaisesRegex(SystemExit, "tarkor-1-hondonada.png"):
@@ -234,73 +271,46 @@ class Folder(unittest.TestCase):
         self.out = self.root / "salida"
 
     def test_only_what_is_ours_is_replaced_and_only_when_asked(self):
-        apertura.check_folder(self.out)
+        apertura.check_folder(self.out, NAMES)
         (self.out / "pistas").mkdir(parents=True)
-        (self.out / "1-anda.mp4").touch()
+        (self.out / "1-una.mp4").touch()
         with self.assertRaisesRegex(SystemExit, "--rehacer"):
-            apertura.check_folder(self.out)
-        apertura.check_folder(self.out, redo=True)
+            apertura.check_folder(self.out, NAMES)
+        apertura.check_folder(self.out, NAMES, redo=True)
         (self.out / "pistas/mio.wav").touch()
         with self.assertRaisesRegex(SystemExit, "pistas/mio.wav"):
-            apertura.check_folder(self.out, redo=True)
+            apertura.check_folder(self.out, NAMES, redo=True)
 
     def test_the_repo_a_file_a_link_and_an_old_copy_are_refused(self):
         with self.assertRaisesRegex(SystemExit, "dentro del repo"):
-            apertura.check_folder(Path(apertura.__file__).parent / "salida")
+            apertura.check_folder(Path(apertura.__file__).parent / "salida", NAMES)
         self.out.touch()
         with self.assertRaisesRegex(SystemExit, "no es una carpeta"):
-            apertura.check_folder(self.out, redo=True)
+            apertura.check_folder(self.out, NAMES, redo=True)
         link = self.root / "enlace"
         link.symlink_to(self.root)
         with self.assertRaisesRegex(SystemExit, "es un enlace"):
-            apertura.check_folder(link, redo=True)
+            apertura.check_folder(link, NAMES, redo=True)
         (self.root / ".otra-vieja").mkdir()
         with self.assertRaisesRegex(SystemExit, "intento anterior"):
-            apertura.check_folder(self.root / "otra")
+            apertura.check_folder(self.root / "otra", NAMES)
 
-    def test_a_refused_folder_stops_before_anything_is_rendered(self):
-        self.out.mkdir()
-        (self.out / "ajeno.txt").touch()
-        with mock.patch.object(apertura.subprocess, "run") as run, mock.patch.object(sonido, "check_outside_repo"), \
-                self.assertRaisesRegex(SystemExit, "ajeno.txt"):
-            apertura.make(self.root, self.out, redo=True)
-        run.assert_not_called()
+    def test_doing_it_needs_a_folder_and_a_storm(self):
+        for order in (["hacer", "--tormenta", "x.wav"], ["hacer", "--salida", "x"]):
+            said = io.StringIO()
+            with self.subTest(order), contextlib.redirect_stderr(said), self.assertRaises(SystemExit):
+                apertura.main(order)
+            self.assertIn("necesita --salida y --tormenta", said.getvalue())
 
-    def test_doing_it_needs_a_folder(self):
-        said = io.StringIO()
-        with contextlib.redirect_stderr(said), self.assertRaises(SystemExit):
-            apertura.main(["hacer"])
-        self.assertIn("necesita --salida", said.getvalue())
-
-
-try:
-    import numpy as np
-    import scipy  # noqa: F401
-except ImportError:
-    np = None
+    def test_one_or_two_musics_with_their_names(self):
+        self.assertEqual(apertura.named_musics(["la-hueste=/a=b.wav"]), {"la-hueste": Path("/a=b.wav")})
+        for given, why in ((["sin-nombre.wav"], "<nombre>=<wav>"), (["../x=a.wav"], "<nombre>=<wav>"), (["a="], "<nombre>=<wav>"),
+                           (["a=1.wav", "a=2.wav"], "dos veces"), ([], "de una a 2, y hay 0"), (["a=1", "b=2", "c=3"], "de una a 2, y hay 3")):
+            with self.subTest(given), self.assertRaisesRegex(SystemExit, why):
+                apertura.named_musics(given)
 
 
-@unittest.skipUnless(np, "sin numpy y scipy")
-class Render(unittest.TestCase):
-    def test_what_rings_after_the_blow_is_gone_before_the_scream(self):
-        """Con instrumentos de mentira que no se apagan nunca: el silencio lo hace el montaje, no la suerte."""
-        with tempfile.TemporaryDirectory() as folder, mock.patch.object(eco, "voice_bus", side_effect=lambda *a: np.full((apertura.FRAMES, 2), 0.1)), \
-                mock.patch.object(eco, "hit_buses", side_effect=lambda *a: ([np.full((apertura.FRAMES, 2), 0.1)] * 2, None)), \
-                mock.patch.object(eco, "wet", side_effect=lambda x, hall: x):
-            apertura.render(Path(folder), Path(folder), "anda", None)
-            _, x = sonido.load(Path(folder) / "anda.f64.wav")
-        self.assertEqual(len(x), 1756800)
-        quiet = x[round(16.0 * 48000):round(21.5 * 48000)]
-        self.assertEqual(float(np.abs(quiet).max()), 0.0)
-        self.assertGreater(float(np.abs(x[round(15.2 * 48000)]).max()), 0.01)
-        self.assertGreater(float(np.abs(x[round(21.6 * 48000)]).max()), 0.01)
-
-
-FONTS = [p for p in (eco.FONT, Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")) if p.is_file()]
-BANK_PATHS = {"bombo": ["vcsl/b.wav"], "maza": ["vsco2/m.wav"]}
-
-
-GENUINE = (arreglos.ffmpeg, sonido.loudness)        # solo lo de verdad se recuerda: lo que un test ha doblado se llama siempre
+GENUINE = defectos.defect_problems
 
 
 def ffmpeg(*args):
@@ -314,110 +324,114 @@ def noise_of(rng, size):
     return x
 
 
-def fake_render(folder, hole=()):
-    """La música de mentira que deja el contenedor: ruido, a cero donde tiene que estarlo y con sus entradas suaves."""
-    from scipy.io import wavfile
-    t = np.arange(apertura.FRAMES) / apertura.RATE
-    gate = np.interp(t, [apertura.FIRST_AT - 1e-3, apertura.FIRST_AT + 0.02, 15.5, 15.92, 21.5, 21.52, 36.3, 36.55], [0, 1, 1, 0, 0, 1, 1, 0])
-    if hole:
-        gate[(t >= hole[0]) & (t < hole[1])] = 0
-    for i, name in enumerate(apertura.SAMPLES):
-        noise = noise_of(np.random.default_rng(i), apertura.FRAMES)
-        wavfile.write(folder / f"{name}.f64.wav", apertura.RATE, 0.05 * noise * gate[:, None])
+def write(wav, x):
+    whole = np.round(np.clip(x, -1, 1 - 2 ** -23) * 2 ** 23).astype("<i4")
+    with wave.open(str(wav), "wb") as f:
+        f.setnchannels(2)
+        f.setsampwidth(3)
+        f.setframerate(apertura.RATE)
+        f.writeframes(whole.view(np.uint8).reshape(-1, 4)[:, :3].tobytes())
+
+
+def card_for(wavs, sources):
+    pieces = {wav.stem: {"sha256": procedencia.file_hash(wav), "fuentes": list(sources), "composicion": "propia"} for wav in wavs}
+    (wavs[0].parent / "fuentes.json").write_text(json.dumps({"piezas": pieces}))
 
 
 @unittest.skipUnless(np and shutil.which("ffmpeg") and FONTS, "sin numpy, scipy, ffmpeg o letra")
 class Make(unittest.TestCase):
-    """`make` de punta a punta: ffmpeg de verdad, vídeo pequeño y, en lugar del contenedor, una música de ruido."""
+    """`make` de punta a punta, con ffmpeg de verdad y vídeo pequeño."""
 
     @classmethod
     def setUpClass(cls):
-        from scipy.io import wavfile
         cls.root = Path(tempfile.mkdtemp())
         cls.addClassCleanup(shutil.rmtree, cls.root)
-        voice, storm, pictures, cls.music = (cls.root / n for n in ("voz", "tormenta", "dibujos", "musica"))
-        for folder in (voice, storm, pictures, cls.music, cls.root / "base"):
+        cls.voice, storm, cls.pictures, music = (cls.root / n for n in ("voz", "tormenta", "dibujos", "musica"))
+        for folder in (cls.voice, storm, cls.pictures, music):
             folder.mkdir()
-        rng = np.random.default_rng(7)
+        t, noise = np.arange(apertura.FRAMES) / apertura.RATE, noise_of(np.random.default_rng(7), apertura.FRAMES)
+        talk = sum(np.clip(np.minimum(t - a, b - t) / 0.02, 0, 1) for a, b in tiempos.PHRASES)[:, None] * noise * 0.05
         for number, (start, end) in tiempos.VOICE.items():
-            noise = noise_of(rng, round((end - start - 0.1) * apertura.RATE))
-            noise *= np.clip(np.minimum(np.arange(len(noise)), np.arange(len(noise))[::-1]) / 2400, 0, 1)[:, None]
-            wavfile.write(cls.root / "v.wav", apertura.RATE, 0.1 * noise)
-            ffmpeg("-i", cls.root / "v.wav", "-c:a", "pcm_s24le", voice / f"{number:02d}.wav")
-        (voice / "SHA256SUMS").write_text("".join(f"{procedencia.file_hash(p)}  {p.name}\n" for p in sorted(voice.glob("0*.wav"))))
-        ffmpeg("-f", "lavfi", "-i", f"anoisesrc=r=48000:a=0.004:d={tiempos.SECONDS}:s=3", "-af", f"atrim=end_sample={apertura.FRAMES}",
-               "-ac", 2, "-c:a", "pcm_s24le", storm / "tormenta.wav")
-        cls.storm, cls.voice, cls.pictures = storm / "tormenta.wav", voice, pictures
-        cls.card_of_storm()
+            write(cls.voice / f"{number:02d}.wav", talk[round(start * apertura.RATE):round(end * apertura.RATE)])
+        (cls.voice / "SHA256SUMS").write_text("".join(f"{procedencia.file_hash(p)}  {p.name}\n" for p in sorted(cls.voice.glob("0*.wav"))))
+        cls.storm = storm / "tormenta.wav"
+        write(cls.storm, 0.01 * np.roll(noise, 100_000, axis=0))
+        card_for([cls.storm], ("viento-ulula", "soplido-grave"))
+        gate = np.interp(t, [0, 15.5, 15.92, 21.5, 21.52, 36.6], [1, 1, 0, 0, 1, 1])[:, None]
+        cls.musics = {name: music / f"{name}.wav" for name in NAMES}
+        # Solo cambia la primera muestra, que la entrada suave pone a cero: montadas son iguales y lo caro se hace una vez. Que no se crucen
+        # lo mira `test_no_file_of_one_music_goes_into_the_other`.
+        for i, wav in enumerate(cls.musics.values()):
+            x = 0.05 * np.roll(noise, 200_000, axis=0) * gate
+            x[0] = 0.01 * i
+            write(wav, x)
+        card_for(list(cls.musics.values()), ("vcsl", "vsco2"))
         for name in apertura.PICTURE.values():
-            ffmpeg("-f", "lavfi", "-i", "color=c=gray:s=64x36", "-frames:v", 1, pictures / name)
-        fake_render(cls.music)
-        cls.out, cls.image, cls.memo = cls.root / "salida", cls.root / "imagen.mp4", {}
+            ffmpeg("-f", "lavfi", "-i", "color=c=gray:s=64x36", "-frames:v", 1, cls.pictures / name)
+        cls.out, cls.image, cls.done = cls.root / "salida", cls.root / "imagen.mp4", cls.root / "hecho"
+        cls.memo, cls.locks, cls.mixes = {}, {}, []
         real_picture = apertura.picture
 
         def keep(paths, folder, out):
             real_picture(paths, folder, out)
             shutil.copy(out, cls.image)
         cls.out.mkdir()
-        (cls.out / "1-anda.mp4").write_text("viejo")
+        (cls.out / "1-una.mp4").write_text("viejo")
         with cls.doubles(picture=keep):
-            cls.card = apertura.make(cls.root / "base", cls.out, voice, cls.storm, pictures, redo=True)
-        cls.first_render = cls.renders[0][:cls.renders[0].index(sonido.IMAGE)]
-
-    @classmethod
-    def card_of_storm(cls, stamp=None, sources=("viento-ulula", "soplido-grave")):
-        piece = {"sha256": stamp or procedencia.file_hash(cls.storm), "fuentes": list(sources), "composicion": "propia"}
-        (cls.storm.parent / "fuentes.json").write_text(json.dumps({"piezas": {"tormenta": piece}}))
+            cls.card = apertura.make(cls.out, cls.storm, cls.musics, cls.voice, cls.pictures, redo=True)
+        cls.first_run = cls.runs[0]
 
     @classmethod
     def once(cls, key, work, out=None):
         """Lo ya calculado con las mismas entradas no se repite: casi todos los tests montan lo mismo hasta el paso que prueban."""
-        if key not in cls.memo:
-            result = work()
-            if out:
-                cls.memo[key] = cls.root / f"memo-{len(cls.memo)}-{threading.get_ident()}"
-                shutil.copy(out, cls.memo[key])
-            else:
+        with cls.locks.setdefault(key, threading.Lock()):         # dos hilos con lo mismo: el segundo espera al primero
+            if key not in cls.memo:
+                result = work()
+                if out:
+                    result = cls.root / f"memo-{threading.get_ident()}-{len(cls.memo)}"
+                    shutil.copy(out, result)
                 cls.memo[key] = result
-        elif out:
-            shutil.copy(cls.memo[key], out)
+            elif out:
+                shutil.copy(cls.memo[key], out)
         return None if out else cls.memo[key]
 
     @classmethod
     @contextlib.contextmanager
-    def doubles(cls, during=None, render=None, used=BANK_PATHS, picture=None, found=()):
-        """El contenedor deja la música de mentira; `during()` es lo que pasa fuera mientras dura.
+    def doubles(cls, during=None, picture=None, heard={}):
+        """En lugar del contenedor se llama a `inside`, una vez; `during()` es lo que pasa fuera mientras dura, y `heard`, lo que se cambia de lo medido:
+        {archivo: {medida: valor}}.
 
         ffmpeg, los medidores y la búsqueda de defectos son los de verdad, recordados por lo que les entra."""
-        cls.renders = []
+        cls.runs = []
         real, ffmpeg_of, loudness_of, defects_of = subprocess.run, arreglos.ffmpeg, sonido.loudness, defectos.defect_problems
 
         def run(order, *args, **kw):
             if order[0] != "podman":
                 return real(order, *args, **kw)
-            cls.renders.append(order)
+            cls.runs.append(order)
             work = Path(order[order.index("--trabajo") + 1])
-            for name in apertura.SAMPLES:
-                shutil.copy((render or cls.music) / f"{name}.f64.wav", work)
-            (work / "medidas.json").write_text(json.dumps({name: {"muestras_de_banco": used} for name in apertura.SAMPLES}))
+            if cls.done.exists():
+                shutil.copytree(cls.done, work, dirs_exist_ok=True)
+            else:
+                apertura.inside(work)
+                shutil.copytree(work, cls.done)
             if during:
                 during()
 
         def mixed(*args):
             words = [str(a) for a in args]
+            cls.mixes.append([Path(w).name for w in words if w.startswith(str(cls.root))])
             key = tuple(procedencia.file_hash(a) if i and words[i - 1] == "-i" else a for i, a in enumerate(words[:-1]))
-            if ffmpeg_of is not GENUINE[0]:
-                return ffmpeg_of(*args)
             cls.once((*key, Path(words[-1]).name), lambda: ffmpeg_of(*args), out=words[-1])
 
         def loud(path):
-            if loudness_of is not GENUINE[1]:
-                return loudness_of(path)
-            return dict(cls.once(("lufs", procedencia.file_hash(path)), lambda: loudness_of(path)))
+            return {**cls.once(("lufs", procedencia.file_hash(path)), lambda: loudness_of(path)), **heard.get(path.name, {})}
 
         def defects(path, piece, raw, levels):
+            if path.name != "una-sin-voz.wav" and defects_of is GENUINE:     # tarda segundos por pista: de verdad, en una
+                return [], {}
             return cls.once(("defectos", hashlib.sha256(raw).hexdigest(), json.dumps(piece)), lambda: defects_of(path, piece, raw, levels))
-        with mock.patch.object(apertura.subprocess, "run", run), mock.patch.object(apertura, "problems", return_value=list(found)), \
+        with mock.patch.object(apertura.subprocess, "run", run), \
                 mock.patch.object(apertura, "picture", picture or (lambda paths, folder, out: shutil.copy(cls.image, out))), \
                 mock.patch.object(arreglos, "ffmpeg", mixed), mock.patch.object(sonido, "loudness", loud), \
                 mock.patch.object(defectos, "defect_problems", defects), mock.patch.object(apertura, "VIDEO_SIZE", (320, 180)), \
@@ -428,61 +442,73 @@ class Make(unittest.TestCase):
         self.there = self.root / "otra"
         self.addCleanup(shutil.rmtree, self.there, True)
 
-    def make(self, out=None, storm=True, base=None, redo=False, **kw):
+    def make(self, storm=None, musics=None, redo=False, **kw):
         with self.doubles(**kw):
-            return apertura.make(base or self.root / "base", out or self.there, self.voice, self.storm if storm else None, self.pictures, redo)
+            return apertura.make(self.there, storm or self.storm, musics or self.musics, self.voice, self.pictures, redo)
 
     def refused(self, why, **kw):
         with self.assertRaisesRegex(SystemExit, why):
             self.make(**kw)
         self.assertFalse(self.there.exists())
 
-    def test_it_leaves_the_two_videos_and_their_tracks_with_redo_over_what_was_there(self):
-        self.assertEqual({str(p.relative_to(self.out)) for p in self.out.rglob("*")}, apertura.outputs())
-        self.assertNotEqual((self.out / "1-anda.mp4").read_bytes(), b"viejo")
-        self.assertEqual(list((self.root / "base" / "trabajo").iterdir()), [])
-        self.assertIn("--network none", " ".join(self.first_render))
-        for name, sample in self.card["candidatas"].items():
-            self.assertEqual(sorted(sample["parrafos"]), [1, 2, 3, 4])
+    def test_it_leaves_only_the_videos_in_the_root_and_replaces_what_was_there(self):
+        self.assertEqual({str(p.relative_to(self.out)) for p in self.out.rglob("*")}, apertura.outputs(NAMES))
+        self.assertEqual({p.name for p in self.out.iterdir()}, {"pistas", "1-una.mp4", "2-otra.mp4"})
+        self.assertIn("una-sin-voz.wav", {p.name for p in (self.out / "pistas").iterdir()})
+        self.assertNotEqual((self.out / "1-una.mp4").read_bytes(), b"viejo")
+        self.assertIn("--network none", " ".join(self.first_run))
+        self.assertEqual({p.name for p in self.root.iterdir() if p.name.startswith(".")}, set())
+
+    def test_no_file_of_one_music_goes_into_the_other(self):
+        whose = [{name for name in NAMES for file in files if name in Path(file).stem.split("-")} for files in self.mixes]
+        self.assertEqual([files for files, names in zip(self.mixes, whose) if len(names) > 1], [])
+        self.assertEqual(set().union(*whose), set(NAMES))
+
+    def test_every_stretch_meets_its_goal_and_the_two_are_as_loud(self):
+        self.assertEqual(self.card["avisos"], [])
+        for name in NAMES:
+            sample = self.card["candidatas"][name]
+            self.assertAlmostEqual(sample["mezcla"]["lufs"], apertura.FINAL_LUFS, delta=apertura.SAME_LU)
             self.assertLessEqual(max(sample["mezcla"]["pico"], sample["mezcla"]["pico_mp4"]), apertura.MIX_PEAK)
-            for number, got in sample["parrafos"].items():
-                self.assertGreaterEqual(got["debajo_lu"], apertura.VOICE_OVER_LU, (name, number))
-                self.assertGreaterEqual(got["debajo_1_4khz_lu"], apertura.VOICE_OVER_PRESENCE_LU, (name, number))
-            self.assertGreater(sample["parrafos"][1]["fondo_lufs"], sample["parrafos"][1]["musica_lufs"] + 10)      # el fondo lleva la tormenta
-        under = [s["parrafos"][n]["voz_lufs"] - s["parrafos"][n]["musica_lufs"] for s in self.card["candidatas"].values() for n in apertura.SCORED]
-        self.assertAlmostEqual(sum(under) / len(under), 15, delta=1)
+            self.assertEqual([r["tramo"] for r in sample["tramos"]], [p["nombre"] for p in PARTS])
+            for got in sample["tramos"]:
+                for what in ("musica", "tormenta"):
+                    low, high = got[f"objetivo_{what}_lu"]
+                    self.assertGreaterEqual(got[f"{what}_respecto_a_la_voz_lu"], -99 if low is None else low, got)
+                    self.assertLessEqual(got[f"{what}_respecto_a_la_voz_lu"], 99 if high is None else high, got)
+
+    def test_the_wavs_are_what_the_table_says(self):
+        """Medido en los WAV acabados: la mezcla menos la de sin voz es la voz, en su sitio y sin tocar."""
+        load = {kind: sonido.load(self.out / f"pistas/una-{kind}.wav")[1] for kind in apertura.KINDS}
+        self.assertEqual({len(x) for x in load.values()}, {1756800})
+        gain = 10 ** (self.card["candidatas"]["una"]["ganancia_final_db"] / 20)
+        said = load["mezcla"] - load["sin-voz"]
+        for number, (start, end) in tiempos.VOICE.items():
+            x = sonido.load(self.voice / f"{number:02d}.wav")[1]
+            self.assertLess(float(np.abs(said[round(start * apertura.RATE):][:len(x)] - x * gain).max()), 1e-3)
+        self.assertEqual(float(np.abs(load["musica"][16 * apertura.RATE:21 * apertura.RATE]).max()), 0)
+        whole, under = (apertura.level(apertura.powers(apertura.weighted(x)), tiempos.PHRASES[2]) for x in (said, load["musica"]))
+        self.assertAlmostEqual(under - whole, -12, delta=0.2)
 
     def test_the_card_names_what_each_wav_carries(self):
         card = json.loads((self.out / "pistas/fuentes.json").read_text())
-        for name in apertura.SAMPLES:
-            self.assertEqual(card["piezas"][f"musica-{name}"]["fuentes"], ["vcsl", "vsco2"])
-            self.assertEqual(card["piezas"][f"mezcla-{name}"]["fuentes"], ["vcsl", "vsco2", "viento-ulula", "soplido-grave"])
+        for name in NAMES:
+            self.assertEqual(card["piezas"][f"{name}-musica"]["fuentes"], ["vcsl", "vsco2"])
+            for kind in ("mezcla", "sin-voz"):
+                self.assertEqual(card["piezas"][f"{name}-{kind}"]["fuentes"], ["vcsl", "vsco2", "viento-ulula", "soplido-grave"])
         self.assertEqual(sorted(card["licencias"]), sorted(["vcsl", "vsco2", "viento-ulula", "soplido-grave"]))
-        self.assertEqual(card["creditos"], procedencia.credits(card["licencias"], procedencia.load()))
+        self.assertEqual([entry["que"] for entry in card["de_fuera"]].count("musica"), 2)
 
-    def test_without_a_storm_only_the_banks_are_named_and_the_old_one_needs_redo(self):
-        with contextlib.redirect_stderr(io.StringIO()) as said:
-            self.make(storm=False)
-        self.assertIn("sin --tormenta", said.getvalue())
-        card = json.loads((self.there / "pistas/fuentes.json").read_text())
-        self.assertEqual(sorted(card["licencias"]), ["vcsl", "vsco2"])
-        with self.assertRaisesRegex(SystemExit, "--rehacer"):
-            self.make(storm=False)
-        self.assertEqual(self.renders, [])
+    def test_one_music_alone_can_be_mounted(self):
+        self.assertEqual(list(self.make(musics={"una": self.musics["una"]})["candidatas"]), ["una"])
+        self.assertEqual({p.name for p in self.there.iterdir()}, {"pistas", "1-una.mp4"})
 
-    def test_a_loud_storm_covers_paragraph_1_and_leaves_nothing(self):
-        with mock.patch.object(apertura, "STORM_DB", 30.0):
-            self.refused("párrafo 1: la voz queda .* en todo y tienen que ser 10 o más")
+    def test_if_the_peak_does_not_let_it_be_louder_it_says_so_and_where(self):
+        card = self.make(heard={"una-mezcla.wav": {"lufs": -20.0}, "otra-mezcla.wav": {"lufs": -20.1}})
+        self.assertRegex(card["avisos"][-1], "a -20 LUFS y no a -16: sin limitador, el pico de -1.5 dBTP no deja más. Lo más alto: una, ")
 
-    def test_each_floor_under_the_voice_is_its_own(self):
-        for bed, why in (((-30.0, -24.0), "párrafo 1: la voz queda 4 LU .*de 1 a 4 kHz y tienen que ser 8"),
-                         ((-25.0, -40.0), "la voz queda 9 LU .*en todo y tienen que ser 10")):
-            def fake(wav, spans, work, band="", bed=bed, real=apertura.level):
-                if len(spans) > 1:          # lo que fija el nivel de la música se mide de verdad
-                    return real(wav, spans, work, band)
-                return bed[bool(band)] if wav.name.startswith("fondo") else -20.0 if band else -16.0
-            with self.subTest(why), mock.patch.object(apertura, "level", fake):
-                self.refused(why)
+    def test_two_that_do_not_sound_as_loud_leave_nothing(self):
+        self.refused("no suenan igual de fuertes", heard={"una-mezcla.wav": {"lufs": -16.0}, "otra-mezcla.wav": {"lufs": -16.4}})
 
     def test_a_foreign_file_that_arrives_during_the_render_survives(self):
         self.there.mkdir()
@@ -491,115 +517,58 @@ class Make(unittest.TestCase):
         self.assertEqual({p.name: p.read_bytes() for p in self.there.iterdir()}, {"ajeno.txt": b"ajeno"})
 
     def test_a_peak_over_the_top_leaves_nothing(self):
-        real = sonido.loudness
+        self.refused("una-mezcla.wav: el pico, .* pasa de -1.5", heard={"1-una.mp4": {"pico": -1.0}})
 
-        def high(path):
-            return {**real(path), "pico": -1.0} if path.suffix == ".mp4" else real(path)
-        with mock.patch.object(sonido, "loudness", high):
-            self.refused("mezcla-anda.wav: el pico, .* pasa de -2.0")
-
-    def test_noise_where_the_scream_goes_leaves_nothing(self):
-        def top(wav, start, end):
-            return 1
-        with mock.patch.object(apertura, "top_between", top):
-            self.refused("musica-anda.wav: el sitio del grito no está a cero")
-
-    def test_a_hole_in_the_music_is_found_by_the_defect_check(self):
-        folder = self.root / "hueco"
-        folder.mkdir(exist_ok=True)
-        fake_render(folder, hole=(25.0, 25.5))
-        self.refused("musica-anda.wav: .*la onda se queda quieta", render=folder)
-
-    def test_a_wav_of_another_length_leaves_nothing(self):
-        real = arreglos.ffmpeg
-
-        def short(*args):
-            if Path(args[-1]).name == "musica-anda.wav":
-                pcm(Path(args[-1]), 1.0)
-            else:
-                real(*args)
-        with mock.patch.object(arreglos, "ffmpeg", short):
-            self.refused("musica-anda.wav: 48000 muestras y tienen que ser 1756800")
-
-    def test_what_is_missing_stops_before_rendering(self):
-        for why, kw, patches in (("No se puede tocar.*\n- faltan golpes de «bombo»", {"found": ["faltan golpes de «bombo»"]}, {}),
-                                 ("falta la letra", {}, {"FONT": self.root / "no-hay.ttf"})):
-            with self.subTest(why), self.doubles(**kw), mock.patch.object(eco, "FONT", patches.get("FONT", FONTS[0])), \
-                    self.assertRaisesRegex(SystemExit, why):
-                apertura.make(self.root / "base", self.there, self.voice, self.storm, self.pictures)
-            self.assertEqual(self.renders, [])
-            self.assertFalse(self.there.exists())
-
-    def test_a_storm_of_another_length_or_without_its_own_card_stops_before_rendering(self):
-        card = self.storm.parent / "fuentes.json"
-        self.addCleanup(self.card_of_storm)
-        short = self.root / "corta"
-        short.mkdir(exist_ok=True)
-        pcm(short / "tormenta.wav", 1.0)
-        with self.doubles(), self.assertRaisesRegex(SystemExit, "tienen que ser 1756800"):
-            apertura.make(self.root / "base", self.there, self.voice, short / "tormenta.wav", self.pictures)
-        for why, spoil in (("la huella de .* no es la de tormenta.wav", lambda: self.card_of_storm("0" * 64)),
-                           ("no están en el catálogo: inventada", lambda: self.card_of_storm(sources=("inventada",))),
-                           ("no dice qué grabaciones", lambda: self.card_of_storm(sources=())),
-                           ("no se puede leer como ficha", lambda: card.write_text("[]")),
-                           ("falta .*fuentes.json: sin él no se sabe", card.unlink)):
-            spoil()
-            with self.subTest(why):
-                self.refused(why)
-                self.assertEqual(self.renders, [])
-
-    def test_a_bank_out_of_the_catalogue_or_none_at_all_leaves_nothing(self):
-        for used, why in (({"bombo": ["otro/b.wav"]}, "procedencia:\n- «otro» no está en el catálogo"), ({}, "no se sabe qué muestras de banco")):
-            with self.subTest(why):
-                self.refused(why, used=used)
+    def test_a_defect_in_the_mix_leaves_nothing(self):
+        with mock.patch.object(defectos, "defect_problems", return_value=(["clic"], {})):
+            with mock.patch.object(type(self), "memo", {k: v for k, v in self.memo.items() if k[0] != "defectos"}):
+                self.refused("una-sin-voz.wav: clic")
 
     def test_a_card_that_does_not_pass_the_provenance_check_leaves_nothing(self):
         with mock.patch.object(procedencia, "delivery_problems", return_value=(["ficha rota"], [])):
             self.refused("procedencia:\n- ficha rota")
 
-    def test_a_base_inside_the_repo_is_refused(self):
-        repo = self.root / "repo"       # uno de mentira: si la guarda faltara, no se escribe en el de verdad
-        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
-        subprocess.run(["git", "init", "-q", str(repo)], check=True, env=env)
-        (repo / "base").mkdir(exist_ok=True)
-        with mock.patch.object(sonido, "REPO", repo):
-            self.refused("--base está dentro del repo", base=repo / "base")
-        self.assertEqual((self.renders, list((repo / "base").iterdir())), ([], []))
-
-
-def missing_for_the_smoke_test():
-    """Por qué no se puede tocar de verdad aquí, o None."""
-    if not np:
-        return "sin numpy y scipy"
-    if not shutil.which("podman") or subprocess.run(["podman", "image", "exists", sonido.IMAGE]).returncode:
-        return f"sin podman o sin la imagen {sonido.IMAGE}"
-    if not (sonido.BASE / "bancos").is_dir() or apertura.problems(sonido.BASE):
-        return "sin los bancos"
-    return None
+    def test_what_is_wrong_outside_stops_before_anything_is_computed(self):
+        other = self.root / "ajena"
+        other.mkdir()
+        self.addCleanup(shutil.rmtree, other)
+        short, loud, same, loose = (other / f"{n}.wav" for n in ("corta", "grito", "misma", "suelta"))
+        pcm(short, 1.0)
+        pcm(loud, tiempos.SECONDS, {18.0: 1000})
+        shutil.copy(self.musics["una"], same)
+        card_for([short, loud, same], ("vcsl",))
+        pcm(loose, tiempos.SECONDS, {1.0: 1000})
+        cases = (({"storm": short}, "la tormenta: .* tienen que ser 1756800"), ({"musics": {"una": short}}, "la música «una»: .* tienen que ser 1756800"),
+                 ({"musics": {"una": loud}}, "la música «una»: .* suena entre 16 y 21 s, el sitio del grito"),
+                 ({"musics": {"una": loose}}, "la música «una»: la huella de .* no es la de suelta.wav"),
+                 ({"musics": {"una": self.musics["una"], "otra": same}}, "las dos son el mismo audio"))
+        for kw, why in cases:
+            with self.subTest(why):
+                self.refused(why, **kw)
+                self.assertEqual(self.runs, [])
+        for sources, why in ((("inventada",), "no están en el catálogo: inventada"), ((), "no dice qué grabaciones")):
+            card_for([same], sources)
+            with self.subTest(why):
+                self.refused(why, musics={"una": same})
+        for spoil, why in ((lambda c: c.write_text("[]"), "no se puede leer como ficha"), (Path.unlink, "falta .*fuentes.json: sin él no se sabe")):
+            spoil(other / "fuentes.json")
+            with self.subTest(why):
+                self.refused(why, musics={"una": same})
+        with self.doubles(), mock.patch.object(eco, "FONT", self.root / "no-hay.ttf"), self.assertRaisesRegex(SystemExit, "falta la letra"):
+            apertura.make(self.there, self.storm, self.musics, self.voice, self.pictures)
 
 
 class Smoke(unittest.TestCase):
-    def test_the_real_instruments_play_both(self):
-        why = missing_for_the_smoke_test()
-        if why:
-            self.skipTest(why)
+    def test_the_real_image_can_run_what_goes_inside(self):
+        """Que en la imagen están los módulos que se usan; el cálculo es el mismo que se prueba arriba."""
+        if not shutil.which("podman") or subprocess.run(["podman", "image", "exists", sonido.IMAGE]).returncode:
+            self.skipTest(f"sin podman o sin la imagen {sonido.IMAGE}")
         here = Path(apertura.__file__).resolve().parent
-        with tempfile.TemporaryDirectory() as folder:
-            subprocess.run(["podman", "run", "--rm", "--network", "none", "-v", f"{sonido.BASE}:{sonido.BASE}:ro", "-v", f"{folder}:{folder}", "-v",
-                            f"{here}:/p:ro", sonido.IMAGE, "python3", "-I", "/p/apertura.py", "dentro", "--base", str(sonido.BASE), "--trabajo", folder],
-                           check=True)
-            report = json.loads((Path(folder) / "medidas.json").read_text())
-            for name in apertura.SAMPLES:
-                with self.subTest(name):
-                    _, x = sonido.load(Path(folder) / f"{name}.f64.wav")
-                    self.assertEqual(len(x), apertura.FRAMES)
-                    self.assertEqual(float(np.abs(x[round(16.0 * 48000):round(21.5 * 48000)]).max()), 0.0)
-                    for second in (15.2, 25.0, 34.0):
-                        self.assertGreater(float(np.abs(x[round(second * 48000):round((second + 1) * 48000)]).max()), 0.01, second)
-                    wanted = {what for entry in apertura.entries(name)
-                              for what in [apertura.PARTS[v][0] for v in entry["notas"]] + [h[0] for h in entry["golpes"]]}
-                    self.assertEqual(set(report[name]["muestras_de_banco"]), wanted)
-                    self.assertEqual({p.split("/")[0] for played in report[name]["muestras_de_banco"].values() for p in played}, {"vcsl", "vsco2"})
+        code = ("import sys; sys.path.insert(0, '/p'); import numpy as np, apertura as a; x = np.random.default_rng(1).standard_normal((48000, 2)); "
+                "print(len(a.powers(a.weighted(a.banded(x, *a.PRESENCE)))))")
+        said = subprocess.run(["podman", "run", "--rm", "--network", "none", "-v", f"{here}:/p:ro", sonido.IMAGE, "python3", "-I", "-c", code],
+                              capture_output=True, text=True)
+        self.assertEqual((said.returncode, said.stdout.strip()), (0, "100"), said.stderr)
 
 
 if __name__ == "__main__":
