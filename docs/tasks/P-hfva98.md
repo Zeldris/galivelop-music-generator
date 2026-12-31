@@ -38,6 +38,14 @@ menor, para entrar en la escena 5 sin salto. Los segundos de cada frase, en `PHR
   corto, trompeta, timbales, platos, gong, tambores tenores, didyeridú y tambor de freno.
 - **No:** el motivo de tres golpes (Q-54), gritos bajo la voz o en 16-21, lento o lúgubre, viento con silbidos, contrabajo que anda.
 
+## Contratos entre los trozos (2026-12-31)
+
+- **La tormenta** lleva solo la fuerza del viento en la escena (cede en «los Maktor», calla en el grito). **No baja bajo la voz**: eso lo hace el montaje, y así la
+  curva por fotograma dice cuánto viento hay y no cuánto se oye.
+- **Cada música** es un WAV de 48 kHz, 24 bits, estéreo y 1.756.800 muestras, sin bajar bajo la voz, con su `fuentes.json` al lado (como la tormenta) y sin limitador.
+- **El montaje** (`apertura.py`) baja música y tormenta por frases (`PHRASES`) y por bandas, y mide contra las cifras del método (`docs/ddd.md`, § 4, paso 8).
+- **La orquesta** (`orquesta.py`) solo da instrumentos, tambores y secciones; no lleva notas de ninguna pieza.
+
 ## Pasos
 
 1. [x] Respuesta del Origen: tiempos, duración y fecha (2026-12-31).

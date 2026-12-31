@@ -211,3 +211,11 @@ Los gritos, solo en 7 y 8. Para oírla: un montaje con el texto en pantalla (dos
 
 **Escucha (2026-12-29), pieza entera (`escuchas/tarkor-entera/`):** la persona: «lo veo genial!». Con su sí, enviada como versión con tiempos estimados, no como
 Entrega: respuesta en el hilo de `P-nqezbg` y aviso `A-c8qchg` a `video-generator`. Falta: ajustar a la locución entera, sellar y `gvsd deliver`.
+
+## Tiempos cerrados del vídeo (2026-12-31)
+
+Los da vídeo en el hilo de `P-hfva98` (mensaje de las 09:50): cada escena, cada golpe que hay que clavar y las rutas de la voz completa y de `tiempos.json`, en su
+repo. **Dura 172,0 s**, no los 211,3 de la pieza montada: hay que rehacer `SCENES` de `entera.py`. El 24 y el 60,6 no se mueven.
+
+- Escenas 1-11: 0; 8; 24; 44,8; 60,6; 69,8; 82,9; 102,0; 121,9; 140,4 y 155,0 s.
+- **Cambia lo aprobado:** el corte en seco de la 7 va antes del 98,2, con todos gritando en 95,3-98,2 (decidido por la persona), y el silencio llega al 103,8.
