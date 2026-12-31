@@ -191,10 +191,16 @@ def inside(work):
     import numpy as np
     from scipy.io import wavfile
     work = Path(work)
-    x, maxima = storm(lambda name: wavfile.read(work / f"corte-{name}.wav")[1].astype(np.float64))
+    def cut(name):
+        return wavfile.read(work / f"corte-{name}.wav")[1].astype(np.float64)
+
+    x, maxima = storm(cut)
     wavfile.write(work / "tormenta.f64.wav", RATE, x)
     parts = {name: x[round(start * RATE):round(end * RATE)] for name, (start, end) in STRETCHES.items()}
-    report = {"maximos": maxima, "tramos": {name: {**gorhorn.measure(part), "planitud": round(flatness(part), 4)} for name, part in parts.items()}}
+    # El roce se mide en la grabación, antes del filtro: tras un paso bajo, hasta el ruido blanco parece un soplido.
+    raw = {name: round(flatness(cut(name)), 4) for name in cuts()}
+    stretches = {name: {**gorhorn.measure(part), "planitud": round(flatness(part), 4)} for name, part in parts.items()}
+    report = {"maximos": maxima, "recortes": raw, "tramos": stretches}
     (work / "medidas.json").write_text(json.dumps(report, ensure_ascii=False))
 
 
@@ -210,9 +216,10 @@ def check_folder(out, redo=False):
         return
     if not out.is_dir():
         raise SystemExit(f"{out} existe y no es una carpeta")
-    there = {p.name for p in out.iterdir()}
-    if there - set(FILES):
-        raise SystemExit(f"en {out} hay cosas que no son de tormenta.py ({', '.join(sorted(there - set(FILES)))}): no se toca, elige otra en --salida")
+    there = {str(p.relative_to(out)): p for p in out.rglob("*")}
+    foreign = sorted(name for name, path in there.items() if name not in FILES or not path.is_file())      # una carpeta con nombre de salida tampoco es nuestra
+    if foreign:
+        raise SystemExit(f"en {out} hay cosas que no son de tormenta.py ({', '.join(foreign)}): no se toca, elige otra en --salida")
     if there and not redo:
         raise SystemExit(f"en {out} ya hay una tormenta: para sustituirla, --rehacer")
 
@@ -257,9 +264,9 @@ def fill(work, new, catalogue):
     gorhorn.clean(wav, "corte")
     stretches = {name: {"segundos": [round(start, 2), round(end, 2)], "rms_dbfs": round(rms_db(data, start, end), 1),
                         "lufs": loudness_between(wav, start, end, work), **report["tramos"][name]} for name, (start, end) in STRETCHES.items()}
-    rough = [name for name, got in stretches.items() if got["planitud"] > FLATNESS]
+    rough = [name for name, value in report["recortes"].items() if value > FLATNESS]
     if rough:
-        raise SystemExit(f"suena a roce (planitud de más de {FLATNESS}): {', '.join(rough)}")
+        raise SystemExit(f"suena a roce (planitud de más de {FLATNESS} en la grabación, antes del filtro): {', '.join(rough)}")
     used = {source for source, *_ in cuts().values()}
     sources = [s for s in catalogue["fuentes"] if s in used]
     delivery = {"piezas": {"tormenta": {"sha256": procedencia.file_hash(wav), "fuentes": sources, "composicion": procedencia.OWN}},
@@ -269,15 +276,24 @@ def fill(work, new, catalogue):
     if found:
         raise SystemExit("procedencia:\n- " + "\n- ".join(found))
     card = {"limitador": "no hay", "ganancia_db": round(gain, 2), "muestras": frames, **final, "bajada_en_la_calma_db": round(drop, 1), "tramos": stretches,
-            "maximos_de_los_soplidos": report["maximos"]}
+            "maximos_de_los_soplidos": report["maximos"], "planitud_de_los_recortes": report["recortes"]}
     for name, content in (("tormenta-por-fotograma.json", frame_curve(data, report["maximos"])), ("medidas.json", card), ("fuentes.json", delivery)):
         (new / name).write_text(json.dumps(content, ensure_ascii=False, indent=None if "fotograma" in name else 1) + "\n")
     return card
 
 
+def check_base(base):
+    """En `--base` van los temporales, que son audio: tampoco puede estar en el repo."""
+    try:
+        sonido.check_outside_repo(base)
+    except SystemExit as error:
+        raise SystemExit(str(error).replace("--salida", "--base")) from None
+
+
 def make(base, out, redo=False, audio=procedencia.BASE, catalogue=None):
     check_plan()
     check_folder(out, redo)
+    check_base(base)
     catalogue = catalogue or procedencia.load()
     paths, problems = gorhorn.recordings(audio, catalogue)       # las comprueba todas, también las que aquí no suenan
     if problems:

@@ -1,7 +1,7 @@
-import copy
 import functools
 import importlib.util
 import json
+import math
 import shutil
 import subprocess
 import sys
@@ -91,6 +91,23 @@ class Folder(unittest.TestCase):
             tormenta.make(self.folder, inside)
         self.assertFalse(inside.exists())
 
+    def test_a_folder_named_like_an_output_is_not_ours_and_what_it_holds_survives(self):
+        inside = self.folder / "tormenta.wav"
+        inside.mkdir()
+        with self.assertRaisesRegex(SystemExit, r"no son de tormenta.py \(tormenta.wav\)"):
+            tormenta.check_folder(self.folder, redo=True)
+        (inside / "ajeno.txt").write_bytes(b"ajeno")
+        with self.assertRaisesRegex(SystemExit, r"no son de tormenta.py \(tormenta.wav, tormenta.wav/ajeno.txt\)"):
+            tormenta.make(self.folder, self.folder, redo=True)
+        self.assertEqual((inside / "ajeno.txt").read_bytes(), b"ajeno")
+
+    def test_a_base_inside_the_repo_is_refused_and_not_created(self):
+        inside = Path(tormenta.__file__).parent / "base-que-no-va"
+        self.addCleanup(shutil.rmtree, inside, True)
+        with self.assertRaisesRegex(SystemExit, "--base está dentro del repo"):
+            tormenta.make(inside, self.folder / "salida", audio=self.folder / "vacia")
+        self.assertFalse(inside.exists())
+
     def test_the_copy_of_a_failed_attempt_is_not_overwritten(self):
         (self.folder / ".salida-vieja").mkdir()
         with self.assertRaisesRegex(SystemExit, "intento anterior"):
@@ -175,32 +192,125 @@ class Storm(unittest.TestCase):
         self.assertLess(tormenta.flatness(self.x[:RATE]), tormenta.FLATNESS)
 
 
+def tape(path, seconds, seed, white=()):
+    """Una grabación inventada de `seconds`: ruido grave, salvo entre los segundos de `white`, donde es blanco, como la arena que corre."""
+    import numpy as np
+    from scipy.io import wavfile
+    from scipy.signal import butter, sosfilt
+    noise = np.random.default_rng(seed).standard_normal(round(seconds * RATE))
+    x = sosfilt(butter(4, 300, "low", fs=RATE, output="sos"), noise)
+    x *= 0.1 / x.std()
+    if white:
+        part = slice(*(round(second * RATE) for second in white))
+        x[part] = 0.5 * noise[part]
+    wavfile.write(path, RATE, x.astype(np.float32))     # a 48 kHz, como las de verdad
+
+
 @unittest.skipUnless(NUMPY and shutil.which("ffmpeg"), "sin numpy, scipy o ffmpeg")
 class Make(unittest.TestCase):
-    """`make` entero con el ffmpeg de verdad: `podman` doblado corre `inside` aquí, y los recortes son inventados."""
+    """`make` entero con el ffmpeg de verdad sobre grabaciones inventadas: `podman` doblado corre `inside` aquí."""
+
+    @classmethod
+    def setUpClass(cls):
+        folder = Path(tempfile.mkdtemp())
+        cls.addClassCleanup(shutil.rmtree, folder, True)
+        cls.tapes = {source: folder / f"{source}.wav" for source in tormenta.WIND}
+        for seed, (source, path) in enumerate(cls.tapes.items()):
+            tape(path, max(end for name, _, end in tormenta.cuts().values() if name == source) + 1, seed)
 
     def setUp(self):
         self.folder = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.folder, True)
-        self.out, self.catalogue = self.folder / "salida", copy.deepcopy(tormenta.procedencia.load())
+        self.out = self.folder / "salida"
 
-    def make(self, sound, redo=False):
-        """`sound` es (pista, máximos): lo que dejaría `storm`."""
-        real_run, real_ffmpeg = subprocess.run, tormenta.arreglos.ffmpeg
+    def make(self, sound=None, redo=False, tapes=None, during=lambda work: None):
+        """`sound` es (pista, máximos) en el sitio de lo que daría `storm` (sin él, corre el de verdad); `during(work)` pasa en mitad del render."""
+        real_run = subprocess.run
 
         def run(args, *rest, **kwargs):
             if args[0] != "podman":
                 return real_run(args, *rest, **kwargs)
             self.assertEqual(args[args.index("--network") + 1], "none")
-            tormenta.inside(args[args.index("--trabajo") + 1])
+            work = Path(args[args.index("--trabajo") + 1])
+            during(work)
+            tormenta.inside(work)
 
-        def ffmpeg(*args):
-            return None if args[0] == "-ss" else real_ffmpeg(*args)           # los recortes de las grabaciones, que en el CI no están
+        storm = tormenta.storm if sound is None else lambda cut: sound
+        with mock.patch.object(tormenta.subprocess, "run", run), mock.patch.object(tormenta, "storm", storm), \
+                mock.patch.object(tormenta.gorhorn, "recordings", return_value=(tapes or self.tapes, [])):
+            return tormenta.make(self.folder, self.out, redo)
 
-        paths = {source: self.folder / source for source in tormenta.WIND}
-        with mock.patch.object(tormenta.subprocess, "run", run), mock.patch.object(tormenta.arreglos, "ffmpeg", ffmpeg), \
-                mock.patch.object(tormenta.gorhorn, "recordings", return_value=(paths, [])), mock.patch.object(tormenta, "storm", return_value=sound):
-            return tormenta.make(self.folder, self.out, redo, catalogue=self.catalogue)
+    def old_storm(self):
+        self.out.mkdir()
+        for name in tormenta.FILES:
+            (self.out / name).write_bytes(b"vieja")
+
+    def test_every_cut_is_the_piece_of_its_recording_that_was_asked_for(self):
+        import numpy as np
+        from scipy.io import wavfile
+        seen = []
+
+        def compare(work):
+            for name, (source, start, end) in tormenta.cuts().items():
+                got = wavfile.read(work / f"corte-{name}.wav")[1][:, 0]
+                self.assertEqual(len(got), math.ceil((end - start + tormenta.gorhorn.PRE_S) * RATE), name)
+                first = round((start - tormenta.gorhorn.PRE_S) * RATE)
+                wanted = wavfile.read(self.tapes[source], mmap=True)[1][first:first + len(got)]
+                self.assertGreater(np.corrcoef(got, wanted)[0, 1], 0.99, name)
+                seen.append(name)
+
+        self.make(during=compare)
+        self.assertEqual(seen, list(tormenta.cuts()))
+        self.assertTrue((self.out / "tormenta.wav").is_file())
+
+    def test_an_own_storm_is_replaced_only_with_redo(self):
+        self.old_storm()
+        with self.assertRaisesRegex(SystemExit, "--rehacer"):
+            self.make(invented_storm())
+        self.make(invented_storm(), redo=True)
+        self.assertEqual(sorted(p.name for p in self.out.iterdir()), sorted(tormenta.FILES))
+        self.assertNotIn(b"vieja", [(self.out / name).read_bytes() for name in tormenta.FILES])
+
+    def test_a_foreign_file_that_arrives_during_the_render_survives(self):
+        self.old_storm()
+        with self.assertRaisesRegex(SystemExit, r"no son de tormenta.py \(ajeno.txt\)"):
+            self.make(invented_storm(), redo=True, during=lambda work: (self.out / "ajeno.txt").write_bytes(b"ajeno"))
+        self.assertEqual((self.out / "ajeno.txt").read_bytes(), b"ajeno")
+        self.assertEqual((self.out / "tormenta.wav").read_bytes(), b"vieja")
+
+    def test_the_first_seven_seconds_are_at_their_loudness(self):
+        flat = recorded(tiempos.SECONDS, 5) * tormenta.levels(tormenta.NEAR, 0, tormenta.SIZE)       # sin picos: manda el volumen
+        self.make((tormenta.gorhorn.faded(flat, 0.02, 0.12), invented_storm()[1]))
+        self.assertAlmostEqual(tormenta.loudness_between(self.out / "tormenta.wav", 0, 7.0, self.folder), -18.0, delta=0.3)
+
+    def test_running_sand_in_a_far_layer_is_refused_although_its_filter_hides_it(self):
+        spec = tormenta.BEDS["cuerpo-lejos"]
+        sand = self.folder / "arena.wav"
+        tape(sand, 214, 1, white=(spec["desde"] - tormenta.gorhorn.PRE_S, spec["desde"] + 3))      # acaba antes de lo que leen los soplidos
+        with self.assertRaisesRegex(SystemExit, r"suena a roce .*antes del filtro\): cuerpo-lejos$"):
+            self.make(tapes={**self.tapes, "soplido-grave": sand})
+        self.assertFalse(self.out.exists())
+
+    def test_a_peak_over_the_limit_after_writing_is_refused(self):
+        real = tormenta.gorhorn.write24
+        with mock.patch.object(tormenta.gorhorn, "write24", lambda raw, wav, gain: real(raw, wav, gain + 30)), \
+                self.assertRaisesRegex(SystemExit, "dBTP; tienen que ser"):
+            self.make(invented_storm())
+        self.assertFalse(self.out.exists())
+
+    def test_a_hard_cut_in_the_middle_is_refused(self):
+        x, maxima = invented_storm()
+        broken = x.copy()
+        broken[round(20 * RATE):round(21 * RATE)] = 0
+        with self.assertRaisesRegex(SystemExit, "tormenta.wav: .*microcorte"):
+            self.make((broken, maxima))
+        self.assertFalse(self.out.exists())
+
+    def test_a_delivery_that_does_not_pass_provenance_is_refused(self):
+        with mock.patch.object(tormenta.procedencia, "file_hash", return_value="sin-huella"), \
+                self.assertRaisesRegex(SystemExit, "(?s)procedencia:.*tormenta.sha256: tiene que ser 64 cifras"):
+            self.make(invented_storm())
+        self.assertFalse(self.out.exists())
 
     def test_the_four_files_with_the_exact_length_under_the_peak_and_a_curve_that_follows(self):
         card = self.make(invented_storm())
