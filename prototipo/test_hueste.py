@@ -2,10 +2,12 @@
 """Tests de `hueste.py`, sin renderizar: cada regla de la partitura para por su motivo, y el contrato de `fuentes.json`."""
 import copy
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import apertura
@@ -15,6 +17,7 @@ import hueste
 import marcha
 import procedencia
 
+RUN = subprocess.run
 LENGTHS = {take: marcha.SHOUTS[take] + 0.3 for take, *_ in hueste.SHOUTS}
 
 
@@ -45,7 +48,19 @@ class ScoreTest(unittest.TestCase):
 
     def test_a_melody_note_held_into_the_next_phrase(self):
         self.piece["notas"]["llamada trompas"].append((50, 10.2, 0.8, 100))
-        self.stops("la nota de 10.20 s sigue sonando bajo la voz")
+        self.stops("la nota de 10.20 s no calla 0.2 s antes de la voz")
+
+    def test_a_melody_note_leaves_the_voice_its_breath(self):
+        start = apertura.PHRASES[3][0]
+        self.piece["notas"]["llamada trompas"].append((50, 10.2, start - 10.2 - hueste.BREATH_S, 100))
+        hueste.check_score(self.piece, LENGTHS)
+        self.piece["notas"]["llamada trompas"][-1] = (50, 10.2, start - 10.2 - hueste.BREATH_S + 0.05, 100)
+        self.stops("la nota de 10.20 s no calla 0.2 s antes de la voz")
+
+    def test_no_pedal_rubs_the_bass_of_the_wall(self):
+        low = [n for voice in ("pedal", "suelo tuba", "muro tuba", "muro contrabajos") for n in self.piece["notas"][voice]]
+        rubs = [(a, b) for a in self.piece["notas"]["pedal"] for b in low if abs(a[0] - b[0]) == 1 and min(a[1] + a[2], b[1] + b[2]) - max(a[1], b[1]) > 0.05]
+        self.assertEqual(rubs, [])
 
     def test_the_floor_stays_low_under_the_voice(self):
         self.piece["notas"]["suelo contrabajos"].append((53, 8.0, 0.5, 90))
@@ -86,6 +101,14 @@ class ScoreTest(unittest.TestCase):
             self.piece["gritos"] = [("tugh-m-01", at, 0, 0.0)]
             self.stops("el grito tugh-m-01 .* no cabe")
 
+    def test_a_shout_fits_with_its_delay(self):
+        at, end = 31.5, apertura.PHRASES[9][0]
+        self.piece["gritos"] = [("tugh-m-01", at, 0, 0.0)]
+        fits = end - at + marcha.SHOUTS["tugh-m-01"] - hueste.SPREAD_S
+        hueste.check_score(self.piece, {"tugh-m-01": fits - 0.001})
+        with self.assertRaisesRegex(SystemExit, "el grito tugh-m-01 .* no cabe"):
+            hueste.check_score(self.piece, {"tugh-m-01": fits + 0.01})
+
     def test_the_final_is_the_strongest(self):
         calls = [n for n in self.piece["notas"]["llamada trompetas"]]
         self.assertGreater(min(n[3] for n in calls if n[1] > 34.9), max(n[3] for n in calls if n[1] < 34.9))
@@ -93,6 +116,20 @@ class ScoreTest(unittest.TestCase):
 
 
 class PlayedTest(unittest.TestCase):
+    def test_the_played_score_passes_and_its_early_notes_have_a_limit(self):
+        played = hueste.performed(hueste.score())
+        hueste.check_score(played, LENGTHS, hueste.EARLY_S)
+        end = apertura.PHRASES[2][1]
+        played["notas"]["muro trompas"].append((57, end - hueste.EARLY_S - 0.01, 0.2, 90))
+        with self.assertRaisesRegex(SystemExit, "un ataque de melodía bajo la voz, en 9.77 s"):
+            hueste.check_score(played, LENGTHS, hueste.EARLY_S)
+
+    def test_no_note_is_advanced_into_the_silence(self):
+        back = frases.SILENCE[1]
+        piece = {"notas": {"suelo contrabajos": [(38, back, 0.5, 90)] * 20, "muro violas": [(57, back + 0.02, 0.5, 90)] * 20}, "golpes": [], "gritos": []}
+        self.assertEqual({n[1] for mine in hueste.performed(piece)["notas"].values() for n in mine if n[1] < back}, set())
+        self.assertIn(back, [n[1] for n in hueste.performed(piece)["notas"]["suelo contrabajos"]])
+
     def test_played_notes_keep_off_the_silence_and_the_blow_is_exact(self):
         piece = hueste.performed(hueste.score())
         quiet, back = frases.SILENCE
@@ -144,6 +181,51 @@ class DeliveryTest(unittest.TestCase):
         (out / "notas.txt").touch()
         with self.assertRaisesRegex(SystemExit, "no son de hueste.py .notas.txt"):
             hueste.check_folder(out, redo=True)
+
+    def test_the_repo_is_not_a_place_for_the_audio(self):
+        with self.assertRaisesRegex(SystemExit, "está dentro del repo"):
+            hueste.check_folder(Path(hueste.__file__).parent / "salida-de-prueba")
+
+    def make(self, **mocks):
+        """`make` sin bancos, gritos ni podman: lo que se pasa, sustituido."""
+        self.ran = False
+        base = self.folder / "base"
+        base.mkdir()
+        parts = {"shout_lengths": lambda folder: LENGTHS, **mocks}
+        with mock.patch.multiple(hueste, **parts), mock.patch.object(hueste.orquesta, "problems", return_value=[]), \
+                mock.patch.object(hueste.subprocess, "run", side_effect=self.podman):
+            hueste.make(base, self.folder / "salida")
+
+    def podman(self, order, **options):
+        if order[0] != "podman":
+            return RUN(order, **options)
+        self.ran = True
+        work = Path(order[order.index("--trabajo") + 1])
+        (work / "medidas.json").write_text(json.dumps({"tramos": {}, "muestras": {"trompas": ["vsco2/a.wav"]}}))
+        return None
+
+    def test_make_checks_the_written_score_before_playing(self):
+        piece = hueste.score()
+        piece["notas"]["llamada trompas"].append((50, 8.0, 0.1, 100))
+        with self.assertRaisesRegex(SystemExit, "un ataque de melodía bajo la voz, en 8.00 s"):
+            self.make(score=lambda: piece)
+        self.assertFalse(self.ran)
+
+    def test_make_checks_the_played_score_too(self):
+        played = hueste.performed(hueste.score())
+        played["notas"]["llamada trompas"].append((50, 8.0, 0.1, 100))
+        with self.assertRaisesRegex(SystemExit, "un ataque de melodía bajo la voz, en 8.00 s"):
+            self.make(performed=lambda piece: played)
+        self.assertFalse(self.ran)
+
+    def test_make_stops_if_the_shouts_are_not_among_what_sounded(self):
+        with self.assertRaisesRegex(SystemExit, "no constan entre lo que ha sonado los gritos rokthar-f-02-grave.wav"):
+            self.make()
+        self.assertTrue(self.ran)
+
+    def test_only_the_approved_shouts(self):
+        with self.assertRaisesRegex(SystemExit, "no es la carpeta de los gritos aprobados"):
+            hueste.ready(self.folder, self.folder)
 
     def test_a_missing_shout_is_named(self):
         with self.assertRaisesRegex(SystemExit, "faltan gritos: .*rokthar-m-03-grave.wav"):

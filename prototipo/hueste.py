@@ -53,6 +53,7 @@ VOICES = {
     "pedal": ("didyeridú", -3, 0.0, "suelo"), "suelo tuba": ("tuba", -3, 0.0, "suelo"), "suelo contrabajos": ("contrabajos", 1, 0.1, "suelo"),
     "galope contrabajos": ("contrabajos spiccato", -1, 0.1, "suelo"), "galope chelos": ("chelos spiccato", -4, 0.25, "suelo"),
 }
+BREATH_S = 0.2                                      # lo que calla una nota de las pausas antes de la frase siguiente, para que su cola no ensucie la voz
 FLOOR_TOP = 50                                      # la nota más aguda que se toca bajo la voz: un re de 147 Hz
 
 # La llamada: (pulso, largo en pulsos) de sus cuatro notas; la última dura lo que quepa.
@@ -61,8 +62,8 @@ CALL = ((0, 0.2), (0.25, 0.4), (0.75, 0.25), (1, None))
 CALLS = (
     (A, -8.25, (50, 50, 58, 57), 0.65, 102, False),                         # 2,50: contesta el corro
     (A, -3.25, (50, 50, 58, 57), 0.7, 106, True), (A, -1.5, (55, 55, 62), 0.45, 110, True),         # 5,23: y sube hacia el corte
-    (A, 5.25, (46, 46, 54, 53), 0.4, 100, False),                           # 9,86: más oscura, con si bemol abajo
-    (A, 9.25, (43, 43, 51), 0.2, 104, False),                               # 12,05: se queda sin caer
+    (A, 5.25, (46, 46, 53), 0.4, 100, False),                               # 9,86: más oscura, sobre si bemol, y sin caer
+    (A, 9.25, (43, 51), 0.4, 104, False),                                   # 12,05: solo dos golpes
     (A, 12.05, (50, 50, 58, 57), 0.4, 106, True), (A, 13.5, (57, 57, 65, 64), 0.45, 114, True),     # 13,57: la subida
     (B, 2.75, (50, 50, 58, 57), 0.65, 106, True),                          # 22,83: vuelve, firme
     (B, 7.75, (46, 53), 0.4, 108, True),                                    # 25,55: solo dos golpes
@@ -70,6 +71,9 @@ CALLS = (
     (B, 18, (53, 53, 62, 60), 0.6, 112, True),                              # 31,15: el corro
     (B, 25, (62, 62, 65, 64), 0.75, 120, True), (B, 26.75, (62, 62, 64), 0.5, 122, True),           # 34,96: toda la hueste
 )
+# El golpe del 0, en corto: peso sin cola que se meta en la frase 1. Fuerza y {voz: notas}; los tambores que lo doblan, en `drums`.
+OPENING = (126, {"llamada tuba corta": (38, 50), "llamada trombones cortos": (38, 50), "llamada trompas cortas": (38, 50), "llamada trompetas cortas": (62,),
+                 "galope contrabajos": (38, 50), "galope chelos": (38, 50), "timbales": (50,)})
 # acorde: (bajo, trombones y chelos, trompas y violas, violines)
 CHORDS = {"Dm": (38, (45, 50), (57, 62), (74, 81)), "Bb": (34, (46, 53), (58, 62), (74, 82)), "F": (41, (45, 53), (57, 60), (77, 84)),
           "C": (36, (43, 48), (55, 60), (76, 84)), "Gm": (31, (43, 50), (58, 62), (74, 79)), "Eb": (39, (46, 51), (55, 58), (75, 82)),
@@ -80,7 +84,7 @@ WALL = (
     (A, -8.25, 1.6, "Dm", 92),
     (A, -3.25, 1.75, "Dm", 100), (A, -1.5, 0.75, "Gm", 106), (A, -0.75, 0.55, "A", 112),
     (A, 5.25, 1.3, "Bb", 88), (A, 9.25, 0.9, "Eb", 92),
-    (A, 12.05, 1.2, "Gm", 104), (A, 13.25, 1, "Bb", 108), (A, 14.25, 0.75, "A", 114), (A, 15, 1.3, "Dm", 118),
+    (A, 12.05, 1.2, "Gm", 104), (A, 13.25, 1, "F", 108), (A, 14.25, 0.75, "A", 114), (A, 15, 1.3, "Dm", 118),
     (B, 2.75, 1.65, "Dm", 98), (B, 7.75, 0.7, "Bb", 102),
     (B, 12.25, 0.75, "C", 106), (B, 13, 0.95, "A", 112),
     (B, 18, 1, "F", 108), (B, 19, 0.65, "C", 112),
@@ -89,10 +93,11 @@ WALL = (
 # rejilla, pulso, largo, nota del suelo, fuerza: lo que se tiene bajo la voz
 GROUND = (
     (A, ZERO + 2.4, 2.1, 38, 108), (A, -6.6, 3.3, 38, 82),
-    (A, 0, 4, 38, 84), (A, 4, 4, 34, 88), (A, 8, 2, 31, 92), (A, 10, 2, 33, 96),
+    (A, 0, 4, 38, 84), (A, 4, 4, 34, 88), (A, 8, 1.25, 31, 92), (A, 9.25, 0.75, 39, 92), (A, 10, 2, 33, 96),
     (B, 0.5, 3.5, 38, 92), (B, 4, 4, 34, 94), (B, 8, 2, 36, 96), (B, 10, 2.2, 33, 98),
     (B, 14, 2, 38, 100), (B, 16, 2, 41, 102), (B, 19.7, 2.3, 34, 104), (B, 22, 2, 31, 106), (B, 24, 1, 33, 108),
 )
+PEDAL = {38: 38, 34: 38, 31: 38, 39: 39, 36: 36, 33: 33, 41: 33}         # la nota del didyeridú sobre cada suelo: del acorde, sin medio tono con él
 # El galope de los arcos, compás a compás: (pulso del compás, fuerza de menos). Cada compás, sus sitios.
 GALLOPS = {"tres y tres": ((0, 0), (0.5, 14), (1, 14), (1.5, 2), (2, 14), (2.5, 14), (3, 4), (3.5, 12)),
            "corre": ((0, 0), (0.5, 14), (0.75, 12), (1, 6), (1.5, 14), (2, 2), (2.5, 14), (2.75, 12), (3, 6), (3.5, 8)),
@@ -120,7 +125,8 @@ def drums():
 
     def swell(beat, force, pan=0.3):
         return [("platos en crescendo", force, beat, pan, 0.0)]
-    opening = [("gong", 72, ZERO, 0.0, 0.0), ("platos cortos", 104, ZERO, 0.25, 0.0), ("freno", 96, ZERO, -0.4, 0.0)] + blow(ZERO, 120)
+    opening = [("gong", 72, ZERO, 0.0, 0.0), ("platos cortos", 104, ZERO, 0.25, 0.0), ("freno", 96, ZERO, -0.4, 0.0)] + blow(ZERO, 124)
+    opening += [("bombo", 124, ZERO, -0.2, 0.0), ("bombo", 120, ZERO, 0.2, 0.0), ("maza", 122, ZERO, 0.15, 0.0), ("tenor grave", 118, ZERO, 0.25, 0.0)]
     opening += blow(-11, 100) + tenors(-11.75, -11, 76, 92) + tenors(-10.75, -10.25, 80, 88)                      # 1,00: contesta el tambor, y entra la voz
     opening += drum("maza", [(-10, 88), (-9, 80)]) + talk(-10, ((0.5, 0), (0.75, -4), (1, 8), (1.5, 2)), 64)
     opening += swell(-8.25, 80) + blow(-8.25, 108) + blow(-7.5, 114) + drum("maza", [(-6.5, 84)])
@@ -132,7 +138,7 @@ def drums():
     boy += drum("bombo", [(8, 98), (8.5, 84), (10.5, 92), (11.25, 90)]) + drum("maza", [(8, 92), (10.5, 90), (11.25, 88), (11.5, 90), (11.75, 92)]) + blow(9.25, 104) + blow(10, 108)
     boy += talk(8, ((0.75, 0), (1, 6), (2.75, 4), (3, 8)), 72) + tenors(11, 12, 68, 84) + swell(9.25, 76, -0.3)
     fall = blow(12.05, 108) + blow(12.8, 104) + tenors(12.25, 15, 86, 114) + blow(13.5, 110) + blow(14.25, 112) + drum("bombo", [(14.75, 94)])
-    fall += swell(15, 108) + [("gong en crescendo", 100, 15, 0.0, 0.0)] + blow(15, 118) + [("platos cortos", 104, 15, -0.25, 0.0), ("gong", 104, 15, 0.0, 0.0)]
+    fall += swell(15, 108) + [("gong en crescendo", 100, 15, 0.0, 0.0)] + blow(15, 114) + [("platos cortos", 104, 15, -0.25, 0.0), ("gong", 104, 15, 0.0, 0.0)]
     fall += tenors(15.25, 16.25, 104, 92)
     now = drum("bombo", [(1, 100), (2.25, 90)]) + drum("maza", [(0.75, 84), (1, 96), (2.25, 88)]) + talk(0, ((1.5, 0), (1.75, 2), (2, 6)), 74)
     now += blow(2.75, 106) + blow(3.5, 112) + tenors(4, 4.5, 88, 98)
@@ -149,7 +155,7 @@ def drums():
     ring += drum("bombo", [(20, 106), (21, 98), (21.5, 104), (22.25, 98), (23, 106), (23.75, 100)]) + drum("maza", [(20, 104), (20.5, 92), (21.5, 102), (22.25, 96), (23, 104), (23.75, 100)])
     ring += tenors(20, 24, 82, 98, 0.5) + talk(20, ((0.25, 0), (1.25, 4), (2.5, 4), (2.75, 6), (3.25, 6)), 84)
     ring += drum("bombo", [(24, 108), (24.5, 104)]) + drum("maza", [(24, 104), (24.5, 104), (24.75, 106)]) + tenors(24, 25, 92, 110)
-    end = blow(25, 120) + blow(25.75, 110) + blow(26, 116) + drum("bombo", [(26.5, 104)]) + blow(27, 124) + tenors(25.25, END, 106, 120)
+    end = blow(25, 120) + blow(25.75, 110) + blow(26, 110) + drum("bombo", [(26.5, 104)]) + blow(27, 124) + tenors(25.25, END, 106, 120)
     end += swell(25, 112) + [("platos", 114, 25, 0.25, 0.0), ("gong", 112, 25, 0.0, 0.0), ("platos cortos", 112, 26, -0.3, 0.0), ("platos", 118, 27, -0.25, 0.0),
                              ("freno", 110, 25.75, -0.4, 0.0), ("freno", 112, 27, 0.4, 0.0), ("bombo", 114, 27.5, 0.0, 0.0), ("maza", 116, 27.75, 0.0, 0.0)]
     return [(A, opening + boy + fall), (B, now + ring + end)]
@@ -169,7 +175,13 @@ def score():
     notes = {voice: [] for voice in VOICES}
 
     def add(voice, grid, note, beat, length, force):
-        notes[voice].append((note, frases.second_of(beat, grid), length * frases.BEAT, min(force, 127)))
+        at, length = frases.second_of(beat, grid), length * frases.BEAT
+        if VOICES[voice][3] == "hueco":                         # calla antes de que vuelva la voz
+            length = min([length, *(start - BREATH_S - at for start, _ in PHRASES if start > at)])
+        notes[voice].append((note, at, length, min(force, 127)))
+    for voice, tones in OPENING[1].items():
+        for note in tones:
+            add(voice, A, note, ZERO, 0.4, OPENING[0])
     for grid, at, tones, last, force, bright in CALLS:
         for i, (note, (beat, length)) in enumerate(zip(tones, CALL)):
             final = i == len(tones) - 1
@@ -192,7 +204,7 @@ def score():
     for grid, at, length, note, force in GROUND:
         add("suelo contrabajos", grid, note, at, length, force)
         add("suelo tuba", grid, note if note >= 33 else note + 12, at, length, force - 6)
-        add("pedal", grid, 38 if note in (38, 34, 31) else 33 if note != 36 else 36, at, length, force)
+        add("pedal", grid, PEDAL[note], at, length, force)
     for grid, at, kind, force in RIDES:
         root = [g for g in GROUND if g[0] == grid]
         for beat, less in GALLOPS[kind]:
@@ -206,12 +218,12 @@ def score():
 
 # --- Lo que se comprueba de lo escrito -------------------------------------------------------------------------------------------------------------
 
-LATE_S = 0.12                                       # lo que una nota de las pausas puede meterse en la frase siguiente, mientras se apaga
+EARLY_S = 0.03                                      # lo que una sostenida, al tocarla, puede adelantarse dentro de la frase que acaba: aún no ha llegado a su nivel
 REPEATS = 2                                         # compases iguales seguidos, como mucho
 
 
-def check_score(piece, lengths=None):
-    """Falla si lo escrito rompe una regla del encargo. `lengths`, si se da: los segundos que dura cada grito."""
+def check_score(piece, lengths=None, early=0.0):
+    """Falla si la partitura rompe una regla del encargo. `lengths`, si se da: los segundos que dura cada grito; `early`: `EARLY_S` si es la tocada."""
     def stop(why):
         raise SystemExit(f"la partitura: {why}")
     notes, hits, shouts = piece["notas"], piece["golpes"], piece["gritos"]
@@ -225,10 +237,10 @@ def check_score(piece, lengths=None):
                 stop(f"{voice}, {note[1]:.2f} s: la nota se sale de la apertura")
         if role == "hueco":
             for note in mine:
-                if any(start <= note[1] < end - 1e-6 for start, end in PHRASES):
+                if any(start <= note[1] < end - early - 1e-6 for start, end in PHRASES):
                     stop(f"{voice}: un ataque de melodía bajo la voz, en {note[1]:.2f} s")
-            for note in frases.melody_under_voice(mine, LATE_S):
-                stop(f"{voice}: la nota de {note[1]:.2f} s sigue sonando bajo la voz")
+                if any(note[1] < start < note[1] + note[2] + BREATH_S - 1e-6 for start, _ in PHRASES):
+                    stop(f"{voice}: la nota de {note[1]:.2f} s no calla {BREATH_S} s antes de la voz")
         else:
             for note in frases.melody_under_voice(mine):
                 if note[0] > FLOOR_TOP:
@@ -255,7 +267,7 @@ def check_score(piece, lengths=None):
 
 # --- La mezcla ------------------------------------------------------------------------------------------------------------------------------------
 
-# Lo que tarda una sostenida en llegar a la mitad de su nivel (`orquesta.py`): se adelanta eso, sin pisar la frase de antes.
+# Lo que tarda una sostenida en llegar a la mitad de su nivel (`orquesta.py`): se adelanta eso, y como mucho `EARLY_S` dentro de la frase de antes.
 LEAD = {"trompas": 0.04, "trombones": 0.04, "trompetas": 0.03, "tuba": 0.04, "chelos": 0.05, "contrabajos": 0.05, "violas trémolo": 0.1, "violines trémolo": 0.1}
 MARKS = (0.0, frases.second_of(frases.BLOW, A), frases.second_of(25, B))       # los golpes que van con la imagen o con el final: exactos
 HUMAN_S, HUMAN_FORCE = 0.006, 3
@@ -280,7 +292,7 @@ def performed(piece, seed=sonido.SEED):
     for voice, mine in piece["notas"].items():
         rng, lead, out[voice] = random.Random(f"{seed}-{voice}"), LEAD.get(VOICES[voice][0], 0), []
         for note, at, length, force in mine:
-            before = max([0.0, *(end - 0.03 for _, end in PHRASES if end <= at + 1e-6)])
+            before = max([0.0, *(end - EARLY_S for _, end in PHRASES if end <= at + 1e-6)])
             start = max(moved(at, rng) - lead, min(before, at), back if at >= back else 0)
             out[voice].append((note, start, max(at + length - start, 0.05), struck(force, rng)))
     rng = random.Random(f"{seed}-golpes")
@@ -400,10 +412,20 @@ def shout_lengths(folder):
     return {take: sonido.seconds_of(path) for take, path in paths.items()}
 
 
+def check_shouts(used):
+    """Los gritos escritos constan entre las muestras que han sonado: si no, la ficha se callaría de dónde salen."""
+    lost = {f"{take}-grave.wav" for take, *_ in score()["gritos"]} - set(used.get("gritos", ()))
+    if lost:
+        raise SystemExit("procedencia: no constan entre lo que ha sonado los gritos " + ", ".join(sorted(lost)))
+
+
 def ready(base, shouts):
     """La partitura cumple sus reglas y está todo lo que hace falta para tocarla."""
-    piece = score()
-    check_score(piece, shout_lengths(shouts))
+    if Path(shouts).resolve() != marcha.VOICES.resolve():
+        raise SystemExit(f"--voces: {shouts} no es la carpeta de los gritos aprobados ({marcha.VOICES}), y la ficha dice que salen de {SHOUTS_FROM}")
+    piece, lengths = score(), shout_lengths(shouts)
+    check_score(piece, lengths)
+    check_score(performed(piece), lengths, EARLY_S)
     orquesta.refuse(orquesta.problems(base, dict.fromkeys([*(v[0] for v in VOICES.values()), *(h[0] for h in piece["golpes"])])))
 
 
@@ -421,10 +443,11 @@ def make(base, out, shouts=marcha.VOICES, cache=None, redo=False):
                         "--trabajo", str(work), "--voces", "/voces"], check=True)
         if cache:
             shutil.copyfile(work / "tomas.json", cache)
+        report = json.loads((work / "medidas.json").read_text())
+        check_shouts(report["muestras"])
         raw, wav, catalogue = sonido.loudness(work / f"{NAME}.f64.wav"), new / f"{NAME}.wav", procedencia.load()
         gain = min(LUFS - raw["lufs"], PEAK - raw["pico"])
         arreglos.ffmpeg("-i", work / f"{NAME}.f64.wav", "-af", f"volume={gain:.4f}dB:precision=double", "-ar", RATE, "-c:a", "pcm_s24le", wav)
-        report = json.loads((work / "medidas.json").read_text())
         (new / "fuentes.json").write_text(json.dumps(provenance(wav, report["muestras"], catalogue), ensure_ascii=False, indent=1) + "\n")
         apertura.check_track(wav, NAME)
         apertura.check_scream(wav, NAME)
