@@ -34,7 +34,7 @@ guion está en el repo del Origen (`content/marca/youtube/guion-gvterm.md`) y no
      para ella lo mide `montaje.py` cuando llegue la locución.
    - El texto de la guía está fuera del repo, en `~/.local/share/galivelop-audio/textos/P-knz35d.json`. El código (`gvterm.py` y `gvterm_entera.py`), revisado el 2026-12-31; lo leve, en `docs/records/pending.md`.
 2. [x] Escucha de la persona: eligió **`gvterm-2-trama`** (Q-100, 2026-12-31: «nos quedamos con gvterm-2-trama»).
-3. [x] Pieza entera con tiempos estimados; test y comprobador (2026-12-31). Falta su Escucha: Q-101.
+3. [x] Pieza entera con tiempos estimados; test y comprobador (2026-12-31). Escuchada: «perfecto» (Q-101, 2026-12-31).
    - `python3 prototipo/gvterm_entera.py hacer --salida ~/.local/share/galivelop-audio/escuchas/gvterm-entera` (39 s en la Deck). 65 s, 26 compases, ocho
      escenas que empiezan en 0, 10, 17,5, 25, 32,5, 40, 47,5 y 55 s. Cada una se escribe desde su pulso 0, para alargarla o acortarla por compases.
    - Los cuatro primeros compases son los de la muestra. La trama cambia con las tres vistas; en la cifra de memoria (40 s) calla y queda el piano casi solo,

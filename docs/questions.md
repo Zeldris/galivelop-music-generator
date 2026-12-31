@@ -905,10 +905,12 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-101
 - Refs: GVMG-99
-- Status: open
+- Status: answered
 - Asked: 2026-12-31
 - Question: ¿Vale la pieza entera de GVTerm, 65 s (~/.local/share/galivelop-audio/escuchas/gvterm-entera/escucha/gvterm.mp4)? a) sí, y se ajusta a la locución cuando llegue; b) cambiar algo, y en qué segundo
 - Recommendation: a, si la oyes bien; el ajuste fino se hace con la locución
+- Answer: a
+- Answered: 2026-12-31
 
 ## Q-102
 - Refs: GVMG-99
