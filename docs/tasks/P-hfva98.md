@@ -53,9 +53,12 @@ menor, para entrar en la escena 5 sin salto. Los segundos de cada frase, en `PHR
    - [x] La hoja de escenas, comprobada por `direccion.py`.
    - [ ] Orquesta (`prototipo/orquesta.py`): los instrumentos nuevos, y secciones a partir de tomas distintas.
    - [ ] Tormenta sin silbidos, y una comprobación de tonos que se deslizan.
-   - [ ] Montaje (`apertura.py`): recibe cada música como WAV, y la baja por frases y por bandas.
+   - [x] Montaje (`apertura.py`): recibe cada música como WAV, y la baja por frases y por bandas.
    - [ ] Las dos músicas: `prototipo/hueste.py` y `prototipo/leyenda.py`. Escucha.
-   Estado de la tanda (2026-12-31): las tres partes están hechas y revisadas; sus arreglos, en marcha en `agent/GVMG-94-orquesta-arreglos` (huecos en notas largas), `agent/GVMG-94-tormenta-arreglos` (deslizamientos rápidos) y `agent/GVMG-94-montaje` (niveles por tramo y pico). Hasta fusionar el montaje, el CI de `claude/GVMG-94-tanda` sale en rojo por el `amix` (`docs/records/pending.md`). `hueste.py` y `leyenda.py`: arranque grande y subida sostenida antes del golpe de 15,18.
+   Estado de la tanda (2026-12-31): montaje, fusionado. Los arreglos de las otras dos siguen en `agent/GVMG-94-orquesta-arreglos` y `agent/GVMG-94-tormenta-arreglos`. Para `hueste.py` y `leyenda.py`:
+   - Arranque grande desde el primer segundo, y cuerpo sostenido que sube antes del golpe de 15,18: un golpe casi solo deja 13,5-15,9 a -5 LU en vez de a +1,5. Ahí el pico no pasa de unos 12 dB sobre la sonoridad; en el final (35,1-36,6), de 11.
+   - El final es el único máximo: el montaje falla si no lo es.
+   - Las reglas de la partitura (caída, silencio, compases repetidos, registro) se comprueban en cada módulo, y sus `fuentes` salen de las muestras que devuelve `orquesta.play`.
 5. [ ] Eco del grito, cuando llegue limpio.
 6. [ ] Llevar la elegida a `entera.py` en lugar de las escenas 3 y 4, sello y `gvsd deliver`.
 
