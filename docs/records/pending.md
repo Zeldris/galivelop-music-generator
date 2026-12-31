@@ -91,3 +91,4 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVMG-94 (2026-12-31, leve): `testMap.rules` está vacío en `.claude/gw.json`: `tests-for.py` no elige ningún test.
 - GVMG-94 (2026-12-31, leve): `gorhorn.check_folder` acepta una carpeta vacía con el nombre de una salida, y `tormenta.py` toma por suya la que solo tenga `medidas.json` o `fuentes.json`.
 - GVMG-94 (2026-12-31, leve): `test_tormenta.py` y `test_apertura.py` tardan unos 100 s cada uno con la máquina cargada; que compartan un solo montaje.
+- GVMG-94 (2026-12-31, media): el `amix` de ffmpeg pierde pistas a veces en el CI (ffmpeg 8.0.1): en `test_apertura`, de cuatro párrafos solo suena el primero, en 2 de 3 ejecuciones con el mismo código. En la Steam Deck (8.1.2), 0 de 160. El montaje nuevo de `apertura.py` suma en numpy; falta en `gorhorn.py`, `efectos.py`, `voz.py` y `marca.py`: sumar igual o comprobar que cada pista suena.

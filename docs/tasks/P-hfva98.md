@@ -55,6 +55,7 @@ menor, para entrar en la escena 5 sin salto. Los segundos de cada frase, en `PHR
    - [ ] Tormenta sin silbidos, y una comprobación de tonos que se deslizan.
    - [ ] Montaje (`apertura.py`): recibe cada música como WAV, y la baja por frases y por bandas.
    - [ ] Las dos músicas: `prototipo/hueste.py` y `prototipo/leyenda.py`. Escucha.
+   Estado de la tanda (2026-12-31): las tres partes están hechas y revisadas; sus arreglos, en marcha en `agent/GVMG-94-orquesta-arreglos` (huecos en notas largas), `agent/GVMG-94-tormenta-arreglos` (deslizamientos rápidos) y `agent/GVMG-94-montaje` (niveles por tramo y pico). Hasta fusionar el montaje, el CI de `claude/GVMG-94-tanda` sale en rojo por el `amix` (`docs/records/pending.md`). `hueste.py` y `leyenda.py`: arranque grande y subida sostenida antes del golpe de 15,18.
 5. [ ] Eco del grito, cuando llegue limpio.
 6. [ ] Llevar la elegida a `entera.py` en lugar de las escenas 3 y 4, sello y `gvsd deliver`.
 
