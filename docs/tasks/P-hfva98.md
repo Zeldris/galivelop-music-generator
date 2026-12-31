@@ -9,16 +9,36 @@ Petición de `galivelop-video-generator`, aceptada por la persona el 2026-12-30 
 - El eco del grito del niño, con la voz callada. El grito lo hace `galivelop-voice-generator`; aquí, solo el eco.
 - Música por debajo. Los tiempos se ajustan cuando estén la voz y la animación.
 
+## Tiempos (vídeo, 2026-12-31)
+
+La voz está cerrada (cuatro WAV; la ruta, en el hilo) y sus momentos no se mueven. Sustituye a las escenas 3 y 4 de `P-nqezbg` y dura lo mismo, 36,6 s: la
+escena 5 sigue en el 60,6. La caída y el grito son topes: faltan el clip y la grabación. Todo, en `prototipo/apertura_tiempos.py`. La música, hacia el
+**10 de enero de 2027**; el vídeo sale el 14.
+
+## Dirección (del agente, 2026-12-31; la persona decide de oído)
+
+| Tramo (s) | Tormenta | Música |
+|---|---|---|
+| 0-7, hondonada | Muy fuerte; cede para la voz, casi desaparece en 4,5-5,1 y vuelve con un soplido grande | Nada, o un latido grave muy lejos |
+| 7-13,7, niño | Lejos, baja | Entra el pulso, tenso; crece hasta el final de la frase |
+| 13,8-21, caída, grito y eco | Un hilo | Un golpe seco en la caída y silencio: el sitio es del grito |
+| 21,5-28,1, Gorhorn hoy | Suave | Vuelve el pulso, firme: anda, no se lamenta |
+| 29-36,6, promesa | Suave | Crece con bombo y metal grave, y empuja hacia el ritmo de la escena 5 |
+
+- **Pulso:** 110, el de la pieza entera, para que la escena 5 entre sin salto. **No:** lento o lúgubre, el arrastre de arena rechazado en `P-1qyg5z`, los gritos
+  de la marcha ni el motivo de tres golpes, que se guarda para la escena 10.
+- **Dos muestras** con la misma tormenta, montadas con la voz y los dibujos aprobados: `apertura-1-anda` (contrabajo y mano, la base de las escenas 3 y 4 que
+  gustó) y `apertura-2-hoguera` (tambores graves en corro, desde los que la persona eligió en `P-1qyg5z`, y sin contrabajo).
+
 ## Pasos
 
-1. [ ] Esperar la respuesta del Origen en el hilo (preguntado el 2026-12-30): si sustituye a las escenas 3 y 4 de `P-nqezbg`, si las demás quedan
-   igual, los momentos en segundos, la duración y la fecha.
-2. [ ] Tormenta, desde el viento de `gorhorn.py` (soplidos; sin el arrastre de arena que la persona rechazó en `P-1qyg5z`).
-3. [ ] Eco del grito, desde el grito limpio.
-4. [ ] Música, con el ánimo de guerra ya elegido para Tarkor.
-5. [ ] Escucha de la persona sobre la imagen, sello y `gvsd deliver`.
+1. [x] Respuesta del Origen: tiempos, duración y fecha (2026-12-31).
+2. [ ] Tormenta (`prototipo/tormenta.py`), desde los soplidos de `gorhorn.py`, con su curva por fotograma para vídeo.
+3. [ ] Las dos músicas y el montaje con voz y dibujos (`prototipo/apertura.py`).
+4. [ ] Escucha de la persona: elige una.
+5. [ ] Eco del grito, cuando llegue limpio.
+6. [ ] Llevar la elegida a `entera.py` en lugar de las escenas 3 y 4, sello y `gvsd deliver`.
 
 ## Riesgo
 
-Si sustituye a las escenas 3 y 4 de `P-nqezbg`, la pieza entera que gustó (`escuchas/tarkor-entera/`) cambia de tiempos desde el segundo 24: las dos
-tareas se ajustan a la vez, y la Entrega de `P-nqezbg` no se sella antes de saberlo.
+La Entrega de `P-nqezbg` no se sella hasta que lleve dentro esta apertura.

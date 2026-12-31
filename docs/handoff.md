@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/GVMG-99-gvterm`; vuelve por PR a `version/0.3.0` (creada desde `main`, `b2793e0`) |
-| **Fase / tarea** | 0.3.0 «Taller»: GVMG-99, música del vídeo de GVTerm (`docs/tasks/P-knz35d.md`): elegida `gvterm-2-trama` (Q-100); hecha la pieza entera de 65 s con tiempos estimados (`prototipo/gvterm_entera.py`), aprobada por la persona (Q-101) |
+| **Rama** | `claude/GVMG-94-apertura`, que sale de `claude/GVMG-99-gvterm` (sin fusionar: espera la Q-102); las dos vuelven por PR a `version/0.3.0`, primero la de GVMG-99 |
+| **Fase / tarea** | 0.3.0 «Taller»: GVMG-94, tormenta y música de la apertura de Tarkor (`docs/tasks/P-hfva98.md`), para el 10 de enero: voz cerrada el 2026-12-31. GVMG-99 (GVTerm), parada: pieza entera aprobada (Q-101), espera la Q-102 y la locución |
 | **Último punto estable** | 0.2.0 «Comprobador» en `main` (PR #19, `b2793e0`, 2026-12-30; confirmado por la persona, Q-98) |
-| **Siguiente paso** | GVMG-99: respuesta a la Q-102 (la Puerta pide tres muestras y había dos; hasta entonces `gvterm_entera.py hacer` se niega); luego, el paso 4, ajustarla a la locución (`P-tzyh4v`) cuando llegue; entrega antes del 15 de enero. Esperan, en la 0.3.0: GVMG-83 (marcha, 2 de enero; pieza entera, antes del 8), la locución, sin fecha; su Entrega nombra `qwen3-tts` en `fuentes`; GVMG-93 (18 de enero), los tiempos de vídeo; GVMG-94, voz y animación, y saber si cambia las escenas 3 y 4 de `P-nqezbg`. Entregadas, sin cerrar por el Origen: `P-1qyg5z`, `P-nza5wd`. `P-ghffwg`, no rehacer sin su visto. `escuchas`, `trabajo` y `models`, en la SD. Presupuesto de compactaciones: 4 |
+| **Siguiente paso** | GVMG-94: `prototipo/tormenta.py` y `prototipo/apertura.py` (dos muestras montadas con voz y dibujos), en worktrees `agent/GVMG-94-*`; revisar, fusionar y Escucha. Después, el eco, cuando llegue el grito. GVMG-99: respuesta a la Q-102, ajuste a la locución (`P-tzyh4v`) y entrega antes del 15 de enero. GVMG-83 y GVMG-8: la locución en español llega el 4 de enero (`P-y9gw47`); su Entrega nombra `qwen3-tts` en `fuentes`. GVMG-93 (18 de enero): los tiempos de vídeo. Entregadas, sin cerrar por el Origen: `P-1qyg5z`, `P-nza5wd`. `P-ghffwg`, no rehacer sin su visto. `escuchas`, `trabajo` y `models`, en la SD. Presupuesto de compactaciones: 2 |
 | **Check** | `node --check prototipo/lofi.mjs && node --check prototipo/muestras.mjs && node --check prototipo/synth.mjs`, `python3 -c "import ast,pathlib; ast.parse(pathlib.Path('prototipo/tomas.py').read_text())"`, `python3 prototipo/correr_tests.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde |
 
 ## Para la próxima publicación
