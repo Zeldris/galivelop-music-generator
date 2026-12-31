@@ -25,6 +25,18 @@
       "origen": "la persona (Q-54, 2026-12-25)"
     }
   ],
+  "escenas": [
+    {"de": 0, "a": 1.5, "pasa": "Abre la hondonada", "manda": "ambiente", "energia": 6, "musica": "Golpe de arranque enorme y grave"},
+    {"de": 1.5, "a": 5.3, "pasa": "Gorhorn empieza a contar, con una pausa", "manda": "voz", "energia": 3, "musica": "Pedal grave; contesta en la pausa"},
+    {"de": 5.3, "a": 7, "pasa": "Paso hacia el primer corte", "manda": "musica", "energia": 7, "musica": "Sube hasta el corte"},
+    {"de": 7, "a": 13.5, "pasa": "El niño", "manda": "voz", "energia": 4, "musica": "Base suave que crece; respuestas en las pausas"},
+    {"de": 13.5, "a": 16, "pasa": "La caída", "manda": "musica", "energia": 8, "musica": "Subida, golpe en 15,18 y corte"},
+    {"de": 16, "a": 21.5, "pasa": "El grito y su eco", "manda": "efecto", "energia": 1, "musica": "Silencio o casi: deja el grito solo"},
+    {"de": 21.5, "a": 28.1, "pasa": "Gorhorn, hoy", "manda": "voz", "energia": 5, "musica": "Vuelve firme; metales en las pausas"},
+    {"de": 28.1, "a": 29, "pasa": "Paso hacia la promesa", "manda": "musica", "energia": 7, "musica": "Puente con los metales"},
+    {"de": 29, "a": 35.1, "pasa": "La promesa", "manda": "voz", "energia": 7, "musica": "Crece; el conjunto entero en la pausa"},
+    {"de": 35.1, "a": 36.6, "pasa": "Cierre y entrada en la escena 5", "manda": "musica", "energia": 10, "musica": "Todo el conjunto, que empuja a la escena 5"}
+  ],
   "muestras": [
     {
       "id": "apertura-1-anda",

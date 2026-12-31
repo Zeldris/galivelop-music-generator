@@ -36,6 +36,10 @@ VERDICTS = ("elegida", "aprobada", "rechazada")
 FAVOURABLE = ("elegida", "aprobada")
 MIN_SAMPLES = 2       # Q-102: la persona pide pocas opciones en cada Escucha
 MAX_SAMPLE_S = 45
+# La hoja de escenas (docs/ddd.md, «Método para poner música a una escena»).
+SCENE_KEYS = ("de", "a", "pasa", "manda", "energia", "musica")
+SCENE_LEADS = ("voz", "musica", "ambiente", "efecto", "silencio")
+SCENE_SLACK_S = 1e-6
 # Decidido antes de que existiera la puerta. Va atado al contenido exacto: si el Encargo cambia, pide su hoja como los demás.
 EARLIER = {
     "D-lofi": ("3d0c63d678e5213021fe28faadb8fa091be8761d5b4a787feda9394a74d0aa1b", "Encargo del 2026-12-22 (D-2 y D-3 de docs/ddd.md), anterior a la puerta"),
@@ -257,6 +261,48 @@ def choice_problem(choice, encargo, entries):
     return None
 
 
+def scene_problems(scenes):
+    """Lo que falla en `escenas`, el reparto de la pieza por tramos en segundos; vacía si vale."""
+    if not (isinstance(scenes, list) and scenes):
+        return ["`escenas` es una lista con al menos una fila"]
+    bad, energies, end = [], [], 0
+    for number, row in enumerate(scenes, 1):
+        where = f"la escena {number}"
+        previous, end = end, None
+        if not isinstance(row, dict):
+            bad.append(f"{where} no es un objeto")
+            continue
+        if set(row) != set(SCENE_KEYS):
+            missing, unknown = sorted(set(SCENE_KEYS) - set(row)), sorted(set(row) - set(SCENE_KEYS))
+            bad.append(f"{where} lleva justo las claves {', '.join(SCENE_KEYS)}"
+                       + (f"; faltan: {', '.join(missing)}" if missing else "") + (f"; sobran: {', '.join(unknown)}" if unknown else ""))
+            continue
+        times = [row["de"], row["a"]]
+        # El tope también deja fuera nan, inf y los enteros que no caben en un float.
+        if not all(isinstance(t, (int, float)) and not isinstance(t, bool) and abs(t) < 1e9 for t in times):
+            bad.append(f"{where}: `de` y `a` son números de segundos")
+        else:
+            end = row["a"]
+            if not row["de"] < row["a"]:
+                bad.append(f"{where}: `de` tiene que ser menor que `a`")
+            # Tras una fila sin `a` legible no hay con qué comparar.
+            if previous is not None and abs(row["de"] - previous) > SCENE_SLACK_S:
+                bad.append(f"{where} empieza en {row['de']} s: " + (
+                    "la primera empieza en 0" if number == 1 else f"la anterior acaba en {previous} s, y no puede haber huecos ni solapes"))
+        if row["manda"] not in SCENE_LEADS:
+            bad.append(f"{where}: `manda` no es uno de {', '.join(SCENE_LEADS)}")
+        if type(row["energia"]) is int and 0 <= row["energia"] <= 10:
+            energies.append((row["energia"], number))
+        else:
+            bad.append(f"{where}: `energia` es un entero de 0 a 10")
+        bad += [f"{where}: `{key}` es un texto que no puede estar vacío" for key in ("pasa", "musica") if not text(row[key])]
+    top = max((energy for energy, _ in energies), default=None)
+    peaks = [str(number) for energy, number in energies if energy == top]
+    if len(peaks) > 1:
+        bad.append(f"las escenas {', '.join(peaks)} comparten la energía máxima ({top}): el máximo es uno solo")
+    return bad
+
+
 def sheet_problems(sheet, encargo, entries, folder):
     """Lo que le falta a la hoja para generar la pieza entera; vacía si pasa. Cada fallo dice cómo arreglarlo."""
     if not isinstance(sheet, dict):
@@ -275,6 +321,8 @@ def sheet_problems(sheet, encargo, entries, folder):
     vetoes = sheet.get("vetos")
     if not (isinstance(vetoes, list) and all(isinstance(v, dict) and text(v.get("que")) and text(v.get("origen")) for v in vetoes)):
         bad.append("`vetos` es una lista (puede ir vacía) de `que` y `origen` (quién lo pidió)")
+    if "escenas" in sheet:
+        bad += scene_problems(sheet["escenas"])
 
     samples = sheet.get("muestras")
     if not isinstance(samples, list):

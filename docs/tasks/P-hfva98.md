@@ -27,7 +27,7 @@ menor, para entrar en la escena 5 sin salto. Los segundos de cada frase, en `PHR
 | 5,3-7 | Música · 7 | Metales y redoble hacia el corte | El tema, completo |
 | 7-13,5 niño | Voz · 4 | Tambores graves que crecen; respuestas en 9,81-10,62 y 12,00-12,58 | Ostinato corto de cuerda, suave; la armonía se oscurece |
 | 13,5-16 caída | Música · 8 | Subida, golpe de rodillas en 15,18 y corte | Igual, con timbal y metal |
-| 16-21 grito y eco | Efecto · 1 | Silencio | Silencio, o una nota aguda que se apaga antes del grito |
+| 16-21,5 grito y eco | Efecto · 1 | Silencio | Silencio, o una nota aguda que se apaga antes del grito |
 | 21,5-28,1 hoy | Voz · 5 | Vuelve la marcha, firme; metal en las pausas 22,76-23,82 y 25,54-26,01 | El tema en chelos y trompas, solo en las pausas |
 | 28,1-29 | Música · 7 | Redoble y un grito orco | Metales a mayor |
 | 29-35,1 promesa | Voz · 7 | Corro entero; gritos en la pausa 31,13-32,09 | El tema crece; tutti en la pausa |
@@ -40,10 +40,10 @@ menor, para entrar en la escena 5 sin salto. Los segundos de cada frase, en `PHR
 
 ## Contratos entre los trozos (2026-12-31)
 
-- **La tormenta** lleva solo la fuerza del viento en la escena (cede en «los Maktor», calla en el grito). **No baja bajo la voz**: eso lo hace el montaje, y así la
-  curva por fotograma dice cuánto viento hay y no cuánto se oye.
+- **La tormenta** cede ella misma bajo cada frase (y en «los Maktor»; en el grito, un hilo); el montaje solo la baja más si pasa de lo suyo. Su curva por fotograma
+  dice, por tanto, cuánto viento se oye.
 - **Cada música** es un WAV de 48 kHz, 24 bits, estéreo y 1.756.800 muestras, sin bajar bajo la voz, con su `fuentes.json` al lado (como la tormenta) y sin limitador.
-- **El montaje** (`apertura.py`) baja música y tormenta por frases (`PHRASES`) y por bandas, y mide contra las cifras del método (`docs/ddd.md`, § 4, paso 8).
+- **El montaje** (`apertura.py`) baja la música por frases (`PHRASES`) y por bandas, y mide contra las cifras del método (`docs/ddd.md`, § 4, paso 8).
 - **La orquesta** (`orquesta.py`) solo da instrumentos, tambores y secciones; no lleva notas de ninguna pieza.
 
 ## Pasos
@@ -58,11 +58,15 @@ menor, para entrar en la escena 5 sin salto. Los segundos de cada frase, en `PHR
    - [x] Investigar cómo combinan música y escena los juegos de rol épicos: `docs/research/musica-y-escena.md` (2026-12-31, sin revisar por la sesión principal).
      Límite: ninguna fuente abierta dice qué suena bajo el narrador en esos juegos, y nadie ha oído ni medido ninguna referencia.
    - [x] **Método** para toda pieza futura: `docs/ddd.md`, § 4 (los 11 pasos del informe, revisados y en 10). Falta enseñárselo a la persona con las muestras.
-   - [ ] La hoja de escenas, comprobada por `direccion.py`.
-   - [ ] Orquesta (`prototipo/orquesta.py`): los instrumentos nuevos, y secciones a partir de tomas distintas.
-   - [ ] Tormenta sin silbidos, y una comprobación de tonos que se deslizan.
-   - [ ] Montaje (`apertura.py`): recibe cada música como WAV, y la baja por frases y por bandas.
+   - [x] La hoja de escenas, comprobada por `direccion.py`.
+   - [x] Orquesta (`prototipo/orquesta.py`): los instrumentos nuevos, y secciones a partir de tomas distintas.
+   - [x] Tormenta sin silbidos, y una comprobación de tonos que se deslizan.
+   - [x] Montaje (`apertura.py`): recibe cada música como WAV, y la baja por frases y por bandas.
    - [ ] Las dos músicas: `prototipo/hueste.py` y `prototipo/leyenda.py`. Escucha.
+   Estado de la tanda (2026-12-31): orquesta, tormenta y montaje, revisados y fusionados. La tormenta buena, en `~/.local/share/galivelop-audio/escuchas/tarkor-apertura-tormenta-2/`. Siguiente: las dos músicas a la vez, un `gw-worker` `opus medium` cada una, con el encargo de `docs/tasks/P-hfva98-musicas.md`; revisión, fusión y un revisor que compare la tanda con esta ficha. Para las dos:
+   - Arranque grande desde el primer segundo, y cuerpo sostenido que sube antes del golpe de 15,18: un golpe casi solo deja 13,5-15,9 a -5 LU en vez de a +1,5. Ahí el pico no pasa de unos 12 dB sobre la sonoridad; en el final (35,1-36,6), de 11.
+   - El final es el único máximo: el montaje falla si no lo es.
+   - Las reglas de la partitura (caída, silencio, compases repetidos, registro) se comprueban en cada módulo, y sus `fuentes` salen de las muestras que devuelve `orquesta.play`.
 5. [ ] Eco del grito, cuando llegue limpio.
 6. [ ] Llevar la elegida a `entera.py` en lugar de las escenas 3 y 4, sello y `gvsd deliver`.
 

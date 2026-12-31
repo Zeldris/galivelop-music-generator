@@ -91,3 +91,7 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVMG-94 (2026-12-31, leve): `testMap.rules` está vacío en `.claude/gw.json`: `tests-for.py` no elige ningún test.
 - GVMG-94 (2026-12-31, leve): `gorhorn.check_folder` acepta una carpeta vacía con el nombre de una salida, y `tormenta.py` toma por suya la que solo tenga `medidas.json` o `fuentes.json`.
 - GVMG-94 (2026-12-31, leve): `test_tormenta.py` y `test_apertura.py` tardan unos 100 s cada uno con la máquina cargada; que compartan un solo montaje.
+- GVMG-94 (2026-12-31, media): el `amix` de ffmpeg pierde pistas a veces en el CI (ffmpeg 8.0.1): en `test_apertura`, de cuatro párrafos solo suena el primero, en 2 de 3 ejecuciones con el mismo código. En la Steam Deck (8.1.2), 0 de 160. `apertura.py` ya suma en numpy; falta en `gorhorn.py`, `efectos.py`, `voz.py` y `marca.py`: sumar igual o comprobar que cada pista suena.
+- GVMG-94 (2026-12-31, leve): `tonos.py` puede perder una gaviota de 0,15 s tapada por viento fuerte (tono 9 dB por debajo). `AROUND_HZ=400` mejora las de 0,2 s; con 500, un falso positivo.
+- GVMG-94 (2026-12-31, leve): en la tormenta, `pausa-1`, `pausa-3` y `pausa-5` superan a la frase vecina por solo 1 dB; subirlas si en la Escucha no se notan.
+- GVMG-94 (2026-12-31, leve): en `orquesta.py`, un músico suelto baja hasta 15,6 dB al enlazar en trompas 65 y violas trémolo 68: evitar notas largas ahí.

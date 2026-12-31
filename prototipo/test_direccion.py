@@ -48,6 +48,15 @@ def heard(verdict="elegida", sample="c", encargo="X"):
     return dict(entry, causas=[dict(CAUSE)]) if verdict == "rechazada" else entry
 
 
+def scenes(first=None, second=None):
+    """Dos escenas que valen, con los cambios que se pidan en cada una."""
+    rows = [{"de": 0, "a": 1.5, "pasa": "abre", "manda": "ambiente", "energia": 6, "musica": "un golpe"},
+            {"de": 1.5, "a": 3, "pasa": "habla", "manda": "voz", "energia": 3, "musica": "un pedal"}]
+    for row, change in zip(rows, (first, second)):
+        row.update(change or {})
+    return rows
+
+
 def without_causes(entries):
     return sorted((e["fecha"], e["encargo"], e.get("muestra") or e.get("pieza")) for e in entries
                   if e["veredicto"] == "rechazada" and "causas" not in e)
@@ -132,6 +141,66 @@ class Gate(Temporary):
         ):
             with self.subTest(reason):
                 self.refused(reason, change)
+
+    def test_scenes(self):
+        self.assertIsNone(self.message(lambda s: s.update(escenas=scenes())))
+        self.assertIsNone(self.message(lambda s: s.update(escenas=scenes({"a": 1.5000000001}))))
+
+    def test_scenes_are_a_non_empty_list(self):
+        for value in ([], {}, None, "x"):
+            with self.subTest(value=value):
+                self.refused("`escenas` es una lista con al menos una fila", lambda s: s.update(escenas=value))
+        self.refused("la escena 1 no es un objeto", lambda s: s.update(escenas=[7]))
+
+    def refused_scene(self, reason, *changes):
+        with self.subTest(reason=reason, changes=changes):
+            self.refused(reason, lambda s: s.update(escenas=scenes(*changes)))
+
+    def test_scene_keys_are_exact(self):
+        self.refused("la escena 1 lleva justo las claves de, a, pasa, manda, energia, musica; sobran: nota",
+                     lambda s: s.update(escenas=scenes({"nota": "x"})))
+
+        def drop(sheet):
+            sheet["escenas"] = scenes()
+            del sheet["escenas"][1]["musica"]
+        self.refused("la escena 2 lleva justo las claves de, a, pasa, manda, energia, musica; faltan: musica", drop)
+
+    def test_scene_times_are_finite_numbers(self):
+        for key in ("de", "a"):
+            for value in ("1", None, True, float("nan"), float("inf"), 10 ** 400):
+                self.refused_scene("la escena 1: `de` y `a` son números de segundos", {key: value})
+
+    def test_scene_starts_before_it_ends(self):
+        for end in (0, -1):
+            self.refused_scene("la escena 1: `de` tiene que ser menor que `a`", {"a": end})
+
+    def test_scenes_start_at_zero(self):
+        self.refused_scene("la escena 1 empieza en 0.5 s: la primera empieza en 0", {"de": 0.5})
+
+    def test_scenes_have_no_gaps_nor_overlaps(self):
+        for start in (1.6, 1.4):
+            self.refused_scene(f"la escena 2 empieza en {start} s: la anterior acaba en 1.5 s, y no puede haber huecos ni solapes",
+                               {}, {"de": start})
+
+    def test_scene_lead(self):
+        for value in ("tambor", "", None, ["voz"]):
+            self.refused_scene("la escena 1: `manda` no es uno de voz, musica, ambiente, efecto, silencio", {"manda": value})
+
+    def test_scene_energy(self):
+        for value in (-1, 11, 5.0, True, "5"):
+            self.refused_scene("la escena 1: `energia` es un entero de 0 a 10", {"energia": value})
+
+    def test_scene_single_peak(self):
+        self.refused_scene("las escenas 1, 2 comparten la energía máxima (6): el máximo es uno solo", {}, {"energia": 6})
+
+    def test_scene_texts(self):
+        for key in ("pasa", "musica"):
+            for value in ("", " \u200b", 7):
+                self.refused_scene(f"la escena 1: `{key}` es un texto que no puede estar vacío", {key: value})
+
+    def test_scenes_of_the_opening(self):
+        sheet = json.loads((HERE.parent / "encargos" / "P-hfva98.direccion.json").read_text(encoding="utf-8"))
+        self.assertEqual(direccion.scene_problems(sheet["escenas"]), [])
 
     def test_no_video_with_a_reason_passes(self):
         self.assertIsNone(self.message(lambda s: s.update(video=None, sin_video="es un pódcast")))
