@@ -10,11 +10,13 @@ apertura, con su `fuentes.json` al lado; la música, a cero en el sitio del grit
 `docs/tasks/P-hfva98.md`.
 
 La voz no se toca: la música y la tormenta se bajan antes de cada frase y vuelven tras ella, por los tiempos conocidos y sin compresor. La ganancia de cada
-tramo sale de medir, es una sola en todo el tramo (lo que crece en la partitura sigue creciendo) y bajo la voz recorta más de 200 Hz a 4 kHz que en los
-extremos. Sin limitador. Aquí no hay ni una frase del guion.
+tramo sale de medir, es una sola en todo el tramo (lo que crece dentro sigue creciendo) y bajo la voz recorta más de 200 Hz a 4 kHz que en los extremos.
+De un tramo a otro se crece hasta el final, que es el único máximo. Sin limitador: un tramo con un golpe que
+no cabe se queda más bajo, y se dice. Aquí no hay ni una frase del guion.
 """
 import argparse
 import json
+import math
 import re
 import shutil
 import subprocess
@@ -44,8 +46,14 @@ MOST = 2                                            # la persona no quiere escuc
 
 # Lo que se busca en cada clase de tramo, en LU respecto a la voz: (menos, más, a lo que se apunta). Bajo una frase, respecto a esa frase; en lo demás,
 # respecto a toda la voz. Los márgenes de las frases, las pausas y lo que suena solo son los de `docs/ddd.md`, § 4; los de la entrada, criterio propio.
-MUSIC = {"entrada": (-7.0, -2.0, -4.0), "frase": (-13.0, -10.0, -12.0), "pausa": (-4.0, 2.0, -1.0), "pausa corta": (None, None, -4.0), "sola": (0.0, 3.0, 1.5)}
-STORM = {"entrada": (-1.0, 1.0, 0.0), "frase": (-20.0, -15.0, -17.0)}       # en la entrada manda ella
+MUSIC = {"entrada": (-7.0, -2.0, -4.0), "frase": (-13.0, -10.0, -12.0), "pausa": (-4.0, 2.0, None), "pausa corta": (None, None, -4.0), "sola": (0.0, 3.0, None)}
+# Las pausas y lo que suena solo crecen a lo largo de la pieza: el único máximo es el último tramo.
+AIMS = {"tras la frase 1": -3.0, "tras la frase 2": 0.0, "tras la frase 3": -2.0, "tras la frase 5": 1.5, "tras la frase 6": -0.5, "tras la frase 8": 0.5,
+        "tras la frase 9": 1.0, "tras la frase 10": 3.0}
+UNDER_END_LU = 0.5                                  # si el final no llega a lo suyo, lo que los demás se quedan por debajo de él
+STORM = {"entrada": (-1.0, 1.0, 0.0), "frase": (None, -15.0, -17.0)}        # en la entrada manda ella; luego es algo lejano, sin mínimo
+STORM_LOW = {"frase 1": -22.0, "frase 2": -22.0}    # salvo en la escena 1, que es suya
+REJECTED = ("viento-ulula", "soplido-silbido")      # el ulular y el silbido con los que la persona rechazó la primera tormenta (2026-12-31)
 STORM_ELSEWHERE = {"pausa": -6.0, "pausa corta": -6.0, "sola": -6.0, "grito": -20.0}      # fuera de ahí solo se baja, si pasa de esto
 SHORT_S = 0.7                                       # una pausa más corta no tiene objetivo: apenas da tiempo a volver
 DOWN_S, UP_S = 0.2, 0.35                            # lo que tarda en bajar antes de una frase y en volver tras ella
@@ -61,6 +69,7 @@ VOICE_OVER_PRESENCE_LU = 8.0                        # y de 1 a 4 kHz, donde se e
 FINAL_LUFS, SAME_LU = -16.0, 0.3                    # sonoridad de las dos mezclas, y lo que se pueden separar
 MIX_PEAK = -1.5                                     # dBTP como mucho, también en el mp4; si no cabe, bajan las dos a la vez
 PEAK_SPARE = 0.2                                    # lo que se deja de más: el medidor redondea a 0,1 y el AAC se mueve un poco
+FIT_SPARE = 0.4                                     # y lo que se deja al ajustar cada tramo, que se mide antes de codificar
 STORM_IN_S, MUSIC_IN_S, OUT_S = 0.02, 0.002, 0.12   # entradas (la de la música, corta: puede empezar con un golpe) y salida
 PRESENCE = ((900, 1100), (3800, 4200))              # Hz en los que entra y sale esa banda
 BLOCK = 480                                         # 10 ms: el paso con el que se calculan las ganancias
@@ -148,6 +157,29 @@ def level(blocks, *spans):
     return max(FLOOR, -0.691 + 10 * float(np.log10(mean))) if mean > 1e-12 else FLOOR
 
 
+def integrated(blocks):
+    """LUFS de una pista entera con las dos puertas de BS.1770-4: ventanas de 400 ms cada 100."""
+    import numpy as np
+    total = np.concatenate(([0.0], np.cumsum(blocks)))
+    power = np.maximum((total[40:] - total[:-40])[::10] / 40, 1e-12)
+    loud = power[-0.691 + 10 * np.log10(power) > FLOOR]
+    if not len(loud):
+        return FLOOR
+    return -0.691 + 10 * float(np.log10(loud[loud > loud.mean() / 10].mean()))
+
+
+def true_peak(x):
+    """dBTP de un trozo: el pico entre muestras se busca alrededor de la más alta de cada canal."""
+    import numpy as np
+    from scipy.signal import resample_poly
+    top = 1e-6
+    for side in x.T:
+        at = int(np.abs(side).argmax())
+        near = side[max(0, at - 512):at + 512]
+        top = max(top, float(np.abs(near).max()), float(np.abs(resample_poly(near, 4, 1)).max()))
+    return 20 * float(np.log10(top))
+
+
 def extremes(values, parts):
     """Los dB de los graves y los agudos: bajo una frase se quedan hasta `EXTREMES_DB` por encima del medio, sin pasar de lo que suena a los lados."""
     out = list(values)
@@ -173,30 +205,64 @@ class Bands:
         middle, sides = (10 ** (curve(v, parts, self.at) / 20) for v in (values, extremes(values, parts)))
         return middle ** 2 * self.power[0] + 2 * middle * sides * self.power[1] + sides ** 2 * self.power[2]
 
-    def played(self, values, parts):
+    def played(self, values, parts, start=0.0, end=SECONDS):
         import numpy as np
-        seconds = np.arange(len(self.x)) / RATE
+        first, last = round(start * RATE), round(end * RATE)
+        seconds = np.arange(first, last) / RATE
         middle, sides = (10 ** (curve(v, parts, seconds) / 20)[:, None] for v in (values, extremes(values, parts)))
-        return self.middle * middle + (self.x - self.middle) * sides
+        return self.middle[first:last] * middle + (self.x[first:last] - self.middle[first:last]) * sides
 
 
 ROUNDS = 25                                         # cada vuelta corrige lo que aún falta; las rampas atan unos tramos con otros
 
 
-def music_gains(bands, parts, wanted):
-    """(dB de cada tramo, nombres de los que no llegan porque están escritos casi mudos). `wanted`: LUFS a los que se apunta, o None."""
+def music_gains(bands, parts, wanted, limits=None):
+    """(dB de cada tramo, nombres de los que no llegan porque están escritos casi mudos). `wanted`: LUFS a los que se apunta, o None; `limits`, los dB que
+    cada tramo no puede pasar por su pico."""
     base = max(wanted_level for wanted_level in wanted if wanted_level is not None) - bands.whole
     top = [base + (SHORT_LIFT_DB if part["clase"] == "pausa corta" else LIFT_DB) for part in parts]
     values = [base] * len(parts)
     for _ in range(ROUNDS):
         blocks = bands.blocks(values, parts)
-        values = [value if aim is None else min(limit, value + aim - level(blocks, part["mide"]))
-                  for value, aim, limit, part in zip(values, wanted, top, parts)]
+        values = [value if aim is None else min(limit, peak, value + aim - level(blocks, part["mide"]))
+                  for value, aim, limit, peak, part in zip(values, wanted, top, limits or [math.inf] * len(parts), parts)]
         for i, part in enumerate(parts):
             if part["clase"] == "grito":
                 values[i] = values[i + 1]
     capped = [part["nombre"] for value, limit, part in zip(values, top, parts) if value >= limit - 1e-6 and part["clase"] not in ("pausa corta", "grito")]
     return values, capped
+
+
+FITS = 12
+
+
+def fitted(bands, parts, wanted, lows, rest, quiet):
+    """(dB de cada tramo, {por qué no llega: tramos}): los de `music_gains`, más lo que hay que bajar para que la mezcla quepa a `FINAL_LUFS` sin limitador.
+
+    `lows`: LUFS de los que no se baja un tramo para dejar el final por encima; `rest`, la voz y la tormenta sumadas; `quiet`, su energía por bloques.
+    Bajo una frase no se mira el pico: ahí lo pone la voz."""
+    aims, limits, own = list(wanted), [math.inf] * len(parts), [i for i, part in enumerate(parts) if part["clase"] not in ("frase", "grito")]
+    peaks, behind = set(), set()
+    for _ in range(FITS):
+        values, mute = music_gains(bands, parts, aims, limits)
+        blocks = bands.blocks(values, parts)
+        ceiling, settled = MIX_PEAK - FIT_SPARE - FINAL_LUFS + integrated(blocks + quiet), True
+        for i in own:
+            start, end = parts[i]["desde"], parts[i]["hasta"]
+            over = true_peak(bands.played(values, parts, start, end) + rest[round(start * RATE):round(end * RATE)]) - ceiling
+            if over > 0.05:
+                limits[i], settled = values[i] - over, False
+                peaks.add(i)
+        end = level(blocks, parts[-1]["mide"])
+        for i in own[:-1]:
+            aim = min(wanted[i], max(lows[i], end - UNDER_END_LU))
+            if aim < aims[i] - 0.05:
+                aims[i], settled = aim, False
+                behind.add(i)
+        if settled:
+            break
+    return values, {"casi mudos": mute, "por su pico": [parts[i]["nombre"] for i in sorted(peaks)],
+                    "por el final": [parts[i]["nombre"] for i in sorted(behind - peaks)]}
 
 
 def storm_gains(bands, parts, wanted):
@@ -233,10 +299,12 @@ def rows(parts, said, music, storm, gains, storm_db):
         kind, span = part["clase"], part["mide"]
         voice = level(said, span) if kind == "frase" else whole
         mine, wind = level(music, span), level(storm, span)
-        goal = MUSIC.get(kind, (None, None))
+        goal = MUSIC.get(kind, (None, None, None))
         air = STORM.get(kind, (None, STORM_ELSEWHERE.get(kind)))
+        air = (STORM_LOW.get(part["nombre"], air[0]), air[1])
         out.append({"tramo": part["nombre"], "clase": kind, "desde_s": round(span[0], 2), "hasta_s": round(span[1], 2), "voz_lufs": round(voice, 1),
-                    "musica_lufs": round(mine, 1), "musica_respecto_a_la_voz_lu": round(mine - voice, 1), "objetivo_musica_lu": list(goal[:2]),
+                    "musica_lufs": round(mine, 1), "musica_respecto_a_la_voz_lu": round(mine - voice, 1) + 0.0, "objetivo_musica_lu": list(goal[:2]),
+                    "la_musica_apunta_a_lu": AIMS.get(part["nombre"], goal[2]),
                     "tormenta_lufs": round(wind, 1), "tormenta_respecto_a_la_voz_lu": round(wind - voice, 1), "objetivo_tormenta_lu": list(air[:2]),
                     "ganancia_musica_db": round(gains[i], 1), "ganancia_tormenta_db": round(storm_db[i], 1)})
     return out
@@ -256,11 +324,14 @@ def inside(work):
     bands = Bands(sonido.load(work / "tormenta.wav")[1])
     storm_db = storm_gains(bands, parts, [v + (STORM[p["clase"]][2] if p["clase"] in STORM else STORM_ELSEWHERE[p["clase"]]) for v, p in zip(near, parts)])
     storm = edged(bands.played(storm_db, parts), STORM_IN_S)
-    wind = powers(weighted(storm))
+    wind, rest = powers(weighted(storm)), voice + storm
+    wanted = [None if p["clase"] == "grito" else v + AIMS.get(p["nombre"], MUSIC[p["clase"]][2]) for v, p in zip(near, parts)]
+    least = [MUSIC.get(p["clase"], (None,))[0] for p in parts]
+    lows = [-math.inf if low is None else v + low for v, low in zip(near, least)]
 
     def one(name):
         bands = Bands(edged(sonido.load(work / f"{name}.wav")[1], MUSIC_IN_S))
-        gains, capped = music_gains(bands, parts, [None if p["clase"] == "grito" else v + MUSIC[p["clase"]][2] for v, p in zip(near, parts)])
+        gains, short = fitted(bands, parts, wanted, lows, rest, said + wind)
         music = bands.played(gains, parts)
         music[round(SCREAM[0] * RATE):round(ECHO_END * RATE)] = 0         # ya venía a cero: esto quita lo que deja el filtro, por debajo de los 24 bits
         bed = music + storm
@@ -272,9 +343,11 @@ def inside(work):
                 row["voz_sobre_el_lecho_1_4khz_lu"] = round(level(clear, part["mide"]) - level(under_clear, part["mide"]), 1)
             peak = np.abs((bed + voice)[round(part["desde"] * RATE):round(part["hasta"] * RATE)]).max()
             row["pico_de_la_mezcla_dbfs"] = round(20 * float(np.log10(max(peak, 1e-6))), 1)
-        for kind, x in (("musica", music), ("sin-voz", bed), ("mezcla", bed + voice)):
+        mix = bed + voice
+        for kind, x in (("musica", music), ("sin-voz", bed), ("mezcla", mix)):
             wavfile.write(work / f"{name}-{kind}.f32.wav", RATE, x.astype(np.float32))
-        return {"tramos": table, "sin_llegar": capped}
+        lost = 10 * float(np.log10(np.mean(mix ** 2) / max(np.mean(mix.mean(1) ** 2), 1e-12)))
+        return {"tramos": table, "sin_llegar": short, "pierde_en_mono_db": round(lost, 1)}
     with ThreadPoolExecutor(MOST) as pool:
         report = dict(zip(order["musicas"], pool.map(one, order["musicas"])))
     (work / "medidas.json").write_text(json.dumps(report, ensure_ascii=False))
@@ -306,17 +379,28 @@ def track_sources(wav, what, catalogue):
         raise SystemExit(f"{what}: falta {card}: sin él no se sabe qué grabaciones lleva")
     stamp = procedencia.file_hash(wav)
     try:
-        found = [list(p["fuentes"]) for p in json.loads(card.read_text())["piezas"].values() if p.get("sha256") == stamp]
+        pieces = [p for p in json.loads(card.read_text())["piezas"].values() if p.get("sha256") == stamp]
+        found = [list(p["fuentes"]) for p in pieces]
     except (ValueError, KeyError, TypeError, AttributeError):
         raise SystemExit(f"{what}: {card} no se puede leer como ficha de procedencia") from None
     if not found:
         raise SystemExit(f"{what}: la huella de {card} no es la de {Path(wav).name}")
     if not found[0]:
         raise SystemExit(f"{what}: {card} no dice qué grabaciones lleva")
+    works = {str(p.get("composicion")) for p in pieces} - {procedencia.OWN}
+    if works:
+        raise SystemExit(f"{what}: {card} dice que su composición es «{', '.join(sorted(works))}», y aquí solo se monta música «{procedencia.OWN}»")
     unknown = [str(source) for source in found[0] if source not in catalogue["fuentes"]]
     if unknown:
         raise SystemExit(f"{what}: {card} nombra fuentes que no están en el catálogo: {', '.join(unknown)}")
     return found[0]
+
+
+def check_storm_sources(sources):
+    """La tormenta que la persona rechazó no vuelve a entrar."""
+    bad = [source for source in sources if source in REJECTED]
+    if bad:
+        raise SystemExit(f"la tormenta: lleva {', '.join(bad)}, y la persona rechazó ese ulular o silbido el 2026-12-31: usa la nueva, hecha sin ellos")
 
 
 def top_between(wav, start, end):
@@ -357,6 +441,8 @@ def named_musics(given):
         name, sign, path = text.partition("=")
         if not sign or not path or not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", name):
             raise SystemExit(f"--musica {text}: tiene que ser <nombre>=<wav>, con el nombre en minúsculas, cifras y guiones")
+        if name == "tormenta" or name.startswith("voz-"):
+            raise SystemExit(f"--musica: «{name}» es el nombre de otra pista del montaje: elige otro")
         if name in out:
             raise SystemExit(f"--musica: «{name}» está dos veces")
         out[name] = Path(path).expanduser()
@@ -376,21 +462,39 @@ def picture_files(folder):
 # --- En el anfitrión: el montaje ------------------------------------------------------------------------------------------------------------------
 
 def check_targets(name, measured):
-    """Los avisos de una mezcla: lo que se queda fuera por cómo está escrita la música o hecha la tormenta. Lo demás que se salga es un fallo de aquí."""
-    warnings = []
+    """Los avisos de una mezcla: lo que se queda fuera por cómo está escrita la música. Lo demás que se salga es un fallo de aquí."""
+    warnings, short = [], measured["sin_llegar"]
+    why = {**{tramo: f"está escrita casi muda y no se levanta más de {LIFT_DB:g} dB" for tramo in short["casi mudos"]},
+           **{tramo: "por su pico, un golpe muy por encima de lo que suena alrededor" for tramo in short["por su pico"]},
+           **{tramo: "el final no llega a lo suyo y tiene que quedar por encima" for tramo in short["por el final"]}}
     for row in measured["tramos"]:
-        for what, floor_is_ours in (("musica", row["tramo"] not in measured["sin_llegar"]), ("tormenta", False)):
-            low, high = row[f"objetivo_{what}_lu"]
-            got = row[f"{what}_respecto_a_la_voz_lu"]
-            said = f"{name}, {row['tramo']} ({row['desde_s']:g}-{row['hasta_s']:g} s): la {'música' if what == 'musica' else what} queda a {got:g} LU de la voz"
-            if high is not None and got > high + SLACK_LU:
-                raise SystemExit(f"{said} y como mucho tiene que quedar a {high:g}")
-            if low is not None and got < low - SLACK_LU:
-                if floor_is_ours:
-                    raise SystemExit(f"{said} y como poco tiene que quedar a {low:g}")
-                why = f"está escrita casi muda y no se levanta más de {LIFT_DB:g} dB: es cosa de la partitura" if what == "musica" else "la suya, sin subirla"
-                warnings.append(f"{said}, por debajo de {low:g}: {why}")
+        (low, high), got, aim = row["objetivo_musica_lu"], row["musica_respecto_a_la_voz_lu"], row["la_musica_apunta_a_lu"]
+        said = f"{name}, {row['tramo']} ({row['desde_s']:g}-{row['hasta_s']:g} s): la música queda a {got:g} LU de la voz"
+        if high is not None and got > high + SLACK_LU:
+            raise SystemExit(f"{said} y como mucho tiene que quedar a {high:g}")
+        if row["tramo"] in why:
+            if got < aim - SLACK_LU:
+                warnings.append(f"{said} y no a {aim:g}: {why[row['tramo']]}. Es cosa de la partitura")
+        elif low is not None and got < low - SLACK_LU:
+            raise SystemExit(f"{said} y como poco tiene que quedar a {low:g}")
+    *before, end = measured["tramos"]
+    top = max(before, key=lambda row: row["musica_lufs"])
+    if end["musica_lufs"] <= top["musica_lufs"]:
+        raise SystemExit(f"{name}: el final suena a {end['musica_lufs']:g} LUFS y «{top['tramo']}», a {top['musica_lufs']:g}: el máximo de la pieza es el final"
+                         + (f" ({why[end['tramo']]})" if end["tramo"] in why else ""))
     return warnings
+
+
+def check_storm(rows):
+    """La tormenta es la misma en todas las mezclas: un solo aviso con todo lo que le falta, y un fallo si pasa de lo suyo."""
+    low = []
+    for row in rows:
+        (least, most), got = row["objetivo_tormenta_lu"], row["tormenta_respecto_a_la_voz_lu"]
+        if most is not None and got > most + SLACK_LU:
+            raise SystemExit(f"la tormenta, {row['tramo']}: queda a {got:g} LU de la voz y como mucho tiene que quedar a {most:g}")
+        if least is not None and got < least - SLACK_LU:
+            low.append(f"{row['tramo']}, a {got:g} (como poco, {least:g})")
+    return ["la tormenta queda baja respecto a la voz, y no se sube: " + "; ".join(low)] if low else []
 
 
 def check_voice_over(name, measured):
@@ -477,6 +581,8 @@ def check_inputs(voice, storm, musics, pictures):
         sources[name] = track_sources(wav, what, catalogue)
         if name in musics:
             check_scream(wav, what)
+        else:
+            check_storm_sources(sources[name])
     if len({procedencia.file_hash(wav) for wav in musics.values()}) < len(musics):
         raise SystemExit("--musica: las dos son el mismo audio")
     if not eco.FONT.is_file():
@@ -493,13 +599,18 @@ def make(out, storm, musics, voice=VOICE_FOLDER, pictures=PICTURES, redo=False):
     with eco.temporary(out.parent, ".trabajo-") as work, eco.temporary(out.parent, ".nuevas-") as new:
         for wav, name in ((storm, "tormenta"), *((wav, name) for name, wav in musics.items()), *((wav, f"voz-{wav.stem}") for wav, _ in layers)):
             shutil.copyfile(wav, work / f"{name}.wav")
+        drawn = [(work / f"dibujo-{i}{path.suffix}", start) for i, (path, start) in enumerate(paths)]
+        for (path, _), (copy, _) in zip(paths, drawn):
+            shutil.copyfile(path, copy)
         order = {"voz": [(f"voz-{wav.stem}.wav", at) for wav, at in layers], "musicas": list(musics)}
         (work / "encargo.json").write_text(json.dumps(order))
         subprocess.run(["podman", "run", "--rm", "--network", "none", "-v", f"{work}:{work}", "-v", f"{Path(__file__).resolve().parent}:/p:ro",
                         sonido.IMAGE, "python3", "-I", "/p/apertura.py", "dentro", "--trabajo", str(work)], check=True)
-        outside = [("voz", wav) for wav, _ in layers] + [("dibujo", p) for p, _ in paths] + [("tormenta", Path(storm))]
-        outside += [("musica", wav) for wav in musics.values()]
-        card = fill(work, new, list(musics), sources, paths, outside)
+        # (qué es, cómo se llama fuera, la copia que se ha montado): la huella es la de lo que suena, aunque el original cambie entretanto
+        outside = [("voz", wav.name, work / f"voz-{wav.name}") for wav, _ in layers]
+        outside += [("dibujo", path.name, copy) for (path, _), (copy, _) in zip(paths, drawn)] + [("tormenta", Path(storm).name, work / "tormenta.wav")]
+        outside += [("musica", wav.name, work / f"{name}.wav") for name, wav in musics.items()]
+        card = fill(work, new, list(musics), sources, drawn, outside)
         new.chmod(0o755)
         check_folder(out, musics, redo)        # otra vez: en lo que dura el cálculo puede haber llegado algo ajeno
         tribu.swap(new, out)
@@ -529,6 +640,7 @@ def fill(work, new, names, sources, paths, outside):
     tracks = new / "pistas"
     tracks.mkdir()
     report, warnings = json.loads((work / "medidas.json").read_text()), []
+    warnings += check_storm(report[names[0]]["tramos"])
     for name in names:
         warnings += check_targets(name, report[name])
         check_voice_over(name, report[name])
@@ -537,7 +649,7 @@ def fill(work, new, names, sources, paths, outside):
         for kind in KINDS:
             write24(work / f"{name}-{kind}.f32.wav", tracks / f"{name}-{kind}.wav", gains[name])
     with ThreadPoolExecutor(2) as pool:              # dos a la vez: cada una ocupa cientos de MB
-        list(pool.map(clean, [tracks / f"{name}-{kind}.wav" for name in names for kind in ("sin-voz", "mezcla")]))
+        list(pool.map(clean, [tracks / f"{name}-{kind}.wav" for name in names for kind in KINDS]))
     picture(paths, work, image)
     pieces, measured = {}, {}
     for number, name in enumerate(names, 1):
@@ -548,7 +660,7 @@ def fill(work, new, names, sources, paths, outside):
         if max(final["pico"], video_peak) > MIX_PEAK:
             raise SystemExit(f"{mix.name}: el pico, {final['pico']} dBTP y {video_peak} en el mp4, pasa de {MIX_PEAK}")
         measured[name] = {"mezcla": {**final, "pico_mp4": video_peak}, "sin_voz": sonido.loudness(tracks / f"{name}-sin-voz.wav"),
-                          "ganancia_final_db": round(gains[name], 2), "tramos": report[name]["tramos"]}
+                          "pierde_en_mono_db": report[name]["pierde_en_mono_db"], "ganancia_final_db": round(gains[name], 2), "tramos": report[name]["tramos"]}
         for kind in KINDS:
             wav = tracks / f"{name}-{kind}.wav"
             carried = [*sources[name], *(s for s in sources["tormenta"] if kind != "musica" and s not in sources[name])]
@@ -577,7 +689,7 @@ def provenance(pieces, outside):
     if found:
         raise SystemExit("procedencia:\n- " + "\n- ".join(found))
     delivery["licencias"] = {s: {k: entry[k] for k in ("nombre", "autor", "url", "licencia")} for s, entry in catalogue["fuentes"].items() if s in used}
-    delivery["de_fuera"] = [{"que": what, "archivo": p.name, "sha256": procedencia.file_hash(p)} for what, p in outside]
+    delivery["de_fuera"] = [{"que": what, "archivo": name, "sha256": procedencia.file_hash(copy)} for what, name, copy in outside]
     delivery["nota"] = "Las licencias de lo de fuera van en la ficha de quien lo hizo: aquí solo se sabe qué archivo se usó."
     return delivery
 
@@ -607,7 +719,8 @@ def main(argv=None):
     for name, sample in card["candidatas"].items():
         print(name, json.dumps({k: v for k, v in sample.items() if k != "tramos"}, ensure_ascii=False))
         for row in sample["tramos"]:
-            print(f"  {row['tramo']:<16} voz {row['voz_lufs']:6.1f}  música {row['musica_respecto_a_la_voz_lu']:+6.1f} {row['objetivo_musica_lu']}  "
+            print(f"  {row['tramo']:<16} pico {row['pico_de_la_mezcla_dbfs']:+5.1f}  "
+                  f"voz {row['voz_lufs']:6.1f}  música {row['musica_respecto_a_la_voz_lu']:+6.1f} {row['objetivo_musica_lu']}  "
                   f"tormenta {row['tormenta_respecto_a_la_voz_lu']:+6.1f} {row['objetivo_tormenta_lu']}")
     for warning in card["avisos"]:
         print(f"aviso: {warning}", file=sys.stderr)

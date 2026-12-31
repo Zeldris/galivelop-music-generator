@@ -55,17 +55,26 @@ def longest_repeat(bars):
     return longest
 
 
-def has_motif(hits):
-    """Tres golpes graves seguidos a la distancia del motivo de la escena 10, mirando todos o solo los más fuertes. Los golpes, en segundos."""
+LOW = ("bombo", "maza", "tenor grave", "freno", "gong", "marco")     # los golpes con los que se oiría el motivo; los de `tribu.py` y `orquesta.py`
+
+
+def has_motif(hits, timpani=()):
+    """Tres golpes graves seguidos a la distancia del motivo de la escena 10, mirando todos juntos y cada tambor por su lado, y todos o solo los más fuertes.
+
+    Los golpes, en segundos; `timpani`, las notas de timbal, también: (nota, segundo, duración, fuerza)."""
+    struck = [(h[0], h[1], h[2]) for h in hits if h[0] in LOW] + [("timbal", n[3], n[1]) for n in timpani]
     for softest in (0, 80, 90, 100):
-        times = sorted({round(h[2], 3) for h in hits if h[0] in ("bombo", "maza") and h[1] >= softest})
-        if any(abs(b - a - entera.MOTIF_GAP) < 0.06 and abs(c - b - entera.MOTIF_GAP) < 0.06 for a, b, c in zip(times, times[1:], times[2:])):
-            return True
+        for drums in ({*LOW, "timbal"}, *({name} for name in sorted({h[0] for h in struck}))):
+            times = sorted({round(at, 3) for name, force, at in struck if name in drums and force >= softest})
+            if any(abs(b - a - entera.MOTIF_GAP) < 0.06 and abs(c - b - entera.MOTIF_GAP) < 0.06 for a, b, c in zip(times, times[1:], times[2:])):
+                return True
     return False
 
 
 def gaps():
-    """[(segundo en que calla la voz, segundo en que vuelve)] entre cada frase y la siguiente. La de la caída llega hasta el 21,5: dentro está `SILENCE`."""
+    """[(segundo en que calla la voz, segundo en que vuelve)] entre cada frase y la siguiente. La de la caída llega hasta el 21,5: dentro está `SILENCE`.
+
+    No están ni la entrada, de 0 a 1,5 s, ni el final, de 34,94 a 36,6 s: ahí la voz no viene de otra frase o ya no vuelve."""
     return [(end, start) for (_, end), (start, _) in zip(PHRASES, PHRASES[1:])]
 
 

@@ -48,6 +48,12 @@ class Stretches(unittest.TestCase):
         self.assertEqual(spans, [(5.3, 7.0), (13.5, 15.9), (28.1, 29.0), (35.1, 36.6)])
         self.assertEqual([p["nombre"] for p in PARTS if p["clase"] == "pausa corta"], ["tras la frase 4", "tras la frase 7"])
 
+    def test_from_one_gap_to_the_next_it_grows_and_the_only_top_is_the_end(self):
+        for kind in ("sola", "pausa"):
+            aims = [apertura.AIMS[p["nombre"]] for p in PARTS if p["clase"] == kind and p["nombre"] != "tras la frase 5"]      # la caída, aparte
+            self.assertEqual(aims, sorted(set(aims)))
+        self.assertEqual([p["nombre"] for p in PARTS if apertura.AIMS.get(p["nombre"], -99) == max(apertura.AIMS.values())], [PARTS[-1]["nombre"]])
+
     def test_it_goes_down_before_each_phrase_and_comes_back_after_it(self):
         for (start, end), after in zip(apertura.ramps(PARTS), PARTS[1:]):
             with self.subTest(after["nombre"]):
@@ -67,8 +73,9 @@ class Signal(unittest.TestCase):
         noise = np.random.default_rng(3).standard_normal((apertura.FRAMES, 1)) * 0.05          # un canal: la mitad de cuentas
         cls.t = np.arange(apertura.FRAMES) / apertura.RATE
         cls.noise, cls.bands = noise, apertura.Bands(noise)
-        cls.voices = [-20.0] * len(PARTS)
-        cls.wanted = [None if p["clase"] == "grito" else -20 + apertura.MUSIC[p["clase"]][2] for p in PARTS]
+        cls.talk = np.roll(cls.noise, 99_999, axis=0) * sum(((cls.t >= a) & (cls.t <= b)) * 1.0 for a, b in tiempos.PHRASES)[:, None]
+        cls.said = apertura.powers(apertura.weighted(cls.talk))
+        cls.wanted = [None if p["clase"] == "grito" else -20 + apertura.AIMS.get(p["nombre"], apertura.MUSIC[p["clase"]][2]) for p in PARTS]
         cls.wind = [-20 + (apertura.STORM[p["clase"]][2] if p["clase"] in apertura.STORM else apertura.STORM_ELSEWHERE[p["clase"]]) for p in PARTS]
 
     def measured(self, x, part):
@@ -87,6 +94,56 @@ class Signal(unittest.TestCase):
         same = self.bands.played([0.0] * len(PARTS), PARTS)
         self.assertLess(float(np.abs(same - self.noise).max()), 1e-12)
 
+    def test_the_middle_band_does_not_move_in_time(self):
+        x = np.zeros((apertura.RATE, 1))
+        x[20_000] = 1
+        got = apertura.banded(x, *apertura.MIDDLE)[:, 0]
+        self.assertEqual(int(np.abs(got).argmax()), 20_000)
+        self.assertLess(float(np.abs(got[20_000:20_400] - got[20_000:19_600:-1]).max()), 1e-9)      # igual antes que después: fase cero
+        sine = np.sin(2 * np.pi * 1000 * np.arange(apertura.RATE) / apertura.RATE)[:, None]
+        self.assertLess(float(np.abs(apertura.banded(sine, *apertura.MIDDLE) - sine)[5000:-5000].max()), 1e-3)
+
+    def fit(self, music):
+        """La música ajustada con una voz de ruido a unos -16 LUFS: (nivel de cada tramo respecto a la voz, por qué no llegan, dBTP de la mezcla a -16)."""
+        talk, said = self.talk, self.said
+        voice = apertura.level(said, *tiempos.PHRASES)
+        wanted, lows = ([None if a is None else a + 20 + voice + more for a in self.wanted] for more in (0, -5))
+        bands = apertura.Bands(music)
+        values, short = apertura.fitted(bands, PARTS, wanted, [-99 if a is None else a for a in lows], talk, said)
+        played = bands.played(values, PARTS)
+        blocks, mix = apertura.powers(apertura.weighted(played)), played + talk
+        peak = apertura.true_peak(mix) + apertura.FINAL_LUFS - apertura.integrated(blocks + said)
+        return {p["nombre"]: apertura.level(blocks, p["mide"]) - voice for p in PARTS}, short, peak
+
+    def test_a_lone_blow_lowers_its_stretch_and_not_the_two_mixes(self):
+        x = self.noise * np.where((self.t > 13.53) & (self.t < 16), 0.05, 1)[:, None]
+        at = round(15.2 * apertura.RATE)
+        x[at:at + 480] += 0.9 * np.sin(np.linspace(0, 6 * np.pi, 480))[:, None]
+        got, short, peak = self.fit(x)
+        self.assertEqual(short, {"casi mudos": [], "por su pico": ["tras la frase 5"], "por el final": []})
+        self.assertLess(got["tras la frase 5"], 0)
+        self.assertAlmostEqual(got["tras la frase 10"], 3, delta=0.1)
+        self.assertLessEqual(peak, apertura.MIX_PEAK)
+
+    def test_a_music_that_grows_from_one_stretch_to_the_next_still_grows_and_ends_on_top(self):
+        got, short, _ = self.fit(self.noise * (10 ** (0.2 * self.t / 20))[:, None])
+        self.assertEqual({tuple(names) for names in short.values()}, {()})
+        solo = [got[p["nombre"]] for p in PARTS if p["clase"] == "sola"]
+        self.assertTrue(solo[0] < solo[2] < solo[1] < solo[3], solo)
+        self.assertEqual(max(got, key=got.get), "tras la frase 10")
+        self.assertGreater(got["tras la frase 9"], got["tras la frase 1"] + 3)
+
+    def test_if_the_end_does_not_fit_the_rest_stays_under_it(self):
+        x = self.noise.copy()
+        at = round(35.8 * apertura.RATE)
+        x[at:at + 480] += 0.3 * np.sin(np.linspace(0, 6 * np.pi, 480))[:, None]
+        got, short, peak = self.fit(x)
+        self.assertEqual(short["por su pico"], ["tras la frase 10"])
+        self.assertIn("tras la frase 5", short["por el final"])
+        self.assertLess(got["tras la frase 10"], 1.5)
+        self.assertEqual(max(got, key=got.get), "tras la frase 10")
+        self.assertLessEqual(peak, apertura.MIX_PEAK)
+
     def test_under_the_voice_the_middle_is_cut_more_than_the_extremes(self):
         values = [-12.0 if i in PHRASE else 0.0 for i in range(len(PARTS))]
         a, b = (round(s * apertura.RATE) for s in tiempos.PHRASES[2])
@@ -104,6 +161,11 @@ class Signal(unittest.TestCase):
     def test_the_level_is_the_one_ffmpeg_measures(self):
         from scipy.io import wavfile
         with tempfile.TemporaryDirectory() as folder:
+            half = self.noise[:20 * apertura.RATE] * np.where(self.t[:20 * apertura.RATE] < 10, 1, 0.01)[:, None]        # la mitad, por debajo de la puerta
+            wavfile.write(Path(folder) / "medio.wav", apertura.RATE, half)
+            said = sonido.loudness(Path(folder) / "medio.wav")
+            self.assertAlmostEqual(apertura.integrated(apertura.powers(apertura.weighted(half))), said["lufs"], delta=0.1)
+            self.assertAlmostEqual(apertura.true_peak(half), said["pico"], delta=0.2)
             wavfile.write(Path(folder) / "ruido.wav", apertura.RATE, self.noise[:10 * apertura.RATE])
             self.assertAlmostEqual(self.measured(self.noise, {"mide": (0, 10)}), sonido.loudness(Path(folder) / "ruido.wav")["lufs"], delta=0.1)
         self.assertEqual(apertura.level(np.zeros(100), (0, 1)), apertura.FLOOR)
@@ -149,22 +211,45 @@ class Signal(unittest.TestCase):
 
 def row(**kw):
     return {"tramo": "frase 1", "clase": "frase", "desde_s": 1.5, "hasta_s": 2.45, "musica_respecto_a_la_voz_lu": -12.0, "objetivo_musica_lu": [-13.0, -10.0],
+            "la_musica_apunta_a_lu": -12.0, "musica_lufs": -28.0,
             "tormenta_respecto_a_la_voz_lu": -17.0, "objetivo_tormenta_lu": [-20.0, -15.0], "voz_sobre_el_lecho_lu": 10.8,
             "voz_sobre_el_lecho_1_4khz_lu": 9.0, **kw}
 
 
 class Checks(unittest.TestCase):
-    def test_what_is_out_of_its_goal_stops_it_and_what_is_the_score_or_the_storm_is_warned(self):
-        def look(capped=(), **kw):
-            return apertura.check_targets("una", {"tramos": [row(**kw)], "sin_llegar": list(capped)})
-        self.assertEqual(look(), [])
-        for kw, why in (({"musica_respecto_a_la_voz_lu": -9.0}, "la música queda a -9 LU de la voz y como mucho .* a -10"),
-                        ({"musica_respecto_a_la_voz_lu": -14.0}, "la música queda a -14 LU de la voz y como poco .* a -13"),
-                        ({"tormenta_respecto_a_la_voz_lu": -14.0}, "la tormenta queda a -14 LU .* a -15")):
-            with self.subTest(why), self.assertRaisesRegex(SystemExit, "una, frase 1 .*" + why):
-                look(**kw)
-        self.assertRegex(look(["frase 1"], musica_respecto_a_la_voz_lu=-30.0)[0], "una, frase 1 .*es cosa de la partitura")
-        self.assertRegex(look(tormenta_respecto_a_la_voz_lu=-30.0)[0], "la tormenta queda a -30 LU .*sin subirla")
+    END = row(tramo="tras la frase 10", clase="sola",
+              musica_respecto_a_la_voz_lu=3.0, objetivo_musica_lu=[0.0, 3.0], la_musica_apunta_a_lu=3.0, musica_lufs=-13.0)
+
+    def look(self, why=None, end=None, **kw):
+        short = {"casi mudos": [], "por su pico": [], "por el final": []}
+        if why:
+            short[why] = ["frase 1"]
+        return apertura.check_targets("una", {"tramos": [row(**kw), {**self.END, **(end or {})}], "sin_llegar": short})
+
+    def test_a_music_out_of_its_goal_stops_it_and_what_is_the_score_is_warned(self):
+        self.assertEqual(self.look(), [])
+        for value, why in ((-9.0, "a -9 LU de la voz y como mucho .* a -10"), (-14.0, "a -14 LU de la voz y como poco .* a -13")):
+            with self.subTest(why), self.assertRaisesRegex(SystemExit, "una, frase 1 .*la música queda " + why):
+                self.look(musica_respecto_a_la_voz_lu=value)
+        for short, why in (("casi mudos", "casi muda"), ("por su pico", "por su pico"), ("por el final", "el final no llega")):
+            said = self.look(short, musica_respecto_a_la_voz_lu=-30.0)
+            self.assertEqual(len(said), 1)
+            self.assertRegex(said[0], f"una, frase 1 .* a -30 LU de la voz y no a -12: .*{why}.*Es cosa de la partitura")
+
+    def test_the_end_has_to_be_the_loudest_that_sounds(self):
+        with self.assertRaisesRegex(SystemExit, "el final suena a -13 LUFS y «frase 1», a -12.9: el máximo de la pieza es el final"):
+            self.look(musica_lufs=-12.9)
+        with self.assertRaisesRegex(SystemExit, "el final suena a -28 "):
+            self.look(end={"musica_lufs": -28.0})
+
+    def test_the_storm_is_warned_once_and_far_away_it_has_no_floor(self):
+        low = {"tormenta_respecto_a_la_voz_lu": -30.0}
+        said = apertura.check_storm([row(**low), row(tramo="frase 2", **low), row(tramo="frase 3", objetivo_tormenta_lu=[None, -15.0], **low)])
+        self.assertEqual(len(said), 1)
+        self.assertRegex(said[0], r"frase 1, a -30 \(como poco, -20\); frase 2, a -30 \(como poco, -20\)$")
+        self.assertEqual(apertura.check_storm([row()]), [])
+        with self.assertRaisesRegex(SystemExit, "la tormenta, frase 1: queda a -14 LU .* a -15"):
+            apertura.check_storm([row(tormenta_respecto_a_la_voz_lu=-14.0)])
 
     def test_each_floor_under_the_voice_is_its_own(self):
         for key, value, why in (("voz_sobre_el_lecho_lu", 9.0, "frase 1: la voz queda 9 LU .*en todo y tienen que ser 10"),
@@ -305,7 +390,8 @@ class Folder(unittest.TestCase):
     def test_one_or_two_musics_with_their_names(self):
         self.assertEqual(apertura.named_musics(["la-hueste=/a=b.wav"]), {"la-hueste": Path("/a=b.wav")})
         for given, why in ((["sin-nombre.wav"], "<nombre>=<wav>"), (["../x=a.wav"], "<nombre>=<wav>"), (["a="], "<nombre>=<wav>"),
-                           (["a=1.wav", "a=2.wav"], "dos veces"), ([], "de una a 2, y hay 0"), (["a=1", "b=2", "c=3"], "de una a 2, y hay 3")):
+                           (["a=1.wav", "a=2.wav"], "dos veces"), ([], "de una a 2, y hay 0"), (["a=1", "b=2", "c=3"], "de una a 2, y hay 3"),
+                           (["tormenta=x.wav"], "«tormenta» es el nombre de otra pista"), (["voz-01=x.wav"], "«voz-01» es el nombre de otra pista")):
             with self.subTest(given), self.assertRaisesRegex(SystemExit, why):
                 apertura.named_musics(given)
 
@@ -333,8 +419,8 @@ def write(wav, x):
         f.writeframes(whole.view(np.uint8).reshape(-1, 4)[:, :3].tobytes())
 
 
-def card_for(wavs, sources):
-    pieces = {wav.stem: {"sha256": procedencia.file_hash(wav), "fuentes": list(sources), "composicion": "propia"} for wav in wavs}
+def card_for(wavs, sources, work="propia"):
+    pieces = {wav.stem: {"sha256": procedencia.file_hash(wav), "fuentes": list(sources), "composicion": work} for wav in wavs}
     (wavs[0].parent / "fuentes.json").write_text(json.dumps({"piezas": pieces}))
 
 
@@ -356,9 +442,10 @@ class Make(unittest.TestCase):
         (cls.voice / "SHA256SUMS").write_text("".join(f"{procedencia.file_hash(p)}  {p.name}\n" for p in sorted(cls.voice.glob("0*.wav"))))
         cls.storm = storm / "tormenta.wav"
         write(cls.storm, 0.01 * np.roll(noise, 100_000, axis=0))
-        card_for([cls.storm], ("viento-ulula", "soplido-grave"))
+        card_for([cls.storm], ("soplido-grave", "vsco2"))
         gate = np.interp(t, [0, 15.5, 15.92, 21.5, 21.52, 36.6], [1, 1, 0, 0, 1, 1])[:, None]
         cls.musics = {name: music / f"{name}.wav" for name in NAMES}
+        cls.alone = {"una": cls.musics["una"]}                    # para lo que da igual que sean una o dos: la mitad de cuentas
         # Solo cambia la primera muestra, que la entrada suave pone a cero: montadas son iguales y lo caro se hace una vez. Que no se crucen
         # lo mira `test_no_file_of_one_music_goes_into_the_other`.
         for i, wav in enumerate(cls.musics.values()):
@@ -430,7 +517,7 @@ class Make(unittest.TestCase):
         def defects(path, piece, raw, levels):
             if path.name != "una-sin-voz.wav" and defects_of is GENUINE:     # tarda segundos por pista: de verdad, en una
                 return [], {}
-            return cls.once(("defectos", hashlib.sha256(raw).hexdigest(), json.dumps(piece)), lambda: defects_of(path, piece, raw, levels))
+            return cls.once(("defectos", path.name, hashlib.sha256(raw).hexdigest(), json.dumps(piece)), lambda: defects_of(path, piece, raw, levels))
         with mock.patch.object(apertura.subprocess, "run", run), \
                 mock.patch.object(apertura, "picture", picture or (lambda paths, folder, out: shutil.copy(cls.image, out))), \
                 mock.patch.object(arreglos, "ffmpeg", mixed), mock.patch.object(sonido, "loudness", loud), \
@@ -474,6 +561,8 @@ class Make(unittest.TestCase):
             for got in sample["tramos"]:
                 for what in ("musica", "tormenta"):
                     low, high = got[f"objetivo_{what}_lu"]
+                    if what == "musica" and got["la_musica_apunta_a_lu"] is not None:
+                        self.assertAlmostEqual(got["musica_respecto_a_la_voz_lu"], got["la_musica_apunta_a_lu"], delta=0.2, msg=got["tramo"])
                     self.assertGreaterEqual(got[f"{what}_respecto_a_la_voz_lu"], -99 if low is None else low, got)
                     self.assertLessEqual(got[f"{what}_respecto_a_la_voz_lu"], 99 if high is None else high, got)
 
@@ -481,6 +570,8 @@ class Make(unittest.TestCase):
         """Medido en los WAV acabados: la mezcla menos la de sin voz es la voz, en su sitio y sin tocar."""
         load = {kind: sonido.load(self.out / f"pistas/una-{kind}.wav")[1] for kind in apertura.KINDS}
         self.assertEqual({len(x) for x in load.values()}, {1756800})
+        lost = 10 * np.log10(np.mean(load["mezcla"] ** 2) / np.mean(load["mezcla"].mean(1) ** 2))
+        self.assertAlmostEqual(self.card["candidatas"]["una"]["pierde_en_mono_db"], float(lost), delta=0.06)
         gain = 10 ** (self.card["candidatas"]["una"]["ganancia_final_db"] / 20)
         said = load["mezcla"] - load["sin-voz"]
         for number, (start, end) in tiempos.VOICE.items():
@@ -495,12 +586,20 @@ class Make(unittest.TestCase):
         for name in NAMES:
             self.assertEqual(card["piezas"][f"{name}-musica"]["fuentes"], ["vcsl", "vsco2"])
             for kind in ("mezcla", "sin-voz"):
-                self.assertEqual(card["piezas"][f"{name}-{kind}"]["fuentes"], ["vcsl", "vsco2", "viento-ulula", "soplido-grave"])
-        self.assertEqual(sorted(card["licencias"]), sorted(["vcsl", "vsco2", "viento-ulula", "soplido-grave"]))
+                self.assertEqual(card["piezas"][f"{name}-{kind}"]["fuentes"], ["vcsl", "vsco2", "soplido-grave"])
+        self.assertEqual(sorted(card["licencias"]), sorted(["vcsl", "vsco2", "soplido-grave"]))
         self.assertEqual([entry["que"] for entry in card["de_fuera"]].count("musica"), 2)
 
+    def test_the_hash_of_what_came_from_outside_is_the_one_of_what_was_mounted(self):
+        drawing = self.pictures / apertura.PICTURE["nino"]
+        was = drawing.read_bytes()
+        self.addCleanup(drawing.write_bytes, was)
+        self.make(musics=self.alone, during=lambda: drawing.write_bytes(b"otro"))
+        card = json.loads((self.there / "pistas/fuentes.json").read_text())
+        self.assertIn({"que": "dibujo", "archivo": drawing.name, "sha256": hashlib.sha256(was).hexdigest()}, card["de_fuera"])
+
     def test_one_music_alone_can_be_mounted(self):
-        self.assertEqual(list(self.make(musics={"una": self.musics["una"]})["candidatas"]), ["una"])
+        self.assertEqual(list(self.make(musics=self.alone)["candidatas"]), ["una"])
         self.assertEqual({p.name for p in self.there.iterdir()}, {"pistas", "1-una.mp4"})
 
     def test_if_the_peak_does_not_let_it_be_louder_it_says_so_and_where(self):
@@ -517,16 +616,19 @@ class Make(unittest.TestCase):
         self.assertEqual({p.name: p.read_bytes() for p in self.there.iterdir()}, {"ajeno.txt": b"ajeno"})
 
     def test_a_peak_over_the_top_leaves_nothing(self):
-        self.refused("una-mezcla.wav: el pico, .* pasa de -1.5", heard={"1-una.mp4": {"pico": -1.0}})
+        self.refused("una-mezcla.wav: el pico, .* pasa de -1.5", musics=self.alone, heard={"1-una.mp4": {"pico": -1.0}})
 
     def test_a_defect_in_the_mix_leaves_nothing(self):
-        with mock.patch.object(defectos, "defect_problems", return_value=(["clic"], {})):
-            with mock.patch.object(type(self), "memo", {k: v for k, v in self.memo.items() if k[0] != "defectos"}):
-                self.refused("una-sin-voz.wav: clic")
+        for kind in apertura.KINDS:                   # también en la música sola: en la mezcla la tapa la voz
+            def one(path, *_, kind=kind):
+                return (["clic"] if path.name == f"una-{kind}.wav" else []), {}
+            with self.subTest(kind), mock.patch.object(defectos, "defect_problems", one):
+                with mock.patch.object(type(self), "memo", {k: v for k, v in self.memo.items() if k[0] != "defectos"}):
+                    self.refused(f"una-{kind}.wav: clic", musics=self.alone)
 
     def test_a_card_that_does_not_pass_the_provenance_check_leaves_nothing(self):
         with mock.patch.object(procedencia, "delivery_problems", return_value=(["ficha rota"], [])):
-            self.refused("procedencia:\n- ficha rota")
+            self.refused("procedencia:\n- ficha rota", musics=self.alone)
 
     def test_what_is_wrong_outside_stops_before_anything_is_computed(self):
         other = self.root / "ajena"
@@ -550,6 +652,13 @@ class Make(unittest.TestCase):
             card_for([same], sources)
             with self.subTest(why):
                 self.refused(why, musics={"una": same})
+        card_for([same], ("vcsl",), "bach")
+        self.refused("dice que su composición es «bach», y aquí solo se monta música «propia»", musics={"una": same})
+        for source in ("viento-ulula", "soplido-silbido"):
+            card_for([same], ("soplido-grave", source))
+            with self.subTest(source):
+                self.refused(f"la tormenta: lleva {source}, y la persona rechazó", storm=same)
+        card_for([same], ("vcsl",))
         for spoil, why in ((lambda c: c.write_text("[]"), "no se puede leer como ficha"), (Path.unlink, "falta .*fuentes.json: sin él no se sabe")):
             spoil(other / "fuentes.json")
             with self.subTest(why):

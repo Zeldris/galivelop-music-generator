@@ -49,6 +49,21 @@ class Written(unittest.TestCase):
         self.assertTrue(frases.has_motif(entera.echo()["golpes"] + soft))
         self.assertFalse(frases.has_motif(soft))
 
+    def test_any_low_stroke_makes_the_motif_and_a_high_one_does_not(self):
+        times = [9.0 + i * entera.MOTIF_GAP for i in range(3)]
+        for name in ("bombo", "maza", "tenor grave", "freno", "gong", "marco"):
+            with self.subTest(name):
+                self.assertTrue(frases.has_motif([(name, 90, at, 0.0, 0.0) for at in times]))
+        self.assertFalse(frases.has_motif([("tenor agudo", 90, at, 0.0, 0.0) for at in times]))
+
+    def test_the_motif_is_heard_in_the_timpani_and_among_other_drums(self):
+        times = [9.0 + i * entera.MOTIF_GAP for i in range(3)]
+        self.assertTrue(frases.has_motif([], [(38, at, 1.0, 100) for at in times]))
+        self.assertFalse(frases.has_motif([], [(38, at, 1.0, 100) for at in times[:2]]))
+        between = [("bombo", 100, 9.0 + beat * entera.BEAT, 0.0, 0.0) for beat in (1, 5)]          # juntos, ya no son tres seguidos
+        self.assertFalse(frases.has_motif(between))
+        self.assertTrue(frases.has_motif([("gong", 90, at, 0.0, 0.0) for at in times] + between))
+
 
 class Voice(unittest.TestCase):
     def test_a_gap_goes_from_the_end_of_a_phrase_to_the_next(self):
