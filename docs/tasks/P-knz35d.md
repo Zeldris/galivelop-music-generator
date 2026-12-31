@@ -32,8 +32,16 @@ guion está en el repo del Origen (`content/marca/youtube/guion-gvterm.md`) y no
      el piano pone notas largas. Las dos, a 96 y en do mayor; el motivo de la entrada de marca abre la escena del panel.
    - Las dos: −19,6 LUFS, pico de −4,4 y −3,2 dBTP, de 1 a 4 kHz a −16,4 y −17,6 dB del total, sin clics ni huecos. **Sin probar con una voz:** el sitio
      para ella lo mide `montaje.py` cuando llegue la locución.
-   - El texto de la guía está fuera del repo, en `~/.local/share/galivelop-audio/textos/P-knz35d.json`. El código (`gvterm.py`), sin revisar: paso 5.
-2. [ ] Escucha de la persona: elige una.
-3. [ ] Pieza entera con tiempos estimados, de 60 a 70 s; test y comprobador.
+   - El texto de la guía está fuera del repo, en `~/.local/share/galivelop-audio/textos/P-knz35d.json`. El código (`gvterm.py` y `gvterm_entera.py`), sin revisar: paso 5.
+2. [x] Escucha de la persona: eligió **`gvterm-2-trama`** (Q-100, 2026-12-31: «nos quedamos con gvterm-2-trama»).
+3. [x] Pieza entera con tiempos estimados; test y comprobador (2026-12-31). Falta su Escucha: Q-101.
+   - `python3 prototipo/gvterm_entera.py hacer --salida ~/.local/share/galivelop-audio/escuchas/gvterm-entera` (39 s en la Deck). 65 s, 26 compases, ocho
+     escenas que empiezan en 0, 10, 17,5, 25, 32,5, 40, 47,5 y 55 s. Cada una se escribe desde su pulso 0, para alargarla o acortarla por compases.
+   - Los cuatro primeros compases son los de la muestra. La trama cambia con las tres vistas; en la cifra de memoria (40 s) calla y queda el piano casi solo,
+     con el motivo despacio; el motivo de marca abre la vista General y la pregunta final.
+   - −20,4 LUFS, pico de −3,2 dBTP. El comprobador (`encargos/P-knz35d.encargo.json`) solo echa en falta la voz y la entrega.
+   - **Con una voz suplente** (el borrador de `P-h7jkhy`, no la locución): a 15 LU, 7,3 dB de sitio de 1 a 4 kHz en el peor tramo; a 18 LU, 10,3. Sin fallos.
+     Los 15 LU del Encargo son una suposición, tomada de la Q-22: se confirma con la locución.
+   - El texto de la guía, fuera del repo: `~/.local/share/galivelop-audio/textos/P-knz35d-entera.json`.
 4. [ ] Ajuste a la locución (`P-tzyh4v`, pedida por el Origen a `galivelop-voice-generator`). Ver si una sola pieza vale para los dos idiomas.
 5. [ ] Escucha final, revisión del código, sello con `prototipo/sellar.py` y `gvsd deliver`.

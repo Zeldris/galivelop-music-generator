@@ -29,5 +29,10 @@
       "fuera_de_lo_conocido": true,
       "huella": "9d59bd493a6f3098fa93a6fecf5139ad9a8af99522a56cd5f814a1cb3968a3a8"
     }
-  ]
+  ],
+  "eleccion": {
+    "muestra": "gvterm-2-trama",
+    "fecha": "2026-12-31",
+    "palabras": "nos quedamos con gvterm-2-trama"
+  }
 }

@@ -92,11 +92,11 @@ def seconds(beats):
     return beats * 60 / BPM
 
 
-def check_music(score):
-    """Lo que pide el encargo y lo que ya descartó la persona, sobre las notas escritas."""
+def check_music(score, scenes=SCENES, end=END, motif_at=(SCENES[2],)):
+    """Lo que pide el encargo y lo que ya descartó la persona, sobre las notas escritas. `motif_at`: las escenas que abre el motivo."""
     for voice, notes in score.items():
         for note in notes:
-            if note[1] < 0 or seconds(note[1]) > SECONDS - TAIL_S - 1:
+            if note[1] < 0 or seconds(note[1]) > seconds(end) - TAIL_S - 1:
                 raise ValueError(f"{voice}: {note} empieza fuera de la música o casi sobre el fundido")
         if max(n[0] for n in notes) > TOP:
             raise ValueError(f"{voice}: demasiado agudo, la persona lo descartó (Q-66)")
@@ -110,43 +110,44 @@ def check_music(score):
             begin = b[1]
         if b[1] - begin > PHRASE:
             raise ValueError(f"canto: la frase que empieza en el pulso {begin} no deja sitio a la voz")
-    for beat in SCENES[1:]:
+    for beat in scenes[1:]:
         if not all(any(n[1] == beat for n in score[voice]) for voice in ("canto", "bajo")):
             raise ValueError(f"en el pulso {beat} empieza una escena y no cambia nada")
-    if tuple(n[0] for n in line if SCENES[2] - 2 <= n[1] <= SCENES[2]) != BRAND:
-        raise ValueError("canto: el motivo de la entrada no abre la escena del panel")
+    for beat in motif_at:
+        if tuple(n[0] for n in line if beat - 2 <= n[1] <= beat) != BRAND:
+            raise ValueError(f"canto: el motivo de la entrada no abre la escena del pulso {beat}")
     if line[-1][0] % 12 or max(score["bajo"], key=lambda n: n[1])[0] % 12:
         raise ValueError("no acaba en do")
 
 
-def perform(score, seed=sonido.SEED):
+def perform(score, scenes=SCENES, seed=sonido.SEED):
     """{voz: [(nota, fuerza, inicio, fin)]} en segundos, con las variaciones pequeñas de una mano; más peso donde empieza una escena."""
     played = {}
     for voice, notes in score.items():
         rng, out = random.Random(f"{seed}-{voice}"), []
         for pitch, beat, length in sorted(notes, key=lambda n: (n[1], n[0])):
-            force = FORCE[voice] + rng.uniform(-4, 4) + (4 if beat in SCENES else -4 if beat % 1 else 0)
+            force = FORCE[voice] + rng.uniform(-4, 4) + (4 if beat in scenes else -4 if beat % 1 else 0)
             begin = seconds(beat) + 0.01 + max(-0.01, min(0.012, rng.gauss(0, 0.006)))
             out.append((pitch, round(force), begin, max(seconds(beat + length) + 0.05, begin + 0.12)))
         played[voice] = sonido.damped(out)
     return played
 
 
-def problems(base):
+def problems(base, specs=SAMPLES):
     reach = {}
-    for spec in SAMPLES.values():
+    for spec in specs.values():
         for voice, instrument, *_ in spec["partes"]:
             reach.setdefault(instrument, set()).update(n[0] for n in spec["musica"][voice])
     return sonido.missing(base, works=[], reach=reach)
 
 
-def render(base, folder, name):
+def render(base, folder, name, spec, scenes=SCENES, end=END):
     """Dentro de la imagen: toca y mezcla una."""
     import numpy as np
     from scipy.io import wavfile
-    spec, facts, used, loose = SAMPLES[name], {}, {}, {}
-    notes = sonido.without_unisons(spec["partes"], perform(spec["musica"]))
-    mix = sonido.mix_parts(base, folder, name, spec["partes"], notes, sonido.room(), spec["sala"], SECONDS, facts, used, loose, low=("bajo",), tail_s=TAIL_S,
+    facts, used, loose = {}, {}, {}
+    notes = sonido.without_unisons(spec["partes"], perform(spec["musica"], scenes))
+    mix = sonido.mix_parts(base, folder, name, spec["partes"], notes, sonido.room(), spec["sala"], seconds(end), facts, used, loose, low=("bajo",), tail_s=TAIL_S,
                            measure_width=sonido.WIDTH, pad=True)
     wavfile.write(folder / f"{name}.f64.wav", RATE, mix)
     mono = 10 * np.log10(np.mean(mix ** 2) / np.mean(mix.mean(1) ** 2))
@@ -158,7 +159,7 @@ def render(base, folder, name):
 def inside(base, folder):
     """Las dos a la vez: cada una es un proceso y no comparten nada."""
     with ProcessPoolExecutor(len(SAMPLES)) as pool:
-        jobs = {name: pool.submit(render, Path(base), Path(folder), name) for name in SAMPLES}
+        jobs = {name: pool.submit(render, Path(base), Path(folder), name, spec) for name, spec in SAMPLES.items()}
         report = {name: job.result() for name, job in jobs.items()}
     (Path(folder) / "medidas.json").write_text(json.dumps(report, ensure_ascii=False, indent=1))
 
@@ -214,33 +215,33 @@ def guide(script, folder, out):
 
 # --- En el anfitrión -------------------------------------------------------------------------------------------------------------------------
 
-def files():
+def files(names):
     """Todo lo que escribe la orden, desde `--salida`."""
-    return {"fuentes.json", *(f"pistas/{n}.wav" for n in SAMPLES), *(f"escucha/{n}.mp4" for n in SAMPLES)}
+    return {"fuentes.json", *(f"pistas/{n}.wav" for n in names), *(f"escucha/{n}.mp4" for n in names)}
 
 
-def check_folder(out, redo=False):
+def check_folder(out, redo=False, names=tuple(SAMPLES)):
     """`--salida` se sustituye entera: solo puede tener lo de esta orden."""
     out = Path(out)
     if out.is_symlink() or out.exists() and not out.is_dir():
         raise SystemExit(f"{out} no es una carpeta: elige otra en --salida")
     there = {str(p.relative_to(out)) for p in out.rglob("*") if p.is_symlink() or not p.is_dir()}
-    if there - files():
-        raise SystemExit(f"en {out} hay cosas que no son de esta orden ({', '.join(sorted(there - files()))}): elige otra carpeta en --salida")
+    if there - files(names):
+        raise SystemExit(f"en {out} hay cosas que no son de esta orden ({', '.join(sorted(there - files(names)))}): elige otra carpeta en --salida")
     if there and not redo:
         raise SystemExit(f"en {out} ya hay muestras: para sustituirlas, --rehacer")
 
 
-def finish(name, folder, new, gain, target):
+def finish(name, folder, new, gain, target, length=SECONDS):
     """El WAV de una a su volumen, comprobado, y puesto sobre la guía."""
     wav = new / f"pistas/{name}.wav"
     arreglos.ffmpeg("-i", folder / f"{name}.f64.wav", "-af", f"volume={gain:.3f}dB:precision=double", "-ar", RATE, "-c:a", "pcm_s24le", wav)
-    if len(eco.read_pcm(wav)) != round(SECONDS * RATE) * 6:
-        raise SystemExit(f"{name}: no dura {SECONDS} s exactos")
+    if len(eco.read_pcm(wav)) != round(length * RATE) * 6:
+        raise SystemExit(f"{name}: no dura {length} s exactos")
     final = sonido.loudness(wav)
     if final["pico"] > sonido.PEAK or abs(final["lufs"] - target) > 0.3:
         raise SystemExit(f"{name}: {final} fuera de {target:.1f} LUFS ±0,3 y {sonido.PEAK} dBTP")
-    arreglos.ffmpeg("-i", folder / "guia.mp4", "-i", wav, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-t", SECONDS,
+    arreglos.ffmpeg("-i", folder / "guia.mp4", "-i", wav, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-t", length,
                     "-movflags", "+faststart", new / f"escucha/{name}.mp4")
     return {**final, "sha256": hashlib.sha256(wav.read_bytes()).hexdigest()}
 

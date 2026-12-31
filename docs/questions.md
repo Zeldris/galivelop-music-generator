@@ -896,7 +896,16 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-100
 - Refs: GVMG-99
-- Status: open
+- Status: answered
 - Asked: 2026-12-30
 - Question: ¿Qué muestra para el vídeo de GVTerm (~/.local/share/galivelop-audio/escuchas/gvterm/escucha/)? a) gvterm-1-paso, el piano canta y el contrabajo anda; b) gvterm-2-trama, las cuerdas pellizcadas llevan el pulso; c) ninguna, y qué le sobra
 - Recommendation: a, gvterm-1-paso: se parece más al sonido de taller-1-piano, que ya eligió la persona; de oído decide ella
+- Answer: b
+- Answered: 2026-12-31
+
+## Q-101
+- Refs: GVMG-99
+- Status: open
+- Asked: 2026-12-31
+- Question: ¿Vale la pieza entera de GVTerm, 65 s (~/.local/share/galivelop-audio/escuchas/gvterm-entera/escucha/gvterm.mp4)? a) sí, y se ajusta a la locución cuando llegue; b) cambiar algo, y en qué segundo
+- Recommendation: a, si la oyes bien; el ajuste fino se hace con la locución
