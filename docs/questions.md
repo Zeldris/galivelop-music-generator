@@ -920,3 +920,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a: el 2026-12-26 pediste pocas opciones en cada Escucha, y tres muestras lo contradicen
 - Answer: a
 - Answered: 2026-12-31
+
+## Q-103
+- Refs: GVMG-94
+- Status: open
+- Asked: 2026-12-31
+- Question: Apertura de Tarkor (36,6 s), en escuchas/tarkor-apertura-3: ¿cuál va, a) 1-hueste.mp4, b) 2-leyenda.mp4 o c) ninguna, y por qué?
+- Recommendation: A, «La hueste»: pediste tambor, bombo y voces orcas para Tarkor. Es por lo que pediste, no por cómo suena: el agente no oye

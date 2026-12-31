@@ -49,6 +49,18 @@
       "direccion": "Tambores graves en corro alrededor del fuego, muy por debajo de la voz y sin contrabajo",
       "fuera_de_lo_conocido": true,
       "huella": "ab0e07fe67de186c60ac064e79ade1a201a8d38ab425ec77bd29d1e3a499a27d"
+    },
+    {
+      "id": "apertura-3-hueste",
+      "direccion": "Una hueste en marcha: manda el tambor de guerra, el metal grave le responde y los orcos gritan solo donde calla la voz",
+      "fuera_de_lo_conocido": false,
+      "huella": "504cbdb2b6a63b1dd1b1db654c81f263116e55dd8aceb5ad06ec82df716f35a3"
+    },
+    {
+      "id": "apertura-4-leyenda",
+      "direccion": "Una leyenda contada: manda un tema de trompas y cuerda que galopa, con la orquesta entera y sin gritos",
+      "fuera_de_lo_conocido": true,
+      "huella": "6b4b7bc7f1d8c1b17cb1cdbbd16e2ff04c1c850e71d0fb02dd9a8fbc08f94f39"
     }
   ]
 }
