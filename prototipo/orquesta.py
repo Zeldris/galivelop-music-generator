@@ -15,9 +15,16 @@ Cómo se usa, dentro de la imagen (hace falta `sfizz_render`; se monta la carpet
 - **Golpe:** `(tambor, fuerza, segundo, posición, distancia)`, con la distancia de 0 (aquí) a 1 (lejos). Los nombres, en `HITS`. En los que se llaman «en crescendo»
   el segundo es el de la **llegada**: la subida empieza antes, y lo que caiga antes de 0 se corta con una entrada suave.
 - **Timbales:** son voces (tienen nota). El golpe suena entero, dure lo que dure la nota; el redoble dura lo escrito.
-- **Notas largas:** cada músico respira (enlaza otra toma) cuando se acaba la suya, y no todos a la vez: no hay duración máxima.
+- **Notas largas:** cada músico respira (enlaza otra toma) cuando se acaba la suya, y no todos a la vez: no hay duración máxima. Al enlazar, dos músicos pueden
+  coincidir en una toma, cada uno por un sitio de ella; al atacar la nota, no.
+- **Ataques:** en las cortas (stac, spiccato y el golpe de timbal) cada toma se adelanta lo que tarda en subir, y el golpe se oye en el segundo escrito, con ±15 ms y los
+  5-25 ms que se retrasan los músicos que siguen al primero. Una nota a menos de unos 0,15 s del principio puede llegar tarde: nadie entra antes de 0. Las sostenidas **no**
+  se adelantan: llegan a la mitad de su nivel unos 35-70 ms después de lo escrito (metales, chelos y contrabajos), 100-140 (violas y los trémolos de violín, viola y chelo) o
+  220 (violines), y alguna toma suave de violín o viola, hasta 600.
+- **Sección entera:** en todo su registro, menos trompas 63-65 (3 músicos de 6), trompetas 52 y 86 y trombones 34 y 55 (2 de 4): ahí no hay más tomas cerca.
+- **Bancos:** si falta alguna muestra de lo pedido, `play` no toca y dice cuál.
 - **Devuelve** `estereo`, float64 de `(frames, 2)` a 48 kHz, sin normalizar ni limitar: puede pasar de 1, y el nivel final lo pone quien la usa. Lo que siga sonando en
-  `frames` queda cortado: el fundido, también. `usadas` es {nombre: ["bancos/<id>/…"]}, lo que cruza `procedencia.py`.
+  `frames` queda cortado: el fundido, también. `usadas` es {nombre: ["<id del banco>/…"]}, como en `eco.py`; lo cruza `procedencia.py`.
 - `play` se puede llamar varias veces (voces por un lado, golpes por otro): la escala es siempre la misma. Con la misma `facts` no se vuelve a medir nada.
 
 La afinación de cada muestra se mide al usarla (`measure`) y se corrige; la octava es la medida, no la del nombre del archivo.
@@ -82,8 +89,18 @@ INSTRUMENTS = {
     "didyeridú": tool("Aerophones/Lip Aerophones/Didgeridoo", r"^Didgeridoo1_(?P<cual>Sus(?P<capa>[28]))_Main", ["2", "8"], 5, (33, 42), 2, 0.2, 0.15, 0.5, 45,
                       [("campana", 1200, -3.0, 0.7)], ("corta", -14), raices={"Sus2": 37.10, "Sus8": 37.42}, banco="vcsl"),
 }
+# Tomas que tiene cada uno con los bancos enteros (los commits de `sonido.BANKS`): con menos, una sección saldría con menos músicos sin que nadie lo dijera.
+TAKES = {"trompas": 27, "trompas cortas": 53, "trompetas": 20, "trompetas cortas": 65, "trombones": 20, "trombones cortos": 56, "tuba": 14, "tuba corta": 61,
+         "violines": 22, "violines trémolo": 21, "violines spiccato": 35, "violas": 26, "violas trémolo": 24, "violas spiccato": 48, "chelos": 27,
+         "chelos trémolo": 25, "chelos spiccato": 50, "contrabajos": 26, "contrabajos trémolo": 15, "contrabajos spiccato": 38, "timbales": 18,
+         "redoble de timbales": 6, "didyeridú": 2}
 # Tomas sin una altura clara (los dos métodos con que se midieron no coinciden, o se salen de los 60 cents): no se tocan.
 AVOID = {"Tuba3_stac_A#0_v2_rr3_Sum.wav", "Tuba3_stac_A#1_v1_rr1_Sum.wav", "Tuba3_stac_F1_v1_rr1_Sum.wav", "BKCtbss_Trem_E0_v1_rr1.wav"}
+# Cortas que suben en dos golpes o con un escalón a media subida: no hay un instante del ataque, y se irían de 16 a 71 ms del segundo escrito.
+AVOID |= {"MOHorn_stac_D2_v1_rr1.wav", "Sum_SHTrumpet_stac_A2_v3_rr2.wav", "VlnEns_Spic_C4_v1_rr1.wav", "VlnEns_Spic_B4_v1_rr1.wav", "VlnEns_Spic_D3_v2_rr1.wav",
+          "VlnEns_Spic_G2_v1_rr2.wav", "VlnEns_Spic_G2_v2_rr1.wav", "spic_E3_v2_RR2.wav", "spic_B3_v2_RR2.wav", "BKCtbss_Spic_G0_v3_rr2.wav",
+          "BKCtbss_Spic_G0_v1_rr1.wav", "BKCtbss_Spic_F#0_v3_rr1.wav", "BKCtbss_Spic_C1_v3_rr1.wav", "VlnEns_Spic_D3_v1_rr1.wav", "VlnEns_Spic_F#3_v1_rr1.wav",
+          "VlnEns_Spic_G4_v1_rr1.wav", "VlnEns_Spic_A3_v2_rr1.wav"}
 MISNAMED = {"trem_B2_v2_1.wav": -12}                # chelos: suena un si una octava más abajo de lo que dice (y falta el `B1_v2`)
 DETUNE = (4, -5, 8, -8, 12, -11)                    # cents de cada músico: entre 4 y 12, y la media se queda en la nota
 ENTRY = (0.005, 0.025)                              # s que tardan en entrar los que siguen al primero
@@ -161,36 +178,47 @@ def seats(count, position, spread):
     return [min(max(even[i], -1), 1) for i in order]
 
 
-def score(name, found, notes, lasts, position=0.0, seed=sonido.SEED):
+def shift(note, root, detune, cents):
+    """Semitonos que se transporta una toma: hasta la nota, con lo que desafina el músico y sin lo que desafina ella."""
+    return note - root + (detune - cents) / 100
+
+
+def score(name, found, notes, facts_of, position=0.0, seed=sonido.SEED):
     """Lo que toca cada músico: [{archivo, altura, nota, cents, posicion, musicos, fuerza, desde, hasta, enlace}].
 
-    `lasts(archivo, altura)`: los segundos útiles de una toma. En una nota nunca suena dos veces la misma toma, que es lo que haría efecto de peine; al repetir una nota
-    las tomas cambian de músico, y si la nota dura más que la toma, el músico enlaza con la siguiente."""
+    `facts_of(archivo, altura)`: lo que da `measure`. Al entrar en una nota cada músico lleva una toma distinta (a la vez, la misma haría efecto de peine); al repetir la
+    nota, las tomas cambian de músico. Si la nota dura más que la toma, que se acorta al subirla, el músico enlaza con la siguiente, y entonces puede coincidir con otro en
+    una toma, pero en sitios distintos de ella. `enlace`: 0 al entrar; al respirar, 1 y 2 alternados, para que una toma enlazada consigo misma vaya en otra tecla."""
     spec, turns, out = INSTRUMENTS[name], {}, []
     for index, (note, start, length, velocity) in enumerate(sorted(notes, key=lambda n: (n[1], n[0]))):
         pool = ranked(found, note, layer_of(spec, velocity), spec["lejos"])
         if not pool:
             raise ValueError(f"«{name}» no tiene ninguna toma a {spec['lejos']} semitonos o menos de {sonido.note_name(note)}")
         count = min(spec["musicos"], len(pool))
-        pool = pool[:2 * count if spec["corta"] else count]
+        pool = pool[:2 * count if spec["corta"] else max(count, 2)]
         turn = turns[note] = turns.get(note, -1) + 1
         rng = random.Random(f"{seed}-{name}-{index}")
         for i, seat in enumerate(seats(count, position, spec["apertura"])):
             at = i + turn * (count if len(pool) > count else 1)
+            detune, joined = DETUNE[i] if count > 1 else 0, 0
             begin = start + (rng.uniform(*ENTRY) if i else 0)
-            stop, joined = max(start + length + (rng.uniform(0, 0.02) if i else 0), begin + 0.05), False
+            stop = max(start + length + (rng.uniform(0, 0.02) if i else 0), begin + 0.05)
             while True:
                 root, _, path = pool[at % len(pool)]
-                left = lasts(path, root) - (DEEP_S if joined else 0)
+                fact = facts_of(path, root)
+                speed = 2 ** (shift(note, root, detune, fact["cents"]) / 12)            # una toma transportada hacia arriba se gasta antes
+                if spec["corta"]:
+                    begin = max(begin - fact["golpe"] / speed, 0)
+                left = (fact["dura"] - (DEEP_S if joined else 0)) / speed
                 whole = spec["corta"] or stop - begin <= left
-                if not whole and left < 3 * JOIN_S:
+                if not whole and left < 2 * JOIN_S:                     # lo justo para que no se pisen tres tomas
                     raise ValueError(f"«{name}»: {path.name} solo dura {left:.1f} s, no da para enlazar")
                 end = stop if whole else begin + left * (1 if joined else rng.uniform(0.7, 1))      # la primera respiración, cada uno cuando le toca
-                out.append({"archivo": path, "altura": root, "nota": note, "cents": DETUNE[i] if count > 1 else 0, "posicion": seat, "musicos": count,
+                out.append({"archivo": path, "altura": root, "nota": note, "cents": detune, "posicion": seat, "musicos": count,
                             "fuerza": int(velocity), "desde": begin, "hasta": end, "enlace": joined})
                 if whole or stop - (end - JOIN_S) < 0.1:
                     break
-                begin, joined, at = end - JOIN_S, True, at + 1
+                begin, joined, at = end - JOIN_S, joined % 2 + 1, at + 1
     return out
 
 
@@ -204,7 +232,7 @@ def patches(played, facts, spec, folder):
         text, notes = [f"<global> amp_veltrack=70 width={round(100 * sonido.WIDTH)} ampeg_release={spec['caida']} {whole}"], []
         for key, ((path, note, detune, seat, count, joined), events) in enumerate(list(rows.items())[at:at + KEYS], 1):
             fact = facts[path]
-            by = note - events[0]["altura"] + (detune - fact["cents"]) / 100
+            by = shift(note, events[0]["altura"], detune, fact["cents"])
             volume = min(BODY_DB - fact["rms"] - count_db(count), 48)
             offset = fact["offset"] + (round(DEEP_S * fact["rate"]) if joined else 0)
             text.append(f"<region> key={key} pitch_keycenter={key} transpose={round(by)} tune={round((by - round(by)) * 100)} volume={volume:.1f} offset={offset} "
@@ -233,8 +261,19 @@ def tuning(mono, rate, root, harmonics=12):
     return float(cents[int(np.argmax(total))])
 
 
-def measure(path, root, harmonics=12):
-    """De una toma: `cents` (desafinación), `rms` de su cuerpo (estrechado como en la mezcla), `offset` (dónde empieza a sonar de verdad) y `dura`, sus segundos útiles.
+def toned(spec, x):
+    """El timbre del instrumento en la mezcla: su paso alto y su ecualización."""
+    from scipy.signal import butter, sosfilt
+    x = sosfilt(butter(2, spec["corte"], "high", fs=RATE, output="sos"), x, axis=0)
+    for eq in spec["eq"]:
+        x = sosfilt(sonido.biquad(*eq), x, axis=0)
+    return x
+
+
+def measure(path, root, harmonics=12, spec=None):
+    """De una toma: `cents` (desafinación), `rms` de su cuerpo (estrechado como en la mezcla), `offset` (dónde empieza a sonar de verdad), `dura`, sus segundos
+    útiles desde ahí, y `golpe`, los que tarda en llegar a la mitad de su pico, que es cuando se oye el ataque (con el timbre de
+    `spec`, si se da). Los tres, a la velocidad del archivo.
 
     `harmonics`: cuántos armónicos dan la altura; 0, no se mide (un timbal no los tiene: su altura va en `raices`). Los arcos suaves tardan hasta medio segundo en llegar a su nivel: se entra cuando están a 6 dB de él, y el ataque lo pone el SFZ."""
     import numpy as np
@@ -252,29 +291,32 @@ def measure(path, root, harmonics=12):
     level = float(body[:max(len(body), 1)].mean())
     loud = np.nonzero(smooth[start:] > level / 10 ** 0.8)[0]
     dura = (loud[-1] if len(loud) else 0) / rate
+    near = max(int(0.01 * rate), 1)
+    first = np.stack([middle + side, middle - side], 1)[start:start + rate]
+    first = np.concatenate([[0], np.cumsum(((toned(spec, first) if spec else first) ** 2).mean(1))])
+    attack = first[near:] - first[:-near]
+    strike = (int(np.argmax(attack > attack.max() / 4)) + near // 2) / rate
     cents = 0.0
     if harmonics:
         part = middle[start + int(0.05 * rate):start + int(min(max(dura, 0.25), 1.5) * rate)]
         cents = tuning(part, rate, root, harmonics)
-    return {"cents": cents, "rms": round(float(10 * np.log10(level + 1e-12)), 2), "offset": start, "dura": round(float(dura), 3), "rate": rate}
+    return {"cents": cents, "rms": round(float(10 * np.log10(level + 1e-12)), 2), "offset": start, "dura": round(float(dura), 3), "golpe": round(strike, 4), "rate": rate}
 
 
 def voice(base, folder, tag, name, notes, frames, facts, used, position=0.0, seed=sonido.SEED):
     """Una voz seca, float64 y a la escala de la orquesta."""
     import numpy as np
-    from scipy.signal import butter, sosfilt
     spec, folder = INSTRUMENTS[name], Path(folder)
 
-    def lasts(path, root):
+    def facts_of(path, root):
         if str(path) not in facts:
-            facts[str(path)] = measure(path, root, spec.get("armonicos", 12))
-        return facts[str(path)]["dura"]
+            facts[str(path)] = measure(path, root, spec.get("armonicos", 12), spec)
+        return facts[str(path)]
     found = takes(base, name)
-    played = score(name, found, notes, lasts, position, seed)
+    played = score(name, found, notes, facts_of, position, seed)
     out = np.zeros((frames, 2))
     for event in played:
-        lasts(event["archivo"], event["altura"])
-        used.setdefault(name, set()).add("bancos/" + str(event["archivo"].relative_to(Path(base) / "bancos")))
+        used.setdefault(name, set()).add(str(event["archivo"].relative_to(Path(base) / "bancos")))
     for turn, (text, events) in enumerate(patches(played, facts, spec, folder)):
         stem = folder / f"{tag}-{turn}"
         files = {kind: stem.with_name(f"{stem.name}.{kind}") for kind in ("sfz", "mid", "wav")}
@@ -288,10 +330,7 @@ def voice(base, folder, tag, name, notes, frames, facts, used, position=0.0, see
         if not 1e-4 < top < 0.99:
             raise SystemExit(f"«{name}» ({tag}) {'satura en sfizz' if top >= 0.99 else 'no suena'}")
         out[:len(x)] += x[:frames]
-    out = sosfilt(butter(2, spec["corte"], "high", fs=RATE, output="sos"), out, axis=0)
-    for eq in spec["eq"]:
-        out = sosfilt(sonido.biquad(*eq), out, axis=0)
-    return out * 10 ** (VOICE_DB / 20)
+    return toned(spec, out) * 10 ** (VOICE_DB / 20)
 
 
 def hall():
@@ -371,11 +410,32 @@ def hits_bus(base, hits, frames, used, seed=sonido.SEED):
         dry[at:at + len(x)] += x * 10 ** ((level - eco.SPLIT_DB * distance) / 20)
         send[at:at + len(x)] += x * 10 ** ((level + eco.SPLIT_DB * distance) / 20)
     for which, paths in mine.items():
-        used.setdefault(which, set()).update("bancos/" + p for p in paths)
+        used.setdefault(which, set()).update(paths)
     return dry * 10 ** (HIT_DB / 20), send * 10 ** (HIT_DB / 20)
 
 
 HIT_ROOM_DB = -9.0
+
+
+def lacking(base, names=None):
+    """Las muestras que faltan para tocar `names` (instrumentos y golpes; sin decir nada, todos), en frases. Solo mira los archivos: sirve dentro de la imagen, sin git."""
+    out, base = [], Path(base)
+    for name in INSTRUMENTS if names is None else [n for n in names if n in INSTRUMENTS]:
+        spec, found = INSTRUMENTS[name], len(takes(base, name))
+        if found < TAKES[name]:
+            out.append(f"faltan tomas de «{name}», hay {found} de {TAKES[name]}: {base / 'bancos' / spec['banco'] / spec['carpeta']}")
+    with own_tables():
+        for name in DRUMS if names is None else [n for n in names if n in DRUMS]:
+            out += [f"faltan golpes de «{name}», capa {'/'.join(DRUMS[name][2][i])}: {base / 'bancos' / DRUMS[name][0]}"
+                    for i, layer in enumerate(tribu.takes(base, name)) if not layer]
+    for name in METAL if names is None else [n for n in names if n in METAL]:
+        out += [f"falta «{name}»: {path}" for layer in METAL[name][1] for path in [base / "bancos" / METAL[name][0] / f"{n}.wav" for n in layer] if not path.is_file()]
+    return out
+
+
+def refuse(found):
+    if found:
+        raise SystemExit("No se puede tocar; instálalo como dice motor/muestreado.md:\n- " + "\n- ".join(found))
 
 
 def check(voices, hits, frames):
@@ -411,6 +471,7 @@ def play(base, folder, voices, hits, frames, facts=None, seed=sonido.SEED):
     """(estéreo float64 de `frames` muestras, {nombre: [muestras de banco]}). El formato de `voices` y `hits`, al principio del archivo. `folder`: para los temporales."""
     import numpy as np
     check(voices, hits, frames)
+    refuse(lacking(base, dict.fromkeys([part["instrumento"] for part in voices.values() if part["notas"]] + [hit[0] for hit in hits])))
     facts, used, halls = {} if facts is None else facts, {}, rooms()
     out, sends = np.zeros((frames, 2)), {name: np.zeros((frames, 2)) for name in halls}
     for index, (tag, part) in enumerate(voices.items()):
@@ -501,29 +562,13 @@ def inside(base, folder):
 # --- En el anfitrión -----------------------------------------------------------------------------------------------------------------------------
 
 def problems(base, names=None):
-    """Lo que falta en los bancos para tocar `names` (instrumentos y golpes; sin decir nada, todos), en frases."""
-    out, base = sonido.missing(base, works=[], reach={}), Path(base)
-    for name in INSTRUMENTS if names is None else [n for n in names if n in INSTRUMENTS]:
-        spec, found = INSTRUMENTS[name], takes(base, name)
-        low, high = spec["registro"]
-        need = min(spec["musicos"], 2)
-        far = [n for n in range(low, high + 1) if len(ranked(found, n, 0, spec["lejos"])) < need]
-        if far:
-            out.append(f"faltan tomas de «{name}» para {', '.join(map(sonido.note_name, far))}: {base / 'bancos' / spec['banco'] / spec['carpeta']}")
-    with own_tables():
-        for name in DRUMS if names is None else [n for n in names if n in DRUMS]:
-            out += [f"faltan golpes de «{name}», capa {'/'.join(DRUMS[name][2][i])}: {base / 'bancos' / DRUMS[name][0]}"
-                    for i, layer in enumerate(tribu.takes(base, name)) if not layer]
-    for name in METAL if names is None else [n for n in names if n in METAL]:
-        out += [f"falta «{name}»: {path}" for layer in METAL[name][1] for path in [base / "bancos" / METAL[name][0] / f"{n}.wav" for n in layer] if not path.is_file()]
-    return out
+    """Lo que falta en los bancos, y si están en su commit, en frases."""
+    return sonido.missing(base, works=[], reach={}) + lacking(base, names)
 
 
 def make_demo(base, out):
     sonido.check_outside_repo(out)
-    found = problems(base)
-    if found:
-        raise SystemExit("No se puede tocar; instálalo como dice motor/muestreado.md:\n- " + "\n- ".join(found))
+    refuse(problems(base))
     base, out = Path(base).resolve(), Path(out).resolve()
     (base / "trabajo").mkdir(exist_ok=True)
     with eco.temporary(base / "trabajo", "orquesta-") as work, sonido.output_folder(out):

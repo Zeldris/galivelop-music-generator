@@ -14,7 +14,6 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import orquesta  # noqa: E402
-import procedencia  # noqa: E402
 import sonido  # noqa: E402
 import tribu  # noqa: E402
 
@@ -28,8 +27,13 @@ RATE = 48000
 HORNS = [(root, layer, Path(f"/b/trompa_{root}_{layer}.wav")) for root in range(40, 66, 3) for layer in range(3)]
 
 
-def played(notes, name="trompas", found=HORNS, lasts=5.0, position=0.0):
-    return orquesta.score(name, found, notes, lambda path, root: lasts, position)
+def played(notes, name="trompas", found=HORNS, position=0.0, **fact):
+    return orquesta.score(name, found, notes, lambda path, root: {"dura": 5.0, "cents": 0.0, "golpe": 0.0, **fact}, position)
+
+
+def speed(event, cents=0.0):
+    """Lo que acelera sfizz una toma al transportarla."""
+    return 2 ** ((event["nota"] - event["altura"] + (event["cents"] - cents) / 100) / 12)
 
 
 def write_wav(path, sound, rate=RATE):
@@ -69,19 +73,37 @@ class Section(unittest.TestCase):
         self.assertEqual(by_note[0], by_note[2])
 
     def test_long_notes_breathe_one_by_one(self):
-        """Nadie pasa del final de su toma, no queda ningún hueco y no respiran todos a la vez."""
-        group = played([(50, 0, 20, 100)])
+        """Nadie pasa del final de su toma, que se acorta al subirla, no queda ningún hueco y no respiran todos a la vez."""
+        group = played([(51, 0, 20, 100)], found=[t for t in HORNS if t[0] in (46, 49)], cents=-20.0)
+        self.assertGreater(min(speed(e, -20) for e in group), 1.1)
         breaths = []
         for seat in {e["posicion"] for e in group}:
             line = sorted((e for e in group if e["posicion"] == seat), key=lambda e: e["desde"])
             self.assertGreaterEqual(line[-1]["hasta"], 20)
             for e in line:
-                self.assertLessEqual(e["hasta"] - e["desde"] + (orquesta.DEEP_S if e["enlace"] else 0), 5.0001)
+                self.assertLessEqual((e["hasta"] - e["desde"]) * speed(e, -20) + (orquesta.DEEP_S if e["enlace"] else 0), 5.0001)
             for one, other in itertools.pairwise(line):
                 self.assertAlmostEqual(one["hasta"] - other["desde"], orquesta.JOIN_S)
                 self.assertNotEqual(one["archivo"], other["archivo"])
             breaths.append(line[1]["desde"])
         self.assertGreater(max(breaths) - min(breaths), 0.5)
+
+    def test_a_lone_player_changes_takes_if_there_are_two(self):
+        drums = [(52, layer, Path(f"/b/{layer}.wav")) for layer in range(2)]
+        line = played([(52, 0, 12, 100)], "redoble de timbales", drums)
+        self.assertGreater(len(line), 2)
+        for one, other in itertools.pairwise(line):
+            self.assertNotEqual(one["archivo"], other["archivo"])
+
+    def test_short_notes_strike_when_written(self):
+        """La toma tarda en subir, y menos si se acelera: se adelanta eso, sin entrar antes de 0."""
+        group = played([(51, 0, 0.3, 100), (51, 2, 0.02, 100)], "trompas cortas", golpe=0.08)
+        self.assertEqual({e["desde"] for e in group[:6]}, {0})
+        late = [e["desde"] + 0.08 / speed(e) - 2 for e in group[6:]]
+        self.assertAlmostEqual(late[0], 0)
+        self.assertTrue(all(0.005 <= t <= 0.025 for t in late[1:]), late)
+        self.assertTrue(all(e["hasta"] >= 2.05 for e in group[6:]))
+        self.assertEqual(played([(51, 2, 1, 100)], golpe=0.08)[0]["desde"], 2)                      # las sostenidas, no
 
     def test_same_seed_same_players(self):
         notes = [(50, 0, 9, 100), (57, 2, 1, 80)]
@@ -96,7 +118,7 @@ class Section(unittest.TestCase):
 
 
 class Patches(unittest.TestCase):
-    FACT = {"cents": -20.0, "rms": -40.0, "offset": 100, "dura": 5.0, "rate": 44100}
+    FACT = {"cents": -20.0, "rms": -40.0, "offset": 100, "dura": 5.0, "golpe": 0.0, "rate": 44100}
 
     def text(self, notes, name="trompas", found=HORNS):
         group = played(notes, name, found)
@@ -116,6 +138,13 @@ class Patches(unittest.TestCase):
         _, [(text, _)] = self.text([(50, 0, 9, 100)])
         self.assertIn(f"offset={100 + round(orquesta.DEEP_S * 44100)} ampeg_attack={orquesta.JOIN_S}", text)
         self.assertIn("offset=100 ampeg_attack=0.012", text)
+
+    def test_a_take_joined_to_itself_is_not_damped(self):
+        """Con una sola toma, el cruce es de ella con ella misma: en la misma tecla, la entrada cortaría la anterior y quedaría un bajón."""
+        _, [(_, events)] = self.text([(50, 0, 30, 100)], "redoble de timbales", [(50, 0, Path("/b/a.wav"))])
+        self.assertGreater(len(events), 4)
+        for (*_, stop), (_, _, begin, _) in itertools.pairwise(events):
+            self.assertAlmostEqual(stop - begin, orquesta.JOIN_S)
 
     def test_many_patches_go_in_several_passes(self):
         notes = [(n, n - 40, 0.5, 100) for n in range(41, 65)]
@@ -150,7 +179,7 @@ class Banks(unittest.TestCase):
         found = orquesta.takes(base, "timbales")
         self.assertEqual(len(found), 18)                                # sin la capa 1, que es casi todo ruido
         for note, drum in ((38, 1), (45, 2), (49, 3), (52, 4), (57, 5)):
-            group = orquesta.score("timbales", found, [(note, 0, 1, 110)], lambda path, root: 1.0)
+            group = orquesta.score("timbales", found, [(note, 0, 1, 110)], lambda path, root: {"dura": 1.0, "cents": 0.0, "golpe": 0.0})
             self.assertEqual([e["archivo"].name[7] for e in group], [str(drum)])
             self.assertLess(abs(group[0]["altura"] - note), 4)
 
@@ -168,6 +197,17 @@ class Banks(unittest.TestCase):
         with tempfile.TemporaryDirectory() as base, mock.patch.object(sonido, "missing", return_value=[]):
             found = orquesta.problems(base, ["trompas", "freno", "gong"])
         self.assertEqual([sum(word in line for line in found) for word in ("«trompas»", "«freno»", "«gong»")], [1, 3, 6])
+
+    def test_play_refuses_an_incomplete_bank(self):
+        """Con parte de las tomas la sección sonaría con menos músicos, y nadie lo diría."""
+        base = self.bank("vsco2/Strings/Cello Section/trem", ["trem_B2_v2_1.wav", "trem_B2_v1_1.wav"])
+        voices = {"a": {"instrumento": "chelos trémolo", "notas": [(50, 0, 1, 100)]}, "vacia": {"instrumento": "tuba", "notas": []}}
+        with mock.patch.object(orquesta, "rooms", side_effect=AssertionError("ha seguido")), self.assertRaises(SystemExit) as stop:
+            orquesta.play(base, base, voices, [("gong", 100, 0, 0, 0)], RATE)
+        said = str(stop.exception)
+        self.assertRegex(said, "«chelos trémolo», hay 2 de 25: .*Cello Section/trem")
+        self.assertRegex(said, "falta «gong»: .*gong_hit_fff.wav")
+        self.assertNotIn("tuba", said)
 
 
 class Written(unittest.TestCase):
@@ -246,8 +286,26 @@ class Sound(unittest.TestCase):
         level = numpy.sqrt(numpy.convolve((early ** 2).mean(1), numpy.ones(2400) / 2400, "same"))
         self.assertAlmostEqual(int(numpy.argmax(level)) / RATE, 1.0, delta=0.12)
         self.assertLess(numpy.abs(early[:3]).max(), 0.002 * numpy.abs(early).max())                 # cortado por delante, sin clic
-        banks = procedencia.IN_BANKS.search(used["platos en crescendo"].pop())
-        self.assertEqual(banks[1], "vsco2")                                                         # lo que cruza `procedencia.py`
+        self.assertEqual({p.split("/")[0] for p in used["platos en crescendo"]}, {"vsco2"})         # como en `eco.py`: así se juntan en una ficha
+
+    def test_a_voice_names_its_takes_like_the_rest(self):
+        base = self.folder()
+        take = base / "bancos/vsco2/Brass/a.wav"
+
+        def sfizz(order, **_):
+            write_wav(order[order.index("--wav") + 1], numpy.full((RATE, 2), 0.1))
+        fact, used = {"cents": 0.0, "rms": -20.0, "offset": 0, "dura": 5.0, "golpe": 0.0, "rate": RATE}, {}
+        with mock.patch.object(orquesta, "takes", return_value=[(50, 0, take)]), mock.patch.object(orquesta.subprocess, "run", sfizz):
+            orquesta.voice(base, base, "t", "tuba", [(50, 0, 1, 100)], RATE, {str(take): fact}, used)
+        self.assertEqual(used, {"tuba": {"vsco2/Brass/a.wav"}})
+
+    def test_measures_how_long_a_take_needs_to_strike(self):
+        t = numpy.arange(RATE) / RATE
+        shape = numpy.interp(t, (0.1, 0.2, 0.3, 0.6), (0, 1, 1, 0)) * numpy.sin(2 * numpy.pi * 500 * t)
+        path = self.folder() / "a.wav"
+        write_wav(path, numpy.stack([shape, shape], 1))
+        fact = orquesta.measure(path, 71, 0, orquesta.INSTRUMENTS["trompas cortas"])
+        self.assertAlmostEqual(fact["offset"] / RATE + fact["golpe"], 0.15, delta=0.004)
 
     def test_far_hits_are_softer_and_wetter(self):
         base = self.folder()
@@ -258,15 +316,15 @@ class Sound(unittest.TestCase):
 
     def test_play_mixes_levels_position_and_rooms_without_limiting(self):
         def flat(base, folder, tag, name, notes, frames, facts, used, position, seed):
-            used[name] = {"bancos/vsco2/a.wav"}
+            used[name] = {"vsco2/a.wav"}
             return numpy.full((frames, 2), 1.0)
         voices = {"a": {"instrumento": "violines", "notas": [(60, 0, 1, 100)], "db": 6, "niveles": [(0, -20), (1, 0)]}, "vacia": {"instrumento": "tuba", "notas": []}}
-        with mock.patch.object(orquesta, "voice", flat):
+        with mock.patch.object(orquesta, "voice", flat), mock.patch.object(orquesta, "lacking", return_value=[]):
             out, used = orquesta.play("/b", "/t", voices, [], 2 * RATE)
         self.assertEqual((out.shape, out.dtype), ((2 * RATE, 2), numpy.float64))
         self.assertAlmostEqual(out[0, 0], 10 ** (-14 / 20), delta=0.01)
         self.assertGreater(numpy.abs(out[-RATE // 2:]).mean(), 1.9)
-        self.assertEqual(used, {"violines": ["bancos/vsco2/a.wav"]})
+        self.assertEqual(used, {"violines": ["vsco2/a.wav"]})
 
 
 if __name__ == "__main__":
