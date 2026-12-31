@@ -39,11 +39,11 @@ escena 5 sigue en el 60,6. La caída y el grito son topes: faltan el clip y la g
    y «ensucia la voz, no la acompaña».
    - Gaviotas: los silbidos de `viento-ulula`, tonos de 1 a 1,75 kHz que suben y bajan. Esa grabación no vuelve a usarse aquí.
    - La dirección de abajo escondía la música bajo la voz, respetaba un veto a la épica que la persona ha levantado y se compuso sin hoja.
-   - [ ] Investigar cómo combinan música y escena los juegos de rol épicos cuando alguien narra.
-     Encargada a un subagente el 2026-12-31; deja el informe en `/var/tmp/claude-1000/s/273585737396/scratchpad/GVMG-94-metodo/musica-y-escena.md`. Si está,
-     se revisa y pasa a `docs/research/musica-y-escena.md`; si no, se encarga otra vez: seis casos con narrador (qué suena bajo la voz, qué entre frases,
-     cuándo entra el tema, dónde calla), qué hace épica una música, voz grave sin ensuciar, tormenta sin silbidos y método de 8-12 pasos.
-   - [ ] **Método** para toda pieza futura (lo pide la persona), y aplicarlo aquí.
+   - [x] Investigar cómo combinan música y escena los juegos de rol épicos: `docs/research/musica-y-escena.md` (2026-12-31, sin revisar por la sesión principal).
+     Límite: ninguna fuente abierta dice qué suena bajo el narrador en esos juegos, y nadie ha oído ni medido ninguna referencia.
+   - [ ] **Método** para toda pieza futura (lo pide la persona): revisar los 11 pasos del informe, llevarlos a `docs/ddd.md` (la hoja de escenas, dentro de la hoja
+     de Dirección) y enseñárselo en corto. Aplicarlo aquí con las direcciones A «La hueste» (manda el tambor, desde la marcha) y B «La leyenda» (manda el tema,
+     trompas y cuerdas). Los gritos orcos valen cuando la voz calla (Q-56), fuera del sitio del grito del niño; el motivo de tres golpes sigue guardado (Q-54).
    - [ ] Tormenta sin silbidos y dos muestras nuevas, épicas; Escucha.
      Punto de partida: la marcha que le encantó (`marcha.py`), no el contrabajo. En disco hay trompas, trombón, tuba, secciones de violín, viola y chelo,
      timbales y las voces orcas aprobadas (`trabajo/gritos/elegidas/`); no hay coro sin letra. Aprovechables: el montaje y los controles de `apertura.py`.
