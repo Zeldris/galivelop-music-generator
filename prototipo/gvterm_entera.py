@@ -4,7 +4,7 @@
   python3 gvterm_entera.py comprobar [--base <carpeta>]
   python3 gvterm_entera.py hacer --salida <carpeta> [--texto <json>] [--base <carpeta>] [--rehacer]
 
-Ocho escenas con tiempos estimados: cada una se escribe desde su propio pulso 0, para alargarla o acortarla por compases cuando llegue la locución. Los nueve
+Ocho escenas con tiempos estimados: cada una se escribe desde su propio pulso 0, para alargarla o acortarla por compases cuando llegue la locución. Los cuatro
 primeros compases son los de la muestra. La guía y su texto, como en `gvterm.py`, de donde salen el sonido, la mezcla y las comprobaciones.
 """
 import argparse
@@ -113,11 +113,17 @@ def check_music():
 
 
 def check_choice():
-    """La pieza entera nace de la Muestra que eligió la persona."""
-    choice = json.loads(SHEET.read_text(encoding="utf-8")).get("eleccion")
-    problem = direccion.choice_problem(choice, "P-knz35d", direccion.read_log(direccion.LOG)) if choice else "la persona no ha elegido"
-    if problem or choice["muestra"] != SAMPLE:
-        raise SystemExit(f"no se genera la pieza entera: {problem or 'la elegida es ' + choice['muestra']}")
+    """La Puerta de Dirección (`docs/ddd.md`): la hoja vale entera y la pieza nace de la Muestra que eligió la persona. No se usa `direccion.refusal`
+    porque pide `muestra` en el Encargo, y `gvmg.encargo/1` no lo admite: aquí la Muestra es `SAMPLE`."""
+    try:
+        sheet = json.loads(SHEET.read_text(encoding="utf-8"))
+        found = direccion.sheet_problems(sheet, "P-knz35d", direccion.read_log(direccion.LOG), SHEET.parent)
+    except (OSError, ValueError) as error:
+        raise SystemExit(f"no se genera la pieza entera: no se puede leer: {error}") from None
+    if not found and sheet["eleccion"]["muestra"] != SAMPLE:
+        found = [f"la elegida es «{sheet['eleccion']['muestra']}» y esta pieza nace de «{SAMPLE}»"]
+    if found:
+        raise SystemExit("no se genera la pieza entera:\n- " + "\n- ".join(found))
 
 
 # --- La guía ---------------------------------------------------------------------------------------------------------------------------------
@@ -171,6 +177,8 @@ def make(base, out, text=TEXT, redo=False):
     sonido.check_outside_repo(out)
     gvterm.check_folder(out, redo, (NAME,))
     script = read_text(text)
+    if not eco.FONT.is_file():
+        raise SystemExit(f"falta la letra para el vídeo: {eco.FONT}")
     found = gvterm.problems(base, {NAME: PIECE})
     if found:
         raise SystemExit("No se puede tocar; instálalo como dice motor/muestreado.md:\n- " + "\n- ".join(found))

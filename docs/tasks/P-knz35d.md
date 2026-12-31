@@ -32,7 +32,7 @@ guion está en el repo del Origen (`content/marca/youtube/guion-gvterm.md`) y no
      el piano pone notas largas. Las dos, a 96 y en do mayor; el motivo de la entrada de marca abre la escena del panel.
    - Las dos: −19,6 LUFS, pico de −4,4 y −3,2 dBTP, de 1 a 4 kHz a −16,4 y −17,6 dB del total, sin clics ni huecos. **Sin probar con una voz:** el sitio
      para ella lo mide `montaje.py` cuando llegue la locución.
-   - El texto de la guía está fuera del repo, en `~/.local/share/galivelop-audio/textos/P-knz35d.json`. El código (`gvterm.py` y `gvterm_entera.py`), sin revisar: paso 5.
+   - El texto de la guía está fuera del repo, en `~/.local/share/galivelop-audio/textos/P-knz35d.json`. El código (`gvterm.py` y `gvterm_entera.py`), revisado el 2026-12-31; lo leve, en `docs/records/pending.md`.
 2. [x] Escucha de la persona: eligió **`gvterm-2-trama`** (Q-100, 2026-12-31: «nos quedamos con gvterm-2-trama»).
 3. [x] Pieza entera con tiempos estimados; test y comprobador (2026-12-31). Falta su Escucha: Q-101.
    - `python3 prototipo/gvterm_entera.py hacer --salida ~/.local/share/galivelop-audio/escuchas/gvterm-entera` (39 s en la Deck). 65 s, 26 compases, ocho
@@ -43,5 +43,7 @@ guion está en el repo del Origen (`content/marca/youtube/guion-gvterm.md`) y no
    - **Con una voz suplente** (el borrador de `P-h7jkhy`, no la locución): a 15 LU, 7,3 dB de sitio de 1 a 4 kHz en el peor tramo; a 18 LU, 10,3. Sin fallos.
      Los 15 LU del Encargo son una suposición, tomada de la Q-22: se confirma con la locución.
    - El texto de la guía, fuera del repo: `~/.local/share/galivelop-audio/textos/P-knz35d-entera.json`.
+   - **Se generó sin pasar la Puerta de Dirección:** pide tres muestras y había dos; `check_choice` solo miraba la elección. Lo vio la revisión del 2026-12-31.
+     Ya pasa por `direccion.sheet_problems`, así que `hacer` se niega hasta que la persona conteste la Q-102. El audio hecho no se ha tocado.
 4. [ ] Ajuste a la locución (`P-tzyh4v`, pedida por el Origen a `galivelop-voice-generator`). Ver si una sola pieza vale para los dos idiomas.
 5. [ ] Escucha final, revisión del código, sello con `prototipo/sellar.py` y `gvsd deliver`.

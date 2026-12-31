@@ -909,3 +909,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Asked: 2026-12-31
 - Question: ¿Vale la pieza entera de GVTerm, 65 s (~/.local/share/galivelop-audio/escuchas/gvterm-entera/escucha/gvterm.mp4)? a) sí, y se ajusta a la locución cuando llegue; b) cambiar algo, y en qué segundo
 - Recommendation: a, si la oyes bien; el ajuste fino se hace con la locución
+
+## Q-102
+- Refs: GVMG-99
+- Status: open
+- Asked: 2026-12-31
+- Question: La Puerta de Dirección pide tres muestras antes de una pieza entera, y la de GVTerm se hizo con dos por un fallo del agente. ¿Qué se hace? a) bastan dos, también en adelante, y se cambia la regla (docs/ddd.md y MIN_SAMPLES); b) se acepta solo para GVTerm; c) hacer una tercera muestra y volver a elegir
+- Recommendation: a: el 2026-12-26 pediste pocas opciones en cada Escucha, y tres muestras lo contradicen

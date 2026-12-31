@@ -252,6 +252,8 @@ def make(base, out, text=TEXT, redo=False):
     sonido.check_outside_repo(out)
     check_folder(out, redo)
     script = read_text(text)
+    if not eco.FONT.is_file():
+        raise SystemExit(f"falta la letra para el vídeo: {eco.FONT}")
     found = problems(base)
     if found:
         raise SystemExit("No se puede tocar; instálalo como dice motor/muestreado.md:\n- " + "\n- ".join(found))

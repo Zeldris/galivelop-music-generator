@@ -85,3 +85,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVMG-92 (revisión del 2026-12-30, leve): `intro_faro.py` busca cada nota de la música en su grupo solista, que también lleva acordes; que `intro_musica.py` exporte la voz solista sola, con su huella.
 - GVMG-13 (revisión del 2026-12-30, leve): `relatedTests` de `.claude/gw.json` no cubre `docs/records/escuchas.jsonl`: un rechazo sin causas escrito a mano pasa el push a una rama de trabajo y solo falla en el CI o al subir a `main`.
 - GVMG-13 (revisión del 2026-12-30, leve): si se renombra una función que cita la `comprobacion` de un rechazo, el test del Registro real se queda en rojo, y el Registro solo crece: decidir cómo se apunta el nombre nuevo cuando pase.
+- GVMG-99 (revisión del 2026-12-31, leve): ningún test ejecuta `finish`, `render`, `inside` ni `make` de `gvterm.py`, ni `make` y `dentro` de `gvterm_entera.py`.
+- GVMG-99 (revisión del 2026-12-31, leve): los tests de la guía de GVTerm se saltan sin `eco.FONT`, una ruta de Arch: en el CI puede que no corran nunca. Instalar la letra en `ciInstall` y buscarla también en su ruta de Debian.
+- GVMG-99 (revisión del 2026-12-31, leve): las figuras `a`, `b` y `c` de `gvterm_entera.py` repiten las de `gvterm.weave`, y `TOP` repite el de `taller.py`.

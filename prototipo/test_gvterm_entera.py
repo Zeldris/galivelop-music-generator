@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import direccion  # noqa: E402
 import eco  # noqa: E402
 import encargo  # noqa: E402
 import gvterm  # noqa: E402
@@ -43,15 +44,29 @@ class Music(unittest.TestCase):
         self.assertEqual({name: mark["s"] for name, mark in piece["marcas"].items()},
                          {name: gvterm.seconds(start) for start, (name, *_) in zip(entera.SCENES[1:], entera.STORY[1:])})
 
-    def test_it_is_not_made_without_the_choice_of_the_person(self):
-        entera.check_choice()
+    def test_it_is_not_made_without_passing_the_gate(self):
+        good = json.loads(entera.SHEET.read_text(encoding="utf-8"))
+        third = {"id": "otra", "direccion": "una tercera, distinta", "fuera_de_lo_conocido": True, "huella": "0" * 64}
+        good["muestras"] = [*good["muestras"], third][:3]
+        choice = good["eleccion"]
         with tempfile.TemporaryDirectory() as folder:
-            sheet = Path(folder) / "h.json"
-            good = json.loads(entera.SHEET.read_text(encoding="utf-8"))
-            for choice, why in ((None, "no ha elegido"), ({**good["eleccion"], "palabras": "otra cosa"}, "no se genera")):
-                sheet.write_text(json.dumps({**good, "eleccion": choice}))
-                with self.subTest(why), mock.patch.object(entera, "SHEET", sheet), self.assertRaisesRegex(SystemExit, why):
+            sheet, log = Path(folder) / "h.json", Path(folder) / "log.jsonl"
+            entry = {"encargo": "P-knz35d", "veredicto": "elegida", "ambito": "prueba", **choice}
+
+            def check(content, listened=entry):
+                sheet.write_text(json.dumps(content))
+                log.write_text(json.dumps(listened) + "\n")
+                with mock.patch.object(entera, "SHEET", sheet), mock.patch.object(direccion, "LOG", log):
                     entera.check_choice()
+            check(good)
+            other = {**choice, "muestra": "gvterm-1-paso"}
+            for content, listened, why in (
+                    ({**good, "muestras": good["muestras"][:2]}, entry, "hacen falta 3 muestras"), ({**good, "id": "P-otra"}, entry, "`id` tiene que ser"),
+                    ({**good, "eleccion": None}, entry, "eleccion"), ({**good, "eleccion": {"muestra": entera.SAMPLE}}, entry, "eleccion"),
+                    ({**good, "eleccion": {**choice, "palabras": "otra cosa"}}, entry, "no coincide con el registro"),
+                    ({**good, "eleccion": other}, {**entry, **other}, "la elegida es «gvterm-1-paso»")):
+                with self.subTest(why), self.assertRaisesRegex(SystemExit, why):
+                    check(content, listened)
 
 
 class Guide(unittest.TestCase):
