@@ -27,7 +27,7 @@ menor, para entrar en la escena 5 sin salto. Los segundos de cada frase, en `PHR
 | 5,3-7 | Música · 7 | Metales y redoble hacia el corte | El tema, completo |
 | 7-13,5 niño | Voz · 4 | Tambores graves que crecen; respuestas en 9,81-10,62 y 12,00-12,58 | Ostinato corto de cuerda, suave; la armonía se oscurece |
 | 13,5-16 caída | Música · 8 | Subida, golpe de rodillas en 15,18 y corte | Igual, con timbal y metal |
-| 16-21 grito y eco | Efecto · 1 | Silencio | Silencio, o una nota aguda que se apaga antes del grito |
+| 16-21,5 grito y eco | Efecto · 1 | Silencio | Silencio, o una nota aguda que se apaga antes del grito |
 | 21,5-28,1 hoy | Voz · 5 | Vuelve la marcha, firme; metal en las pausas 22,76-23,82 y 25,54-26,01 | El tema en chelos y trompas, solo en las pausas |
 | 28,1-29 | Música · 7 | Redoble y un grito orco | Metales a mayor |
 | 29-35,1 promesa | Voz · 7 | Corro entero; gritos en la pausa 31,13-32,09 | El tema crece; tutti en la pausa |
@@ -50,7 +50,7 @@ menor, para entrar en la escena 5 sin salto. Los segundos de cada frase, en `PHR
    - [x] Investigar cómo combinan música y escena los juegos de rol épicos: `docs/research/musica-y-escena.md` (2026-12-31, sin revisar por la sesión principal).
      Límite: ninguna fuente abierta dice qué suena bajo el narrador en esos juegos, y nadie ha oído ni medido ninguna referencia.
    - [x] **Método** para toda pieza futura: `docs/ddd.md`, § 4 (los 11 pasos del informe, revisados y en 10). Falta enseñárselo a la persona con las muestras.
-   - [ ] La hoja de escenas, comprobada por `direccion.py`.
+   - [x] La hoja de escenas, comprobada por `direccion.py`.
    - [ ] Orquesta (`prototipo/orquesta.py`): los instrumentos nuevos, y secciones a partir de tomas distintas.
    - [ ] Tormenta sin silbidos, y una comprobación de tonos que se deslizan.
    - [ ] Montaje (`apertura.py`): recibe cada música como WAV, y la baja por frases y por bandas.
