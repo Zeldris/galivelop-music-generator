@@ -80,20 +80,20 @@ PLAYERS["todos"] = (*PLAYERS["grande"], ("tema trombones cortos", 0, 0, "todas")
 CHORDS = {
     "Dm": (38, 38, 38, (45, 50, 53), (57, 62, 65), (81, 86), 7), "D": (38, 38, 38, (45, 50, 54), (57, 62, 66), (81, 86), 7),
     "F": (29, 41, 41, (48, 53, 57), (60, 65, 69), (81, 84), 7), "Gm": (31, 43, 43, (46, 50, 55), (58, 62, 67), (82, 86), 7),
-    "C": (36, 36, 48, (48, 52, 55), (60, 64, 67), (79, 84), 7), "Bb": (34, 46, 46, (46, 50, 53), (58, 62, 65), (82, 86), 7),
+    "C": (36, 48, 48, (48, 52, 55), (60, 64, 67), (79, 84), 7), "Bb": (34, 46, 46, (46, 50, 53), (58, 62, 65), (82, 86), 7),
     "A": (33, 45, 45, (45, 49, 52), (57, 61, 64), (81, 85), 7), "Edim": (28, 40, 40, (46, 52, 55), (58, 64, 67), (79, 82), 6),
 }
 # (pulso, hasta, acorde, energía), por partes. Con la energía de la hoja: hasta 5, bajo la voz; 5,5 es la promesa, también bajo la voz; de 6 en adelante, sin ella.
 HARMONY = {
-    1: ((OPENING, -26, "Dm", 6), (-26, -24.8, "F", 6), (-24.7, -23, "Bb", 3), (-23, -22, "Dm", 6), (-22, -21.2, "F", 6), (-21, -20, "Gm", 3), (-20, -18, "A", 3),
-        (-18, -17, "Dm", 7), (-17, -16.25, "F", 7), (-16.25, -15.5, "Gm", 7), (-15.5, -14.8, "C", 7), (-14.5, -12, "Dm", 4), (-12, -10, "Bb", 4),
-        (-9.5, -9, "Dm", 6), (-9, -8.35, "F", 6), (-8, -5.75, "Gm", 4), (-5.5, -4.75, "Edim", 6), (-4.5, -3, "A", 4),
+    1: ((OPENING, -26, "Dm", 6), (-26, -24.8, "F", 6), (-24.7, -23, "Bb", 4), (-23, -22, "Dm", 6), (-22, -21.2, "F", 6), (-21, -20, "Gm", 4), (-20, -18, "A", 4),
+        (-18, -17, "Dm", 7), (-17, -16.25, "F", 7), (-16.25, -15.5, "Gm", 7), (-15.5, -14.8, "C", 7), (-14.5, -12, "Dm", 4), (-12, -10, "Bb", 5),
+        (-9.5, -9, "Dm", 6), (-9, -8.35, "F", 6), (-8, -5.75, "Gm", 4), (-5.5, -4.75, "Edim", 6), (-4.5, -3, "A", 5),
         (-3, -2, "Dm", 8), (-2, -1.25, "F", 8), (-1.25, -0.5, "Gm", 8), (-0.5, 0, "C", 8), (0, 1.3, "Bb", 9)),
     2: ((0.4, 3, "Dm", 5), (3, 4, "Dm", 6), (4, 4.5, "F", 6), (4.75, 7.7, "Bb", 5), (7.75, 8.5, "Gm", 6), (8.75, 10, "Gm", 5), (10, 12.2, "A", 5), (12.25, 13.9, "D", 7),
         (14, 16, "Bb", 5.5), (16, 18, "C", 5.5), (18, 19, "Dm", 8), (19, 19.65, "F", 8), (20, 22, "Gm", 5.5), (22, 23, "Bb", 5.5), (23, 24, "C", 5.5), (24, 25, "A", 5.5),
         (25, 26, "Dm", 10), (26, 26.75, "F", 10), (26.75, 27.5, "Gm", 10), (27.5, LAST, "C", 10)),
 }
-FORCE = {3: 66, 4: 70, 5: 76, 5.5: 88, 6: 100, 7: 106, 8: 112, 9: 118, 10: 122}
+FORCE = {4: 70, 5: 76, 5.5: 88, 6: 100, 7: 106, 8: 112, 9: 118, 10: 122}
 # El galope de cada pulso, por la vuelta de cuatro: (sitio, grado, fuerza de más). r, fundamental; q, quinta; o, octava.
 GALLOP = (((0, "r", 10), (0.5, "r", 0), (0.75, "r", 2)), ((0, "o", 4), (0.5, "q", 0), (0.75, "r", 2)),
           ((0, "r", 7), (0.5, "r", 0), (0.75, "q", 2)), ((0, "o", 4), (0.25, "q", -2), (0.5, "r", 0), (0.75, "q", 3)))
@@ -101,14 +101,14 @@ GALLOP = (((0, "r", 10), (0.5, "r", 0), (0.75, "r", 2)), ((0, "o", 4), (0.5, "q"
 # --- Los golpes ----------------------------------------------------------------------------------------------------------------------------------
 # (tambor, fuerza, pulso, posición, distancia); el pulso de «en crescendo» es el de la llegada.
 STROKES = {
-    1: [("maza", 106, OPENING, 0, 0), ("bombo", 108, OPENING, 0, 0), ("platos cortos", 100, OPENING, -0.2, 0.1), ("bombo", 104, -26, 0, 0), ("bombo", 98, -22, 0, 0),
+    1: [("maza", 106, OPENING, 0, 0), ("bombo", 108, OPENING, 0, 0), ("platos cortos", 112, OPENING, -0.2, 0), ("bombo", 104, -26, 0, 0), ("platos cortos", 112, -26, 0.2, 0), ("bombo", 98, -22, 0, 0),
         ("platos en crescendo", 88, -17, 0.3, 0.1), ("bombo", 104, -18, 0, 0), ("bombo", 108, -17, 0, 0), ("bombo", 100, -16, 0, 0), ("platos", 98, -17, -0.2, 0.1), ("bombo", 104, -15.5, 0, 0),
         ("bombo", 96, -9, 0, 0), ("bombo", 98, -5, 0, 0), ("bombo", 104, -3, 0, 0), ("bombo", 106, -2, 0, 0), ("bombo", 108, -1, 0, 0),
         ("platos en crescendo", 96, 0, 0.3, 0), ("platos", 104, 0, -0.2, 0), ("maza", 108, 0, 0, 0), ("gong", 104, 0, 0, 0)],
-    2: [("bombo", 96, 4, 0, 0), ("bombo", 92, 8, 0, 0), ("bombo", 104, 13, 0, 0), ("platos", 98, 13, -0.2, 0.1),
-        ("bombo", 106, 18, 0, 0), ("bombo", 110, 19, 0, 0), ("platos", 102, 19, -0.2, 0), ("platos en crescendo", 90, 25, 0.3, 0.2),
+    2: [("bombo", 96, 4, 0, 0), ("bombo", 92, 8, 0, 0), ("bombo", 104, 13, 0, 0), ("platos", 110, 13, -0.2, 0.1),
+        ("bombo", 106, 18, 0, 0), ("bombo", 110, 19, 0, 0), ("platos", 112, 19, -0.2, 0), ("platos en crescendo", 90, 25, 0.3, 0.2),
         ("bombo", 114, 25, 0, 0), ("maza", 114, 26, 0, 0), ("bombo", 112, 27, 0, 0), ("bombo", 116, 27.5, 0, 0), ("platos", 116, 25, -0.2, 0), ("platos", 120, 26, 0.2, 0),
-        ("gong", 108, 26, 0, 0), ("platos en crescendo", 112, 27.9, -0.3, 0)],
+        ("gong", 96, 26, 0, 0.2), ("maza", 118, 27.5, 0, 0), ("platos", 122, 27.5, 0, 0), ("platos en crescendo", 116, 27.9, -0.3, 0)],
 }
 # Los tenores hacen el galope en los tramos sin voz con peso: (parte, desde, hasta, fuerza al empezar y al acabar).
 TENORS = ((1, -18, -15, 80, 98), (1, -3, 0, 86, 112), (2, 12.5, 14, 84, 96), (2, 18, 19.5, 92, 104), (2, 24, 25, 60, 84), (2, 25, LAST, 104, 118))
@@ -129,9 +129,11 @@ MIX = {
 LEVELS = {
     "aire violines": ((1, OPENING, 0), (1, -25, 0), (1, -24.5, -12), (1, -20, -6), (1, -18, 0), (1, -14.8, 0), (1, -14, -7), (1, -5, -4), (1, 0, 1), (2, 0.4, -6), (2, 12, -3),
                       (2, 14, -6), (2, 20, -6), (2, 24.5, -2), (2, 25, 1)),
-    "galope chelos": ((1, OPENING, 0), (1, -14, -2), (1, -3, 1), (1, 0, 2), (2, 0.4, 0), (2, 20, 0), (2, 25, 2)),
-    "galope violas": ((2, 14, -3), (2, 20, -2), (2, 25, 1)),
-    "bajo contrabajos": ((1, -14, -2), (1, -3, 0), (2, 0.4, 0), (2, 20, -1), (2, 25, 1)),
+    "tema trompas": ((2, 24.9, 0), (2, 25, 1.5), (2, 27.4, 1.5), (2, 27.5, 3)), "tema trompetas": ((2, 24.9, 0), (2, 25, 1.5), (2, 27.4, 1.5), (2, 27.5, 3)),
+    "acorde trompas": ((2, 24.9, 0), (2, 25, -3)), "tema violines": ((2, 27.4, 0), (2, 27.5, 3)), "acorde trombones": ((2, 27.4, 0), (2, 27.5, 3)), "bajo tuba": ((2, 27.4, 0), (2, 27.5, 3)),
+    "galope chelos": ((1, OPENING, 0), (1, -14, -2), (1, -3, 1), (1, 0, 2), (2, 0.4, 0), (2, 14, -1), (2, 16, 2), (2, 18, 3), (2, 20, 0), (2, 25, 3)),
+    "galope violas": ((2, 14, -3), (2, 16, 0), (2, 18, 2), (2, 20, -1), (2, 25, 1)),
+    "bajo contrabajos": ((1, -14, -2), (1, -3, 0), (2, 0.4, 0), (2, 14, -1), (2, 16, 2), (2, 18, 3), (2, 20, 0), (2, 25, 1)),
 }
 STROKES_DB = -3.5
 THEME_DB = 2.0                                      # el tema, sobre lo demás
@@ -179,8 +181,8 @@ def theme_voices(spec):
         for pitch, at, length in notes:
             if which == "largas" and length < 0.45:
                 continue
-            force = spec["fuerza"] + less - (0 if length > 0.45 or length == arrival else 6)
-            out.setdefault(voice, []).append((THEME_D + 12 * octaves + pitch, at, length * (0.96 if length > 0.3 else 0.9), force))
+            force = spec["fuerza"] + less - (0 if length > 0.45 or length == arrival else 1)
+            out.setdefault(voice, []).append((THEME_D + 12 * octaves + pitch, at, length * (0.96 if length > 0.3 else 0.8), force))
     return out
 
 
@@ -222,7 +224,7 @@ def gallop_voices(row):
 def timpani(row):
     """Los timbales: bajo la voz marcan uno de cada dos pulsos, con aire; en la promesa, todos; sin voz, el pulso y su mitad."""
     start, end, name, energy = row
-    step, note = {3: 2, 4: 2, 5: 2}.get(energy, 1), CHORDS[name][2]
+    step, note = {4: 2, 5: 2}.get(energy, 1), CHORDS[name][2]
     beats = [b for b in range(int(-(-start // 1)), int(-(-end // 1))) if b % step == 0]
     if start == OPENING:
         beats.insert(0, OPENING)
@@ -372,7 +374,8 @@ def measured(x):
     for name, (start, end) in TUTTI.items():
         part = x[round(start * RATE):round(end * RATE)]
         big[name] = {**balance(part), "pico_sobre_sonoridad_db": round(apertura.true_peak(part) - apertura.level(blocks, (start, end)), 1), "pierde_en_mono_db": lost_in_mono(part)}
-    return {"lufs_por_tramo": stretches, "tutti": big, "pierde_en_mono_db": lost_in_mono(x)}
+    under = {f"frase {i}": balance(x[round(start * RATE):round(end * RATE)]) for i, (start, end) in enumerate(PHRASES, 1)}
+    return {"lufs_por_tramo": stretches, "tutti": big, "bajo_la_voz": under, "pierde_en_mono_db": lost_in_mono(x)}
 
 
 def theme_over(theme, rest):
