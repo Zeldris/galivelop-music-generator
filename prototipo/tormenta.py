@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""La tormenta de arena de la apertura de Tarkor (P-hfva98, GVMG-94): una pista de viento de 36,6 s para poner debajo de una voz.
+"""La tormenta de arena de la apertura de Tarkor (P-hfva98, GVMG-94): una pista de viento de 36,6 s que abre la escena y luego deja sitio a la voz.
 
   python3 tormenta.py comprobar [--audio <carpeta>]
   python3 tormenta.py hacer --salida <carpeta> [--base <carpeta>] [--audio <carpeta>] [--rehacer]
 
 No es una entrega: la juzga la persona en la Escucha. En `--salida`, fuera del repo: `tormenta.wav`, `tormenta-por-fotograma.json` (la fuerza de 0 a 1 en cada
-fotograma, como la de `gorhorn.py`), `medidas.json` y `fuentes.json`. Solo grabaciones de viento del catálogo, con su huella comprobada: ni ruido sintetizado
-ni arena que corre, que la persona rechazó en P-1qyg5z. Sin limitador. Los segundos salen de `apertura_tiempos.py`; la dirección, de `docs/tasks/P-hfva98.md`.
+fotograma, como la de `gorhorn.py`), `medidas.json` y `fuentes.json`. Solo una grabación de viento sin silbidos, con su huella comprobada: la persona rechazó el
+ulular («parecen gaviotas») y la arena que corre (P-1qyg5z), así que falla si `tonos.py` encuentra un tono o si algo suena a roce. Sin limitador. Los segundos
+salen de `apertura_tiempos.py`; la dirección, de `docs/tasks/P-hfva98.md`.
 """
 import argparse
 import json
@@ -20,161 +21,204 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))     # dentro de la imagen se corre con -I
 import apertura_tiempos as tiempos  # noqa: E402
 import arreglos  # noqa: E402
-import defectos  # noqa: E402
 import eco  # noqa: E402
-import efectos  # noqa: E402
 import gorhorn  # noqa: E402
 import procedencia  # noqa: E402
 import sonido  # noqa: E402
+import tonos  # noqa: E402
 import tribu  # noqa: E402
 
 RATE, FPS = sonido.RATE, gorhorn.FPS
 SIZE = round(tiempos.SECONDS * RATE)
-WIND = ("viento-ulula", "soplido-grave", "soplido-silbido")      # lo único que puede sonar aquí
+WIND = ("soplido-grave",)            # lo único que puede sonar aquí: `viento-ulula` y `soplido-silbido` silban
 FILES = ("tormenta.wav", "tormenta-por-fotograma.json", "medidas.json", "fuentes.json")
 
-STORM_LUFS = -18.0                   # los 7 primeros segundos; el pico manda si no cabe
-IN_S, OUT_S, EDGE_S = 0.02, 0.12, 0.05                           # entrada y salida de la pista, y las de cada capa
+STORM_LUFS = -15.0                   # la entrada, hasta la primera frase; el pico manda si no cabe
+IN_S, OUT_S, EDGE_S = 0.005, 0.12, 0.5                           # entrada y salida de la pista, y el cruce de lo cercano con lo lejano
 UNIT = 0.1                           # el RMS al que se iguala cada capa antes de sus dB
-CALM_DROP_DB, BEFORE_S = 12.0, 1.0   # lo que tiene que bajar en `CALM` frente al segundo de antes de empezar a ceder
-YIELD_S = 0.35                       # lo que tarda en ceder
+STEADY, STEADY_S = 0.5, 0.6          # cuánto se empareja la fuerza de la grabación, para que mande `LEVELS` sin quitarle el azar
+YIELD_S, BREATH_S, SHORT_S = 0.35, 0.4, 0.75       # lo que tarda en ceder antes de una frase y en respirar después; en una pausa más corta no respira
 FLATNESS = 0.1                       # la ráfaga de arena rechazada medía 0,53; los soplidos aprobados, menos de 0,01
+CALM_DROP_DB = 12.0                  # lo que baja en `CALM` frente a la frase en la que cae
+VOICE_DROP_DB, MORE_IN_VOICE_DB = 14.0, 4.0        # de la entrada a las frases 1 y 2: entre 200 Hz y 4 kHz, y cuánto más que en el grave
 
-# Volumen de lo cercano, en (segundo, dB): fuerte, cede para la voz, casi nada en `CALM`, vuelve y se aleja con el cambio de imagen.
-V1, (CALM, CALM_END), CHILD = tiempos.VOICE[1], tiempos.CALM, tiempos.IMAGES["nino"]
-NEAR = ((0, 0), (V1[0] - 0.1, 0), (V1[0] + 0.4, -10), (CALM - YIELD_S, -10), (CALM, -28), (CALM_END - 0.05, -28), (V1[1] + 0.15, -3), (V1[1] + 0.6, 0),
-        (CHILD - 0.3, 0), (CHILD + 0.1, -14), (CHILD + 0.5, -40))
-FALL, ECHO_END, TODAY = tiempos.FALL[0], tiempos.ECHO_END, tiempos.IMAGES["hoy"]
-# Capas seguidas: fuente, segundo de la grabación (o de la vuelta de `gorhorn.ambient`, si es el ulular), entra, acaba, (paso alto, paso bajo), volumen.
+# Bandas: (paso alto, paso bajo) y cuánto les toca de cada racha. La racha abre el filtro: lo agudo sube más que lo grave.
+PARTS = {"grave": (28, 200, 0.6), "cuerpo": (200, 900, 1.0), "alta": (900, 5000, 1.5)}
+# Capas: segundo de la grabación, entra, acaba, y dB de cada banda. `doble`: una octava abajo, a media velocidad. `cambia`: los canales al revés.
+CHILD, END = tiempos.IMAGES["nino"], tiempos.SECONDS
 BEDS = {
-    "ulular-cerca": {"fuente": "viento-ulula", "desde": 0.0, "entra": 0.0, "acaba": CHILD + 0.5, "filtro": (90, 4500),
-                     "nivel": ((V1[0], -4), (V1[0] + 0.4, -8), (V1[1], -8), (V1[1] + 0.5, -4))},      # es lo que más tapa la voz: cede más que el cuerpo
-    "cuerpo-cerca": {"fuente": "soplido-grave", "desde": 204.9, "entra": 0.0, "acaba": CHILD + 0.5, "filtro": (40, 1800), "nivel": ((0, 0),)},
-    "ulular-lejos": {"fuente": "viento-ulula", "desde": 7.0, "entra": CHILD - 0.3, "acaba": tiempos.SECONDS, "filtro": (90, 800),
-                     "nivel": ((CHILD - 0.3, -40), (CHILD + 0.2, -19), (FALL - 0.6, -19), (FALL, -36), (ECHO_END, -36), (TODAY + 0.2, -19))},
-    "cuerpo-lejos": {"fuente": "soplido-grave", "desde": 123.2, "entra": CHILD - 0.3, "acaba": FALL + 0.2, "filtro": (50, 450),
-                     "nivel": ((CHILD - 0.3, -40), (CHILD + 0.2, -16), (FALL - 0.6, -16), (FALL, -36))},
-    "ulular-suave": {"fuente": "viento-ulula", "desde": 14.0, "entra": ECHO_END, "acaba": tiempos.SECONDS, "filtro": (90, 2500),
-                     "nivel": ((ECHO_END, -40), (TODAY + 0.2, -15))},
+    "cerca-1": {"desde": 205.4, "entra": 0.0, "acaba": CHILD + EDGE_S, "db": {"grave": 0, "cuerpo": 0, "alta": -8}},
+    "cerca-2": {"desde": 4.4, "entra": 0.0, "acaba": CHILD + EDGE_S, "db": {"cuerpo": -1, "alta": -9}, "cambia": True},
+    "cerca-doble": {"desde": 8.2, "entra": 0.0, "acaba": CHILD + EDGE_S, "db": {"grave": 2}, "doble": True},
+    "lejos-1": {"desde": 148.0, "entra": CHILD, "acaba": END, "db": {"grave": 0, "cuerpo": 0, "alta": -8}},
+    "lejos-2": {"desde": 107.0, "entra": CHILD, "acaba": END, "db": {"cuerpo": -1, "alta": -9}, "cambia": True},
+    "lejos-doble": {"desde": 122.0, "entra": CHILD, "acaba": END, "db": {"grave": 2}, "doble": True},
 }
-GAP = (tiempos.VOICE[3][1] + tiempos.VOICE[4][0]) / 2            # el hueco entre los párrafos 3 y 4
-LAST = tiempos.VOICE[4][1] + 0.75                                # y el de después del último
-# Soplidos: segundo de su máximo aquí, el de su cuerpo y el de su silbido (dB bajo el cuerpo) en las grabaciones, subida, caída, filtro, dB, y si entra por
-# la derecha. Cortos y de sitios distintos, para que no se repitan.
+# Lo que baja cada banda (dB: grave, cuerpo, alta) frente a la entrada, según el tramo: (desde, hasta, en una frase, en una pausa).
+LEVELS = (
+    (0.0, tiempos.VOICE[1][1], (-13, -23, -26), (-11, -18, -22)),
+    (tiempos.VOICE[1][1], CHILD, None, (-8, -12, -15)),
+    (CHILD, tiempos.VOICE_STOPS, (-20, -30, -37), (-18, -26, -33)),
+    (tiempos.IMAGES["hoy"], tiempos.VOICE[4][1], (-21, -31, -38), (-19, -27, -34)),
+)
+CALM_DB, FALLING_DB, THREAD_DB, LAST_DB = (-30, -42, -48), (-25, -32, -40), (-36, -42, -50), (-25, -33, -41)
+# Rachas: segundo del máximo, subida, caída y dB. Caen en las pausas, desiguales como ellas; ninguna sobre una frase.
 GUSTS = {
-    "golpe-1": {"maximo": 0.75, "cuerpo": 4.3, "silbido": (14.6, -11), "subida": 0.7, "caida": 1.2, "filtro": (50, 2600), "db": 2},
-    "golpe-2": {"maximo": 1.95, "cuerpo": 14.2, "subida": 1.1, "caida": 1.6, "filtro": (45, 2000), "db": 2, "derecha": True},
-    "golpe-3": {"maximo": 2.9, "cuerpo": 129.2, "silbido": (19.9, -12), "subida": 0.9, "caida": 1.4, "filtro": (50, 2400), "db": 1},
-    "golpe-4": {"maximo": 3.85, "cuerpo": 10.3, "subida": 0.8, "caida": 1.1, "filtro": (45, 2000), "db": 2, "derecha": True},
-    "vuelta": {"maximo": 6.0, "cuerpo": 8.4, "silbido": (23.5, -9), "subida": 0.9, "caida": 1.4, "filtro": (40, 3000), "db": 5},
-    "hueco": {"maximo": GAP, "cuerpo": 59.4, "subida": 0.45, "caida": 0.5, "filtro": (70, 1800), "db": -6},
-    "final": {"maximo": LAST, "cuerpo": 51.1, "subida": 0.7, "caida": 0.7, "filtro": (60, 2000), "db": -5, "derecha": True},
+    "entrada": {"maximo": 0.6, "subida": 0.6, "caida": 0.9, "db": 3},
+    "pausa-1": {"maximo": 2.9, "subida": 0.35, "caida": 0.5, "db": 2},
+    "vuelta": {"maximo": 6.15, "subida": 0.8, "caida": 0.75, "db": 4},
+    "pausa-2": {"maximo": 10.25, "subida": 0.35, "caida": 0.35, "db": 2},
+    "caida": {"maximo": 13.95, "subida": 0.4, "caida": 1.3, "db": 3},
+    "pausa-3": {"maximo": 23.2, "subida": 0.4, "caida": 0.55, "db": 2},
+    "pausa-4": {"maximo": 28.45, "subida": 0.4, "caida": 0.5, "db": 3},
+    "pausa-5": {"maximo": 31.7, "subida": 0.45, "caida": 0.35, "db": 2},
 }
-# Lo que se mide: los tramos de la dirección, más lo de antes de la calma y la vuelta.
-STRETCHES = {"entrada": (0.0, V1[0]), "bajo-la-voz": (V1[0] + 0.4, CALM - YIELD_S), "antes-de-la-calma": (CALM - YIELD_S - BEFORE_S, CALM - YIELD_S),
-             "calma": tiempos.CALM, "vuelta": (V1[1] + 0.2, CHILD - 0.2), "lejos": (CHILD + 0.5, FALL - 0.6), "hilo": (FALL + 0.2, ECHO_END),
-             "suave": (TODAY + 0.2, tiempos.SECONDS), "salida": (tiempos.SECONDS - 0.6, tiempos.SECONDS - OUT_S)}
+SPOKEN = [p for p in tiempos.PHRASES if p[1] <= tiempos.VOICE[1][1]]
+# Lo que se mide: los tramos de la dirección.
+STRETCHES = {"entrada": (0.0, tiempos.VOICE[1][0] - YIELD_S), "frase-1": SPOKEN[0], "pausa-1": (SPOKEN[0][1] + BREATH_S / 2, SPOKEN[1][0] - YIELD_S),
+             "frase-2": (SPOKEN[1][0], tiempos.CALM[0] - YIELD_S), "calma": tiempos.CALM, "vuelta": (tiempos.VOICE[1][1] + 0.2, CHILD - YIELD_S),
+             "lejos": (CHILD, tiempos.VOICE_STOPS), "caida": (tiempos.VOICE_STOPS, tiempos.SCREAM[0]), "hilo": (tiempos.SCREAM[0] + 0.1, tiempos.ECHO_END),
+             "suave": (tiempos.IMAGES["hoy"], tiempos.VOICE[4][1]), "final": (tiempos.VOICE[4][1] + 0.2, END - OUT_S)}
+MASKING = {"grave": (20, 200), "voz": (200, 4000)}               # donde la voz se tapa, y donde no
 
 
-def is_near(spec):
-    """Lo que suena antes de la imagen del niño sigue el volumen de lo cercano."""
-    return spec.get("entra", spec.get("maximo")) < CHILD - 0.3
-
-
-def spoken(second):
-    """El párrafo que suena en ese segundo, o None."""
-    return next((n for n, (start, end) in tiempos.VOICE.items() if start <= second <= end), None)
+def phrase_at(second):
+    """La frase que suena en ese segundo, o None."""
+    return next((p for p in tiempos.PHRASES if p[0] <= second <= p[1]), None)
 
 
 def check_maxima(maxima):
-    """Desde la escena de hoy, ningún soplido tiene su máximo sobre un párrafo; `maxima` es {soplido: segundo}."""
+    """Ninguna racha tiene su máximo sobre una frase; `maxima` es {racha: segundo}."""
     for name, second in maxima.items():
-        if second >= TODAY and spoken(second):
-            raise ValueError(f"el soplido «{name}» tiene su máximo en {second:.2f} s, sobre el párrafo {spoken(second)}")
+        if phrase_at(second):
+            raise ValueError(f"la racha «{name}» tiene su máximo en {second:.2f} s, sobre la frase de {phrase_at(second)[0]:.2f} s")
 
 
 def check_plan():
     """Lo que se puede comprobar de lo escrito, sin las grabaciones."""
     sources = {source for source, *_ in cuts().values()}
     if not sources <= set(WIND):
-        raise ValueError(f"solo viento: sobra {', '.join(sorted(sources - set(WIND)))}")
+        raise ValueError(f"solo viento sin silbidos: sobra {', '.join(sorted(sources - set(WIND)))}")
     for name, spec in GUSTS.items():
-        if spec["maximo"] - spec["subida"] < 0 or spec["maximo"] + spec["caida"] > tiempos.SECONDS + 1e-9:
-            raise ValueError(f"el soplido «{name}» se sale de la apertura")
+        if spec["maximo"] - spec["subida"] < 0 or spec["maximo"] + spec["caida"] > END + 1e-9:
+            raise ValueError(f"la racha «{name}» se sale de la apertura")
     check_maxima({name: spec["maximo"] for name, spec in GUSTS.items()})
 
 
 def cuts():
-    """{nombre del recorte: (fuente, desde, hasta)} de lo que se lee de las grabaciones."""
-    found = {"ulular": gorhorn.AMBIENT}
-    for name, spec in BEDS.items():
-        if spec["fuente"] != gorhorn.AMBIENT[0]:
-            found[name] = (spec["fuente"], spec["desde"], spec["desde"] + spec["acaba"] - spec["entra"])
-    for name, spec in GUSTS.items():
-        for key, source, peak in ((name, "soplido-grave", spec["cuerpo"]), (f"{name}-silbido", "soplido-silbido", spec.get("silbido", (None,))[0])):
-            if peak is not None:
-                found[key] = (source, peak - spec["subida"] - gorhorn.SEEK_S, peak + spec["caida"] + gorhorn.SEEK_S)
-    return found
+    """{capa: (fuente, desde, hasta)} de lo que se lee de las grabaciones, sin contar `PRE_S`."""
+    return {name: (spec.get("fuente", WIND[0]), spec["desde"], spec["desde"] + (spec["acaba"] - spec["entra"]) / (2 if spec.get("doble") else 1))
+            for name, spec in BEDS.items()}
+
+
+def points():
+    """La curva de `LEVELS`, en [(segundo, (grave, cuerpo, alta))]: cede justo antes de cada frase y respira en las pausas que dan tiempo."""
+    found = [(0.0, (0, 0, 0))]
+    for start, end, spoken, pause in LEVELS:
+        if start:
+            found += [(start + 0.15, pause)] if spoken is None else []
+        phrases = [p for p in tiempos.PHRASES if spoken and start <= p[0] < end]
+        for (first, last), after in zip(phrases, [p[0] for p in phrases[1:]] + [end]):
+            if first != tiempos.IMAGES["hoy"]:                   # ahí no cede: vuelve del hilo, subiendo sin salto
+                found.append((first - YIELD_S, found[-1][1]))
+            found.append((first, spoken))
+            if first < tiempos.CALM[0] < last:
+                found += [(tiempos.CALM[0] - YIELD_S, spoken), (tiempos.CALM[0], CALM_DB), (tiempos.CALM[1], CALM_DB)]
+            else:
+                found += [(last, spoken)] + ([(last + BREATH_S, pause)] if after - last > SHORT_S else [])
+    found += [(tiempos.VOICE_STOPS + 0.1, LEVELS[2][3]), (tiempos.FALL[1], FALLING_DB), (tiempos.SCREAM[0], THREAD_DB), (tiempos.ECHO_END - 0.2, THREAD_DB),
+              (tiempos.VOICE[4][1] + 0.1, LAST_DB), (END, LAST_DB)]
+    return sorted(found, key=lambda point: point[0])
 
 
 # --- Señal (numpy y scipy) -------------------------------------------------------------------------------------------------------------------
 
-def levels(points, start, size):
-    """La ganancia de cada muestra desde el segundo `start`, con los dB en línea recta entre los puntos."""
+def levels(size=None):
+    """{banda: ganancia de cada muestra}: la curva, con las rachas encima."""
     import numpy as np
-    seconds, decibels = zip(*points)
-    return 10 ** (np.interp(start + np.arange(size) / RATE, seconds, decibels) / 20)[:, None]
+    from scipy.ndimage import uniform_filter1d
+    size = size or SIZE
+    step = 48                                                    # un punto por milisegundo basta
+    at = np.arange(size // step + 2) * step / RATE
+    swell = np.zeros(len(at))
+    for spec in GUSTS.values():
+        rise, fall = (at - spec["maximo"]) / spec["subida"], (at - spec["maximo"]) / spec["caida"]
+        swell += spec["db"] * np.cos(np.pi / 2 * np.clip(np.where(rise < 0, rise, fall), -1, 1)) ** 2
+    seconds, decibels = zip(*points())
+    found = {}
+    for index, (part, (_, _, share)) in enumerate(PARTS.items()):
+        curve = uniform_filter1d(np.interp(at, seconds, [d[index] for d in decibels]), 80, mode="nearest") + share * swell
+        found[part] = np.interp(np.arange(size) / RATE, at, 10 ** (curve / 20))[:, None]
+    return found
 
 
-def to_unit(x, part=slice(None)):
-    """`x` con el RMS de ese trozo en `UNIT`."""
+def steady(x):
+    """`x` con la fuerza a medio emparejar y el RMS en `UNIT`: siguen las subidas de la grabación, más cortas."""
     import numpy as np
-    return x * (UNIT / np.sqrt(np.mean(x[part] ** 2)))
+    from scipy.ndimage import uniform_filter1d
+    power = uniform_filter1d((x ** 2).mean(1), round(STEADY_S * RATE), mode="nearest")
+    x = x / np.sqrt(np.maximum(power, power.max() * 1e-4))[:, None] ** STEADY
+    return x * (UNIT / np.sqrt(np.mean(x ** 2)))
 
 
 def bed(name, x):
-    """Una capa seguida; `x` es la vuelta de `gorhorn.ambient` o un recorte que empieza `PRE_S` antes de su tramo."""
-    import numpy as np
+    """{banda: señal} de una capa; `x` empieza `PRE_S` antes de su tramo."""
+    from scipy.signal import butter, resample_poly, sosfilt
     spec = BEDS[name]
     pre, size = round(gorhorn.PRE_S * RATE), round((spec["acaba"] - spec["entra"]) * RATE)
-    if spec["fuente"] == gorhorn.AMBIENT[0]:
-        x = x[(np.arange(size + pre) + round(spec["desde"] * RATE) - pre) % len(x)]
-    x = to_unit(gorhorn.narrow_below(gorhorn.filtered(x, *spec["filtro"]), 150)[pre:pre + size])
-    return gorhorn.faded(x * levels(spec["nivel"], spec["entra"], size), EDGE_S, EDGE_S)
-
-
-def gust(name, body, whistle=None):
-    """Un soplido con los máximos del cuerpo y del silbido a la vez; los recortes, como los de `gorhorn.gust`."""
-    spec = GUSTS[name]
-    rise, half, size = spec["subida"], gorhorn.ENVELOPE_S / 2, round((spec["subida"] + spec["caida"]) * RATE)
-    top = slice(round((rise - half) * RATE), round((rise + half) * RATE))
-
-    def part(x):
-        return to_unit(gorhorn.aligned(gorhorn.narrow_below(gorhorn.filtered(x, *spec["filtro"]), 150), rise, size), top)
-
-    out = part(body) if whistle is None else part(body) + part(whistle) * 10 ** (spec["silbido"][1] / 20)
-    out = gorhorn.panned(gorhorn.faded(out, rise, spec["caida"])) * 10 ** (spec["db"] / 20)
-    return out[:, ::-1] if spec.get("derecha") else out
+    if spec.get("doble"):
+        x, pre = resample_poly(x, 2, 1, axis=0), 2 * pre
+    x = gorhorn.narrow_below(x, 150)
+    x = x[:, ::-1] if spec.get("cambia") else x
+    found = {}
+    for part, decibels in spec["db"].items():
+        high, low, _ = PARTS[part]
+        y = x
+        for hz, way in ((high, "high"), (low, "low")):
+            y = sosfilt(butter(4, hz, way, fs=RATE, output="sos"), y, axis=0)
+        y = steady(y[pre:pre + size]) * 10 ** (decibels / 20)
+        found[part] = gorhorn.faded(y, EDGE_S if spec["entra"] else IN_S, IN_S if spec["acaba"] == END else EDGE_S)
+    return found
 
 
 def storm(cut):
-    """(la pista entera en coma flotante, {soplido: segundo de su máximo medido}); `cut(nombre)` da cada recorte de `cuts()`."""
+    """(la pista entera en coma flotante, {racha: segundo de su máximo medido}); `cut(capa)` da cada recorte de `cuts()`."""
     import numpy as np
-    from scipy.ndimage import uniform_filter1d
-    near, rest, maxima, wanted = np.zeros((SIZE, 2)), np.zeros((SIZE, 2)), {}, cuts()
-    near_level = levels(NEAR, 0, SIZE)
-    turn = gorhorn.ambient(cut("ulular"))
+    bands = {part: np.zeros((SIZE, 2)) for part in PARTS}
     for name, spec in BEDS.items():
-        x, at = bed(name, cut(name) if name in wanted else turn), round(spec["entra"] * RATE)
-        (near if is_near(spec) else rest)[at:at + len(x)] += x
+        at = round(spec["entra"] * RATE)
+        for part, x in bed(name, cut(name)).items():
+            bands[part][at:at + len(x)] += x[:SIZE - at]
+    gains = levels()
+    x = gorhorn.faded(sum(bands[part] * gains[part] for part in PARTS), IN_S, OUT_S)
+    return x, maxima_of(x)
+
+
+def strength(x, seconds):
+    """La fuerza (RMS) en una ventana de `gorhorn.ENVELOPE_S` centrada en cada segundo."""
+    import numpy as np
+    power = np.concatenate([[0.0], np.cumsum((x ** 2).mean(1))])
+    half, at = round(gorhorn.ENVELOPE_S * RATE / 2), np.round(np.asarray(seconds) * RATE).astype(int)
+    first, last = np.clip(at - half, 0, len(x)), np.clip(at + half, 0, len(x))
+    return np.sqrt(np.maximum(power[last] - power[first], 0) / np.maximum(last - first, 1))
+
+
+def maxima_of(x):
+    """{racha: segundo de más fuerza entre su principio y su final}."""
+    import numpy as np
+    found = {}
     for name, spec in GUSTS.items():
-        x = gust(name, cut(name), cut(f"{name}-silbido") if "silbido" in spec else None)
-        at = round((spec["maximo"] - spec["subida"]) * RATE)
-        x = x[:SIZE - at]
-        (near if is_near(spec) else rest)[at:at + len(x)] += x
-        heard = x * near_level[at:at + len(x)] if is_near(spec) else x
-        maxima[name] = round(float(at + np.argmax(uniform_filter1d((heard ** 2).sum(1), round(gorhorn.ENVELOPE_S * RATE), mode="constant"))) / RATE, 2)
-    return gorhorn.faded(near * near_level + rest, IN_S, OUT_S), maxima
+        seconds = np.arange(spec["maximo"] - spec["subida"], spec["maximo"] + spec["caida"], 0.01)
+        found[name] = round(float(seconds[np.argmax(strength(x, seconds))]), 2)
+    return found
+
+
+def frame_curve(x, maxima):
+    """Lo que se le da a vídeo, con las claves de `viento-por-fotograma.json` de `gorhorn.py`: la fuerza de cada fotograma y los segundos de cada racha."""
+    force = strength(x, [i / FPS for i in range(round(tiempos.SECONDS * FPS))])
+    times = [{"nombre": name, "inicio": round(spec["maximo"] - spec["subida"], 2), "maximo": maxima[name], "final": round(spec["maximo"] + spec["caida"], 2)}
+             for name, spec in GUSTS.items()]
+    return {"fps": FPS, "fuerza": [round(float(v), 3) for v in force / force.max()], "soplidos": times}
 
 
 def flatness(x):
@@ -184,6 +228,14 @@ def flatness(x):
     freqs, power = welch(x, RATE, nperseg=4096, axis=0)
     power = power.sum(1)[(freqs >= 100) & (freqs < 8000)] + 1e-30
     return float(np.exp(np.mean(np.log(power))) / np.mean(power))
+
+
+def masking(x):
+    """El nivel (dB) por debajo de 200 Hz y donde la voz se tapa."""
+    import numpy as np
+    power = (np.abs(np.fft.rfft(x, axis=0)) ** 2).sum(1) / len(x) ** 2
+    freqs = np.fft.rfftfreq(len(x), 1 / RATE)
+    return {name: round(float(10 * np.log10(power[(freqs >= a) & (freqs < b)].sum() + 1e-15)), 1) for name, (a, b) in MASKING.items()}
 
 
 def inside(work):
@@ -199,8 +251,8 @@ def inside(work):
     parts = {name: x[round(start * RATE):round(end * RATE)] for name, (start, end) in STRETCHES.items()}
     # El roce se mide en la grabación, antes del filtro: tras un paso bajo, hasta el ruido blanco parece un soplido.
     raw = {name: round(flatness(cut(name)), 4) for name in cuts()}
-    stretches = {name: {**gorhorn.measure(part), "planitud": round(flatness(part), 4)} for name, part in parts.items()}
-    report = {"maximos": maxima, "recortes": raw, "tramos": stretches}
+    stretches = {name: {**gorhorn.measure(part), "nivel": masking(part)} for name, part in parts.items()}
+    report = {"maximos": maxima, "recortes": raw, "tramos": stretches, "tonos": tonos.summary(tonos.find(x, RATE)), "curva": frame_curve(x, maxima)}
     (work / "medidas.json").write_text(json.dumps(report, ensure_ascii=False))
 
 
@@ -224,49 +276,54 @@ def check_folder(out, redo=False):
         raise SystemExit(f"en {out} ya hay una tormenta: para sustituirla, --rehacer")
 
 
-def rms_db(data, start, end):
-    """El RMS (dBFS) entre dos segundos, de muestras estéreo entrelazadas."""
-    part = data[round(start * RATE) * 2:round(end * RATE) * 2]
-    return defectos.db(sum(v * v for v in part) / len(part))
-
-
-def frame_curve(data, maxima):
-    """Lo que se le da a vídeo, con las claves de `viento-por-fotograma.json` de `gorhorn.py`: la fuerza de cada fotograma y los segundos de cada soplido."""
-    strength = gorhorn.envelope(data, [i / FPS for i in range(round(tiempos.SECONDS * FPS))])
-    top = max(strength)
-    times = [{"nombre": name, "inicio": round(spec["maximo"] - spec["subida"], 2), "maximo": maxima[name], "final": round(spec["maximo"] + spec["caida"], 2)}
-             for name, spec in GUSTS.items()]
-    return {"fps": FPS, "fuerza": [round(v / top, 3) for v in strength], "soplidos": times}
-
-
 def loudness_between(wav, start, end, work):
     piece = work / "tramo.wav"
     arreglos.ffmpeg("-i", wav, "-af", f"atrim=start_sample={round(start * RATE)}:end_sample={round(end * RATE)}", "-c:a", "pcm_f32le", piece)
     return sonido.loudness(piece)["lufs"]
 
 
-def fill(work, new, catalogue):
-    """Escribe en `new` la pista nivelada, su curva y sus fichas, con lo que dejó el contenedor en `work`; falla si algo no cumple la dirección."""
-    raw, wav = work / "tormenta.f64.wav", new / "tormenta.wav"
-    report = json.loads((work / "medidas.json").read_text())
+def check_report(report):
+    """Falla si lo medido no cumple la dirección; devuelve {medida: dB}. No necesita el audio."""
     try:
         check_maxima(report["maximos"])
     except ValueError as error:
         raise SystemExit(str(error)) from None
-    gain = min(STORM_LUFS - loudness_between(raw, 0, CHILD, work), sonido.PEAK - 0.2 - sonido.loudness(raw)["pico"])
-    gorhorn.write24(raw, wav, gain)
-    final, frames, data = sonido.loudness(wav), len(eco.read_pcm(wav)) // 6, efectos.samples(wav)
-    if frames != SIZE or final["pico"] > sonido.PEAK:
-        raise SystemExit(f"tormenta: {frames} muestras y {final['pico']} dBTP; tienen que ser {SIZE} y {sonido.PEAK} o menos")
-    drop = rms_db(data, *STRETCHES["antes-de-la-calma"]) - rms_db(data, *STRETCHES["calma"])
-    if drop < CALM_DROP_DB:
-        raise SystemExit(f"la calma baja {drop:.1f} dB y tienen que ser {CALM_DROP_DB:g} o más")
-    gorhorn.clean(wav, "corte")
-    stretches = {name: {"segundos": [round(start, 2), round(end, 2)], "rms_dbfs": round(rms_db(data, start, end), 1),
-                        "lufs": loudness_between(wav, start, end, work), **report["tramos"][name]} for name, (start, end) in STRETCHES.items()}
     rough = [name for name, value in report["recortes"].items() if value > FLATNESS]
     if rough:
         raise SystemExit(f"suena a roce (planitud de más de {FLATNESS} en la grabación, antes del filtro): {', '.join(rough)}")
+    if report["tonos"]["cuantos"]:
+        raise SystemExit(f"silba, {report['tonos']['cuantos']} tonos:\n- " + "\n- ".join(map(tonos.line, report["tonos"]["peores"])))
+    level = {name: part["nivel"] for name, part in report["tramos"].items()}
+    drops = {"calma": round(level["frase-2"]["voz"] - level["calma"]["voz"], 1)}
+    if drops["calma"] < CALM_DROP_DB:
+        raise SystemExit(f"la calma baja {drops['calma']} dB y tienen que ser {CALM_DROP_DB:g} o más")
+    for name in ("frase-1", "frase-2"):
+        low, voice = (level["entrada"][band] - level[name][band] for band in MASKING)
+        drops[name] = {"grave": round(low, 1), "voz": round(voice, 1)}
+        if voice < VOICE_DROP_DB or voice - low < MORE_IN_VOICE_DB:
+            raise SystemExit(f"no cede en la {name}: baja {voice:.1f} dB donde está la voz y {low:.1f} en el grave")
+    return drops
+
+
+def write_storm(raw, wav, work):
+    """Escribe la pista nivelada y devuelve (ganancia, sonoridad, muestras); falla si no cumple el contrato o tiene un corte."""
+    gain = min(STORM_LUFS - loudness_between(raw, *STRETCHES["entrada"], work), sonido.PEAK - 0.2 - sonido.loudness(raw)["pico"])
+    gorhorn.write24(raw, wav, gain)
+    final, frames = sonido.loudness(wav), len(eco.read_pcm(wav)) // 6
+    if frames != SIZE or final["pico"] > sonido.PEAK:
+        raise SystemExit(f"tormenta: {frames} muestras y {final['pico']} dBTP; tienen que ser {SIZE} y {sonido.PEAK} o menos")
+    gorhorn.clean(wav, "corte")
+    return gain, final, frames
+
+
+def fill(work, new, catalogue):
+    """Escribe en `new` la pista nivelada, su curva y sus fichas, con lo que dejó el contenedor en `work`; falla si algo no cumple la dirección."""
+    wav, report = new / "tormenta.wav", json.loads((work / "medidas.json").read_text())
+    drops = check_report(report)
+    gain, final, frames = write_storm(work / "tormenta.f64.wav", wav, work)
+    stretches = {name: {"segundos": [round(start, 2), round(end, 2)], "lufs": loudness_between(wav, start, end, work), **report["tramos"][name],
+                        "nivel": {band: round(value + gain, 1) for band, value in report["tramos"][name]["nivel"].items()}}
+                 for name, (start, end) in STRETCHES.items()}
     used = {source for source, *_ in cuts().values()}
     sources = [s for s in catalogue["fuentes"] if s in used]
     delivery = {"piezas": {"tormenta": {"sha256": procedencia.file_hash(wav), "fuentes": sources, "composicion": procedencia.OWN}},
@@ -275,11 +332,26 @@ def fill(work, new, catalogue):
     found, _ = procedencia.delivery_problems(delivery, catalogue)
     if found:
         raise SystemExit("procedencia:\n- " + "\n- ".join(found))
-    card = {"limitador": "no hay", "ganancia_db": round(gain, 2), "muestras": frames, **final, "bajada_en_la_calma_db": round(drop, 1), "tramos": stretches,
-            "maximos_de_los_soplidos": report["maximos"], "planitud_de_los_recortes": report["recortes"]}
-    for name, content in (("tormenta-por-fotograma.json", frame_curve(data, report["maximos"])), ("medidas.json", card), ("fuentes.json", delivery)):
+    card = {"limitador": "no hay", "ganancia_db": round(gain, 2), "muestras": frames, **final, "tonos": report["tonos"], "bajadas_db": drops, "tramos": stretches,
+            "maximos_de_las_rachas": report["maximos"], "planitud_de_los_recortes": report["recortes"]}
+    for name, content in (("tormenta-por-fotograma.json", report["curva"]), ("medidas.json", card), ("fuentes.json", delivery)):
         (new / name).write_text(json.dumps(content, ensure_ascii=False, indent=None if "fotograma" in name else 1) + "\n")
     return card
+
+
+def recordings(audio, catalogue):
+    """({fuente: ruta}, fallos) de las grabaciones de `cuts()`, comprobando que cada una es la del catálogo."""
+    found, problems = {}, []
+    for source in sorted({source for source, *_ in cuts().values()}):
+        entry = catalogue["fuentes"].get(source)
+        path = Path(audio) / entry["archivo"] if entry else None
+        if entry is None:
+            problems.append(f"«{source}» no está en el catálogo")
+        elif not path.is_file() or procedencia.file_hash(path) != entry["sha256"]:
+            problems.append(f"{path}: falta o no es la grabación del catálogo")
+        else:
+            found[source] = path
+    return found, problems
 
 
 def check_base(base):
@@ -295,7 +367,7 @@ def make(base, out, redo=False, audio=procedencia.BASE, catalogue=None):
     check_folder(out, redo)
     check_base(base)
     catalogue = catalogue or procedencia.load()
-    paths, problems = gorhorn.recordings(audio, catalogue)       # las comprueba todas, también las que aquí no suenan
+    paths, problems = recordings(audio, catalogue)
     if problems:
         raise SystemExit("No se puede tocar; las grabaciones, de las url de prototipo/fuentes.json:\n- " + "\n- ".join(problems))
     base, out, pre = Path(base).resolve(), Path(out).resolve(), gorhorn.PRE_S
@@ -332,7 +404,7 @@ def main(argv=None):
         return 0
     if args.orden == "comprobar":
         check_plan()
-        found = gorhorn.recordings(args.audio, procedencia.load())[1]
+        found = recordings(args.audio, procedencia.load())[1]
         print("\n".join(found) or "Está todo: el plan y las grabaciones.")
         return 1 if found else 0
     if not args.salida:
