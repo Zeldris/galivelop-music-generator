@@ -70,6 +70,8 @@ menor, para entrar en la escena 5 sin salto. Los segundos de cada frase, en `PHR
    - [x] Aviso a vídeo en el hilo: qué falta, fecha de cada cosa y un guion con imágenes mientras tanto (2026-12-31). Espera respuesta.
    - [ ] Método en tres fases en `docs/ddd.md` y en la Puerta (`agent/GVMG-94-puerta`): sin imagen, voz y efectos cerrados no hay pieza entera. Hoy una pieza de
      36,6 s pasaba por «muestra» (tope de 45 s), y `apertura.py`, `hueste.py` y `leyenda.py` no preguntan a la Puerta.
+     Hecha en `8c51f25`; revisada el 2026-12-31: 10 hallazgos en arreglo en la misma rama (el grave: sin duración conocida de la pieza, una muestra de 36,6 s
+     seguía pasando). Falta: commit con `Findings: 10`, leer ese diff y fusionar con el check completo, que cubre también la prueba de sonidos.
    - [ ] Prueba de sonidos de tribu (`prototipo/sonidos_tribu.py`): hecha el 2026-12-31, **falta la Escucha (Q-107)**. Dos vídeos de 24,5 s con rótulos en `~/.local/share/galivelop-audio/escuchas/tarkor-sonidos-tribu/`; −16,0 LUFS los dos.
    - [ ] Al componer: cambiar en `apertura.py` el cero de 16-21 s por una bajada sin corte, y sus tests.
    Las músicas (2026-12-31): las pistas sueltas, en `~/.local/share/galivelop-audio/trabajo/apertura/`. En «La leyenda», la primera parte va a 108,5 pulsos, para que el golpe de 15,18 caiga en pulso; desde 21,3 s, a 110: el cambio cae en el silencio y la escena 5 entra sin salto.
