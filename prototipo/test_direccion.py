@@ -136,18 +136,23 @@ class Gate(Temporary):
     def test_no_video_with_a_reason_passes(self):
         self.assertIsNone(self.message(lambda s: s.update(video=None, sin_video="es un pódcast")))
 
-    def test_three_different_directions(self):
-        self.refused("hay 2", lambda s: s["muestras"].pop(0))
+    def test_two_different_directions(self):
+        self.assertIsNone(self.message(lambda s: s["muestras"].pop(0)))
+        self.refused("hacen falta 2 muestras con `direccion` distinta y hay 1", lambda s: s.update(muestras=s["muestras"][2:]))
         self.refused("hay 0", lambda s: s.update(muestras=[]))
 
     def test_the_same_direction_written_twice_counts_once(self):
+        def two(first, second):
+            def change(sheet):
+                sheet["muestras"] = sheet["muestras"][1:]
+                for sample, direction in zip(sheet["muestras"], (first, second)):
+                    sample["direccion"] = direction
+            return change
         for copy_of_first in ("una", "  UNA ", "Una!", "U\u200bna", "\ufeffÚna"):
             with self.subTest(copy_of_first):
-                self.refused("hay 2", lambda s: s["muestras"][1].update(direccion=copy_of_first))
-        accented = lambda s: (s["muestras"][0].update(direccion="Canción"),
-                              s["muestras"][1].update(direccion=unicodedata.normalize("NFD", "canción")))
-        self.refused("hay 2", accented)
-        self.refused("hay 2", lambda s: (s["muestras"][0].update(direccion="Canción"), s["muestras"][1].update(direccion="Cancion")))
+                self.refused("hay 1", two("una", copy_of_first))
+        self.refused("hay 1", two("Canción", unicodedata.normalize("NFD", "canción")))
+        self.refused("hay 1", two("Canción", "Cancion"))
         self.refused("la muestra 1 lleva", lambda s: s["muestras"][0].update(direccion="\u200b"))
 
     def test_one_outside_the_known(self):

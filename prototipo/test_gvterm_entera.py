@@ -46,8 +46,6 @@ class Music(unittest.TestCase):
 
     def test_it_is_not_made_without_passing_the_gate(self):
         good = json.loads(entera.SHEET.read_text(encoding="utf-8"))
-        third = {"id": "otra", "direccion": "una tercera, distinta", "fuera_de_lo_conocido": True, "huella": "0" * 64}
-        good["muestras"] = [*good["muestras"], third][:3]
         choice = good["eleccion"]
         with tempfile.TemporaryDirectory() as folder:
             sheet, log = Path(folder) / "h.json", Path(folder) / "log.jsonl"
@@ -61,7 +59,7 @@ class Music(unittest.TestCase):
             check(good)
             other = {**choice, "muestra": "gvterm-1-paso"}
             for content, listened, why in (
-                    ({**good, "muestras": good["muestras"][:2]}, entry, "hacen falta 3 muestras"), ({**good, "id": "P-otra"}, entry, "`id` tiene que ser"),
+                    ({**good, "muestras": good["muestras"][1:]}, entry, "hacen falta 2 muestras"), ({**good, "id": "P-otra"}, entry, "`id` tiene que ser"),
                     ({**good, "eleccion": None}, entry, "eleccion"), ({**good, "eleccion": {"muestra": entera.SAMPLE}}, entry, "eleccion"),
                     ({**good, "eleccion": {**choice, "palabras": "otra cosa"}}, entry, "no coincide con el registro"),
                     ({**good, "eleccion": other}, {**entry, **other}, "la elegida es «gvterm-1-paso»")):
