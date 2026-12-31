@@ -511,6 +511,7 @@ def fill(work, new):
 
 
 def make(base, out, takes=None, redo=False):
+    apertura.check_materials()
     check_score(*score())
     check_folder(out, redo)
     if takes:

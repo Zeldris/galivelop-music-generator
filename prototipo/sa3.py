@@ -52,6 +52,9 @@ def read_order(path):
     request = order.get("peticion") or {}
     if not direccion.is_sample(order.get("tipo"), request.get("duration")):
         sys.exit(f'{path}: sa3.py solo hace muestras: `"tipo": "muestra"` y `duration` de {direccion.MAX_SAMPLE_S} s o menos')
+    whole = direccion.whole_problem(path, Path(path).stem, request["duration"])
+    if whole:
+        sys.exit(whole)
     if not re.fullmatch(r"[\w-]+", str(order.get("nombre", ""))):
         sys.exit(f"{path}: `nombre` solo admite letras, números, guiones y guiones bajos")
     if not isinstance(request.get("prompt"), str) or not request["prompt"].strip():

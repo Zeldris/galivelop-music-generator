@@ -33,6 +33,11 @@
       "origen": "la persona (Q-54, 2026-12-25)"
     }
   ],
+  "materiales": {
+    "imagen": {"estado": "pendiente", "falta": "la caída de rodillas y el grito, animados"},
+    "voz": {"estado": "cerrado", "fecha": "2026-12-31", "fuente": "hilo de P-hfva98 en gvsd"},
+    "efectos": {"estado": "pendiente", "falta": "el grito del niño, limpio y definitivo"}
+  },
   "escenas": [
     {"de": 0, "a": 1.5, "pasa": "Abre la hondonada", "manda": "ambiente", "energia": 6, "musica": "Golpe de arranque enorme y grave"},
     {"de": 1.5, "a": 5.3, "pasa": "Gorhorn empieza a contar, con una pausa", "manda": "voz", "energia": 3, "musica": "Pedal grave; contesta en la pausa"},

@@ -21,6 +21,8 @@ import apertura_tiempos as tiempos  # noqa: E402
 import arreglos  # noqa: E402
 import defectos  # noqa: E402
 import eco  # noqa: E402
+import hueste  # noqa: E402
+import leyenda  # noqa: E402
 import procedencia  # noqa: E402
 import sonido  # noqa: E402
 from test_marcha import pcm  # noqa: E402
@@ -396,6 +398,37 @@ class Folder(unittest.TestCase):
                 apertura.named_musics(given)
 
 
+class Materials(unittest.TestCase):
+    """`hacer` se niega, en los tres scripts, si a la hoja le falta algo por cerrar; con una hoja de mentira, no con la de verdad."""
+
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.root)
+        self.sheet = self.root / "hoja.json"
+        patch = mock.patch.object(apertura, "SHEET", self.sheet)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def write(self, **changes):
+        closed = {"estado": "cerrado", "fecha": "2026-12-31", "fuente": "hilo"}
+        self.sheet.write_text(json.dumps({"materiales": {**dict.fromkeys(("imagen", "voz", "efectos"), closed), **changes}}))
+
+    def test_nothing_is_made_until_all_is_closed(self):
+        self.write(efectos={"estado": "pendiente", "falta": "el efecto limpio"})
+        before = set(self.root.rglob("*"))
+        out = ["--salida", str(self.root / "salida")]
+        for module, order in ((apertura, ["--tormenta", "t.wav", "--musica", "una=m.wav"]), (hueste, ["--base", str(self.root)]),
+                              (leyenda, ["--base", str(self.root)])):
+            with self.subTest(module.__name__), mock.patch.object(module.subprocess, "run", side_effect=AssertionError("ha renderizado")), \
+                    self.assertRaisesRegex(SystemExit, r"materiales no están cerrados(.|\n)*efectos: pendiente \(el efecto limpio\)"):
+                module.main(["hacer", *out, *order])
+            self.assertEqual(set(self.root.rglob("*")), before)
+
+    def test_all_closed_or_not_needed_passes(self):
+        self.write(voz={"estado": "no lleva", "motivo": "sin narrador"})
+        apertura.check_materials()
+
+
 GENUINE = defectos.defect_problems
 
 
@@ -522,7 +555,7 @@ class Make(unittest.TestCase):
                 mock.patch.object(apertura, "picture", picture or (lambda paths, folder, out: shutil.copy(cls.image, out))), \
                 mock.patch.object(arreglos, "ffmpeg", mixed), mock.patch.object(sonido, "loudness", loud), \
                 mock.patch.object(defectos, "defect_problems", defects), mock.patch.object(apertura, "VIDEO_SIZE", (320, 180)), \
-                mock.patch.object(apertura, "FPS", 5), mock.patch.object(eco, "FONT", FONTS[0]):
+                mock.patch.object(apertura, "check_materials"), mock.patch.object(apertura, "FPS", 5), mock.patch.object(eco, "FONT", FONTS[0]):
             yield
 
     def setUp(self):

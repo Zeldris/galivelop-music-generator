@@ -33,6 +33,8 @@ def card(digest, seconds=30):
     return {"huellas_audio": {"original": "0" * 64, "wav": digest * 64}, "final": {"segundos": seconds}}
 
 
+CLOSED = {"imagen": {"estado": "cerrado", "fecha": "2026-12-31", "fuente": "hilo de X"}, "voz": {"estado": "no lleva", "motivo": "sin narrador"},
+          "efectos": {"estado": "cerrado", "fecha": "2026-12-31", "fuente": "hilo de X"}}
 CAUSE = {"que": "no gusta", "sin_medir": "es de gusto"}
 # Los rechazos anteriores a GVMG-13, sin `causas`: el Registro solo crece y se quedan como están.
 BEFORE_CAUSES = sorted(
@@ -142,9 +144,63 @@ class Gate(Temporary):
             with self.subTest(reason):
                 self.refused(reason, change)
 
+    def test_a_sheet_chosen_since_the_rule_needs_closed_materials(self):
+        since = "2027-01-01"
+
+        def message(materials, date=since):
+            def change(sheet):
+                sheet["eleccion"].update(fecha=date)
+                if materials is not None:
+                    sheet["materiales"] = materials
+            return self.message(change, entries=(dict(heard(), fecha=date),))
+        self.assertIn("falta `materiales`", message(None) or "PASA")
+        self.assertIsNone(message(None, "2026-12-31"))
+        self.assertIsNone(message(CLOSED))
+        waiting = dict(CLOSED, imagen={"estado": "pendiente", "falta": "la caída animada"})
+        for date in (since, "2026-12-30"):        # si los lleva, se miran aunque la hoja sea anterior
+            self.assertIn("`materiales`, imagen: pendiente (la caída animada). Pide el definitivo", message(waiting, date) or "PASA")
+        self.refused("falta `materiales`", lambda s: s.update(eleccion=None))
+
+    def test_every_material_says_its_state_and_what_goes_with_it(self):
+        self.assertEqual(direccion.material_problems(CLOSED), [])
+        for name, row, reason in (
+            ("voz", None, "voz: falta su `estado`, uno de cerrado, pendiente, no lleva"),
+            ("voz", {"estado": "casi"}, "voz: falta su `estado`"),
+            ("voz", {"estado": ["cerrado"]}, "voz: falta su `estado`"),
+            ("imagen", {"estado": "cerrado", "fuente": "x"}, "imagen: «cerrado» lleva `fecha` y `fuente` (AAAA-MM-DD); falta o no vale: fecha"),
+            ("imagen", {"estado": "cerrado", "fecha": "2026-12-31", "fuente": " "}, "falta o no vale: fuente"),
+            ("efectos", {"estado": "pendiente"}, "efectos: «pendiente» lleva `falta`"),
+            ("efectos", {"estado": "no lleva"}, "efectos: «no lleva» lleva `motivo`"),
+            ("vos", {}, "claves que no se conocen: vos"),
+        ):
+            with self.subTest(reason):
+                found = direccion.material_problems({**CLOSED, name: row})
+                self.assertEqual(len(found), 1, found)
+                self.assertIn(reason, found[0])
+
+    def test_materials_refusal_has_no_earlier_sheets(self):
+        path = self.root / "X.direccion.json"
+        for content, reason in ((json.dumps(SHEET), "falta `materiales`"), ("{", "no se puede leer"), ("[]", "no es un objeto")):
+            path.write_text(content)
+            with self.subTest(reason):
+                self.assertIn(reason, direccion.materials_refusal(path) or "PASA")
+        path.write_text(json.dumps({"materiales": CLOSED}))
+        self.assertIsNone(direccion.materials_refusal(path))
+
+    def test_the_sheets_chosen_before_the_rule_do_not_change(self):
+        folder = HERE.parent / "encargos"
+        entries = direccion.read_log(HERE.parent / LOG)
+        for name in ("P-b9n7r3", "P-ghffwg", "P-h7jkhy", "P-knz35d", "P-nqezbg", "P-rcq2hn"):
+            with self.subTest(name):
+                sheet = json.loads((folder / f"{name}.direccion.json").read_text(encoding="utf-8"))
+                self.assertNotIn("materiales", sheet)
+                now = direccion.sheet_problems(sheet, name, entries, folder)
+                with mock.patch.object(direccion, "needs_materials", return_value=False):
+                    self.assertEqual(now, direccion.sheet_problems(sheet, name, entries, folder))
+
     def test_scenes(self):
-        self.assertIsNone(self.message(lambda s: s.update(escenas=scenes())))
-        self.assertIsNone(self.message(lambda s: s.update(escenas=scenes({"a": 1.5000000001}))))
+        self.assertIsNone(self.message(lambda s: s.update(escenas=scenes(second={"a": 60}))))
+        self.assertIsNone(self.message(lambda s: s.update(escenas=scenes({"a": 1.5000000001}, {"a": 60}))))
 
     def test_scenes_are_a_non_empty_list(self):
         for value in ([], {}, None, "x"):
@@ -259,7 +315,7 @@ class Gate(Temporary):
 
     def test_one_log_wherever_the_order_is(self):
         # Con una copia del código y sin sustituir nada: el registro es el del repo en el que está direccion.py.
-        order = make_project(self.root / "encargos" / "tarkor", dict(SHEET, eleccion=None), ())
+        order = make_project(self.root / "encargos" / "tarkor", dict(SHEET, eleccion=None, materiales=CLOSED), ())
         script = self.root / "prototipo" / "direccion.py"
         script.parent.mkdir()
         shutil.copy(HERE / "direccion.py", script)
@@ -321,6 +377,29 @@ class Gate(Temporary):
             with self.subTest(seconds=seconds, kind=kind):
                 self.assertIsNotNone(direccion.refusal(order, "X", seconds, kind))
 
+    def test_a_sample_as_long_as_the_piece_is_the_piece(self):
+        order = make_project(self.root, dict(SHEET, escenas=scenes(second={"a": 36.6})))
+        for name in ("X", "X-hueste"):
+            self.assertIsNone(direccion.refusal(order, name, 18.3, "muestra"))
+            for seconds in (36.6, 36, 18.4):
+                with self.subTest(name=name, seconds=seconds):
+                    self.assertIn(f"{name} no es una muestra: dura {seconds:g} s y la pieza entera, 36.6",
+                                  direccion.refusal(order, name, seconds, "muestra") or "PASA")
+        self.assertIsNone(direccion.refusal(order, "XY", 36.6, "muestra"))        # otro encargo
+        elsewhere = self.root / "fuera" / "X-hueste.json"
+        self.assertIn("no es una muestra", direccion.refusal(elsewhere, "X-hueste", 36.6, "muestra") or "PASA")
+        # Y tampoco cuenta como Muestra en la hoja.
+        (order.parent / "a.json").write_text(json.dumps(card("a", 36.6)))
+        self.assertIn("36.6 s de los 36.6 de la pieza", direccion.refusal(order, "X", 36.6) or "PASA")
+
+    def test_a_sample_without_known_length_only_has_the_limit(self):
+        order = make_project(self.root)
+        self.assertIsNone(direccion.refusal(order, "X", 45, "muestra"))
+        for content, reason in ((json.dumps(dict(SHEET, escenas=[])), "las `escenas` de"), ("{", "no se puede leer")):
+            (order.parent / "X.direccion.json").write_text(content)
+            with self.subTest(reason):
+                self.assertIn(reason, direccion.refusal(order, "X", 10, "muestra") or "PASA")
+
     def test_earlier_order_only_while_unchanged(self):
         order = HERE.parent / "encargos" / "D-lofi.json"
         self.assertIsNone(direccion.refusal(order, "D-lofi", 60))
@@ -339,6 +418,11 @@ class Gate(Temporary):
     def test_cli_gate(self):
         order = make_project(self.root)
         self.assertEqual(self.run_cli("puerta", order, "--id", "X", "--segundos", 60), (0, ""))
+        waiting = dict(CLOSED, efectos={"estado": "pendiente", "falta": "el trueno"})
+        order.with_name("X.direccion.json").write_text(json.dumps(dict(SHEET, materiales=waiting)))
+        code, text = self.run_cli("puerta", order, "--id", "X", "--segundos", 60)
+        self.assertEqual(code, 3)
+        self.assertIn("efectos: pendiente (el trueno)", text)
         code, text = self.run_cli("puerta", order, "--id", "Y", "--segundos", 60)
         self.assertEqual(code, 3)
         self.assertIn("No se genera la pieza entera de Y", text)

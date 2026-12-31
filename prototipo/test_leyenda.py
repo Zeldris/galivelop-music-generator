@@ -157,6 +157,9 @@ class Folder(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, r"no son de leyenda.py \(ajeno.txt\)"):
                 leyenda.check_folder(out, redo=True)
 
+    def setUp(self):
+        self.enterContext(mock.patch.object(leyenda.apertura, "check_materials"))        # lo mira `Materials`, en test_apertura.py
+
     def test_the_takes_file_is_looked_at_before_rendering(self):
         with tempfile.TemporaryDirectory() as folder:
             takes = Path(folder) / "tomas.json"

@@ -125,6 +125,12 @@ class Sa3(unittest.TestCase):
         self.reorder(duration=46)
         self.assert_refused("solo hace muestras")
 
+    def test_a_sample_as_long_as_its_piece_is_refused(self):
+        scene = {"de": 0, "a": 36.6, "pasa": "abre", "manda": "musica", "energia": 6, "musica": "un golpe"}
+        (self.order.parent / f"{self.order.stem}.direccion.json").write_text(json.dumps({"escenas": [scene]}))
+        self.reorder(duration=36)
+        self.assert_refused("no es una muestra: dura 36 s y la pieza entera, 36.6")
+
     def test_ignored_field_is_refused(self):
         self.reorder(negative_prompt="drums")
         self.assert_refused("no pasa al motor: negative_prompt")

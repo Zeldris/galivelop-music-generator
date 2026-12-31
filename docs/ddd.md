@@ -26,9 +26,9 @@ con lo necesario para volver a generarlo.
 | **Ficha** | Lo que acompaña a cada Toma: motor, licencia, petición, semilla y medidas |
 | **Biblioteca** | Las Piezas ya aprobadas. Se mira antes de generar |
 | **Motivo** | Melodía corta común a los vídeos de la marca |
-| **Dirección** | La hoja de un Encargo (`encargos/<id>.direccion.json`): vídeo mirado, qué tiene que hacer sentir la música, vetos y quién los pidió, Muestras y elección |
-| **Muestra** | Un audio de 45 s o menos que prueba una Dirección posible. No pide hoja ni admite `audio_codes` |
-| **Puerta** | Control que niega generar la pieza entera mientras la Dirección no esté elegida por la persona |
+| **Dirección** | La hoja de un Encargo (`encargos/<id>.direccion.json`): vídeo mirado, qué tiene que hacer sentir la música, vetos y quién los pidió, `materiales`, Muestras y elección |
+| **Muestra** | Un audio de 45 s o menos, y como mucho la mitad de la pieza, que prueba una Dirección posible. No pide hoja ni admite `audio_codes` |
+| **Puerta** | Control que niega generar la pieza entera mientras la Dirección no esté elegida por la persona y la imagen, la voz y los efectos no sean definitivos |
 | **Registro de Escuchas** | `docs/records/escuchas.jsonl`: lo elegido, aprobado y rechazado, con `palabras` (cita literal) o `resumen` (si no lo es), la fuente y el caso al que se aplica. Un rechazo nuevo lleva sus `causas` |
 
 ## 3. Recorrido
@@ -55,6 +55,11 @@ Se obliga el proceso, no el gusto: ningún script mira ni lista géneros, instru
   que conste en el Registro de Escuchas. La aplican `tomas.py` y `ghffwg.mjs`. Para una Muestra, el encargo lleva `"tipo": "muestra"`.
 - La pieza entera nace de la Muestra elegida: su encargo o plan lleva en `muestra` el id de esa Muestra. Sin él, o con otro, no se genera. El plan
   `encargos/P-ghffwg.plan.json` es el vals rechazado, no nace de ninguna y queda negado.
+- **Materiales cerrados (Q-103 y Q-104):** la hoja lleva `materiales`, con `imagen`, `voz` y `efectos`, cada uno `cerrado` (`fecha` y `fuente`),
+  `pendiente` (`falta`) o `no lleva` (`motivo`). Con uno pendiente no hay pieza entera. Se consulta con
+  `direccion.py puerta` (sale en 3 si se niega); lo aplican también `apertura.py`, `hueste.py` y `leyenda.py`, sin opción para saltárselo. Las hojas elegidas
+  hasta el 2026-12-31, el día de la regla, valen sin el campo.
+- Una Muestra dura como mucho la mitad de la pieza, si la hoja dice en `escenas` cuánto dura: una que dura casi lo mismo es la pieza entera.
 - En la hoja, cada Muestra lleva `ficha` (la de `tomas.py`; absoluta, con `~` o desde la carpeta de la hoja), que tiene que existir y ser de 45 s o
   menos. Si no está en la máquina, `huella` sola: el sha256 del WAV. Dos Muestras no pueden ser el mismo audio.
 - La elección solo la apunta `direccion.py elegir`, con las palabras literales de la persona. Manda la última Muestra elegida del
@@ -68,6 +73,21 @@ Se obliga el proceso, no el gusto: ningún script mira ni lista géneros, instru
 
 Lo pidió la persona tras rechazar la primera apertura de Tarkor. Vale para cualquier vídeo y género; sus fuentes, en `docs/research/musica-y-escena.md`.
 **Regla de fondo:** la fuerza se pone en los huecos de la voz, no debajo de ella. La voz dice, la música contesta.
+
+**Tres fases (Q-104).** Valen para quien encarga la música y quien la hace, sean personas o agentes. No se pasa a la siguiente sin cerrar la anterior; los pasos son los de la lista de abajo.
+
+- **Fase 1, guion con imágenes** (pasos 1 a 4, con tiempos aproximados si la voz o la imagen no están). Quien pide sin diseño final manda, por escena: imagen o
+  boceto, qué se ve, qué se siente, qué se oye y segundos aproximados, y dice qué es definitivo. Si el Origen (una persona, otra herramienta o, por
+  ejemplo, un pedido por `gvsd`) pide música sin el diseño final ni ese guion, se le contesta pidiéndolo. Salen la dirección, los instrumentos y la hoja de escenas, con sus `materiales`.
+- **Fase 2, prueba de sonidos** (paso 5): unos segundos de cada sonido de la paleta, rotulados y sin componer. Quien va a decidir la
+  música los escucha y dice si es ese mundo.
+- **Fase 3, la pieza** (pasos 6 a 10): solo con la imagen, la voz y los efectos cerrados; la Puerta lo impide si falta algo. Antes se repiten los pasos 1 y 3 con
+  los tiempos definitivos.
+
+**Del rechazo de la apertura (Q-103):**
+
+- La música baja de volumen y no se corta para dejar paso a nada, salvo que la persona pida silencio.
+- Los defectos de sonido de un efecto se disimulan aquí (distancia, ambiente, eco, un tambor encima). Una interpretación que no convence se repite.
 
 1. **Medir la voz y la imagen**: cuándo habla, cada pausa de más de 0,4 s, los cortes. Las pausas son el sitio de la música.
 2. **Intención en una frase** («la música hace que … sienta …»), el género y sus rasgos. Un veto heredado se confirma o se suelta antes de componer.

@@ -4,6 +4,8 @@
   python3 apertura.py comprobar --tormenta <wav> --musica <nombre>=<wav> [--musica …] [--voz <carpeta>] [--dibujos <carpeta>]
   python3 apertura.py hacer --salida <carpeta> --tormenta <wav> --musica <nombre>=<wav> [--musica …] [--voz <carpeta>] [--dibujos <carpeta>] [--rehacer]
 
+`hacer` se niega si la imagen, la voz o los efectos no están cerrados en `materiales` de la hoja de Dirección.
+
 No es una entrega: elige la persona. En la raíz de `--salida`, fuera del repo, solo `1-<nombre>.mp4` y `2-<nombre>.mp4`; en `pistas/`, la música ya
 automatizada, la mezcla, la mezcla sin voz y las fichas. La tormenta y cada música son WAV de 48 kHz, 24 bits, estéreo y las muestras exactas de la
 apertura, con su `fuentes.json` al lado; la música, a cero en el sitio del grito. Los tiempos, en `apertura_tiempos.py`; la dirección, en
@@ -28,6 +30,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))     # dentro de la imagen se corre con -I
 import arreglos  # noqa: E402
 import defectos  # noqa: E402
+import direccion  # noqa: E402
 import eco  # noqa: E402
 import procedencia  # noqa: E402
 import sonido  # noqa: E402
@@ -35,6 +38,7 @@ import tribu  # noqa: E402
 from apertura_tiempos import ECHO_END, FALL, IMAGES, PHRASES, SCREAM, SECONDS, VOICE, VOICE_STOPS  # noqa: E402
 
 RATE = sonido.RATE
+SHEET = Path(__file__).resolve().parent.parent / "encargos/P-hfva98.direccion.json"
 FRAMES = round(SECONDS * RATE)                      # 1.756.800: lo que duran la música, la tormenta y la mezcla
 VOICE_SLACK_S = 0.05                                # lo que un WAV de la voz puede pasarse del final de su párrafo
 VOICE_FOLDER = Path.home() / ".local/share/galivelop-voice/proyectos/portal/escucha/entrega-2026-12-30-tarkor-apertura/elegida"
@@ -550,6 +554,13 @@ def outputs(names):
             *(f"pistas/{n}-{kind}.wav" for n in names for kind in KINDS)}
 
 
+def check_materials():
+    """La puerta de `direccion.py` para la apertura y sus músicas (`hueste.py`, `leyenda.py`): sin la imagen, la voz y los efectos definitivos no se hacen."""
+    refused = direccion.materials_refusal(SHEET)
+    if refused:
+        raise SystemExit(refused)
+
+
 def check_folder(out, names, redo=False):
     """`--salida` se sustituye entera: fuera del repo y solo con lo de esta orden."""
     sonido.check_outside_repo(out)
@@ -592,6 +603,7 @@ def check_inputs(voice, storm, musics, pictures):
 
 def make(out, storm, musics, voice=VOICE_FOLDER, pictures=PICTURES, redo=False):
     """Monta `musics` ({nombre: wav}) y sustituye `out` entera."""
+    check_materials()
     check_folder(out, musics, redo)
     layers, paths, sources = check_inputs(voice, storm, musics, pictures)
     out = Path(out).resolve()
