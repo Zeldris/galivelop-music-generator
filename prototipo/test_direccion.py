@@ -167,7 +167,7 @@ class Gate(Temporary):
 
     def test_scene_times_are_finite_numbers(self):
         for key in ("de", "a"):
-            for value in ("1", None, True, float("nan"), float("inf")):
+            for value in ("1", None, True, float("nan"), float("inf"), 10 ** 400):
                 self.refused_scene("la escena 1: `de` y `a` son números de segundos", {key: value})
 
     def test_scene_starts_before_it_ends(self):

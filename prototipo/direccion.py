@@ -278,7 +278,8 @@ def scene_problems(scenes):
                        + (f"; faltan: {', '.join(missing)}" if missing else "") + (f"; sobran: {', '.join(unknown)}" if unknown else ""))
             continue
         times = [row["de"], row["a"]]
-        if not all(isinstance(t, (int, float)) and not isinstance(t, bool) and math.isfinite(t) for t in times):
+        # El tope también deja fuera nan, inf y los enteros que no caben en un float.
+        if not all(isinstance(t, (int, float)) and not isinstance(t, bool) and abs(t) < 1e9 for t in times):
             bad.append(f"{where}: `de` y `a` son números de segundos")
         else:
             end = row["a"]
