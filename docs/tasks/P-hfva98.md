@@ -63,6 +63,7 @@ menor, para entrar en la escena 5 sin salto. Los segundos de cada frase, en `PHR
    - [x] Tormenta sin silbidos, y una comprobación de tonos que se deslizan.
    - [x] Montaje (`apertura.py`): recibe cada música como WAV, y la baja por frases y por bandas.
    - [ ] Las dos músicas: `prototipo/hueste.py` y `prototipo/leyenda.py`. Escucha.
+   Las músicas (2026-12-31): «La hueste», escrita, revisada y fusionada; «La leyenda», escrita y revisada, con los arreglos en marcha en `agent/GVMG-94-leyenda`. Audio, en `~/.local/share/galivelop-audio/trabajo/apertura/`. En «La leyenda», la primera parte va a 108,5 pulsos, para que el golpe de 15,18 caiga en pulso; desde 21,3 s, a 110: el cambio cae en el silencio y la escena 5 entra sin salto.
    Estado de la tanda (2026-12-31): orquesta, tormenta y montaje, revisados y fusionados. La tormenta buena, en `~/.local/share/galivelop-audio/escuchas/tarkor-apertura-tormenta-2/`. Siguiente: las dos músicas a la vez, un `gw-worker` `opus medium` cada una, con el encargo de `docs/tasks/P-hfva98-musicas.md`; revisión, fusión y un revisor que compare la tanda con esta ficha. Para las dos:
    - Arranque grande desde el primer segundo, y cuerpo sostenido que sube antes del golpe de 15,18: un golpe casi solo deja 13,5-15,9 a -5 LU en vez de a +1,5. Ahí el pico no pasa de unos 12 dB sobre la sonoridad; en el final (35,1-36,6), de 11.
    - El final es el único máximo: el montaje falla si no lo es.
