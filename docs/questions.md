@@ -956,3 +956,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí: es barata y decide el sonido antes de componer
 - Answer: sí
 - Answered: 2026-12-31
+
+## Q-107
+- Refs: GVMG-94
+- Status: open
+- Asked: 2026-12-31
+- Question: Escucha de los sonidos de tribu (tarkor-sonidos-tribu, vídeos 1 y 2): ¿qué sonidos son de orco y cuáles no?
+- Recommendation: Contestar por rótulo; con lo elegido se hace una sola paleta para la apertura
