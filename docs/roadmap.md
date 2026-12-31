@@ -86,7 +86,7 @@ La orden `gvmg` y las otras dos validaciones.
 | GVMG-14 | Índice de Fichas en git, con el audio aparte y su huella (D-5) | pendiente |
 | GVMG-38 | Carpetas configurables, SD comprobada antes de escribir y aviso al pasar de 20 GB en el disco interno | pendiente |
 | GVMG-95 | Cara pública en inglés y luego en español, como `gvig` (D-25): `README.md` y `README.es.md` (hoy no hay ninguno), descripción y temas del repo en GitHub, y `languages.public` de `.claude/gw.json` | pendiente |
-| GVMG-96 | `gvmg` pensada para cualquiera desde el diseño (D-25, antes de GVMG-21): separar la aplicación de nuestros encargos, que funcione sin `gvsd` ni rutas de esta máquina, y textos en inglés y español | pendiente |
+| GVMG-96 | `gvmg` pensada para cualquiera desde el diseño (D-25 y D-26, antes de GVMG-21): cada paso, usable con agentes, sin ellos y con agentes locales; separar la aplicación de nuestros encargos, que funcione sin `gvsd` ni rutas de esta máquina, y textos en inglés y español | pendiente |
 | GVMG-83 | `P-nqezbg`: dos bocetos distintos de unos 40 s para el nuevo vídeo de Tarkor, **para el 2 de enero de 2027** (registro: `docs/tasks/P-nqezbg.md`) | pendiente |
 | GVMG-93 | `P-8c2gm9`: música de las caídas (desde `traviesa-1`), final resuelto y efectos de «la cola de la fragua», **antes del 18 de enero de 2027**, después de GVMG-83 y Tarkor; los tiempos exactos los da vídeo por el hilo | pendiente |
 | GVMG-94 | `P-hfva98`: apertura nueva de Tarkor (tormenta de arena que afloja, eco del grito y música por debajo), **hacia el 10 de enero de 2027**; faltan el grito y la animación (registro: `docs/tasks/P-hfva98.md`) | pendiente |
