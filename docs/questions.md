@@ -1049,7 +1049,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-117
 - Refs:
-- Status: open
+- Status: answered
 - Asked: 2027-01-01
 - Question: Vídeo pide música, efectos y mar para «La voz que se comía los finales» (P-684xy2, 41,3 s), para el 15 de enero, en tres WAV y con silencio total en las dos grabaciones de prueba. ¿La acepto? a) Sí, con esa fecha. b) Sí, con otra fecha. c) No.
 - Recommendation: Sí, y con el 15 de enero: va después de Tarkor, que se cierra como tarde el 13, y es una pieza corta con los cortes y la voz ya cerrados. Las colas acaban antes de cada grabación y el final no se corta.
+- Answer: a: sí, para el 15 de enero
+- Answered: 2027-01-01

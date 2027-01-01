@@ -91,6 +91,7 @@ La orden `gvmg` y las otras dos validaciones.
 | GVMG-93 | `P-8c2gm9`: música de las caídas (desde `traviesa-1`), final resuelto y efectos de «la cola de la fragua», **antes del 18 de enero de 2027**, después de GVMG-83 y Tarkor; los tiempos exactos los da vídeo por el hilo | pendiente |
 | GVMG-94 | `P-hfva98`: apertura nueva de Tarkor (tormenta de arena que afloja, eco del grito y música por debajo), **hacia el 10 de enero de 2027**; faltan el grito y la animación (registro: `docs/tasks/P-hfva98.md`) | pendiente |
 | GVMG-99 | `P-knz35d`: música de fondo de 60 a 70 s para el vídeo de GVTerm, bajo la voz, **antes del 15 de enero de 2027** (registro: `docs/tasks/P-knz35d.md`) | hecho (2027-01-01) |
+| GVMG-100 | `P-684xy2`: música, efectos y mar para «La voz que se comía los finales» (41,3 s, tres WAV), **para el 15 de enero de 2027**, después de Tarkor (registro: `docs/tasks/P-684xy2.md`) | pendiente |
 | GVMG-98 | Barrido de los leves de `defectos.py` (retro de la 0.2.0, P4): clics a menos de 10 ms que cuentan como uno y recortes desfasados que se suman (`events`); canal mudo de 0,200 s justos que pasa (`mute`); recortes y microcortes falsos en audio muy flojo (`SAME`); y D05 «en 1 s» sin un WAV que lo pruebe | pendiente |
 
 ## `0.4.0` «Primeras familias»
