@@ -466,6 +466,76 @@
         "qwen-talker-1.7b-base-Q8_0.gguf": "4b9a33a236908dd9435a42f7a396e38038329d053b704342a6413c08544c4fda",
         "qwen-tokenizer-12hz-Q8_0.gguf": "1883beeed99348fc35e23dd225e9082f93f6f8c109330a33d935baa8acdbfd94"
       }
+    },
+    "coro-garganta-cueva": {
+      "tipo": "grabacion",
+      "nombre": "Throat Singing in a Cave",
+      "autor": "ItsThatRoboGuy",
+      "url": "https://freesound.org/people/ItsThatRoboGuy/sounds/816640/",
+      "archivo": "efectos/freesound_816640.mp3",
+      "sha256": "8324e267cb60f1118edb172c102332bd8be8a807ea950da2b399620292652bdb",
+      "licencia": "CC0-1.0",
+      "licencia_en": "https://freesound.org/people/ItsThatRoboGuy/sounds/816640/",
+      "comprobada": "2027-01-01"
+    },
+    "coro-garganta-tubo": {
+      "tipo": "grabacion",
+      "nombre": "throat singing attempt",
+      "autor": "itinerantmonk108",
+      "url": "https://freesound.org/people/itinerantmonk108/sounds/696463/",
+      "archivo": "efectos/freesound_696463.mp3",
+      "sha256": "8b9b560cc22b370a6fb28b76d4f15082add0e08bfce190ab0a63775b23ea6d50",
+      "licencia": "CC0-1.0",
+      "licencia_en": "https://freesound.org/people/itinerantmonk108/sounds/696463/",
+      "comprobada": "2027-01-01"
+    },
+    "vocalset-m3-a": {
+      "tipo": "grabacion",
+      "nombre": "VocalSet: A Singing Voice Dataset, m3_long_straight_a.wav",
+      "autor": "Julia Wilkins, Prem Seetharaman, Alison Wahl y Bryan Pardo",
+      "url": "https://zenodo.org/records/1442513",
+      "archivo": "efectos/vocalset_m3_long_straight_a.wav",
+      "sha256": "0220658c4ac8b96392c2bbcc3348fa757ed6264185610d31daef87ec0399cf4f",
+      "licencia": "CC-BY-4.0",
+      "licencia_en": "https://zenodo.org/records/1442513",
+      "comprobada": "2027-01-01",
+      "cambios": "un trozo, bajado de tono, filtrado, nivelado y mezclado con sala"
+    },
+    "vocalset-m3-o": {
+      "tipo": "grabacion",
+      "nombre": "VocalSet: A Singing Voice Dataset, m3_long_straight_o.wav",
+      "autor": "Julia Wilkins, Prem Seetharaman, Alison Wahl y Bryan Pardo",
+      "url": "https://zenodo.org/records/1442513",
+      "archivo": "efectos/vocalset_m3_long_straight_o.wav",
+      "sha256": "45aaec927edaccd42d7d65c1c9d6b111787eed868e1d622f89ef21d21b3fa9d8",
+      "licencia": "CC-BY-4.0",
+      "licencia_en": "https://zenodo.org/records/1442513",
+      "comprobada": "2027-01-01",
+      "cambios": "un trozo, bajado de tono, filtrado, nivelado y mezclado con sala"
+    },
+    "vocalset-m3-u": {
+      "tipo": "grabacion",
+      "nombre": "VocalSet: A Singing Voice Dataset, m3_long_straight_u.wav",
+      "autor": "Julia Wilkins, Prem Seetharaman, Alison Wahl y Bryan Pardo",
+      "url": "https://zenodo.org/records/1442513",
+      "archivo": "efectos/vocalset_m3_long_straight_u.wav",
+      "sha256": "46ea405124a2763cc1acfa92a00878fc5ee8f1bb9b00f592b1ca2c2e4d053f7f",
+      "licencia": "CC-BY-4.0",
+      "licencia_en": "https://zenodo.org/records/1442513",
+      "comprobada": "2027-01-01",
+      "cambios": "un trozo, bajado de tono, filtrado, nivelado y mezclado con sala"
+    },
+    "vocalset-m7-u": {
+      "tipo": "grabacion",
+      "nombre": "VocalSet: A Singing Voice Dataset, m7_long_straight_u.wav",
+      "autor": "Julia Wilkins, Prem Seetharaman, Alison Wahl y Bryan Pardo",
+      "url": "https://zenodo.org/records/1442513",
+      "archivo": "efectos/vocalset_m7_long_straight_u.wav",
+      "sha256": "f3bcc0d68880771b165e9c520b0d2163144e6f901dc730ebbc17301c9785192d",
+      "licencia": "CC-BY-4.0",
+      "licencia_en": "https://zenodo.org/records/1442513",
+      "comprobada": "2027-01-01",
+      "cambios": "un trozo, bajado de tono, filtrado, nivelado y mezclado con sala"
     }
   }
 }
