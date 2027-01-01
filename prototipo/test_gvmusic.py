@@ -224,6 +224,7 @@ class OddCards(Case):
     def test_one_odd_card_does_not_hide_the_others(self):
         self.odd("enorme", self.card().replace('"a.mp4"', '"a.mp4", "sonoridad_lufs": ' + "9" * 400))
         self.odd("anidada", "[" * 100000 + "]" * 100000)
+        self.odd("sin-objeto", "[]")
         self.odd("suelto", self.card(titulo="\ud800"))
         self.odd("nan", self.card(encargo=float("nan")))
         self.odd("lista", self.card(tarea=["x"]))
@@ -232,7 +233,7 @@ class OddCards(Case):
         sent = json.dumps(list(found.values()), ensure_ascii=False, allow_nan=False).encode()    # lo que hace el servidor
         self.assertTrue(sent)
         self.assertEqual({lid: one.get("codigo", one["estado"]) for lid, one in found.items()},
-                         {"prueba": "pendiente", "enorme": "ficha", "anidada": "ficha", "suelto": "ficha", "nan": "ficha",
+                         {"prueba": "pendiente", "enorme": "ficha", "anidada": "ficha", "sin-objeto": "ficha", "suelto": "ficha", "nan": "ficha",
                           "lista": "ficha", "nombre-?": "nombre"})
 
     def test_an_odd_decision_line_stays_in_its_session(self):

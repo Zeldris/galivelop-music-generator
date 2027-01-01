@@ -99,7 +99,9 @@ def load_card(root, folder):
         card = json.loads(source.read_text(encoding="utf-8"))
     except (OSError, ValueError, RecursionError):
         raise Rejected("ficha", f"{source} no se puede leer como JSON") from None
-    if not isinstance(card, dict) or type(card.get("formato")) is not int or card["formato"] != FORMAT:
+    if not isinstance(card, dict):    # según la versión de Python, un JSON muy anidado se lee o da RecursionError: el mismo motivo
+        raise Rejected("ficha", f"{source} no es un objeto JSON")
+    if type(card.get("formato")) is not int or card["formato"] != FORMAT:
         raise Rejected("formato", f"{source}: `formato` tiene que ser {FORMAT}")
     for key in ("titulo", "pregunta"):
         if not _text(card.get(key)):
