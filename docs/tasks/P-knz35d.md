@@ -46,7 +46,7 @@ guion está en el repo del Origen (`content/marca/youtube/guion-gvterm.md`) y no
    - **Se generó sin pasar la Puerta de Dirección:** pide tres muestras y había dos; `check_choice` solo miraba la elección. Lo vio la revisión del 2026-12-31.
      Ya pasa por `direccion.sheet_problems`. La persona decidió ese día que bastan dos, también en adelante (Q-102, a), y la Puerta la deja pasar.
      El audio hecho no se ha tocado.
-4. [x] Ajuste a la locución (`P-tzyh4v`) (2027-01-01). **Falta la Escucha de la persona.** El guion y el Origen no fijan tiempos de montaje.
+4. [x] Ajuste a la locución (`P-tzyh4v`) (2027-01-01). El guion y el Origen no fijan tiempos de montaje.
    - `python3 prototipo/gvterm_entera.py locucion --salida ~/.local/share/galivelop-audio/escuchas/gvterm-locucion` (2 min 24 s en la Deck). La aprobada (`hacer`) sigue saliendo con la misma huella, `d137b40d…`.
    - **Dos versiones, porque se ajustan mejor que una sola; ninguna cumple el criterio de partida,** que era no pasar de 2,5 s sin voz en una escena (escena menos frase, sin contar la última, que lleva el compás de cierre). Quedan por encima, en español, las escenas 1 (2,92 s) y 6 (2,87), y en inglés la 2 (2,80). Una sola pieza, con la frase más larga de cada escena, dura 70 s y en español llega además a 3,19 en la 2 y 3,16 en la 4. Con compases enteros, esto es lo más corto que admite cada escena: es, 65 s, compases 5-2-4-3-3-4-2-3; en, 70 s, 5-3-4-4-3-4-2-3.
    - Instrumentos, tempo, tono, motivos y mezcla, sin cambios. **La música sí cambia respecto a la aprobada** (`VARIANTS`), y lo decide la persona en la Escucha: `dos-ordenes` en 2 compases pierde la segunda llamada (se enseñan dos órdenes y suena una); las cuatro escenas alargadas (`cifras`, `general` y `cuanto-pesa`, y `sesion` en inglés) llevan un compás con canto y arpa nuevos, que no ha oído; y `se-pierde` (en español) y `pregunta` pierden un compás.
@@ -54,4 +54,9 @@ guion está en el repo del Origen (`content/marca/youtube/guion-gvterm.md`) y no
    - En la carpeta: música sola (−20,5 LUFS), voz montada, mezcla (música fija 15 LU bajo la voz; las dos juntas a −16 LUFS), un MP4 por idioma y `tiempos.json` para vídeo.
    - Comprobador: las dos, «vale» (sin `--entrega`). De 1 a 4 kHz, en el peor tramo, la voz saca a la música 9,6 dB (es) y 10,2 (en) a 15 LU; 12,6 y 13,2 a 18 LU. Los 15 LU siguen siendo una suposición.
    - El texto en inglés de la guía, fuera del repo: `~/.local/share/galivelop-audio/textos/P-knz35d-entera-en.json`.
-5. [ ] Escucha final, revisión del código, sello con `prototipo/sellar.py` y `gvsd deliver`.
+5. [x] Entrega (2027-01-01), con el CI verde; la cierra `galivelop-social-manage`.
+   - Escucha de la música ajustada a la locución, aprobada en español y en inglés (Q-112, 2027-01-01: «de gvterm todo perfecto»).
+   - Código revisado; los leves de antes de sellar, arreglados: `locucion` comprueba volumen y pico de la música y la mezcla, los LU bajo la voz salen del Encargo y `fuentes.json` lleva licencia, bancos, tempo y huellas. El de la carpeta aprobada se completó con `python3 prototipo/gvterm_entera.py ficha --salida <carpeta>`, sin tocar el audio.
+   - `encargos/P-knz35d.entrega.json`, con las piezas `gvterm-es` y `gvterm-en`, selladas («vale»): `python3 prototipo/sellar.py P-knz35d gvterm-es --voz <carpeta>/pistas/gvterm-es-voz.wav --con-voz <carpeta>/pistas/gvterm-es-mezcla.wav --ficha <carpeta>/fuentes.json` (y lo mismo con `en`).
+   - La pieza `gvterm` del Encargo (voz estimada, Q-101) no se entrega: la sustituyen las dos ajustadas a la locución, y la Entrega lo dice en `sustituidas`.
+   - [x] `gvsd deliver P-knz35d --commit 2cbbdd0`, con rutas, huellas, tempo y crédito en el hilo.

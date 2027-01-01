@@ -1013,7 +1013,16 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-113
 - Refs: GVMG-96
-- Status: open
+- Status: answered
 - Asked: 2027-01-01
 - Question: GVMusic, ¿en ventana propia o en el navegador? Te pregunté por el navegador, pero vídeo avisa de que el 1 de enero decidiste que las apps y su instalador se hagan con Freya, como las demás del taller. ¿Vale también para GVMusic?
 - Recommendation: Ventana propia con Freya, como las demás: por dentro enseña la misma página, así que lo que se hace ahora sirve igual
+- Answer: Ventana propia con Freya: todas las apps viven en Freya y van a la carpeta galivelop-apps, como gvig
+- Answered: 2027-01-01
+
+## Q-114
+- Refs: GVMG-94
+- Status: open
+- Asked: 2027-01-01
+- Question: El eco del grito del niño, en la apertura de Tarkor. Hay dos vídeos de 10 s en `~/.local/share/galivelop-audio/escuchas/tarkor-eco-grito/`: `1-canon.mp4` (el grito rebota tres veces, cada vez más lejos) y `2-lejania.mp4` (el grito se pierde en un sitio enorme, con un solo rebote). ¿Cuál? a) 1. b) 2. c) Ninguna: dime qué falla y en qué segundo.
+- Recommendation: Sin recomendación de oído: el agente no oye. Por función, la 2, porque deja más limpio el sitio de la voz que vuelve

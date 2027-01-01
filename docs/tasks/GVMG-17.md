@@ -64,4 +64,5 @@ Se lee y se escribe con `flock`; una línea se añade entera o no se añade (dis
   Falta decidir: de `elegida`, la otra versión no se apunta como rechazada sin palabras ni causas; `ninguna` y `cambio` piden `causas`, que las pone quien lo lleva;
   `muestra` o `pieza` tendría que ir en `escucha.json`.
 - Que quien prepara una Escucha escriba su `escucha.json`.
-- La ventana propia o el navegador (Q-113), y la orden `gvmg` (GVMG-21).
+- Mando de la Deck y botón «Deshacer» (`docs/plans/app.md`, «Qué se aprende de la app de voces»).
+- La ventana propia con Freya (Q-113, decidida el 2027-01-01) y la orden `gvmg` (GVMG-21).
