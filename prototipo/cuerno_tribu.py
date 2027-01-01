@@ -53,9 +53,13 @@ def check_line():
             raise ValueError(f"{name}: el cuerno suena {len(busy) / 4:g} pulsos de {base.end() - base.PHRASE}: demasiado seguido")
 
 
+def enters(name):
+    """El segundo en que entra el cuerno en la línea `name`."""
+    return base.second(min(beat for _, beat, *_ in LINES[name]))
+
+
 def labels():
-    first = base.second(base.PHRASE)
-    return {name: [(0.0, first, "tambor grande + maderas"), (first, SECONDS, "+ cuerno")] for name in LINES}
+    return {name: [(0.0, enters(name), "tambor grande + maderas"), (enters(name), SECONDS, "+ cuerno")] for name in LINES}
 
 
 # --- Dentro de la imagen --------------------------------------------------------------------------------------------------------------------------
@@ -146,9 +150,8 @@ def layers(name, folder, banks):
 
 def mix(name, folder, banks):
     tracks, report = layers(name, folder, banks)
-    enters = base.second(min(beat for _, beat, *_ in LINES[name]))
     whole, tracks = base.together(tracks, SECONDS)
-    report["bandas"] = sonido.shares(whole[round(enters * RATE):round(base.second(base.end()) * RATE)], RATE)
+    report["bandas"] = sonido.shares(whole[round(enters(name) * RATE):round(base.second(base.end()) * RATE)], RATE)
     return whole, tracks, report
 
 

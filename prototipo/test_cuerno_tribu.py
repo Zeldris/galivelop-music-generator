@@ -26,6 +26,11 @@ class Line(unittest.TestCase):
         check.assert_called_once_with(0)
         self.assertEqual(produce.call_args.args[-1], 3)             # tambor, maderas y cuerno, sueltos
 
+    def test_the_label_of_the_horn_comes_when_the_horn_comes_in(self):
+        for name, beat in (("1-cuerno-que-llama", 8), ("2-cuerno-de-fondo", 12)):
+            before, after = cuerno.labels()[name]
+            self.assertEqual((before[1], after[0]), (base.second(beat), base.second(beat)), name)
+
     def test_a_piece_longer_than_a_sample_is_not_made(self):
         with mock.patch.object(cuerno, "SECONDS", 20.0), mock.patch.object(base.subprocess, "run") as run, \
                 self.assertRaisesRegex(SystemExit, "como mucho la mitad"):

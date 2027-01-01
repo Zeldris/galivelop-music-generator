@@ -13,8 +13,8 @@ import procedencia  # noqa: E402
 NUMPY = importlib.util.find_spec("numpy") and importlib.util.find_spec("scipy")
 
 
-def singer(note=42, voices="A", db=0, pan=0, cents=0, late=0, breath=20.0, first=0, skip=0.0):
-    return (note, voices, db, pan, cents, late, breath, first, skip)
+def singer(note=42, voices="A", db=0, pan=0, cents=0, late=0, breath=20.0, first=0, skip=0.0, strikes=False):
+    return (note, voices, db, pan, cents, late, breath, first, skip, strikes)
 
 
 class Score(unittest.TestCase):
@@ -45,10 +45,23 @@ class Score(unittest.TestCase):
     def test_a_singer_too_far_from_the_others_is_refused(self):
         self.refused("es demasiado", singer(cents=30))
 
-    def test_the_labels_show_the_choir_from_the_third_phrase(self):
+    def test_each_label_comes_when_its_instrument_comes_in(self):
         for name, spans in coro.labels().items():
-            self.assertAlmostEqual(spans[-1][0], base.second(16))
+            self.assertEqual([round(a, 2) for a, _, _ in spans], [0.0, 6.8, 8.98])
+            self.assertEqual([text.startswith("+ cuerno") for _, _, text in spans], [False, True, False])
             self.assertIn("coro", spans[-1][2])
+
+    def test_too_many_singers_attacking_the_final_stroke_are_refused(self):
+        self.refused("se vacía: 3 de 4 callan a la vez", *(singer(breath=b, strikes=b < 21) for b in (18.5, 19.5, 20.0, 21.0)))
+
+    def test_breaths_too_close_together_are_refused(self):
+        self.refused("se vacía: 3 de 4 callan a la vez", *(singer(breath=b, strikes=b == 18.0) for b in (18.0, 20.0, 20.1, 20.2)))
+
+    def test_nobody_attacking_the_final_stroke_is_refused(self):
+        self.refused("nadie ataca el golpe final", singer(), singer(breath=22.0))
+
+    def test_a_piece_shorter_than_its_rise_and_fall_is_refused(self):
+        self.refused("del pulso 16 al 16.1 dura", singer(breath=16.1))
 
     def test_the_whole_score_is_checked_and_both_videos_are_made_with_four_loose_tracks(self):
         with mock.patch.object(base, "check_score") as woods, mock.patch.object(cuerno, "check_line") as horn, mock.patch.object(coro, "check_score") as own, \
@@ -137,6 +150,66 @@ class Sound(unittest.TestCase):
         self.assertEqual([u[0] for u in used], ["b", "c", "a"])
         with self.assertRaisesRegex(SystemExit, "sin repetir ninguna"):
             coro.phrase(sound, pool, 42, 0, 0.0, 3.0)
+
+    def test_a_take_shorter_than_the_crossfade_is_refused(self):
+        import numpy as np
+        with self.assertRaisesRegex(SystemExit, "no llega a los 0.3 s"):
+            coro.phrase(lambda name, i, jump: np.ones(coro.RATE // 10), (("a", 0), ("b", 0)), 42, 0, 0.0, 2.0)
+
+    def sung(self, *singers, **limits):
+        """`choir` con su `arrival` de verdad."""
+        with self.layers()[1], mock.patch.object(coro, "SINGERS", singers), mock.patch.multiple(coro, **{"DROP_DB": coro.DROP_DB, **limits}):
+            return coro.choir("1-coro-de-garganta", "x", round(cuerno.SECONDS * coro.RATE))[1]
+
+    def test_the_choir_as_placed_comes_in_on_its_pulses(self):
+        facts = self.sung(singer(strikes=True), DROP_DB=100.0)        # uno solo no bate; suelta antes del golpe y el coro queda vacío
+        for beat, ms in facts["ataque_ms"].items():
+            self.assertLessEqual(abs(ms), coro.LATE_MS, beat)
+
+    def test_a_choir_placed_off_its_pulse_is_refused(self):
+        with self.assertRaisesRegex(SystemExit, "no entra en su pulso: 16"):
+            self.sung(singer(late=200, strikes=True), DROP_DB=100.0)
+
+    def test_the_final_attack_is_measured_in_those_who_attack_it(self):
+        facts = self.sung(singer(46), singer(late=10, breath=20.5, first=1, strikes=True))
+        self.assertLessEqual(abs(facts["ataque_ms"][coro.FINAL]), coro.LATE_MS)
+        self.assertLessEqual(facts["mayor_bajada_db"], coro.DROP_DB)
+
+    def test_a_choir_that_empties_is_refused(self):
+        with self.assertRaisesRegex(SystemExit, "el coro se vacía: cae"):
+            self.sung(singer(strikes=True), singer(late=10, breath=20.5, first=1, strikes=True))
+
+    def test_the_drop_is_against_the_second_before(self):
+        import numpy as np
+        x = np.ones((round(cuerno.SECONDS * coro.RATE), 2))
+        x[round(base.second(20) * coro.RATE):round((base.second(20) + 0.2) * coro.RATE)] = 0.25
+        db, at = coro.drop(x)
+        self.assertAlmostEqual(db, 12.0, delta=0.1)
+        self.assertAlmostEqual(at, base.second(20), delta=0.06)
+
+    def test_a_mix_whose_choir_does_not_grow_is_refused(self):
+        import numpy as np
+        flat = np.random.default_rng(1).standard_normal((round(cuerno.SECONDS * coro.RATE), 2)) * 0.1
+        stems, load = self.layers()
+        with stems, load, mock.patch.object(coro, "choir", return_value=(flat, {})), self.assertRaisesRegex(SystemExit, "no crece"):
+            coro.mix("1-coro-de-garganta", "x", "x")
+
+    def test_both_videos_get_the_same_gain_the_lowest(self):
+        import numpy as np
+        stems, load = self.layers()
+        with stems, load, mock.patch.object(coro, "arrival", return_value=0), mock.patch.object(coro, "DROP_DB", 100.0):
+            alone = [coro.mix(name, "x", "x") for name in coro.VERSIONS]
+            with mock.patch.object(base, "inside") as render:
+                coro.inside("x", "x")
+        banks, folder, names, made = render.call_args.args
+        one, two = (made(name, folder, banks) for name in names)
+        low = min(report["ganancia_db"] for _, _, report in alone)
+        self.assertNotAlmostEqual(alone[0][2]["ganancia_db"], alone[1][2]["ganancia_db"], places=3)
+        self.assertEqual((one[2]["ganancia_db"], two[2]["ganancia_db"]), (round(low, 2), round(low, 2)))
+        for label in ("tambor grande", "maderas", cuerno.LABEL):
+            np.testing.assert_allclose(one[1][label], two[1][label], rtol=1e-9)
+        for whole, tracks, _ in (one, two):
+            np.testing.assert_allclose(whole, sum(tracks.values()), atol=1e-12)
 
     def test_half_the_strength_of_a_swell_is_where_it_says(self):
         import numpy as np

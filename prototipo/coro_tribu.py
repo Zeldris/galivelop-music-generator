@@ -4,9 +4,10 @@
   python3 coro_tribu.py hacer --salida <carpeta fuera del repo> [--rehacer]
 
 Deja dos vídeos con las mismas notas y distintas voces, canto de garganta o voces de hombre bajadas de tono, y `pistas/`. La base y el cuerno son los de
-`cuerno_tribu.py`, sin tocarlos: a la mezcla solo le cambia una ganancia común. Cada cantante del coro es una fila de `SINGERS`: canta tomas grabadas, que
-se encadenan sin repetir ninguna dentro de una misma respiración, y respira en un pulso distinto del de los demás. Se comprueban las notas, la entrada, la
-afinación de cada toma, cuánto resbala, el ataque en su pulso y que el coro crezca hasta el golpe final.
+`cuerno_tribu.py`, sin tocarlos: a la mezcla solo le cambia una ganancia común, la misma en los dos vídeos. Cada cantante del coro es una fila de `SINGERS`:
+canta tomas grabadas, que se encadenan sin repetir ninguna dentro de una misma respiración, y respira en un pulso distinto del de los demás. En el golpe final
+unos vuelven a atacar y los demás siguen cantando: nunca callan más de la mitad a la vez. Se comprueban las notas, la entrada, la afinación de cada toma,
+cuánto resbala, el ataque en su pulso, que el coro no se vacíe y que crezca hasta el golpe final.
 """
 import sys
 from fractions import Fraction
@@ -36,6 +37,7 @@ ENTER_S, BREATH_S, STRIKE_S = 0.5, 0.3, 0.25                 # lo que tarda en s
 RELEASE_S, DYING_S, BREAK_S = 0.2, 1.4, 0.12                 # lo que tarda en soltar, al final, y el hueco antes de volver a entrar
 JOIN_S = 0.3                                                 # lo que se funde una toma con la siguiente
 SAME_S = 0.4                                                 # dos que cantan a la vez la misma toma en la misma nota la leen a esta distancia, o suena a peine
+DROP_DB, WINDOW_S, BEFORE_S = 6.0, 0.15, 1.0                 # lo que puede caer el coro en una ventana respecto a lo que traía en el segundo anterior
 
 # Grabación del catálogo: (nota MIDI medida, desde, hasta) de cada toma que mantiene la nota.
 TAKES = {
@@ -60,20 +62,45 @@ VERSIONS = {
     "1-coro-de-garganta": {"rótulo": "coro de garganta", "A": takes_of("coro-garganta-cueva"), "B": takes_of("coro-garganta-tubo")},
     "2-coro-de-hombres": {"rótulo": "coro de hombres", "A": MEN_A, "B": takes_of("vocalset-m7-u") + MEN_A},
 }
-# Cantante: nota MIDI (42, fa#2; 46, la#2), voces, dB, posición, centésimas, ms de adelanto o retraso, pulso en que respira, toma por la que empieza y
-# segundos que se salta de ella. No baja a re#2 (39): las voces de hombre tendrían que bajar 8,5 semitonos.
+# Cantante: nota MIDI (42, fa#2; 46, la#2), voces, dB, posición, centésimas, ms de adelanto o retraso, pulso en que respira, toma por la que empieza,
+# segundos que se salta de ella y si vuelve a atacar en el golpe final (si no, lo canta sin soltar). No baja a re#2 (39): las voces de hombre tendrían que
+# bajar 8,5 semitonos.
 SINGERS = (
-    (46, "A", 0, -.25, -5, -25, 19.5, 0, 0.2),
-    (46, "A", -1, .3, 4, 15, 20.0, 2, 0.3),
-    (42, "B", -4, .65, 7, 30, 20.5, 0, 0.2),
-    (46, "B", -5, -.65, -6, -10, 18.5, 2, 0.2),
-    (42, "A", -2, .1, 3, 5, 21.25, 1, 0.6),
-    (42, "B", -5, -.5, -3, -15, 21.0, 1, 0.4),
+    (46, "A", 0, -.25, -5, -25, 19.5, 0, 0.2, True),
+    (46, "A", -1, .3, 4, 15, 20.0, 2, 0.3, True),
+    (42, "B", -4, .65, 7, 30, 20.5, 0, 0.2, False),
+    (46, "B", -5, -.65, -6, -10, 18.5, 2, 0.2, True),
+    (42, "A", -2, .1, 3, 5, 21.25, 1, 0.6, False),
+    (42, "B", -5, -.5, -3, -15, 21.0, 1, 0.4, False),
 )
 
 
+def spans(breath, strikes):
+    """Los trozos que canta un cantante: (pulso en que empieza, pulso en que acaba, segundos de subida, de caída y de hueco al acabar)."""
+    first = (ENTRY, breath, ENTER_S, RELEASE_S, BREAK_S)
+    if not strikes:
+        return first, (breath, LAST, BREATH_S, DYING_S, 0.0)
+    return first, (breath, FINAL, BREATH_S, RELEASE_S, BREAK_S), (FINAL, LAST, STRIKE_S, DYING_S, 0.0)
+
+
+def length(span):
+    """Los segundos de voz de un trozo."""
+    begin, stop, attack, _, gap = span
+    return base.second(stop) - base.second(begin) - gap + attack / 2
+
+
+def most_silent():
+    """(cuántos cantantes callan a la vez, como mucho, y en qué segundo), según la partitura: desde que sueltan hasta que vuelven a subir."""
+    quiet = []
+    for *_, late, breath, _, _, strikes in SINGERS:
+        for beat, rise in ((breath, BREATH_S), *(((FINAL, STRIKE_S),) if strikes else ())):
+            at = base.second(beat) + late / 1000
+            quiet.append((at - BREAK_S - RELEASE_S, at + rise))
+    return max((sum(a <= at < b for a, b in quiet), at) for at, _ in quiet)
+
+
 def check_score():
-    for note, voices, _, _, cents, late, breath, *_ in SINGERS:
+    for note, voices, _, _, cents, late, breath, _, _, strikes in SINGERS:
         if note % 12 not in horn.CHORD:
             raise ValueError(f"el coro canta una nota, la {note}, que no es del acorde de la base")
         if note >= HORN_NOTES:
@@ -82,16 +109,24 @@ def check_score():
             raise ValueError(f"el coro entra en el pulso {ENTRY} y respira antes del golpe final, no en el {breath:g}")
         if abs(cents) > DETUNE or abs(late) >= LATE_MS:
             raise ValueError(f"un cantante se aparta {cents} centésimas y {late} ms de los demás: es demasiado")
+        for span in spans(breath, strikes):
+            if length(span) <= span[2] + span[3]:
+                raise ValueError(f"el trozo del pulso {span[0]:g} al {span[1]:g} dura {length(span):.2f} s, y solo subir y caer son {span[2] + span[3]:.2f} s")
         for version in VERSIONS.values():
             far = [round(note - TAKES[name][i][0], 1) for name, i in version[voices] if abs(note - TAKES[name][i][0]) > FAR]
             if far:
                 raise ValueError(f"{version['rótulo']}: la nota {note} está a {far[0]} semitonos de su toma; como mucho {FAR}")
     if len({singer[6] for singer in SINGERS}) != len(SINGERS):
         raise ValueError("el coro respira a la vez: cada cantante, en su pulso")
+    if not any(singer[9] for singer in SINGERS):
+        raise ValueError(f"nadie ataca el golpe final, el pulso {FINAL}")
+    silent, at = most_silent()
+    if silent > len(SINGERS) // 2:
+        raise ValueError(f"el coro se vacía: {silent} de {len(SINGERS)} callan a la vez en el segundo {at:.2f}; como mucho, la mitad")
 
 
 def labels():
-    first, joins = base.second(base.PHRASE), base.second(ENTRY)
+    first, joins = horn.enters(LINE), base.second(ENTRY)
     return {name: [(0.0, first, "tambor grande + maderas"), (first, joins, "+ cuerno"), (joins, SECONDS, f"+ {version['rótulo']}")] for name, version in VERSIONS.items()}
 
 
@@ -151,6 +186,8 @@ def phrase(sound, pool, note, first, skip, long_s):
     for k in range(len(pool)):
         name, i = pool[(first + k) % len(pool)]
         y = sound(name, i, skip)
+        if len(y) < join:
+            raise SystemExit(f"la toma {i} de {name} dura {len(y) / RATE:.2f} s en la nota {note}: no llega a los {JOIN_S:g} s que se funde con la siguiente")
         at = max(0, len(out) - join)
         if k:
             turn = np.linspace(0, np.pi / 2, join)
@@ -193,12 +230,24 @@ def arrival(x, beat):
     return round((start + low + int(np.argmax(power[low:] >= half)) - at) / RATE * 1000)
 
 
+def drop(x):
+    """(dB, segundo) de la mayor bajada del coro hasta el golpe final: una ventana corta contra lo que traía en el segundo anterior."""
+    import numpy as np
+    total = np.concatenate([[0], np.cumsum((x ** 2).sum(1))])
+    wide, before = round(WINDOW_S * RATE), round(BEFORE_S * RATE)
+    at = np.arange(round(base.second(ENTRY) * RATE) + before, round(base.second(FINAL) * RATE), RATE // 100)
+    now, had = (total[at + wide] - total[at]) / wide, (total[at] - total[at - before]) / before
+    fall = 10 * np.log10((had + 1e-20) / (now + 1e-20))
+    worst = int(fall.argmax())
+    return float(fall[worst]), float(at[worst] / RATE)
+
+
 def choir(name, folder, frames):
     """(coro, medidas) de una versión, sin nivelar."""
     import numpy as np
     version, sounds, found, off, slides, heard = VERSIONS[name], {}, {}, [], [], []
-    dry = np.zeros((frames, 2))
-    for note, voices, db, pan, cents, late, breath, first, skip in SINGERS:
+    dry, struck = np.zeros((frames, 2)), np.zeros((frames, 2))       # `struck`: solo los que atacan en el golpe final
+    for note, voices, db, pan, cents, late, breath, first, skip, strikes in SINGERS:
         def sound(source, i, jump, target=note + cents / 100):
             key = (source, i, jump, target)
             if key not in sounds:
@@ -209,13 +258,13 @@ def choir(name, folder, frames):
                 slides.append(round(slide))
                 sounds[key] = y
             return sounds[key]
-        spans = ((ENTRY, breath, ENTER_S, RELEASE_S, BREAK_S), (breath, FINAL, BREATH_S, RELEASE_S, BREAK_S), (FINAL, LAST, STRIKE_S, DYING_S, 0.0))
-        for turn, (begin, stop, attack, release, gap) in enumerate(spans):
-            long_s = base.second(stop) - base.second(begin) - gap + attack / 2
-            x, used = phrase(sound, version[voices], note, first + turn, skip, long_s)
+        for turn, span in enumerate(spans(breath, strikes)):
+            begin, _, attack, release, _ = span
+            x, used = phrase(sound, version[voices], note, first + turn, skip, length(span))
             x, before = swelled(x, attack, release)
             at = base.second(begin) + late / 1000 - before
-            horn.place(dry, x, round(at * RATE), pan, db)
+            for out in (dry, struck) if strikes else (dry,):
+                horn.place(out, x, round(at * RATE), pan, db)
             heard += [(note, source, i, at + a, at + b, jump) for source, i, a, b, jump in used]
     for k, (note, source, i, a, b, jump) in enumerate(heard):
         twin = [h for h in heard[k + 1:] if h[:3] == (note, source, i) and min(b, h[4]) - max(a, h[3]) > JOIN_S and abs((a - jump) - (h[3] - h[5])) < SAME_S]
@@ -228,12 +277,16 @@ def choir(name, folder, frames):
     t = np.arange(frames) / RATE
     gain = np.interp(t, (base.second(ENTRY), base.second(FINAL) - 0.15, base.second(FINAL)), GROW)
     dry *= 10 ** (gain / 20)[:, None]
-    arrivals = {beat: arrival(dry, beat) for beat in (ENTRY, FINAL)}
+    struck *= 10 ** (gain / 20)[:, None]
+    arrivals = {ENTRY: arrival(dry, ENTRY), FINAL: arrival(struck, FINAL)}       # en la suma, los que no sueltan taparían el ataque
     bad = [f"{beat} ({ms} ms)" for beat, ms in arrivals.items() if ms is None or abs(ms) > LATE_MS]
     if bad:
         raise SystemExit(f"{name}: el coro no entra en su pulso: {', '.join(bad)}")
     out = dry + eco.wet(dry, orquesta.rooms()["corta"]) * 10 ** (ROOM_DB / 20)
-    return out, {"desafinacion_centesimas": max(off, key=abs), "resbala_centesimas": max(slides), "ataque_ms": arrivals, "notas": sorted({s[0] for s in SINGERS}),
+    fall, at = drop(out)
+    if fall > DROP_DB:
+        raise SystemExit(f"{name}: el coro se vacía: cae {fall:.1f} dB en el segundo {at:.2f}; como mucho {DROP_DB:g}")
+    return out, {"mayor_bajada_db": round(fall, 1), "desafinacion_centesimas": max(off, key=abs), "resbala_centesimas": max(slides), "ataque_ms": arrivals, "notas": sorted({s[0] for s in SINGERS}),
                  "cantantes": len(SINGERS), "muestras": sorted(found)}
 
 
@@ -270,15 +323,29 @@ def mix(name, folder, banks):
                  respecto_a_la_base_lu=round(level(x) - level(under - tracks[horn.LABEL]), 1))
     tracks[LABEL] = x
     report["sonidos"][LABEL] = facts
+    drum = next(iter(tracks))
+    unscaled = np.abs(eco.faded(tracks[drum], (SECONDS - 1.0, SECONDS))).max()
     whole, tracks = base.together(tracks, SECONDS)
+    report["ganancia_db"] = float(20 * np.log10(np.abs(tracks[drum]).max() / unscaled))
     part = slice(round(span[0] * RATE), round(base.second(LAST) * RATE))
     report["bandas"] = sonido.shares(whole[part], RATE)
     report["cambio_por_bandas_db"] = change(whole[part], (whole - tracks[LABEL])[part])
     return whole, tracks, report
 
 
+def same_gain(made):
+    """{nombre: (mezcla, sueltos, medidas)} con la misma ganancia común en todas, la menor: la base y el cuerno suenan igual en los dos vídeos."""
+    low = min(report["ganancia_db"] for _, _, report in made.values())
+    out = {}
+    for name, (whole, tracks, report) in made.items():
+        turn = 10 ** ((low - report["ganancia_db"]) / 20)
+        out[name] = (whole * turn, {label: x * turn for label, x in tracks.items()}, {**report, "ganancia_db": round(low, 2)})
+    return out
+
+
 def inside(banks, folder):
-    base.inside(banks, folder, tuple(VERSIONS), mix)
+    made = same_gain({name: mix(name, folder, banks) for name in VERSIONS})
+    base.inside(banks, folder, tuple(VERSIONS), lambda name, *_: made[name])
 
 
 def make(out, banks=sonido.BASE, redo=False):
