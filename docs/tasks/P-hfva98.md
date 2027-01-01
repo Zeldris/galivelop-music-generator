@@ -84,7 +84,14 @@ menor, para entrar en la escena 5 sin salto. Los segundos de cada frase, en `PHR
    - [x] Tercer instrumento: un cuerno, pedido por la persona (Q-108). Hecho el 2027-01-01 (`prototipo/cuerno_tribu.py`); **elegida la 2, `2-cuerno-de-fondo`** (Q-109). Dos
      vídeos de 16,6 s en `~/.local/share/galivelop-audio/escuchas/tarkor-cuerno/`: `1-cuerno-que-llama` y `2-cuerno-de-fondo`. Es una grabación CC0 de un cuerno
      vikingo (`cuerno-vikingo` en `fuentes.json`). Da un la#; toca re#, fa# y la#, porque las maderas suenan en re# y fa# (medido). Suena un 38 % del tiempo desde que entra.
-   - [ ] Siguiente capa, el fondo: un coro grave de orcos sobre la base y el cuerno, sin tocarlos (D-27); otra muestra corta. Luego, los efectos (tormenta, grito y eco) y la voz.
+   - [ ] Capa de fondo: un coro grave de orcos sobre la base y el cuerno, sin tocarlos (D-27). Hecho el 2027-01-01 (`prototipo/coro_tribu.py`); **falta la Escucha**.
+     Dos vídeos de 16,6 s en `~/.local/share/galivelop-audio/trabajo/tarkor-coro/` (revisado, con 6 hallazgos arreglados el 2027-01-01; sin llevar a la pantalla de escuchar), con las mismas notas:
+     `1-coro-de-garganta` (CC0: freesound 816640, y 696463 por debajo, sin su siseo) y `2-coro-de-hombres` (VocalSet, CC BY 4.0, m3 y m7, bajados de tono).
+     Seis cantantes en fa#2 y la#2, desde el pulso 16 hasta apagarse tras el golpe del 24; en ese golpe vuelven a atacar los tres de la#2 y los de fa#2 siguen sin
+     soltar (antes del 24, el coro suelto cae como mucho 2,3 dB en la 1 y 1,8 en la 2, en ventanas de 150 ms contra el segundo anterior). De los pulsos 16 a 24, 6 LU
+     por debajo de la nota más fuerte que da el cuerno antes del 24; con el golpe final (24,5-26,5), a 1,8 LU del cuerno en la 1 y a 2,7 en la 2. Los dos vídeos llevan
+     la misma ganancia común (0,66 dB menos que el cuerno elegido) y miden -16,6 LUFS. Sin re#2: las voces de hombre tendrían que bajar 8,5 semitonos, y el tope es 7.
+     Luego, los efectos (tormenta, grito y eco) y la voz.
    - [ ] Al componer: cambiar en `apertura.py` el cero de 16-21 s por una bajada sin corte, y sus tests.
    Las músicas (2026-12-31): las pistas sueltas, en `~/.local/share/galivelop-audio/trabajo/apertura/`. En «La leyenda», la primera parte va a 108,5 pulsos, para que el golpe de 15,18 caiga en pulso; desde 21,3 s, a 110: el cambio cae en el silencio y la escena 5 entra sin salto.
    Estado de la tanda (2026-12-31): orquesta, tormenta y montaje, revisados y fusionados. La tormenta buena, en `~/.local/share/galivelop-audio/escuchas/tarkor-apertura-tormenta-2/`. El encargo de las dos músicas, en `docs/tasks/P-hfva98-musicas.md`. Para las dos:

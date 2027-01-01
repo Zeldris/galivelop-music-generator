@@ -53,9 +53,13 @@ def check_line():
             raise ValueError(f"{name}: el cuerno suena {len(busy) / 4:g} pulsos de {base.end() - base.PHRASE}: demasiado seguido")
 
 
+def enters(name):
+    """El segundo en que entra el cuerno en la línea `name`."""
+    return base.second(min(beat for _, beat, *_ in LINES[name]))
+
+
 def labels():
-    first = base.second(base.PHRASE)
-    return {name: [(0.0, first, "tambor grande + maderas"), (first, SECONDS, "+ cuerno")] for name in LINES}
+    return {name: [(0.0, enters(name), "tambor grande + maderas"), (enters(name), SECONDS, "+ cuerno")] for name in LINES}
 
 
 # --- Dentro de la imagen --------------------------------------------------------------------------------------------------------------------------
@@ -107,6 +111,13 @@ def blow(recording, which, note, long_s):
     return x, before / RATE, wrong, glide(body, note)
 
 
+def place(out, x, at, pan, db):
+    """Suma `x` en `out` desde la muestra `at`, en su sitio del estéreo."""
+    import numpy as np
+    angle, x = (pan + 1) * np.pi / 4, x[:len(out) - at]
+    out[at:at + len(x)] += x[:, None] * np.array([np.cos(angle), np.sin(angle)]) * 2 ** 0.5 * 10 ** (db / 20)
+
+
 def horn(name, recording, frames):
     import numpy as np
     out, off, slides, starts = np.zeros((frames, 2)), [], [], []
@@ -115,9 +126,7 @@ def horn(name, recording, frames):
         off.append(round(wrong, 1))
         slides.append(round(slide))
         starts.append(round(before, 2))
-        at, angle = round((base.second(beat) - before) * RATE), (pan + 1) * np.pi / 4
-        x = x[:frames - at]
-        out[at:at + len(x)] += x[:, None] * np.array([np.cos(angle), np.sin(angle)]) * 2 ** 0.5 * 10 ** (db / 20)
+        place(out, x, round((base.second(beat) - before) * RATE), pan, db)
     if max(map(abs, off)) > CENTS:
         raise SystemExit(f"{name}: el cuerno queda desafinado: {off} centésimas de semitono")
     if max(slides) > SLIDE:
@@ -125,7 +134,8 @@ def horn(name, recording, frames):
     return out + eco.wet(out, orquesta.rooms()["grande"]) * 10 ** (ROOM_DB / 20), off, slides, starts
 
 
-def mix(name, folder, banks):
+def layers(name, folder, banks):
+    """({rótulo: suelto}, medidas): la base y el cuerno a su nivel, antes de la ganancia común de la mezcla."""
     tracks, report = base.stems(BASE, folder, banks, SECONDS, alone=0)
     recording = sonido.load(Path(folder) / f"{HORN}.wav")[1].mean(1)
     x, off, slides, starts = horn(name, recording, round(SECONDS * RATE))
@@ -135,8 +145,13 @@ def mix(name, folder, banks):
     tracks[LABEL] = x * 10 ** ((under + HORN_LU - level(x)) / 20)
     report["sonidos"][LABEL] = {"entra_en_s": round(notes[0][0], 2), "muestras": [HORN], "desafinacion_centesimas": off, "resbala_centesimas": slides, "arranque_s": starts,
                                 "suena_s": round(sum(b - a for a, b in notes), 1)}
+    return tracks, report
+
+
+def mix(name, folder, banks):
+    tracks, report = layers(name, folder, banks)
     whole, tracks = base.together(tracks, SECONDS)
-    report["bandas"] = sonido.shares(whole[round(notes[0][0] * RATE):round(base.second(base.end()) * RATE)], RATE)
+    report["bandas"] = sonido.shares(whole[round(enters(name) * RATE):round(base.second(base.end()) * RATE)], RATE)
     return whole, tracks, report
 
 
