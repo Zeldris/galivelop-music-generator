@@ -108,7 +108,8 @@ class Sound(unittest.TestCase):
                     gains.append(ratio.mean())
                 self.assertLess(max(gains) - min(gains), 1e-9)
                 np.testing.assert_allclose(whole, sum(after.values()), atol=1e-12)
-                self.assertFalse(after[coro.LABEL][:round((base.second(coro.ENTRY) - 0.6) * coro.RATE)].any(), "el coro suena antes de tiempo")
+                early = np.abs(after[coro.LABEL][:round((base.second(coro.ENTRY) - 0.6) * coro.RATE)]).max()      # la sala, por FFT, deja un resto
+                self.assertLess(early, 1e-9, "el coro suena antes de tiempo")
                 facts = report["sonidos"][coro.LABEL]
                 self.assertAlmostEqual(facts["respecto_al_cuerno_lu"], coro.CORO_LU, delta=0.15)
                 self.assertLessEqual(abs(facts["desafinacion_centesimas"]), coro.DETUNE)
