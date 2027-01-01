@@ -1,0 +1,59 @@
+# GVMG-17 y GVMG-18: GVMusic, escuchar y decidir
+
+Primera pantalla de `gvmg` (`docs/plans/app.md`, «Orden propuesto», punto 1). La usa una persona sin conocimientos técnicos que hoy abre vídeos sueltos en carpetas.
+
+## Qué hace
+
+```
+python3 prototipo/gvmusic.py [--puerto N] [--carpeta <raíz de escuchas>]
+python3 prototipo/gvmusic.py listar [--json] [--carpeta <raíz>]
+python3 prototipo/gvmusic.py decidir <id> --quien persona|agente (--elegir <versión> | --ninguna | --cambio --version <versión> --segundo <s>) [--palabras "…"]
+```
+
+- Sin orden, sirve la página en `127.0.0.1` (puerto 8787; con `--puerto 0`, uno libre) e imprime la dirección. Sin `--carpeta`, la raíz es `~/.local/share/galivelop-audio/escuchas`.
+- Solo biblioteca estándar, sin nada de internet. La lógica está en funciones (`listings`, `decide`) que llaman la página y las órdenes.
+- Lista de Escuchas por decidir y decididas; las versiones sobre su imagen, a igual volumen (se baja la más fuerte, nunca se sube; sin las dos medidas no se toca y se avisa),
+  cambio de una a otra en el mismo segundo y decisión: una, ninguna o un cambio en un segundo. Textos en `prototipo/gvmusic_textos.json`, español por defecto e inglés.
+- Teclado: tabulador, 1 y 2, barra espaciadora y flechas.
+
+## Formato
+
+Una Escucha es una carpeta, a cualquier profundidad bajo la raíz, con `escucha.json`; su id es la ruta relativa.
+
+```json
+{
+ "formato": 1,
+ "titulo": "…",
+ "pregunta": "en lenguaje sencillo",
+ "encargo": "P-…",
+ "tarea": "…",
+ "versiones": [{"id": "…", "nombre": "para la persona", "archivo": "relativo.mp4", "sonoridad_lufs": -23.9}]
+}
+```
+
+`encargo`, `tarea` y `sonoridad_lufs` son opcionales. Una o dos versiones. `archivo`: relativo, sin `..`, vídeo o audio, y sin salir de la raíz.
+
+`decisiones.jsonl`, en la misma carpeta, de solo añadir y fuera de git: `formato`, `fecha` (con hora y zona), `quien` (`persona` o `agente`), `via` (`pantalla` u `orden`),
+`decision` (`elegida`, `ninguna` o `cambio`), `version`, `palabras` (textuales), `segundo` y `revision` (huella del título, la pregunta y los audios oídos).
+
+## Reglas
+
+- Solo cuenta la última decisión con `quien: persona` (D-20, D-21). La de un agente se ve como propuesta.
+- Si cambian los archivos o la pregunta, la Escucha vuelve a pendiente; lo apuntado se queda.
+- Escribir pide `Host` propio, `Origin` propio y JSON de 16 KB como mucho; leer, `Host` propio. Solo se sirven los archivos que cita un `escucha.json`.
+- **Límite:** `quien` no se puede comprobar. Un programa de este equipo puede escribir `--quien persona`, llamar a la página o editar el archivo. Quien lleve una decisión al
+  Registro de Escuchas mira `via` y la confirma.
+
+## Hecho
+
+- [x] Servidor, órdenes, página en dos idiomas y tests (`prototipo/test_gvmusic.py`).
+- [x] Mirada en Chromium sin ventana a 1280×800 con dos vídeos reales: lista, escucha, cambio, guardado, corrección e inglés.
+
+## Falta
+
+- La prueba de la persona en la Deck (sonido, mando o táctil) y en Firefox.
+- Que `direccion.py escucha` reciba lo decidido. Propuesta: una orden que lea las decisiones de `persona` por `pantalla` y apunte en `docs/records/escuchas.jsonl` con `palabras`.
+  Falta decidir: de `elegida`, la otra versión no se apunta como rechazada sin palabras ni causas; `ninguna` y `cambio` piden `causas`, que las pone quien lo lleva;
+  `muestra` o `pieza` tendría que ir en `escucha.json`.
+- Que quien prepara una Escucha escriba su `escucha.json`.
+- La ventana propia o el navegador (Q-113), y la orden `gvmg` (GVMG-21).
