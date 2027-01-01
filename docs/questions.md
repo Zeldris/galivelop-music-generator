@@ -981,3 +981,17 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Asked: 2027-01-01
 - Question: Escucha del cuerno sobre tambor y maderas (tarkor-cuerno, 16,6 s cada vídeo): ¿vale el 1 (cuerno que llama), el 2 (cuerno de fondo) o ninguno?
 - Recommendation: El 1: se oye como una llamada de tribu y su respuesta; el 2 solo sostiene
+
+## Q-110
+- Refs: GVMG-96
+- Status: open
+- Asked: 2027-01-01
+- Question: Vídeo pide (P-0j9ae4) un documento corto de diseño de nuestra app, con la misma idea base que la suya: ¿aceptamos la petición y respondemos con docs/plans/app.md?
+- Recommendation: Sí: la app ya está en nuestro plan (GVMG-96) y el borrador está hecho; cuesta poco
+
+## Q-111
+- Refs: GVMG-96
+- Status: open
+- Asked: 2027-01-01
+- Question: La app de música: ¿por qué parte se empieza, se abre en el navegador como GVVideo, y qué nombre lleva a la vista?
+- Recommendation: Por la página de escuchar y decidir, en el navegador y con el nombre GVMusic (la orden sigue siendo gvmg)
