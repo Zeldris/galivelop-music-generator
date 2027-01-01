@@ -1031,7 +1031,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-115
 - Refs: GVMG-94
-- Status: open
+- Status: answered
 - Asked: 2027-01-01
 - Question: Vídeo pregunta cuántos días necesitamos para la música de la apertura de Tarkor desde que la escena esté cerrada. ¿Le digo cuatro?
 - Recommendation: Cuatro días: uno para componer y montar, y tres para que escuches, pidas cambios y vuelvas a escuchar. Con el vídeo saliendo el 14 de enero, el dibujo de la caída y el grito tendría que estar cerrado el 10 como tarde.
+- Answer: cuatro días son bastantes: revisar los ritmos reales; los generadores no están terminados y ahora hace falta más tiempo, pero cada vez menos; no poner un plazo que nos retrase
+- Answered: 2027-01-01
