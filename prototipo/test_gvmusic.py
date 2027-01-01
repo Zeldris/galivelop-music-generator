@@ -1,5 +1,7 @@
 """Tests de `gvmusic.py` (GVMG-17 y GVMG-18): volumen, rutas, Host y Origin, Range y quién puede decidir."""
 import contextlib
+import errno
+import fcntl
 import http.client
 import io
 import json
@@ -11,6 +13,7 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import gvmusic
 
@@ -151,6 +154,94 @@ class Decisions(Case):
         self.assertEqual([(e["id"], e["estado"]) for e in json.loads(out)["escuchas"]], [("prueba", "pendiente")])
 
 
+class Writing(Case):
+    def test_a_full_disk_leaves_no_half_line(self):
+        gvmusic.decide(self.root, "prueba", "persona", "elegida", "a")
+        path = self.session / "decisiones.jsonl"
+        before = path.read_bytes()
+        # En otro proceso: el tope de tamaño de archivo hace que `write` escriba solo una parte, como un disco lleno.
+        script = ("import resource, sys, gvmusic\n"
+                  "resource.setrlimit(resource.RLIMIT_FSIZE, (int(sys.argv[2]), resource.RLIM_INFINITY))\n"
+                  "try:\n"
+                  "    gvmusic.decide(sys.argv[1], 'prueba', 'persona', 'ninguna')\n"
+                  "except gvmusic.Rejected as error:\n"
+                  "    print(error.code, error)\n"
+                  "else:\n"
+                  "    print('dada por guardada')\n")
+        done = subprocess.run([sys.executable, "-B", "-c", script, str(self.root), str(len(before) + 20)],
+                              cwd=HERE, capture_output=True, text=True)
+        self.assertEqual(done.stdout.split()[:1], ["disco"], done.stdout + done.stderr)
+        self.assertIn("no se ha apuntado nada", done.stdout)
+        self.assertEqual(path.read_bytes(), before)
+        gvmusic.decide(self.root, "prueba", "persona", "ninguna")
+        self.assertEqual([d["decision"] for d in self.one()["historial"]], ["elegida", "ninguna"])
+
+    def test_a_reader_waits_for_a_line_being_written(self):
+        gvmusic.decide(self.root, "prueba", "persona", "elegida", "a")
+        path = self.session / "decisiones.jsonl"
+        line = path.read_bytes()
+        got = []
+
+        def read():
+            try:
+                got.append(len(gvmusic.read_decisions(self.session)))
+            except gvmusic.Rejected as error:
+                got.append(str(error))
+
+        with open(path, "ab", buffering=0) as other:    # otro proceso, a mitad de su línea
+            fcntl.flock(other, fcntl.LOCK_EX)
+            other.write(line[:10])
+            reader = threading.Thread(target=read)
+            reader.start()
+            reader.join(0.3)
+            self.assertEqual(got, [], "ha leído sin esperar")
+            other.write(line[10:])
+        reader.join(5)
+        self.assertEqual(got, [2])
+
+    def test_a_writer_waits_for_who_is_reading(self):
+        gvmusic.decide(self.root, "prueba", "persona", "elegida", "a")
+        path = self.session / "decisiones.jsonl"
+        before = path.read_bytes()
+        writer = threading.Thread(target=gvmusic.decide, args=(self.root, "prueba", "persona", "ninguna"))
+        with open(path, "rb") as other:
+            fcntl.flock(other, fcntl.LOCK_SH)
+            writer.start()
+            writer.join(0.3)
+            self.assertEqual(path.read_bytes(), before, "ha escrito con otro leyendo")
+        writer.join(5)
+        self.assertEqual(len(gvmusic.read_decisions(self.session)), 2)
+
+
+class OddCards(Case):
+    def odd(self, name, text):
+        folder = self.make(name)
+        (folder / "escucha.json").write_text(text, encoding="utf-8")
+
+    def card(self, **extra):
+        return json.dumps({"formato": 1, "titulo": "T", "pregunta": "P", "versiones": [{"id": "a", "nombre": "A", "archivo": "a.mp4"}], **extra})
+
+    def test_one_odd_card_does_not_hide_the_others(self):
+        self.odd("enorme", self.card().replace('"a.mp4"', '"a.mp4", "sonoridad_lufs": ' + "9" * 400))
+        self.odd("anidada", "[" * 100000 + "]" * 100000)
+        self.odd("suelto", self.card(titulo="\ud800"))
+        self.odd("nan", self.card(encargo=float("nan")))
+        self.odd("lista", self.card(tarea=["x"]))
+        self.make(os.fsdecode(b"nombre-\xff"))
+        found = {one["id"]: one for one in gvmusic.listings(self.root)}
+        sent = json.dumps(list(found.values()), ensure_ascii=False, allow_nan=False).encode()    # lo que hace el servidor
+        self.assertTrue(sent)
+        self.assertEqual({lid: one.get("codigo", one["estado"]) for lid, one in found.items()},
+                         {"prueba": "pendiente", "enorme": "ficha", "anidada": "ficha", "suelto": "ficha", "nan": "ficha",
+                          "lista": "ficha", "nombre-?": "nombre"})
+
+    def test_an_odd_decision_line_stays_in_its_session(self):
+        folder = self.make("apunte")
+        (folder / "decisiones.jsonl").write_text('{"quien": "persona", "decision": "ninguna", "segundo": NaN}\n', encoding="utf-8")
+        self.assertEqual(self.one("apunte")["estado"], "error")
+        self.assertEqual(self.one()["estado"], "pendiente")
+
+
 class Server(Case):
     def setUp(self):
         super().setUp()
@@ -181,6 +272,29 @@ class Server(Case):
         self.assertEqual(status, 200, answer)
         self.assertEqual((answer["decision"]["quien"], answer["decision"]["via"]), ("persona", "pantalla"))
         self.assertEqual(self.one()["estado"], "decidida")
+
+    def test_a_full_disk_is_said_and_nothing_is_left(self):
+        real = os.write
+        calls = []
+
+        def full(descriptor, data):
+            if calls:
+                raise OSError(errno.ENOSPC, "No space left on device")
+            calls.append(1)
+            return real(descriptor, data[:10])
+
+        revision = self.one()["revision"]
+        with mock.patch.object(gvmusic.os, "write", full):
+            status, answer = self.post(revision=revision)
+        self.assertEqual((status, answer["codigo"]), (500, "disco"), answer)
+        self.assertEqual((self.session / "decisiones.jsonl").read_bytes(), b"")
+
+    def test_the_list_opens_with_an_odd_card_in_it(self):
+        self.make("rara", encargo=float("nan"))
+        status, _, body = self.ask("GET", "/api/escuchas")
+        self.assertEqual(status, 200)
+        self.assertNotIn(b"NaN,", body)
+        self.assertEqual([e["estado"] for e in json.loads(body)["escuchas"]], ["pendiente", "error"])
 
     def test_another_site_cannot_decide(self):
         port = self.httpd.server_address[1]
@@ -234,6 +348,21 @@ class Page(unittest.TestCase):
             content = (HERE / name).read_text(encoding="utf-8")
             for forbidden in ("https://", "innerHTML", "insertAdjacentHTML", "@import"):
                 self.assertNotIn(forbidden, content, name)
+
+    @unittest.skipUnless(shutil.which("node"), "sin node")
+    def test_a_shorter_version_does_not_lose_the_place(self):
+        source = (HERE / "gvmusic.js").read_text(encoding="utf-8")
+        start = source.index("function switchPlan(")
+        function = source[start:source.index("\n}\n", start) + 3]
+        # De una de 60 s, sonando en el 46,9, a una de 30 s y vuelta; y un cambio entre dos que llegan a ese segundo.
+        script = function + ("const short = switchPlan(46.9, true, null, 30);\n"
+                             "const back = switchPlan(30, false, short.kept, 60);\n"
+                             "const plain = switchPlan(12, true, null, 30);\n"
+                             "console.log(JSON.stringify([short, back, plain]));\n")
+        done = subprocess.run(["node", "-e", script], capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(json.loads(done.stdout), [{"at": 30, "play": False, "kept": {"at": 46.9, "playing": True}},
+                                                   {"at": 46.9, "play": True, "kept": None}, {"at": 12, "play": True, "kept": None}])
 
     @unittest.skipUnless(shutil.which("node"), "sin node")
     def test_the_script_parses(self):

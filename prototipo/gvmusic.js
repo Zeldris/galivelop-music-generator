@@ -7,6 +7,13 @@ const langButton = document.getElementById("lang");
 let texts = null;
 let lang = localStorage.getItem("gvmusic-lang") === "en" ? "en" : "es";
 let player = null;   // { videos, active, toggle, jump, show }
+const drafts = new Map();   // por Escucha, lo que la persona lleva escrito y marcado: sobrevive a rehacer la pantalla
+
+// Al cambiar de versión: a qué segundo se va en la otra, si suena y qué se recuerda para volver (cuando la otra dura menos).
+function switchPlan(current, playing, kept, end) {
+  const from = kept ?? { at: current, playing };
+  return { at: Math.min(from.at, end), play: from.playing && from.at < end - 0.05, kept: from.at > end + 0.05 ? from : null };
+}
 
 function t(key, values = {}) {
   const text = texts[lang][key] ?? key;
@@ -72,14 +79,29 @@ function showList(data) {
   );
 }
 
+function draftOf(one) {
+  let draft = drafts.get(one.id);
+  if (!draft) drafts.set(one.id, draft = { revision: one.revision, words: "", kind: null, version: null, second: "", changed: false, unheard: new Set() });
+  if (draft.revision !== one.revision) {   // lo escrito era sobre otras versiones: antes de guardar hay que oír las nuevas
+    draft.changed = Boolean(draft.kind || draft.words);
+    draft.unheard = new Set(draft.changed ? one.versiones.map((v) => v.id) : []);
+    draft.revision = one.revision;
+  }
+  return draft;
+}
+
 function makePlayer(one) {
-  const state = { active: 0 };
+  const state = { active: 0, revision: one.revision };
+  let kept = null;   // el sitio en la otra versión, cuando esta dura menos
+  const ended = el("p", { className: "note warn", role: "status", textContent: t("ya_acabada"), hidden: true });
+  const forget = () => { kept = null; ended.hidden = true; };
   const warning = el("p", { className: "error", role: "alert" });
   const videos = one.versiones.map((version, index) => {
     const video = el("video", { preload: "auto", playsInline: true, className: index ? "off" : "",
       src: `/media?id=${encodeURIComponent(one.id)}&v=${encodeURIComponent(version.id)}` });
     video.volume = version.volumen;
     video.addEventListener("error", () => { warning.textContent = t("no_suena"); });
+    video.addEventListener("playing", () => { drafts.get(one.id)?.unheard.delete(version.id); });
     return video;
   });
   const now = () => videos[state.active];
@@ -103,37 +125,45 @@ function makePlayer(one) {
     }
     video.addEventListener("click", () => state.toggle());
   }
+  const lengthOf = (video) => (Number.isFinite(video.duration) ? video.duration : Infinity);
   const seek = (seconds) => {
     const video = now();
     const end = Number.isFinite(video.duration) ? video.duration : seconds;
+    forget();
     video.currentTime = Math.max(0, Math.min(seconds, end));
     refresh();
   };
   timeline.addEventListener("input", () => seek(Number(timeline.value)));
-  state.toggle = () => { if (now().paused) now().play().catch(() => {}); else now().pause(); };
+  state.toggle = () => { forget(); if (now().paused) now().play().catch(() => {}); else now().pause(); };
   state.jump = (delta) => seek(now().currentTime + delta);
   state.show = (index) => {
     if (index === state.active || !videos[index]) return;
     const before = now();
-    const playing = !before.paused;
-    const at = before.currentTime;
+    const plan = switchPlan(before.currentTime, !before.paused, kept, lengthOf(videos[index]));
     before.pause();
     state.active = index;
     videos.forEach((video, i) => video.classList.toggle("off", i !== index));
     tabs.forEach((tab, i) => tab.setAttribute("aria-pressed", String(i === index)));
     soundOnly.hidden = one.versiones[index].video;
-    seek(at);
-    if (playing) now().play().catch(() => {});
+    seek(plan.at);
+    kept = plan.kept;
+    ended.hidden = !kept;
+    if (plan.play) now().play().catch(() => {});
     refresh();
   };
   state.time = () => now().currentTime;
-  state.stop = () => videos.forEach((video) => video.pause());
+  state.stop = () => videos.forEach((video) => {   // sin soltar el archivo, el vídeo retiene su conexión y la lista tarda
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+  });
   const level = one.versiones.length < 2 ? null
     : el("p", { className: one.igualadas ? "note" : "note warn", textContent: t(one.igualadas ? "igualadas" : "sin_medida") });
   state.node = el("section", {},
     el("div", { className: "screen" }, soundOnly, ...videos),
     el("div", { className: "row" }, playButton, button(t("atras"), () => state.jump(-5)), button(t("inicio"), () => seek(0)), timeline, time),
     el("div", { className: "versions" }, ...tabs),
+    ended,
     level,
     el("p", { className: "note", textContent: t("teclas") }),
     warning);
@@ -141,30 +171,54 @@ function makePlayer(one) {
 }
 
 function decisionPanel(one, saved) {
+  const draft = draftOf(one);
   const form = el("div", { className: "form", hidden: true });
   const message = el("p", { className: "error", role: "alert" });
-  const choices = [];
-  const open = (kind, version, opener) => {
-    choices.forEach((choice) => choice.setAttribute("aria-pressed", String(choice === opener)));
+  const choices = new Map();   // "clase versión" → botón
+  const ids = one.versiones.map((v) => v.id);
+  const moment = () => (Math.floor(player.time() * 10) / 10).toString();
+  const press = (opener) => choices.forEach((choice) => choice.setAttribute("aria-pressed", String(choice === opener)));
+  const open = (kind, opener, restoring = false) => {
+    press(opener);
     message.textContent = "";
-    const words = el("textarea", { id: "words", maxLength: 2000 });
+    draft.kind = kind;
+    const words = el("textarea", { id: "words", maxLength: 2000, value: draft.words, oninput: () => { draft.words = words.value; } });
     const second = el("input", { id: "second", type: "number", min: 0, step: 0.1 });
-    const which = one.versiones.map((v, index) => button(`${index + 1}: ${v.nombre}`, () => pick(index), {}));
-    let chosen = version;
-    const pick = (index) => {
-      chosen = one.versiones[index].id;
+    const noted = el("p", { className: "note noted", role: "status" });
+    const which = one.versiones.map((v, index) => button(`${index + 1}: ${v.nombre}`, () => { pick(index); player.show(index); }));
+    // Lo que se va a guardar, siempre a la vista: cambiar de versión arriba no lo mueve; lo mueven estos botones.
+    const tell = () => {
+      const index = ids.indexOf(draft.version);
       which.forEach((node, i) => node.setAttribute("aria-pressed", String(i === index)));
-      player.show(index);
+      noted.textContent = t("se_apunta", { n: index + 1, nombre: one.versiones[index].nombre,
+        segundo: draft.second === "" ? "—" : Number(draft.second).toLocaleString(lang) });
     };
+    const pick = (index) => { draft.version = ids[index]; tell(); };
+    const capture = () => {
+      draft.second = moment();
+      second.value = draft.second;
+      pick(player.active);
+    };
+    second.addEventListener("input", () => { draft.second = second.value; tell(); });
     const save = button(t("guardar"), async () => {
-      save.disabled = true;
       message.textContent = "";
-      const body = { id: one.id, revision: one.revision, decision: kind, version: chosen, palabras: words.value,
-        segundo: kind === "cambio" && second.value !== "" ? Number(second.value) : null };
+      if (draft.unheard.size) {
+        const missing = one.versiones.filter((v) => draft.unheard.has(v.id)).map((v) => v.nombre).join(", ");
+        message.textContent = t("escucha_antes", { faltan: missing });
+        return;
+      }
+      save.disabled = true;
+      const body = { id: one.id, revision: one.revision, decision: kind, version: kind === "ninguna" ? null : draft.version,
+        palabras: words.value, segundo: kind === "cambio" && second.value !== "" ? Number(second.value) : null };
       try {
         await api("/api/decidir", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        drafts.delete(one.id);
         await route(true);
       } catch (error) {
+        if (error.code === "cambiada") {   // se traen las versiones nuevas; lo escrito se queda en el borrador
+          await route();
+          return;
+        }
         message.textContent = errorText(error.code);
         save.disabled = false;
       }
@@ -172,32 +226,47 @@ function decisionPanel(one, saved) {
     const parts = [];
     if (kind === "cambio") {
       if (one.versiones.length > 1) parts.push(el("p", { textContent: t("de_version") }), el("div", { className: "pair" }, ...which));
-      second.value = (Math.floor(player.time() * 10) / 10).toString();
       parts.push(el("label", { htmlFor: "second", textContent: t("segundo") }),
-        el("div", { className: "row moment" }, second, button(t("este_momento"), () => { second.value = (Math.floor(player.time() * 10) / 10).toString(); })));
+        el("div", { className: "row moment" }, second, button(t("este_momento"), capture)), noted);
     }
     parts.push(el("label", { htmlFor: "words", textContent: t(kind === "cambio" ? "palabras_cambio" : "palabras") }), words,
       el("div", { className: "row" }, save, button(t("cancelar"), () => {
         form.hidden = true;
-        choices.forEach((choice) => choice.setAttribute("aria-pressed", "false"));
+        draft.kind = null;
+        press(null);
         opener.focus();
       })), message);
     form.replaceChildren(...parts);
     form.hidden = false;
-    if (kind === "cambio" && one.versiones.length > 1) pick(player.active);
+    if (kind === "cambio") {
+      if (restoring && ids.includes(draft.version)) {
+        second.value = draft.second;
+        tell();
+        player.show(ids.indexOf(draft.version));
+      } else capture();
+    }
+    if (restoring) return;
     words.focus({ preventScroll: true });
     form.scrollIntoView({ block: "nearest" });
   };
   const choice = (label, kind, version) => {
-    const node = button(label, () => open(kind, typeof version === "function" ? version() : version, node), { "aria-pressed": "false" });
-    choices.push(node);
+    const node = button(label, () => {
+      if (kind !== "cambio") draft.version = version;
+      open(kind, node);
+    }, { "aria-pressed": "false" });
+    choices.set(`${kind} ${version}`, node);
     return node;
   };
   const list = el("div", { className: "choices" },
     ...one.versiones.map((v, index) => choice(
       t(one.versiones.length > 1 ? "elegir" : "elegir_una", { n: index + 1, nombre: v.nombre }), "elegida", v.id)),
     choice(t("ninguna"), "ninguna", null),
-    choice(t("cambio"), "cambio", () => one.versiones[player.active].id));
+    choice(t("cambio"), "cambio", null));
+  // Con la pantalla ya puesta: vuelve el formulario que estaba abierto (otro idioma, versiones nuevas, ida a la lista).
+  const restore = () => {
+    const opener = draft.kind && choices.get(`${draft.kind} ${draft.kind === "elegida" ? draft.version : null}`);
+    if (opener) open(draft.kind, opener, true);
+  };
 
   const words = (decision) => (decision.palabras ? el("p", { className: "quote", textContent: `«${decision.palabras}»` }) : null);
   let current = null;
@@ -213,28 +282,41 @@ function decisionPanel(one, saved) {
     el("ul", { className: "history" }, ...one.historial.map((d) => el("li", {},
       el("span", { textContent: `${new Date(d.fecha).toLocaleString(lang)} · ${describe(d, one.versiones)}` }),
       d.quien === "agente" ? el("div", { textContent: t("agente") }) : null, words(d)))));
-  return el("aside", { className: "panel" }, current, el("h2", { textContent: t("decide") }), list, form, history);
+  const changed = draft.changed ? el("p", { className: "error changed", role: "alert", textContent: t("e_cambiada") }) : null;
+  const node = el("aside", { className: "panel" }, changed, current, el("h2", { textContent: t("decide") }), list, form, history);
+  return { node, restore };
+}
+
+function drop() {
+  if (player) player.stop();
+  player = null;
 }
 
 function showOne(one, saved) {
   if (one.estado === "error") {
+    drop();
     main.replaceChildren(el("p", { className: "error", textContent: errorText(one.codigo) }));
     return;
   }
   const head = [el("h1", { textContent: one.titulo }), el("p", { className: "question", textContent: one.pregunta })];
-  if (saved && player && player.id === one.id) {   // tras guardar no se recarga el vídeo: se queda donde estaba
-    main.querySelector("aside").replaceWith(decisionPanel(one, true));
-    main.querySelector("aside").scrollIntoView({ block: "nearest" });
+  // Tras guardar no se recarga el vídeo: se queda donde estaba.
+  if (saved && player && player.id === one.id && player.revision === one.revision) {
+    const panel = decisionPanel(one, true);
+    main.querySelector("aside").replaceWith(panel.node);
+    panel.node.scrollIntoView({ block: "nearest" });
     return;
   }
+  drop();
   player = makePlayer(one);
   player.id = one.id;
-  main.replaceChildren(...head, el("div", { className: "listen" }, player.node, decisionPanel(one, false)));
+  const panel = decisionPanel(one, false);
+  main.replaceChildren(...head, el("div", { className: "listen" }, player.node, panel.node));
+  panel.restore();
 }
 
 async function route(saved = false) {
   const id = location.hash.startsWith("#/") ? decodeURIComponent(location.hash.slice(2)) : "";
-  if (!saved && player) { player.stop(); player = null; }
+  if (!saved) drop();
   document.documentElement.lang = lang;
   langButton.textContent = t("idioma");
   backButton.textContent = t("volver");
@@ -255,6 +337,11 @@ langButton.addEventListener("click", () => {
   route();
 });
 window.addEventListener("hashchange", () => route());
+// Tras pulsar un botón con el ratón o el dedo, el foco no se queda en él: la barra espaciadora sigue parando la música.
+// Con teclado (`detail` 0) se queda donde está.
+main.addEventListener("click", (event) => {
+  if (event.detail && player && document.activeElement?.tagName === "BUTTON") main.focus({ preventScroll: true });
+});
 document.addEventListener("keydown", (event) => {
   if (!player || event.ctrlKey || event.altKey || event.metaKey) return;
   const tag = event.target.tagName;

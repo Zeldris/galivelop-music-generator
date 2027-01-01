@@ -12,13 +12,13 @@ las mismas funciones. Solo biblioteca estándar, atada a 127.0.0.1.
 """
 import argparse
 import datetime
+import fcntl
 import hashlib
 import json
 import math
 import os
 import re
 import sys
-import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -41,7 +41,6 @@ PAGE = {"/": ("gvmusic.html", "text/html"), "/gvmusic.js": ("gvmusic.js", "text/
         "/gvmusic.css": ("gvmusic.css", "text/css"), "/textos.json": ("gvmusic_textos.json", "application/json")}
 HEADERS = {"X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cache-Control": "no-store",
            "Content-Security-Policy": "default-src 'self'; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}
-_writing = threading.Lock()
 _hashes = {}
 
 
@@ -53,12 +52,28 @@ class Rejected(ValueError):
         self.code = code
 
 
+def _encodable(value):
+    """Un texto que se puede escribir y enviar: sin caracteres sueltos (ni nombres de carpeta que no sean UTF-8)."""
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
+def _printable(value):
+    return value.encode("utf-8", "replace").decode()
+
+
 def _text(value):
-    return isinstance(value, str) and bool(value.strip())
+    return isinstance(value, str) and bool(value.strip()) and _encodable(value)
 
 
 def _number(value):
-    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+    try:
+        return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+    except OverflowError:    # un entero con cientos de cifras
+        return False
 
 
 def inside(root, folder, name):
@@ -82,13 +97,16 @@ def load_card(root, folder):
         raise Rejected("ruta", f"{CARD} sale de la carpeta de escuchas")
     try:
         card = json.loads(source.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):
         raise Rejected("ficha", f"{source} no se puede leer como JSON") from None
     if not isinstance(card, dict) or type(card.get("formato")) is not int or card["formato"] != FORMAT:
         raise Rejected("formato", f"{source}: `formato` tiene que ser {FORMAT}")
     for key in ("titulo", "pregunta"):
         if not _text(card.get(key)):
-            raise Rejected("ficha", f"{source}: falta `{key}`")
+            raise Rejected("ficha", f"{source}: falta `{key}` o tiene un carácter suelto")
+    for key in ("encargo", "tarea"):
+        if card.get(key) is not None and not (isinstance(card[key], str) and _encodable(card[key])):
+            raise Rejected("ficha", f"{source}: `{key}` es un texto")
     versions = card.get("versiones")
     if not isinstance(versions, list) or not 1 <= len(versions) <= MAX_VERSIONS:
         raise Rejected("versiones", f"{source}: `versiones` lleva una o dos, no más de {MAX_VERSIONS}")
@@ -145,35 +163,86 @@ def find(root):
     return found
 
 
-def read_decisions(folder):
+def _decisions_path(folder):
     path = Path(folder) / DECISIONS
     if path.is_symlink():
         raise Rejected("ruta", f"{path} es un enlace")
-    if not path.exists():
-        return []
+    return path
+
+
+def _parse(path, data):
     entries = []
     try:
-        for line in path.read_text(encoding="utf-8").split("\n"):
+        for line in data.decode("utf-8").split("\n"):
             if not line.strip():
                 continue
             entry = json.loads(line)
             if not isinstance(entry, dict) or entry.get("quien") not in WHO or entry.get("decision") not in KINDS:
                 raise ValueError(line)
             entries.append(entry)
-    except (OSError, ValueError):
+    except (ValueError, RecursionError):
         raise Rejected("decisiones", f"{path} tiene una línea que no se entiende; hay que arreglarla a mano") from None
     return entries
 
 
-def listing(root, lid, folder):
-    """Una Escucha con su estado. Solo la última decisión de la persona la da por decidida."""
+def read_decisions(folder):
+    """Lee con cerrojo compartido: nunca pilla a medias lo que otro proceso está añadiendo."""
+    path = _decisions_path(folder)
     try:
-        card = load_card(root, folder)
-        history = read_decisions(folder)
-        current = next((d for d in reversed(history) if d["quien"] == "persona"), None)
-        mark = revision(folder, card)
-    except (Rejected, OSError) as error:
-        return {"id": lid, "estado": "error", "codigo": getattr(error, "code", "ficha"), "error": str(error)}
+        with open(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as file:
+            fcntl.flock(file, fcntl.LOCK_SH)
+            data = file.read()
+    except FileNotFoundError:
+        return []
+    except OSError as error:
+        raise Rejected("decisiones", f"no se puede leer {path} ({error.strerror})") from None
+    return _parse(path, data)
+
+
+def _append(folder, entry):
+    """Añade una línea entera o ninguna; lo que ya había no se toca."""
+    path = _decisions_path(folder)
+    line = (json.dumps(entry, ensure_ascii=False) + "\n").encode()
+    try:
+        descriptor = os.open(path, os.O_RDWR | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW, 0o644)
+        with open(descriptor, "rb") as file:    # cerrarlo suelta el cerrojo
+            fcntl.flock(file, fcntl.LOCK_EX)
+            before = file.read()
+            _parse(path, before)
+            left = memoryview((b"\n" if before and not before.endswith(b"\n") else b"") + line)
+            try:
+                while left:    # con el disco lleno, `write` puede escribir solo una parte
+                    written = os.write(descriptor, left)
+                    if written <= 0:
+                        raise OSError("no se ha podido escribir")
+                    left = left[written:]
+                os.fsync(descriptor)
+            except BaseException:
+                os.ftruncate(descriptor, len(before))    # solo se quita lo recién escrito, con el cerrojo puesto
+                raise
+    except OSError as error:
+        raise Rejected("disco", f"no se ha podido guardar la decisión en {path} ({error.strerror or error}): "
+                                "no se ha apuntado nada; mira si el disco está lleno") from None
+
+
+def listing(root, lid, folder):
+    """Una Escucha con su estado. Lo que falle en una se queda en ella: las demás se ven."""
+    try:
+        found = _listing(root, lid, folder)
+        json.dumps(found, ensure_ascii=False, allow_nan=False).encode()    # lo que no se pueda enviar es un error de esta sola
+    except Exception as error:
+        return {"id": _printable(lid), "estado": "error", "codigo": getattr(error, "code", "ficha"), "error": _printable(str(error))}
+    return found
+
+
+def _listing(root, lid, folder):
+    """Solo la última decisión de la persona la da por decidida."""
+    if not _encodable(lid):
+        raise Rejected("nombre", f"el nombre de la carpeta «{_printable(lid)}» no es UTF-8")
+    card = load_card(root, folder)
+    history = read_decisions(folder)
+    current = next((d for d in reversed(history) if d["quien"] == "persona"), None)
+    mark = revision(folder, card)
     equalized, levels = volumes([v["sonoridad_lufs"] for v in card["versiones"]])
     changed = current is not None and current.get("revision") != mark
     return {"id": lid, "titulo": card["titulo"], "pregunta": card["pregunta"], "encargo": card["encargo"], "tarea": card["tarea"],
@@ -204,6 +273,8 @@ def decide(root, lid, who, kind, version=None, words="", second=None, seen=None,
     card = load_card(root, folder)
     if words is None:
         words = ""
+    if isinstance(words, str) and not _encodable(words):
+        raise Rejected("cuerpo", "las palabras tienen un carácter suelto")
     if not isinstance(words, str) or len(words) > MAX_WORDS:
         raise Rejected("palabras_largas", f"las palabras son un texto de {MAX_WORDS} letras como mucho")
     ids = [v["id"] for v in card["versiones"]]
@@ -225,15 +296,7 @@ def decide(root, lid, who, kind, version=None, words="", second=None, seen=None,
         raise Rejected("cambiada", "las versiones han cambiado desde que se abrieron: hay que volver a escucharlas")
     entry = {"formato": FORMAT, "fecha": datetime.datetime.now().astimezone().isoformat(timespec="seconds"), "quien": who, "via": via,
              "decision": kind, "version": version, "palabras": words, "segundo": second, "revision": mark}
-    with _writing:
-        read_decisions(folder)
-        descriptor = os.open(Path(folder) / DECISIONS, os.O_RDWR | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW, 0o644)
-        try:
-            size = os.fstat(descriptor).st_size
-            lead = "\n" if size and os.pread(descriptor, 1, size - 1) != b"\n" else ""
-            os.write(descriptor, (lead + json.dumps(entry, ensure_ascii=False) + "\n").encode())
-        finally:
-            os.close(descriptor)
+    _append(folder, entry)
     return entry
 
 
@@ -364,11 +427,11 @@ class Handler(BaseHTTPRequestHandler):
             entry = decide(self.server.root, data["id"], "persona", data.get("decision"), data.get("version"), data.get("palabras"),
                            data.get("segundo"), data["revision"], via="pantalla")
         except Rejected as error:
-            return self._refuse(409 if error.code == "cambiada" else 400, error.code, str(error))
+            return self._refuse({"cambiada": 409, "disco": 500}.get(error.code, 400), error.code, str(error))
         except ValueError:
             return self._refuse(400, "cuerpo", "el cuerpo no es JSON")
         except OSError as error:
-            return self._refuse(500, "disco", str(error))
+            return self._refuse(500, "otro", str(error))
         return self._json(200, {"decision": entry})
 
 
