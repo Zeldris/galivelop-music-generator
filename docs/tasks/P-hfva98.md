@@ -91,7 +91,7 @@ menor, para entrar en la escena 5 sin salto. Los segundos de cada frase, en `PHR
      soltar (antes del 24, el coro suelto cae como mucho 2,3 dB en la 1 y 1,8 en la 2, en ventanas de 150 ms contra el segundo anterior). De los pulsos 16 a 24, 6 LU
      por debajo de la nota más fuerte que da el cuerno antes del 24; con el golpe final (24,5-26,5), a 1,8 LU del cuerno en la 1 y a 2,7 en la 2. Los dos vídeos llevan
      la misma ganancia común (0,66 dB menos que el cuerno elegido) y miden -16,6 LUFS. Sin re#2: las voces de hombre tendrían que bajar 8,5 semitonos, y el tope es 7.
-   - [ ] Capa siguiente: los efectos (tormenta, grito y eco) y luego la voz, sobre tambor, maderas, cuerno y coro de hombres.
+   - [ ] Capa de efectos (tormenta, grito y eco 2) sobre tambor, maderas, cuerno y coro de hombres: diseño, en «Capa de efectos», abajo. Después, la voz.
    - [ ] Al componer: cambiar en `apertura.py` el cero de 16-21 s por una bajada sin corte, y sus tests.
    Las músicas (2026-12-31): las pistas sueltas, en `~/.local/share/galivelop-audio/trabajo/apertura/`. En «La leyenda», la primera parte va a 108,5 pulsos, para que el golpe de 15,18 caiga en pulso; desde 21,3 s, a 110: el cambio cae en el silencio y la escena 5 entra sin salto.
    Estado de la tanda (2026-12-31): orquesta, tormenta y montaje, revisados y fusionados. La tormenta buena, en `~/.local/share/galivelop-audio/escuchas/tarkor-apertura-tormenta-2/`. El encargo de las dos músicas, en `docs/tasks/P-hfva98-musicas.md`. Para las dos:
@@ -108,6 +108,28 @@ menor, para entrar en la escena 5 sin salto. Los segundos de cada frase, en `PHR
      canon, 0,50 s y ninguno entre 1 y 1,75 kHz; en la lejanía, 0,31 s. El grito seco conserva los suyos. Si suenan a gaviota, o si el eco ha perdido el carácter
      del grito, lo dice la Escucha.
 6. [ ] Llevar la elegida a `entera.py` en lugar de las escenas 3 y 4, sello y `gvsd deliver`.
+
+## Capa de efectos (diseño, 2027-01-01)
+
+`prototipo/efectos_tribu.py`, dos vídeos del **29,2 al 49,5** del vídeo (20,3 s: el tope, la mitad de 40,6). Los segundos son los del vídeo de 176,0 s.
+
+- **Encaje:** el golpe final de las capas (pulso 24) cae en las rodillas, **43,18**. El pulso 4 queda en 32,27, al acabar la calma: la música entra ahí, por el segundo
+  compás de la base, y el primero no se toca. El cuerno entra en 36,6 y el coro en 38,8. Notas, tomas y balance entre capas, los elegidos.
+- **Uno solo delante cada vez:**
+
+| Tramo | Delante | Lo demás |
+|---|---|---|
+| 29,2-32,2 Hondonada limpia | Viento suave, solo | Nada |
+| 32,2-35 vuelve la arena | Viento, que crece hasta el 34,6 | La música entra baja y llega a su nivel en el 35 |
+| 35-41,7 el niño (sitio de la voz) | Música | El viento, lejos: al menos 12 LU por debajo |
+| 41,7-44 cae | Música, golpe en 43,18 | Una racha que acompaña la caída, por debajo |
+| 44-49 grito y eco | Grito y su eco | La música baja entre 43,7 y 44,0, **sin cortarse**; un hilo de viento |
+| 49-49,5 | Música, baja | Ahí vuelve la voz |
+
+- **Lo que se elige**, qué queda de la música bajo el grito: `1-tambor-lejano` (tambor y maderas siguen la frase, lejos; el coro se apaga como en la elegida) o
+  `2-solo-el-coro` (tambor y maderas callan tras el golpe; el coro se queda tenido hasta el final). Todo lo demás, idéntico y con la misma ganancia.
+- **Imagen:** el clip definitivo de la tormenta (`e03-tormenta.mp4`, su 0,5 es el 24,0) hasta el 35 y el dibujo del niño después, con el rótulo de lo que entra.
+- `apertura_tiempos.py` y `tormenta.py` siguen en los tiempos viejos hasta componer: esta capa lleva su curva de viento en segundos del vídeo.
 
 ## Riesgo
 
