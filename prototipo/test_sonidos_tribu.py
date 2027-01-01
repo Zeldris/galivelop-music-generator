@@ -1,4 +1,6 @@
 import importlib.util
+import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -19,9 +21,12 @@ class Rules(unittest.TestCase):
         sounds[index] = (*sounds[index][:2], bars)
         return mock.patch.dict(tribe.PALETTES, {name: tuple(sounds)})
 
-    def test_the_score_is_valid_and_the_videos_are_short(self):
+    def test_the_score_is_valid_but_it_is_too_long_to_be_made_again(self):
         tribe.check_score()
-        self.assertLessEqual(tribe.SECONDS, 25)
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(tribe.subprocess, "run") as run:
+            with self.assertRaisesRegex(SystemExit, "cerrada.*como mucho la mitad"):
+                tribe.make(Path(folder) / "salida", Path(folder) / "base")
+            run.assert_not_called()
 
     def test_the_reserved_motif_is_refused(self):
         three = [("bombo", 0, 0, 0), ("bombo", 3, 0, 0)]
@@ -38,13 +43,53 @@ class Rules(unittest.TestCase):
 
     def test_it_refuses_to_write_inside_the_repo(self):
         with self.assertRaisesRegex(SystemExit, "dentro del repo"):
-            tribe.make(sonido.REPO / "salida-de-prueba")
+            tribe.check_folder(sonido.REPO / "salida-de-prueba")
 
     def test_it_does_not_replace_a_folder_with_other_things(self):
         with tempfile.TemporaryDirectory() as folder:
             (Path(folder) / "ajeno.txt").write_text("x")
             with self.assertRaisesRegex(SystemExit, "cosas que no son de sonidos_tribu.py"):
                 tribe.check_folder(folder, True)
+
+    def test_it_looks_inside_the_folders(self):
+        with tempfile.TemporaryDirectory() as folder:
+            tracks = Path(folder) / "pistas"
+            tracks.mkdir()
+            (tracks / f"{SKIN}-sin-voz.wav").write_text("x")
+            tribe.check_folder(folder, True)
+            (tracks / "tema-de-otro.wav").write_text("x")
+            with self.assertRaisesRegex(SystemExit, "tema-de-otro"):
+                tribe.check_folder(folder, True)
+
+
+class Publishing(unittest.TestCase):
+    def test_a_defect_stops_before_the_folder_is_published(self):
+        real = subprocess.run
+
+        def run(args, **kwargs):
+            if args[0] != "podman":                              # `check_outside_repo` pregunta a git
+                return real(args, **kwargs)
+            work = Path(args[args.index("--trabajo") + 1])
+            (work / "medidas.json").write_text(json.dumps({SKIN: {"sonidos": {}, "pistas": [SKIN]}}))
+
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "base" / "trabajo").mkdir(parents=True)
+            recordings = Path(folder) / "grabaciones"
+            (recordings / "efectos").mkdir(parents=True)
+            for file in tribe.FILES.values():
+                (recordings / "efectos" / file).write_bytes(b"x")
+            catalogue = {"fuentes": {source: {"sha256": "h"} for source in tribe.FILES}}
+            # La prueba ya no se genera por su duración: aquí se acorta para llegar a la comprobación de defectos.
+            with mock.patch.object(tribe, "SECONDS", 18.0), mock.patch.object(tribe.procedencia, "BASE", recordings), \
+                    mock.patch.object(tribe.procedencia, "load", return_value=catalogue), mock.patch.object(tribe.procedencia, "file_hash", return_value="h"), \
+                    mock.patch.object(tribe.apertura, "pcm_of"), mock.patch.object(tribe.sonido, "to_wav"), mock.patch.object(tribe.subprocess, "run", run), \
+                    mock.patch.object(tribe.arreglos, "ffmpeg"), mock.patch.object(tribe, "picture"), mock.patch.object(tribe.eco, "read_pcm", return_value=b""), \
+                    mock.patch.object(tribe.sonido, "loudness", return_value={"lufs": tribe.LUFS, "pico": -3.0}), \
+                    mock.patch.object(tribe.defectos, "defect_problems", return_value=(["clic en 1,2 s"], {})):
+                out = Path(folder) / "salida"
+                with self.assertRaisesRegex(SystemExit, "clic en 1,2 s"):
+                    tribe.make(out, Path(folder) / "base")
+                self.assertFalse(out.exists())
 
 
 @unittest.skipUnless(NUMPY, "hacen falta numpy y scipy")

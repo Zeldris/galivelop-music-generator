@@ -5,7 +5,7 @@
 
 Deja dos vídeos con la misma base y dos maneras de usar el cuerno, y `pistas/`. El cuerno es una grabación de un cuerno vikingo que da una sola nota, la#;
 más lento suena más grave, como un cuerno más grande. Sus notas salen de la base: las maderas suenan en re# y fa# (medido), y con el la# hacen el acorde.
-Se comprueba que toca poco, que calla mientras se presenta la base y que queda afinado.
+Se comprueba que en la partitura toca poco, que calla mientras se presenta la base y que queda afinado.
 """
 import sys
 from pathlib import Path
@@ -26,7 +26,7 @@ SECONDS = 16.6
 OWN_NOTE = 58                                                # la#3, la que da el cuerno
 CHORD = {3, 6, 10}                                           # re#, fa#, la#
 TAKES = ((4.95, 7.3), (37.25, 40.0), (46.75, 49.1), (32.55, 35.3))     # soplidos que mantienen nota y fuerza; los de 14,7 y 23,7 s se quiebran
-MOST = 0.4                                                   # parte del tiempo que suena como mucho desde que entra: «no muy seguido»
+MOST = 0.4                                                   # parte del tiempo escrito (sin arranque, caída ni sala) que toca como mucho desde que entra: «no muy seguido»
 CENTS, SLIDE = 12, 90                                        # lo que puede desafinar y lo que puede resbalar una nota, en centésimas de semitono
 HORN_LU = 1.0                                                # el cuerno manda cuando suena, pero por poco
 RELEASE_S, ROOM_DB = 0.18, -8.0
@@ -60,12 +60,12 @@ def labels():
 
 # --- Dentro de la imagen --------------------------------------------------------------------------------------------------------------------------
 
-def pitch(x):
-    """La nota de `x` en Hz: la fundamental, entre 90 y 400 Hz."""
+def pitch(x, note):
+    """La nota de `x` en Hz: la fundamental, a tres semitonos como mucho de la esperada, `note`; así un armónico más fuerte no pasa por ella."""
     import numpy as np
     size = 2 ** 18
     spectrum = np.abs(np.fft.rfft(x * np.hanning(len(x)), size))
-    low, high = (round(f * size / RATE) for f in (90, 400))
+    low, high = (round(f * size / RATE) for f in (440 * 2 ** ((note + k - 69) / 12) for k in (-3, 3)))
     at = low + int(spectrum[low:high].argmax())
     a, b, c = np.log(spectrum[at - 1:at + 2] + 1e-12)
     return (at + 0.5 * (a - c) / (a - 2 * b + c)) * RATE / size
@@ -79,7 +79,7 @@ def cents(hz, note):
 def glide(x, note):
     """Cuánto resbala la nota, en centésimas: lo que va del trozo más grave al más agudo, en ventanas de un cuarto de segundo."""
     size = RATE // 4
-    found = [cents(pitch(x[i:i + size]), note) for i in range(0, len(x) - size + 1, size // 2)]
+    found = [cents(pitch(x[i:i + size], note), note) for i in range(0, len(x) - size + 1, size // 2)]
     return max(found) - min(found)
 
 
@@ -89,7 +89,7 @@ def blow(recording, which, note, long_s):
     from scipy.signal import butter, sosfiltfilt
     start, end = TAKES[which % len(TAKES)]
     take, out = recording[round(start * RATE):round(end * RATE)], round(RELEASE_S * RATE)
-    ratio = 440 * 2 ** ((note - 69) / 12) / pitch(take[round(0.5 * RATE):round(1.9 * RATE)])
+    ratio = 440 * 2 ** ((note - 69) / 12) / pitch(take[round(0.5 * RATE):round(1.9 * RATE)], OWN_NOTE)
     for _ in range(4):
         x = np.interp(np.arange(0, len(take) - 1, ratio), np.arange(len(take)), take)
         x = sosfiltfilt(butter(2, [80, 5000], "band", fs=RATE, output="sos"), x)
@@ -99,7 +99,7 @@ def blow(recording, which, note, long_s):
         if size > len(x):
             raise SystemExit(f"un soplido de {len(x) / RATE:.1f} s no da para {long_s:.1f} s de la nota {note}")
         body = x[before:size - out]
-        wrong = cents(pitch(body), note)
+        wrong = cents(pitch(body, note), note)
         ratio *= 2 ** (-wrong / 1200)
     x = x[:size] / np.sqrt((body ** 2).mean())
     x[:480] *= np.linspace(0, 1, 480)
@@ -145,9 +145,9 @@ def inside(banks, folder):
 
 
 def make(out, banks=sonido.BASE, redo=False):
-    base.check_score()
+    base.check_score(0)
     check_line()
-    return base.produce(out, banks, redo, __file__, labels(), SECONDS, (HORN,))
+    return base.produce(out, banks, redo, __file__, labels(), SECONDS, (HORN,), len(base.BASES[BASE]) + 1)
 
 
 if __name__ == "__main__":
