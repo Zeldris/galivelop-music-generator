@@ -977,10 +977,12 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-109
 - Refs: GVMG-94
-- Status: open
+- Status: answered
 - Asked: 2027-01-01
 - Question: Escucha del cuerno sobre tambor y maderas (tarkor-cuerno, 16,6 s cada vídeo): ¿vale el 1 (cuerno que llama), el 2 (cuerno de fondo) o ninguno?
 - Recommendation: El 1: se oye como una llamada de tribu y su respuesta; el 2 solo sostiene
+- Answer: 2: «de el cuerno nos quedamos con la 2!»
+- Answered: 2027-01-01
 
 ## Q-110
 - Refs: GVMG-96
@@ -998,7 +1000,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-112
 - Refs: GVMG-99
-- Status: open
+- Status: answered
 - Asked: 2027-01-01
 - Question: La música de GVTerm, la que aprobaste, ya está ajustada a la locución de verdad. Hay un vídeo de guía por idioma (texto y escenas, no es el vídeo final) en `~/.local/share/galivelop-audio/escuchas/gvterm-locucion/escucha/`: `gvterm-es.mp4` (65 s) y `gvterm-en.mp4` (70 s). Para encajar con la voz, cuatro escenas duran más y llevan un compás nuevo de canto y arpa, y la escena de las dos órdenes es más corta y pierde la segunda llamada. ¿Valen? a) Sí, las dos: se entregan. b) Vale la música, pero más baja bajo la voz. c) Algo no encaja: dime en qué segundo.
 - Recommendation: a
+- Answer: a: «de gvterm todo perfecto»
+- Answered: 2027-01-01
