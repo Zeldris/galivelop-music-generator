@@ -70,7 +70,11 @@ menor, para entrar en la escena 5 sin salto. Los segundos de cada frase, en `PHR
    - [x] Aviso a vídeo en el hilo: qué falta, fecha de cada cosa y un guion con imágenes mientras tanto (2026-12-31). Espera respuesta.
    - [x] Método en tres fases en `docs/ddd.md` y en la Puerta (2026-12-31, revisada y arreglada el 2027-01-01, 10 hallazgos): sin imagen, voz y efectos cerrados,
      o sin elección de la persona, no hay pieza entera; una muestra dura como mucho la mitad de la pieza, que dice `pieza_s` en su encargo.
-   - [ ] Prueba de sonidos de tribu (`prototipo/sonidos_tribu.py`): hecha el 2026-12-31, **falta la Escucha (Q-107)**. Dos vídeos de 24,5 s con rótulos en `~/.local/share/galivelop-audio/escuchas/tarkor-sonidos-tribu/`; −16,0 LUFS los dos.
+   - [x] Prueba de sonidos de tribu (`prototipo/sonidos_tribu.py`), Escucha del 2027-01-01 (Q-107, Registro): valen la idea y los sonidos limpios (bombo, maza, maderas);
+     fuera pasos y respiración, que suenan artificiales; cinco ritmos distintos a la vez son un batido, y los sonidos de ataque lento entraban de 50 a 106 ms tarde.
+   - [ ] Base de dos instrumentos (`prototipo/base_tribu.py`): hecha el 2027-01-01, **falta la Escucha (Q-108)**. Dos vídeos de 15,5 s en `~/.local/share/galivelop-audio/escuchas/tarkor-base-tribu/`;
+     una sola frase de dos compases, y todos los golpes medidos a 12 ms o menos de su pulso. Sin pasar por revisión de código.
+   - [ ] Sobre la base que elija: un tercer instrumento que entre y cambie algo (ritmo, tempo o carácter), y otra Escucha antes del cuarto.
    - [ ] Al componer: cambiar en `apertura.py` el cero de 16-21 s por una bajada sin corte, y sus tests.
    Las músicas (2026-12-31): las pistas sueltas, en `~/.local/share/galivelop-audio/trabajo/apertura/`. En «La leyenda», la primera parte va a 108,5 pulsos, para que el golpe de 15,18 caiga en pulso; desde 21,3 s, a 110: el cambio cae en el silencio y la escena 5 entra sin salto.
    Estado de la tanda (2026-12-31): orquesta, tormenta y montaje, revisados y fusionados. La tormenta buena, en `~/.local/share/galivelop-audio/escuchas/tarkor-apertura-tormenta-2/`. El encargo de las dos músicas, en `docs/tasks/P-hfva98-musicas.md`. Para las dos:

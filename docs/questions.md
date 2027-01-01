@@ -959,7 +959,16 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-107
 - Refs: GVMG-94
-- Status: open
+- Status: answered
 - Asked: 2026-12-31
 - Question: Escucha de los sonidos de tribu (tarkor-sonidos-tribu, vídeos 1 y 2): ¿qué sonidos son de orco y cuáles no?
 - Recommendation: Contestar por rótulo; con lo elegido se hace una sola paleta para la apertura
+- Answer: bien la idea de base y los sonidos limpios (bombo, maza, maderas); fuera pasos y respiración, suenan artificiales; nada va acompasado (jazz tribal). Primero una base con 2 instrumentos y, cuando funcione, uno o dos más que entren y acompañen
+- Answered: 2027-01-01
+
+## Q-108
+- Refs: GVMG-94
+- Status: open
+- Asked: 2027-01-01
+- Question: Escucha de las bases de dos instrumentos (tarkor-base-tribu, 15,5 s cada una): ¿sirve de base la 1 (tambor y maderas), la 2 (tambor y manos) o ninguna?
+- Recommendation: La 1: la madera contesta donde calla el tambor y es el ritmo más claro; con la elegida se prueba un tercer instrumento, uno solo

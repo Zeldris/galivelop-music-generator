@@ -293,17 +293,17 @@ def inside(base, folder):
 
 # --- En el anfitrión ------------------------------------------------------------------------------------------------------------------------------
 
-def picture(name, wav, folder, mp4):
-    """Fondo liso y el rótulo de lo que suena, grande y en el centro."""
+def picture(name, wav, folder, mp4, labels, seconds):
+    """Fondo liso y el rótulo de lo que suena, grande y en el centro. `labels`: [(desde, hasta, rótulo)]."""
     def text(i, words, size, y, color, when=""):
         file = Path(folder) / f"rotulo-{i}.txt"
         file.write_text(words, encoding="utf-8")
         return f"drawtext=fontfile={eco.FONT}:textfile={file}:expansion=none:fontsize={size}:fontcolor={color}:x=(w-text_w)/2:y={y}{when}"
     number, title = name.split("-", 1)
     parts = [text("titulo", f"{number} · {title.replace('-', ' ')}", 44, 90, "0xC8A878")]
-    parts += [text(i, label, 72, "(h-text_h)/2", "white", f":enable='gte(t,{a:.3f})*lt(t,{b:.3f})'") for i, (a, b, label) in enumerate(labels_of(name))]
-    arreglos.ffmpeg("-f", "lavfi", "-i", f"color=c=0x1A1410:s=1280x720:r=30:d={SECONDS}", "-i", wav, "-vf", ",".join(parts), "-c:v", "libx264", "-preset", "veryfast",
-                    "-crf", 18, "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "256k", "-t", SECONDS, "-movflags", "+faststart", mp4)
+    parts += [text(i, label, 72, "(h-text_h)/2", "white", f":enable='gte(t,{a:.3f})*lt(t,{b:.3f})'") for i, (a, b, label) in enumerate(labels)]
+    arreglos.ffmpeg("-f", "lavfi", "-i", f"color=c=0x1A1410:s=1280x720:r=30:d={seconds}", "-i", wav, "-vf", ",".join(parts), "-c:v", "libx264", "-preset", "veryfast",
+                    "-crf", 18, "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "256k", "-t", seconds, "-movflags", "+faststart", mp4)
 
 
 def sources_of(used, catalogue):
@@ -348,7 +348,7 @@ def make(out, base=sonido.BASE, redo=False):
                 arreglos.ffmpeg("-i", work / f"{track}.f64.wav", "-ar", RATE, "-c:a", "pcm_s24le", wav)
                 pieces[track] = {"sha256": procedencia.file_hash(wav), "fuentes": sources_of(used, catalogue), "composicion": procedencia.OWN}
             wav, mp4 = tracks / f"{name}.wav", new / f"{name}.mp4"
-            picture(name, wav, work, mp4)
+            picture(name, wav, work, mp4, labels_of(name), SECONDS)
             found, _ = defectos.defect_problems(wav, {"silencios": [], "final": "cola"}, eco.read_pcm(wav), None)
             report.update(mezcla=sonido.loudness(wav), mp4=sonido.loudness(mp4), defectos=found, rotulos=[[round(a, 2), round(b, 2), label] for a, b, label in labels_of(name)])
             if max(report["mezcla"]["pico"], report["mp4"]["pico"]) > apertura.MIX_PEAK or abs(report["mezcla"]["lufs"] - LUFS) > .3:

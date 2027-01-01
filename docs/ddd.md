@@ -86,6 +86,8 @@ Lo pidió la persona tras rechazar la primera apertura de Tarkor. Vale para cual
 - **Fase 2, prueba de sonidos y Muestras** (paso 5): primero, unos segundos de cada sonido de la paleta, rotulados y sin componer. Quien va a decidir la
   música los escucha y dice si es ese mundo: ahí se confirman los instrumentos. Después, con ellos, las Muestras (dos como mucho, trozos cortos) y la
   elección de una, que se apunta en la hoja.
+  Después se construye por capas (Q-107): una base de **dos** instrumentos sobre una sola frase que se repite; cuando quien decide la da por buena, entra un tercero,
+  y luego como mucho otro, cada uno para cambiar algo (ritmo, tempo, carácter). Nunca se juntan de golpe los sonidos que han gustado sueltos.
 - **Fase 3, la pieza** (pasos 6 a 10): nace de la Muestra elegida, y solo con la imagen, la voz y los efectos cerrados; la Puerta lo impide si falta algo. Antes se repiten los pasos 1 y 3 con
   los tiempos definitivos.
 
