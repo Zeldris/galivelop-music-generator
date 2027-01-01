@@ -1028,3 +1028,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sin recomendación de oído: el agente no oye. Por función, la 2, porque deja más limpio el sitio de la voz que vuelve
 - Answer: b: la 2, el grito que se aleja (elegida en la pantalla de GVMusic)
 - Answered: 2027-01-01
+
+## Q-115
+- Refs: GVMG-94
+- Status: open
+- Asked: 2027-01-01
+- Question: Vídeo pregunta cuántos días necesitamos para la música de la apertura de Tarkor desde que la escena esté cerrada. ¿Le digo cuatro?
+- Recommendation: Cuatro días: uno para componer y montar, y tres para que escuches, pidas cambios y vuelvas a escuchar. Con el vídeo saliendo el 14 de enero, el dibujo de la caída y el grito tendría que estar cerrado el 10 como tarde.
