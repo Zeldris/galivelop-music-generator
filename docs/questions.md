@@ -1037,3 +1037,12 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Cuatro días: uno para componer y montar, y tres para que escuches, pidas cambios y vuelvas a escuchar. Con el vídeo saliendo el 14 de enero, el dibujo de la caída y el grito tendría que estar cerrado el 10 como tarde.
 - Answer: cuatro días son bastantes: revisar los ritmos reales; los generadores no están terminados y ahora hace falta más tiempo, pero cada vez menos; no poner un plazo que nos retrase
 - Answered: 2027-01-01
+
+## Q-116
+- Refs: GVMG-94
+- Status: answered
+- Asked: 2027-01-01
+- Question: El coro grave de Tarkor, sobre el tambor, las maderas y el cuerno. Dos vídeos de 16,6 s en `~/.local/share/galivelop-audio/escuchas/tarkor-coro/`: `1-coro-de-garganta.mp4` y `2-coro-de-hombres.mp4`. ¿Cuál? a) 1. b) 2. c) Ninguna: dime qué falla y en qué segundo.
+- Recommendation: Sin recomendación de oído: el agente no oye
+- Answer: b: la 2, el coro de hombres; «parece que este método de ir aumentando por capas y según el orden de la composición funciona»
+- Answered: 2027-01-01

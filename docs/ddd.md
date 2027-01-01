@@ -214,5 +214,5 @@ Ninguna. El repo es público, con licencia MIT.
 - **D-26** (persona, 2026-12-31): los contenidos de Galivelop son el primer uso, no el objetivo. El producto es `gvmg`, instalable y usable de tres maneras:
   con agentes, sin ellos y con agentes locales. Todo paso se puede hacer desde la propia aplicación; un agente ayuda, nunca es requisito. Amplía D-25.
 - **D-27** (persona, 2027-01-01): la música se hace siempre por capas, de los instrumentos principales a los secundarios, coros, efectos y voz, cerrando cada una antes
-  de la siguiente; lo decidió al oír el cuerno de Tarkor (Q-109). Contrastado con fuentes, se añade un boceto previo que reserva el sitio de la voz (§ 4, «Orden de capas»).
+  de la siguiente; lo decidió al oír el cuerno de Tarkor (Q-109) y lo confirmó con el coro (Q-116). Contrastado con fuentes, se añade un boceto previo que reserva el sitio de la voz (§ 4, «Orden de capas»).
 - **D-28** (persona, 2027-01-01): la app se llama GVMusic, con la orden `gvmg`, y se empieza por la página de escuchar y decidir (Q-110 y Q-111). Plan: `docs/plans/app.md`.
