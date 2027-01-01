@@ -995,3 +995,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Asked: 2027-01-01
 - Question: La app de música: ¿por qué parte se empieza, se abre en el navegador como GVVideo, y qué nombre lleva a la vista?
 - Recommendation: Por la página de escuchar y decidir, en el navegador y con el nombre GVMusic (la orden sigue siendo gvmg)
+
+## Q-112
+- Refs: GVMG-99
+- Status: open
+- Asked: 2027-01-01
+- Question: La música de GVTerm, la que aprobaste, ya está ajustada a la locución de verdad. Hay un vídeo de guía por idioma (texto y escenas, no es el vídeo final) en `~/.local/share/galivelop-audio/escuchas/gvterm-locucion/escucha/`: `gvterm-es.mp4` (65 s) y `gvterm-en.mp4` (70 s). Para encajar con la voz, cuatro escenas duran más y llevan un compás nuevo de canto y arpa, y la escena de las dos órdenes es más corta y pierde la segunda llamada. ¿Valen? a) Sí, las dos: se entregan. b) Vale la música, pero más baja bajo la voz. c) Algo no encaja: dime en qué segundo.
+- Recommendation: a
