@@ -97,3 +97,15 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVMG-94 (2026-12-31, leve): en `orquesta.py`, un músico suelto baja hasta 15,6 dB al enlazar en trompas 65 y violas trémolo 68: evitar notas largas ahí.
 - GVMG-96 (2026-12-31, media): los caminos anteriores a la Puerta hacen audio sin consultarla: `entera.py` el primero, y `cambia.py`, `relevo.py`, `bases.py`, `taller.py`, `gvterm.py`, `gorhorn.py` y `marcha.py`, entre otros. Al separar la aplicación, que toda pieza entera pase por `direccion.py`.
 - GVMG-94 (2027-01-01, leves de la revisión de las pruebas de tribu): sin control de volumen final (el cuerno sale a −16,9 y −16,5 LUFS); la huella de la voz no se compara con `SHA256SUMS`; el motivo de tres golpes (Q-54) no se mira en los graves sueltos ni en la suma; «toca poco» cuenta lo escrito (38 %), y a −12 dB se oye un 44-46 %; `produce` e `inside`, repetidos entre `base_tribu.py` y `sonidos_tribu.py`; faltan tests de `stems`, `mix`, `together` e `inside`, y de varios rechazos.
+- GVMG-17 (2027-01-01, leve): `prototipo/gvmusic.js:328`: si la decisión se guarda y falla la lectura posterior, la pantalla dice que no se ha guardado nada.
+- GVMG-17 (2027-01-01, leve): `prototipo/gvmusic.js:325`: una respuesta lenta puede pintar una pantalla que ya no es la de la dirección; numerar cada `route()`.
+- GVMG-17 (2027-01-01, leve): `prototipo/gvmusic.js:318`: una dirección con `%` mal formado lanza `URIError` y deja la página en blanco.
+- GVMG-17 (2027-01-01, leve): `prototipo/gvmusic.css:29`: `.audio-only` anula `hidden` y «solo tiene sonido» se ve mientras el vídeo carga o si falla.
+- GVMG-17 (2027-01-01, leve): `prototipo/gvmusic.py:303` y `:418`: `Range` o `Content-Length` de miles de cifras (o `²`) cortan la conexión en vez de dar 416, 400 o 413.
+- GVMG-17 (2027-01-01, leve): `prototipo/gvmusic.py:43`: falta `Cross-Origin-Resource-Policy: same-origin`; otra web puede cargar `/media` si acierta los ids.
+- GVMG-17 (2027-01-01, leve): `prototipo/gvmusic.py:466`: `listar --json` con la carpeta sin montar da una lista vacía y sale con 0.
+- GVMG-17 (2027-01-01, leve): `prototipo/gvmusic.py:434`: un cuerpo que tarda más de 60 s sale como error genérico (`otro`), no como plazo agotado.
+- GVMG-17 (2027-01-01, leve): `prototipo/gvmusic.py:151`: la huella no incluye el `nombre` de cada versión; cambiarlos no devuelve la Escucha a pendiente.
+- GVMG-17 (2027-01-01, leve): `prototipo/gvmusic_textos.json:25`: con una sola versión el botón dice «Ninguna me vale».
+- GVMG-17 (2027-01-01, leve): `prototipo/gvmusic.js:185`: el tope de 2000 letras repite `MAX_WORDS`; devolverlo en la API.
+- GVMG-17 (2027-01-01, leve): `prototipo/test_gvmusic.py:341`: ningún test pide `/`, `/gvmusic.js` ni `/textos.json`, y el comportamiento de la página en un navegador se comprobó a mano, sin test.

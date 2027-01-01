@@ -1,6 +1,8 @@
 __pycache__/
 *.wav
 referencias/*.mp3
+# lo que dice la persona en GVMusic: se queda junto a su Escucha
+decisiones.jsonl
 # galivelop-workflow:gitignore begin (managed block; rerun apply.py --init to refresh it)
 # common
 .env

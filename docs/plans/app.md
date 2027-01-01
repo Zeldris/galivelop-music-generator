@@ -87,8 +87,28 @@ sea un archivo de datos (la Receta, GVMG-12) que la app sepa tocar y editar, no 
 4. **La Receta** (GVMG-12 y 34): la pieza como datos, y con ella componer por capas desde la pantalla.
 5. **Instalador y cara pública** (GVMG-95).
 
+## Qué se aprende de la app de voces
+
+La persona pidió el 2027-01-01 fijarse en `galivelop-voice-generator`. Leído ese día, en su commit `61029a8`, sin arrancarla. Lo de abajo es propuesta.
+
+**Qué tiene:** `gvoice ui`, una página local con tomas, comparador A/B, forma de onda, cola, español e inglés, teclado y mando. Hoy solo funciona con datos
+simulados; la conexión real está prevista para su 0.8.0. Las voces se deciden aún con listas de reproducción y por el chat.
+
+- **Copiar:** el manejo con mando y teclado (`ui/js/components/shortcuts.js`); la ayuda de atajos con `?` y poder apagar los de una tecla; el estado legible por
+  otras apps, con la forma de `gvoice.status/1`; los recordatorios de escucha con fecha (lo que la persona ya rechazó, para no repetirlo).
+- **Adaptar:** deshacer la elección (`decisiones.jsonl` ya lo guarda todo, falta el botón); la forma de onda con marcas por segundo, para pedir cambios; la ficha
+  de sí, no o sin oír, como causas opcionales de un rechazo, nunca obligatorias.
+- **No copiar:** la pantalla con datos simulados antes que los reales; comparar sin igualar el volumen; guardar una decisión sin decir quién la tomó.
+- **Igual en las dos:** los nombres de los botones, las teclas y el formato de la decisión. Hoy chocan las flechas: allí cambian de toma y aquí saltan 5 segundos.
+  Pedido a ese repo en `P-e2sdy4`.
+- **Error suyo a evitar:** unos cascos Bluetooth se comían los 3 primeros segundos, y parecía un fallo del audio.
+
+**Orden:** 1. mando y botón de deshacer; 2. forma de onda con marcas; 3. tabla común de botones, teclas y decisión; 4. estado legible.
+
 ## Decidido y por decidir
 
 - **Decidido** (2027-01-01): la idea base, el nombre y por dónde se empieza.
-- **Por decidir** (Q-113): si se ve en una ventana propia con Freya, como vídeo dice que decidió la persona para las apps del taller, o en el navegador. Mientras tanto
-  se hace una página local, que sirve para las dos: la ventana de vídeo también enseña por dentro un panel web local.
+- **Decidido** (2027-01-01, Q-113): todas las apps viven en una ventana propia con Freya, GVMusic también, y su AppImage va a la carpeta común `galivelop-apps` del
+  escritorio. La página local de ahora es lo que esa ventana enseña por dentro; abrirla en el navegador es solo para probar mientras no haya ventana.
+- **Pedido a `galivelop-voice-generator`** (2027-01-01): `P-e4b617`, pasar su app a Freya y dejarla en esa carpeta; `P-e2sdy4`, acordar botones, teclas y formato de la
+  decisión. Hasta que contesten, la tabla común es propuesta.

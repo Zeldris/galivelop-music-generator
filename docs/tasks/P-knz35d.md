@@ -54,9 +54,9 @@ guion está en el repo del Origen (`content/marca/youtube/guion-gvterm.md`) y no
    - En la carpeta: música sola (−20,5 LUFS), voz montada, mezcla (música fija 15 LU bajo la voz; las dos juntas a −16 LUFS), un MP4 por idioma y `tiempos.json` para vídeo.
    - Comprobador: las dos, «vale» (sin `--entrega`). De 1 a 4 kHz, en el peor tramo, la voz saca a la música 9,6 dB (es) y 10,2 (en) a 15 LU; 12,6 y 13,2 a 18 LU. Los 15 LU siguen siendo una suposición.
    - El texto en inglés de la guía, fuera del repo: `~/.local/share/galivelop-audio/textos/P-knz35d-entera-en.json`.
-5. [ ] Entrega (2027-01-01). Hecho todo menos `gvsd deliver`.
+5. [x] Entrega (2027-01-01), con el CI verde; la cierra `galivelop-social-manage`.
    - Escucha de la música ajustada a la locución, aprobada en español y en inglés (Q-112, 2027-01-01: «de gvterm todo perfecto»).
    - Código revisado; los leves de antes de sellar, arreglados: `locucion` comprueba volumen y pico de la música y la mezcla, los LU bajo la voz salen del Encargo y `fuentes.json` lleva licencia, bancos, tempo y huellas. El de la carpeta aprobada se completó con `python3 prototipo/gvterm_entera.py ficha --salida <carpeta>`, sin tocar el audio.
    - `encargos/P-knz35d.entrega.json`, con las piezas `gvterm-es` y `gvterm-en`, selladas («vale»): `python3 prototipo/sellar.py P-knz35d gvterm-es --voz <carpeta>/pistas/gvterm-es-voz.wav --con-voz <carpeta>/pistas/gvterm-es-mezcla.wav --ficha <carpeta>/fuentes.json` (y lo mismo con `en`).
    - La pieza `gvterm` del Encargo (voz estimada, Q-101) no se entrega: la sustituyen las dos ajustadas a la locución, y la Entrega lo dice en `sustituidas`.
-   - [ ] `gvsd deliver`, con el commit que lleve la Entrega.
+   - [x] `gvsd deliver P-knz35d --commit 2cbbdd0`, con rutas, huellas, tempo y crédito en el hilo.
