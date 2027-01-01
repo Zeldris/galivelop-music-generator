@@ -3,8 +3,8 @@
 
   python3 tomas.py <encargo.json> <carpeta de salida> [semilla ...]
 
-El encargo lleva `nombre` y `peticion` (el JSON de acestep.cpp). Salvo una muestra (`"tipo": "muestra"`, 45 s o menos), pide su hoja de Dirección y
-llevar en `muestra` el id de la elegida (`direccion.py`). Cada toma deja su WAV, su MP3 y su ficha: lo necesario para repetirla
+El encargo lleva `nombre` y `peticion` (el JSON de acestep.cpp). Salvo una muestra (`"tipo": "muestra"`, 45 s o menos y como mucho la mitad de la pieza, que dura lo
+que diga `pieza_s`), pide su hoja de Dirección y llevar en `muestra` el id de la elegida (`direccion.py`). Cada toma deja su WAV, su MP3 y su ficha: lo necesario para repetirla
 (modelos, motor, peticiones, semillas, dispositivo y masterizado), sus licencias, las huellas de los audios y las medidas. Una toma sin
 su WAV o su ficha se rehace, y lo que hubiera no se toca hasta tener la nueva; si solo le falta el MP3, se saca del WAV, siempre que este
 siga siendo el de la ficha. Las que no pasan las medidas van a `descartadas/`, dentro de la carpeta de salida: no se ofrecen. Si el encargo ha cambiado desde la ficha (la de salida o su copia de trabajo), se para.

@@ -17,7 +17,7 @@ import procedencia  # noqa: E402
 import tomas  # noqa: E402
 
 IMAGE_ID = "5e3c9ddb" * 8
-ORDER = {"nombre": "prueba", "tipo": "muestra", "peticion": {"caption": "lo-fi", "duration": 1, "bpm": 74}}
+ORDER = {"nombre": "prueba", "tipo": "muestra", "pieza_s": 60, "peticion": {"caption": "lo-fi", "duration": 1, "bpm": 74}}
 MODELS = {"uno.gguf": b"uno", "dos.gguf": b"dos"}
 BINARIES = ("build/ace-lm", "build/ace-synth", "build/libggml.so.1.2.0", "build/libggml-vulkan.so.1.2.0")
 # Apunta cada llamada y hace de motor: como el real, da MP3 si la petición no dice otro formato.

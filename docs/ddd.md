@@ -52,16 +52,20 @@ final y duración pedida ±3 s.
 Se obliga el proceso, no el gusto: ningún script mira ni lista géneros, instrumentos, tempo, armonía ni medio.
 
 - La Puerta pide una hoja válida, dos Muestras o más con direcciones distintas (Q-102), al menos una fuera de lo conocido y una elección de la persona
-  que conste en el Registro de Escuchas. La aplican `tomas.py` y `ghffwg.mjs`. Para una Muestra, el encargo lleva `"tipo": "muestra"`.
+  que conste en el Registro de Escuchas. La aplican `tomas.py` y `ghffwg.mjs`. Para una Muestra, el encargo lleva `"tipo": "muestra"` y
+  `pieza_s`, los segundos de la pieza entera.
 - La pieza entera nace de la Muestra elegida: su encargo o plan lleva en `muestra` el id de esa Muestra. Sin él, o con otro, no se genera. El plan
   `encargos/P-ghffwg.plan.json` es el vals rechazado, no nace de ninguna y queda negado.
 - **Materiales cerrados (Q-103 y Q-104):** la hoja lleva `materiales`, con `imagen`, `voz` y `efectos`, cada uno `cerrado` (`fecha` y `fuente`),
   `pendiente` (`falta`) o `no lleva` (`motivo`). Con uno pendiente no hay pieza entera. Se consulta con
-  `direccion.py puerta` (sale en 3 si se niega); lo aplican también `apertura.py`, `hueste.py` y `leyenda.py`, sin opción para saltárselo. Las hojas elegidas
-  hasta el 2026-12-31, el día de la regla, valen sin el campo.
-- Una Muestra dura como mucho la mitad de la pieza, si la hoja dice en `escenas` cuánto dura: una que dura casi lo mismo es la pieza entera.
+  `direccion.py puerta` (sale en 3 si se niega); lo aplican también `apertura.py`, `hueste.py` y `leyenda.py`, sin opción para saltárselo y con la Puerta entera, también
+  la elección. Lo `cerrado` no lleva `falta`, y ni él ni la elección llevan una fecha posterior a hoy.
+- Las seis hojas elegidas antes de la regla (`EARLIER_SHEETS`, una lista fija por id) valen sin `materiales`, sin `escenas` y sin `segundos`.
+- Una Muestra dura 45 s o menos, y como mucho la mitad de la pieza (de una de 60 s, 30 s): una que dura casi lo mismo es la pieza entera. Al generarla,
+  lo que dura la pieza sale de `pieza_s` de su encargo, y sin ese dato no hay Muestra; en la hoja, de `escenas`, y solo se le mira a la elegida. Los encargos
+  de Muestra anteriores (`EARLIER_SAMPLES`) valen mientras no cambien.
 - En la hoja, cada Muestra lleva `ficha` (la de `tomas.py`; absoluta, con `~` o desde la carpeta de la hoja), que tiene que existir y ser de 45 s o
-  menos. Si no está en la máquina, `huella` sola: el sha256 del WAV. Dos Muestras no pueden ser el mismo audio.
+  menos; la elegida, además, como mucho la mitad de la pieza. Si no está en la máquina, `huella` (el sha256 del WAV) con sus `segundos`. Dos Muestras no pueden ser el mismo audio.
 - La elección solo la apunta `direccion.py elegir`, con las palabras literales de la persona. Manda la última Muestra elegida del
   Registro: la hoja tiene que coincidir con ella en muestra, palabras y fecha, y un rechazo posterior de esa Muestra cierra la Puerta.
 - El Registro es uno, el de este repo; solo crece (`direccion.py escucha`) y se lee antes de proponer (`direccion.py consultar`). Un rechazo vale para su caso, no como veto. Cada rechazo nuevo lleva sus causas (GVMG-13): la comprobación que las cubre o por qué no se miden.
@@ -78,15 +82,17 @@ Lo pidió la persona tras rechazar la primera apertura de Tarkor. Vale para cual
 
 - **Fase 1, guion con imágenes** (pasos 1 a 4, con tiempos aproximados si la voz o la imagen no están). Quien pide sin diseño final manda, por escena: imagen o
   boceto, qué se ve, qué se siente, qué se oye y segundos aproximados, y dice qué es definitivo. Si el Origen (una persona, otra herramienta o, por
-  ejemplo, un pedido por `gvsd`) pide música sin el diseño final ni ese guion, se le contesta pidiéndolo. Salen la dirección, los instrumentos y la hoja de escenas, con sus `materiales`.
-- **Fase 2, prueba de sonidos** (paso 5): unos segundos de cada sonido de la paleta, rotulados y sin componer. Quien va a decidir la
-  música los escucha y dice si es ese mundo.
-- **Fase 3, la pieza** (pasos 6 a 10): solo con la imagen, la voz y los efectos cerrados; la Puerta lo impide si falta algo. Antes se repiten los pasos 1 y 3 con
+  ejemplo, un pedido por `gvsd`) pide música sin el diseño final ni ese guion, se le contesta pidiéndolo. Salen la dirección, los instrumentos que se proponen y la hoja de escenas, con sus `materiales`.
+- **Fase 2, prueba de sonidos y Muestras** (paso 5): primero, unos segundos de cada sonido de la paleta, rotulados y sin componer. Quien va a decidir la
+  música los escucha y dice si es ese mundo: ahí se confirman los instrumentos. Después, con ellos, las Muestras (dos como mucho, trozos cortos) y la
+  elección de una, que se apunta en la hoja.
+- **Fase 3, la pieza** (pasos 6 a 10): nace de la Muestra elegida, y solo con la imagen, la voz y los efectos cerrados; la Puerta lo impide si falta algo. Antes se repiten los pasos 1 y 3 con
   los tiempos definitivos.
 
 **Del rechazo de la apertura (Q-103):**
 
-- La música baja de volumen y no se corta para dejar paso a nada, salvo que la persona pida silencio.
+- La música baja de volumen y no se corta para dejar paso a nada, salvo que la persona pida silencio. `apertura.py` todavía exige
+  cero entre 16 y 21 s; se cambia al componer la música nueva (`docs/tasks/P-hfva98.md`).
 - Los defectos de sonido de un efecto se disimulan aquí (distancia, ambiente, eco, un tambor encima). Una interpretación que no convence se repite.
 
 1. **Medir la voz y la imagen**: cuándo habla, cada pausa de más de 0,4 s, los cortes. Las pausas son el sitio de la música.
@@ -101,7 +107,7 @@ Lo pidió la persona tras rechazar la primera apertura de Tarkor. Vale para cual
    música debajo −10 a −13 LU, ambiente −15 a −20, música en los huecos −4 a +2.
 9. **Tres pasadas antes de enseñar**: con voz (¿se entiende?), sin voz (¿es por sí sola lo que se pidió?) y tramo a tramo contra la hoja. El agente no oye: mide y
    mira espectrogramas, y lo dice.
-10. **Muestra y veredicto**: dos como mucho, sobre la imagen, a igual sonoridad. Lo rechazado se apunta con su causa y, si se puede medir, pasa a comprobación.
+10. **Versiones enteras y veredicto**: dos como mucho, sobre la imagen, a igual sonoridad. Lo rechazado se apunta con su causa y, si se puede medir, pasa a comprobación.
 
 ## 5. Alcance
 

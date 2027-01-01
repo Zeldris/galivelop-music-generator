@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import sa3  # noqa: E402
 
 ORDERS = sorted((Path(__file__).resolve().parent.parent / "encargos").glob("P-ghffwg-sonido-sa3-*.json"))
-ORDER = {"nombre": "prueba", "tipo": "muestra", "semillas": [7], "peticion": {"prompt": "guitar", "duration": 30}}
+ORDER = {"nombre": "prueba", "tipo": "muestra", "pieza_s": 60, "semillas": [7], "peticion": {"prompt": "guitar", "duration": 30}}
 FAKE_PODMAN = f"""#!{sys.executable} -S
 import fcntl, json, os, sys, time
 args = sys.argv[1:]
@@ -126,10 +126,12 @@ class Sa3(unittest.TestCase):
         self.assert_refused("solo hace muestras")
 
     def test_a_sample_as_long_as_its_piece_is_refused(self):
-        scene = {"de": 0, "a": 36.6, "pasa": "abre", "manda": "musica", "energia": 6, "musica": "un golpe"}
-        (self.order.parent / f"{self.order.stem}.direccion.json").write_text(json.dumps({"escenas": [scene]}))
         self.reorder(duration=36)
-        self.assert_refused("no es una muestra: dura 36 s y la pieza entera, 36.6")
+        self.assert_refused(r"no es una muestra: dura 36 s y la pieza entera, 60 .*\(30 s de 60\)")
+        self.reorder(duration=46)
+        self.assert_refused(r"solo hace muestras: .* 45 s o menos, y como mucho la mitad de la pieza \(30 s de 60\)")
+        self.order.write_text(json.dumps({key: value for key, value in ORDER.items() if key != "pieza_s"}))
+        self.assert_refused("no se sabe cuánto dura la pieza entera")
 
     def test_ignored_field_is_refused(self):
         self.reorder(negative_prompt="drums")

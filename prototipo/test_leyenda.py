@@ -158,7 +158,7 @@ class Folder(unittest.TestCase):
                 leyenda.check_folder(out, redo=True)
 
     def setUp(self):
-        self.enterContext(mock.patch.object(leyenda.apertura, "check_materials"))        # lo mira `Materials`, en test_apertura.py
+        self.enterContext(mock.patch.object(leyenda.apertura, "check_gate"))        # lo mira `Gate`, en test_apertura.py
 
     def test_the_takes_file_is_looked_at_before_rendering(self):
         with tempfile.TemporaryDirectory() as folder:

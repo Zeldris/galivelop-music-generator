@@ -37,10 +37,10 @@ FAVOURABLE = ("elegida", "aprobada")
 MIN_SAMPLES = 2       # Q-102: la persona pide pocas opciones en cada Escucha
 MAX_SAMPLE_S = 45
 MAX_SAMPLE_SHARE = 0.5   # criterio propio: una muestra dura como mucho la mitad de la pieza, para que una pieza corta no pase entera por muestra
+ROUNDING_S = 0.1         # `tomas.measure` redondea a esto: lo que se deja generar no se rechaza luego al medirlo
 # Lo que tiene que ser definitivo antes de generar la pieza entera (Q-103 y Q-104), y qué lleva cada `estado`.
 MATERIALS = ("imagen", "voz", "efectos")
 STATES = {"cerrado": ("fecha", "fuente"), "pendiente": ("falta",), "no lleva": ("motivo",)}
-LAST_WITHOUT_MATERIALS = "2026-12-31"   # el día de la regla: una hoja elegida hasta entonces vale sin `materiales`
 # La hoja de escenas (docs/ddd.md, «Método para poner música a una escena»).
 SCENE_KEYS = ("de", "a", "pasa", "manda", "energia", "musica")
 SCENE_LEADS = ("voz", "musica", "ambiente", "efecto", "silencio")
@@ -49,6 +49,18 @@ SCENE_SLACK_S = 1e-6
 EARLIER = {
     "D-lofi": ("3d0c63d678e5213021fe28faadb8fa091be8761d5b4a787feda9394a74d0aa1b", "Encargo del 2026-12-22 (D-2 y D-3 de docs/ddd.md), anterior a la puerta"),
 }
+# Los encargos de muestra hechos antes de que dijeran `pieza_s`, atados igual a su contenido: solo les cuenta `MAX_SAMPLE_S`.
+EARLIER_SAMPLES = {
+    "P-ghffwg-muestra-A": "bccee4a8968ff2d26848743b213e8f5cf9e6f69621f4fa7446d1c3dc1f6ad90f",
+    "P-ghffwg-muestra-B": "73ddf88ac84ffab6f13eb9ee40cb5eaf482d75d784ae018ad2e4f11b3f03e79d",
+    "P-ghffwg-muestra-C": "dbdf5f55bdde43e3cc1b639c68fe39b2a8e24377f94d968ddff4a0676b9216fb",
+    "P-ghffwg-muestra-E": "adb48ceb4846d4f881653ead516ba07b19ddb6a6a37657bb34407dfa243d6a5f",
+    "P-ghffwg-sonido-sa3-1": "cfe3ae758a76c15262189a2b37a7b19355534f3ca50cc91cd00f02d38ff97050",
+    "P-ghffwg-sonido-sa3-2": "364baed6582b7a6bd637559e50001ce9e0b03bf885bd22e1f3312dc5cc4d8114",
+    "P-ghffwg-sonido-sa3-3": "841d0eed03e44f89fe0b33031a61b7bec01603265af6830ae9ccc7a4c2157b5d",
+}
+# Las hojas ya elegidas el 2026-12-31, el día de la regla: valen sin `materiales`, sin `escenas` y sin los `segundos` de sus muestras. No crece.
+EARLIER_SHEETS = ("P-b9n7r3", "P-ghffwg", "P-h7jkhy", "P-knz35d", "P-nqezbg", "P-rcq2hn")
 
 # Umbrales de los avisos, con su origen. Ninguno bloquea. El motivo de mirarlos es la Escucha del 2026-12-23 («suena a niño que está
 # aprendiendo a tocar»); que estas medidas expliquen ese juicio es inferencia, y las cifras son criterio propio.
@@ -78,6 +90,15 @@ def is_date(value):
     except ValueError:
         return False
     return True
+
+
+def is_future(value):
+    return is_date(value) and value > datetime.date.today().isoformat()
+
+
+def is_length(value):
+    """Un número de segundos: ni bool, ni nan, ni inf, ni cero."""
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and 0 < value < 1e9
 
 
 def same(direction):
@@ -177,6 +198,8 @@ def function_problem(name):
 def append_listening(path, entry):
     """Añade una línea; lo ya escrito no se toca."""
     bad = entry_problems(entry)
+    if is_future(entry.get("fecha")):
+        bad.append(f"`fecha`: {entry['fecha']} es posterior a hoy, y una Escucha se apunta cuando ya ha pasado")
     if not bad and entry["veredicto"] == "rechazada":
         if "causas" not in entry:
             bad = ["un rechazo lleva sus `causas`: `--causa-medida \"<qué falló>\" <módulo.función>` o "
@@ -210,30 +233,36 @@ def check_sample_id(encargo, sample):
         raise ValueError(f"«{sample}» no está en las `muestras` de {', '.join(map(str, sheets))}; están: {', '.join(ids) or 'ninguna'}")
 
 
-def audio_problem(sample, folder, whole=None):
-    """(fallo o None, huella del WAV o None) de la `ficha` o la `huella` de una muestra; la ficha es la que escribe tomas.py.
-    `whole`, lo que dura la pieza entera, si se sabe."""
+def audio_problem(sample, folder, earlier=False):
+    """(fallo o None, huella del WAV o None, segundos o None) de la `ficha` o la `huella` de una muestra; la ficha es la que escribe tomas.py.
+    `earlier`: la hoja es de `EARLIER_SHEETS`, y una `huella` sola puede no decir sus `segundos`."""
     digest = sample.get("huella")
     if digest is not None and not (isinstance(digest, str) and re.fullmatch(r"[0-9a-fA-F]{64}", digest)):
-        return "`huella` no es el sha256 del WAV (64 cifras hexadecimales)", None
+        return "`huella` no es el sha256 del WAV (64 cifras hexadecimales)", None, None
     digest = digest and digest.lower()
     if sample.get("ficha") is None:
-        return None, digest
+        seconds = sample.get("segundos")
+        if seconds is None and earlier:
+            return None, digest, None
+        if not is_length(seconds):
+            return "con `huella` sola lleva `segundos`, lo que dura el WAV", digest, None
+        if not is_sample("muestra", seconds):
+            return f"dura {seconds} s, y una muestra dura {sample_limit()}", digest, None
+        return None, digest, seconds
     path = folder / Path(sample["ficha"]).expanduser()
     if not path.is_file():
-        return f"no existe la ficha {path}; si no está en esta máquina, quita `ficha` y deja solo `huella`, el sha256 del WAV", None
+        return (f"no existe la ficha {path}; si no está en esta máquina, quita `ficha` y deja solo `huella`, el sha256 del WAV, con sus `segundos`",
+                None, None)
     try:
         card = json.loads(path.read_text(encoding="utf-8"))
         seconds, own = card["final"]["segundos"], card["huellas_audio"]["wav"].lower()
     except (ValueError, OSError, KeyError, TypeError, AttributeError):
-        return f"la ficha {path} no se puede leer o no lleva `final.segundos` y `huellas_audio.wav`, como las de tomas.py", None
+        return f"la ficha {path} no se puede leer o no lleva `final.segundos` y `huellas_audio.wav`, como las de tomas.py", None, None
     if not is_sample("muestra", seconds):
-        return f"la ficha {path} dice que dura {seconds} s, y una muestra dura {MAX_SAMPLE_S} s o menos", own
-    if whole and seconds > whole * MAX_SAMPLE_SHARE:
-        return f"la ficha {path} dice que dura {seconds} s de los {whole:g} de la pieza, y una muestra dura como mucho la mitad", own
+        return f"la ficha {path} dice que dura {seconds} s, y una muestra dura {sample_limit()}", own, None
     if digest and digest != own:
-        return f"`huella` no es la del WAV de la ficha {path}", own
-    return None, own
+        return f"`huella` no es la del WAV de la ficha {path}", own, None
+    return None, own, seconds
 
 
 def origin_problem(order, choice):
@@ -333,38 +362,37 @@ def material_problems(materials):
         if missing:
             bad.append(f"{where}: «{state}» lleva {' y '.join(f'`{key}`' for key in STATES[state])}"
                        + (" (AAAA-MM-DD)" if "fecha" in missing else "") + f"; falta o no vale: {', '.join(missing)}")
+        elif state == "cerrado" and "falta" in row:
+            bad.append(f"{where}: dice «cerrado» y lleva `falta`: si falta algo es «pendiente»; si ya no, quita `falta`")
+        elif state == "cerrado" and is_future(row["fecha"]):
+            bad.append(f"{where}: «cerrado» con `fecha` {row['fecha']}, posterior a hoy: hasta que llegue es «pendiente»")
         elif state == "pendiente":
             bad.append(f"{where}: pendiente ({row['falta']}). Pide el definitivo a quien lo hace y, cuando llegue, apúntalo en la hoja como «cerrado», "
                        "con `fecha` y `fuente` (de dónde salió)")
     return bad
 
 
-def materials_refusal(sheet_path):
-    """None si los `materiales` de la hoja están cerrados; si no, el mensaje. Para los scripts que hacen una pieza sin pasar por `refusal`: aquí no hay
-    hojas anteriores a la regla."""
+def script_refusal(sheet_path, sample=None):
+    """`refusal` para los scripts que hacen una pieza sin encargo: None si la hoja vale entera y, con `sample`, si es la muestra elegida."""
+    sheet_path = Path(sheet_path)
+    encargo = sheet_path.name.removesuffix(".direccion.json")
     try:
-        sheet = json.loads(Path(sheet_path).read_text(encoding="utf-8"))
-        bad = material_problems(sheet.get("materiales")) if isinstance(sheet, dict) else ["la hoja no es un objeto JSON"]
+        sheet = json.loads(sheet_path.read_text(encoding="utf-8"))
+        bad = sheet_problems(sheet, encargo, read_log(LOG), sheet_path.parent)
     except (ValueError, OSError) as error:
         bad = [f"no se puede leer: {error}"]
-    head = (f"No se genera la pieza entera: sus materiales no están cerrados ({sheet_path}). Mientras tanto se puede trabajar en el guion con imágenes "
-            "y en la prueba de sonidos (docs/ddd.md).")
+    if not bad and sample and sheet["eleccion"]["muestra"] != sample:
+        bad = [f"la elegida es «{sheet['eleccion']['muestra']}» y esta pieza nace de «{sample}»"]
+    head = (f"No se genera la pieza entera de {encargo}: su hoja no está completa ({sheet_path}). Mientras tanto se puede trabajar en el guion con "
+            "imágenes y en la prueba de sonidos (docs/ddd.md).")
     return "\n".join([head, *(f"- {line}" for line in bad)]) if bad else None
-
-
-def needs_materials(sheet):
-    """Las hojas elegidas hasta el día de la regla valen sin `materiales`; si los llevan, se miran."""
-    choice = sheet.get("eleccion")
-    if "materiales" in sheet or not (isinstance(choice, dict) and is_date(choice.get("fecha"))):
-        return True
-    return choice["fecha"] > LAST_WITHOUT_MATERIALS
 
 
 def sheet_problems(sheet, encargo, entries, folder):
     """Lo que le falta a la hoja para generar la pieza entera; vacía si pasa. Cada fallo dice cómo arreglarlo."""
     if not isinstance(sheet, dict):
         return ["la hoja no es un objeto JSON"]
-    bad = []
+    bad, earlier = [], encargo in EARLIER_SHEETS
     if sheet.get("id") != encargo:
         bad.append(f"`id` tiene que ser «{encargo}»")
     video = sheet.get("video")
@@ -380,19 +408,21 @@ def sheet_problems(sheet, encargo, entries, folder):
         bad.append("`vetos` es una lista (puede ir vacía) de `que` y `origen` (quién lo pidió)")
     if "escenas" in sheet:
         bad += scene_problems(sheet["escenas"])
-    if needs_materials(sheet):
+    elif not earlier:
+        bad.append("faltan las `escenas`, el reparto de la pieza por tramos: sin ellas no se sabe cuánto dura (docs/ddd.md)")
+    if "materiales" in sheet or not earlier:
         bad += material_problems(sheet.get("materiales"))
 
     samples = sheet.get("muestras")
     if not isinstance(samples, list):
         return bad + ["`muestras` tiene que ser una lista"]
-    digests, whole = [], scenes_end(sheet)
+    digests, lengths, whole = [], {}, scenes_end(sheet)
     for number, sample in enumerate(samples, 1):
         if not (isinstance(sample, dict) and text(sample.get("id")) and text(sample.get("direccion"))
                 and isinstance(sample.get("fuera_de_lo_conocido"), bool) and (text(sample.get("ficha")) or text(sample.get("huella")))):
             bad.append(f"la muestra {number} lleva `id`, `direccion`, `fuera_de_lo_conocido` (true o false) y `ficha` o `huella`")
             continue
-        problem, digest = audio_problem(sample, folder, whole)
+        problem, digest, lengths[sample["id"]] = audio_problem(sample, folder, earlier)
         if problem:
             bad.append(f"la muestra {number}: {problem}")
         digests += [digest] if digest else []
@@ -405,7 +435,7 @@ def sheet_problems(sheet, encargo, entries, folder):
     directions = {same(s["direccion"]) for s in good} - {""}
     if len(directions) < MIN_SAMPLES:
         bad.append(f"hacen falta {MIN_SAMPLES} muestras con `direccion` distinta y hay {len(directions)}: genera muestras de "
-                   f"{MAX_SAMPLE_S} s o menos (`\"tipo\": \"muestra\"` en su encargo) y apúntalas en `muestras`")
+                   f"{sample_limit(whole)} (`\"tipo\": \"muestra\"` en su encargo) y apúntalas en `muestras`")
     if not any(s.get("fuera_de_lo_conocido") is True for s in good):
         bad.append("falta una muestra fuera de lo conocido (`fuera_de_lo_conocido`: true)")
 
@@ -416,6 +446,12 @@ def sheet_problems(sheet, encargo, entries, folder):
         return bad + ["`eleccion` lleva `muestra`, `fecha` y `palabras` (las de la persona)"]
     if choice["muestra"] not in ids:
         return bad + [f"la elegida, «{choice['muestra']}», no está en `muestras`"]
+    if is_future(choice["fecha"]):
+        bad.append(f"`eleccion`: su `fecha`, {choice['fecha']}, es posterior a hoy: la persona todavía no ha elegido")
+    # Solo la elegida: las demás se quedan en la hoja como historia, también las que se hicieron antes de este tope.
+    seconds = lengths.get(choice["muestra"])
+    if whole and seconds and not fits(seconds, whole):
+        bad.append(f"la elegida, «{choice['muestra']}», dura {seconds:g} s y la pieza, {whole:g}: una muestra dura {sample_limit(whole)}")
     problem = choice_problem(choice, encargo, entries)
     return bad + [problem] if problem else bad
 
@@ -425,31 +461,36 @@ def is_sample(kind, seconds):
             and math.isfinite(seconds) and 0 < seconds <= MAX_SAMPLE_S)
 
 
+def fits(seconds, whole):
+    """Si `seconds` es como mucho la mitad de la pieza, con el margen del redondeo. Lo mismo antes de generar que al medir lo generado."""
+    return round(seconds, 1) <= whole * MAX_SAMPLE_SHARE + ROUNDING_S + 1e-6
+
+
+def sample_limit(whole=None):
+    """El tope de una muestra, para los mensajes; con la cifra que toca si se sabe lo que dura la pieza."""
+    return f"{MAX_SAMPLE_S} s o menos, y como mucho la mitad de la pieza" + (
+        f" ({min(MAX_SAMPLE_S, whole * MAX_SAMPLE_SHARE):g} s de {whole:g})" if whole else "")
+
+
 def whole_problem(encargo_file, encargo, seconds):
-    """None si `seconds` es de verdad una muestra de su pieza; si dura casi lo que ella, por qué no. La hoja es la de `<id>` para `<id>` y para
-    `<id>-<lo que sea>`, junto al encargo o en `encargos/`; sin hoja o sin `escenas` no se sabe cuánto dura la pieza y solo cuenta `MAX_SAMPLE_S`."""
-    for folder in (Path(encargo_file).resolve().parent, ROOT / "encargos"):
-        sheets = {path.name.removesuffix(".direccion.json"): path for path in folder.glob("*.direccion.json")}
-        own = max((name for name in sheets if f"{encargo}-".startswith(f"{name}-")), key=len, default=None)
-        if own is not None:
-            break
-    else:
-        return None
-    path = sheets[own]
+    """None si `seconds` es de verdad una muestra de su pieza; si no, por qué. Lo que dura la pieza lo dice el encargo, en `pieza_s`: sin ese dato
+    no hay muestra."""
+    head = f"No se genera la muestra {encargo}:"
     try:
-        sheet = json.loads(path.read_text(encoding="utf-8"))
+        content = Path(encargo_file).read_bytes()
+        order = json.loads(content)
     except (ValueError, OSError) as error:
-        return f"No se genera la muestra {encargo}: su hoja, {path}, no se puede leer: {error}"
-    if not isinstance(sheet, dict) or "escenas" not in sheet:
+        return f"{head} su encargo no se puede leer: {error}"
+    if EARLIER_SAMPLES.get(encargo) == hashlib.sha256(content).hexdigest():
         return None
-    whole = scenes_end(sheet)
-    if whole is None:
-        return (f"No se genera la muestra {encargo}: las `escenas` de {path} no valen y no se sabe cuánto dura la pieza: "
-                + "; ".join(scene_problems(sheet["escenas"])))
-    if seconds <= whole * MAX_SAMPLE_SHARE:
+    whole = order.get("pieza_s") if isinstance(order, dict) else None
+    if not is_length(whole):
+        return (f"{head} no se sabe cuánto dura la pieza entera. Escríbelo en segundos en su encargo, {encargo_file}: `\"pieza_s\": 60`, por ejemplo. "
+                f"Una muestra dura {sample_limit()}")
+    if fits(seconds, whole):
         return None
-    return (f"{encargo} no es una muestra: dura {seconds:g} s y la pieza entera, {whole:g} (`escenas` de {path}). Una muestra dura como mucho la mitad: "
-            f"déjala en {whole * MAX_SAMPLE_SHARE:g} s o, si es la pieza, quita `tipo` del encargo y completa su hoja")
+    return (f"{encargo} no es una muestra: dura {seconds:g} s y la pieza entera, {whole:g} (`pieza_s` de {encargo_file}). Una muestra dura "
+            f"{sample_limit(whole)}. Acórtala o, si es la pieza, quita `tipo` del encargo y completa su hoja")
 
 
 def refusal(encargo_file, encargo, seconds, kind=None):
@@ -466,7 +507,7 @@ def refusal(encargo_file, encargo, seconds, kind=None):
     try:
         order = json.loads(encargo_file.read_text(encoding="utf-8"))
         if not sheet_path.exists():
-            bad = [f"no existe la hoja: escríbela con `id`, `video`, `funcion`, `vetos`, `materiales`, `muestras` y `eleccion` (docs/ddd.md)"]
+            bad = [f"no existe la hoja: escríbela con `id`, `video`, `funcion`, `vetos`, `escenas`, `materiales`, `muestras` y `eleccion` (docs/ddd.md)"]
         else:
             sheet = json.loads(sheet_path.read_text(encoding="utf-8"))
             bad = sheet_problems(sheet, encargo, read_log(LOG), sheet_path.parent)

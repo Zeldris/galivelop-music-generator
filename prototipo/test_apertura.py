@@ -25,6 +25,7 @@ import hueste  # noqa: E402
 import leyenda  # noqa: E402
 import procedencia  # noqa: E402
 import sonido  # noqa: E402
+from test_direccion import SHEET as COMPLETE, as_repo, heard, make_project  # noqa: E402
 from test_marcha import pcm  # noqa: E402
 
 try:
@@ -398,35 +399,48 @@ class Folder(unittest.TestCase):
                 apertura.named_musics(given)
 
 
-class Materials(unittest.TestCase):
-    """`hacer` se niega, en los tres scripts, si a la hoja le falta algo por cerrar; con una hoja de mentira, no con la de verdad."""
+class Gate(unittest.TestCase):
+    """`hacer` pasa la Puerta entera en los tres scripts; con una hoja de mentira, no con la de verdad."""
 
     def setUp(self):
         self.root = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.root)
-        self.sheet = self.root / "hoja.json"
-        patch = mock.patch.object(apertura, "SHEET", self.sheet)
-        patch.start()
-        self.addCleanup(patch.stop)
+        self.enterContext(as_repo(self.root))
+        self.enterContext(mock.patch.object(apertura, "SHEET", self.root / "encargos/P-hfva98.direccion.json"))
 
-    def write(self, **changes):
-        closed = {"estado": "cerrado", "fecha": "2026-12-31", "fuente": "hilo"}
-        self.sheet.write_text(json.dumps({"materiales": {**dict.fromkeys(("imagen", "voz", "efectos"), closed), **changes}}))
+    def write(self, *entries, sample="c", **changes):
+        """La hoja completa, con la elegida `sample`; el Registro, solo con `entries`."""
+        sheet = json.loads(json.dumps({**COMPLETE, "id": "P-hfva98", **changes}).replace('"c"', json.dumps(sample)))
+        shutil.rmtree(self.root / "docs", ignore_errors=True)
+        make_project(self.root, sheet, entries, "P-hfva98")
 
-    def test_nothing_is_made_until_all_is_closed(self):
-        self.write(efectos={"estado": "pendiente", "falta": "el efecto limpio"})
+    def assert_refused(self, reason, modules=(apertura, hueste, leyenda)):
         before = set(self.root.rglob("*"))
-        out = ["--salida", str(self.root / "salida")]
-        for module, order in ((apertura, ["--tormenta", "t.wav", "--musica", "una=m.wav"]), (hueste, ["--base", str(self.root)]),
-                              (leyenda, ["--base", str(self.root)])):
+        orders = {apertura: ["--tormenta", "t.wav", "--musica", "una=m.wav"]}
+        for module in modules:
             with self.subTest(module.__name__), mock.patch.object(module.subprocess, "run", side_effect=AssertionError("ha renderizado")), \
-                    self.assertRaisesRegex(SystemExit, r"materiales no están cerrados(.|\n)*efectos: pendiente \(el efecto limpio\)"):
-                module.main(["hacer", *out, *order])
+                    self.assertRaisesRegex(SystemExit, reason):
+                module.main(["hacer", "--salida", str(self.root / "salida"), *orders.get(module, ["--base", str(self.root)])])
             self.assertEqual(set(self.root.rglob("*")), before)
 
-    def test_all_closed_or_not_needed_passes(self):
-        self.write(voz={"estado": "no lleva", "motivo": "sin narrador"})
-        apertura.check_materials()
+    def test_nothing_is_made_until_all_is_closed(self):
+        self.write(heard(encargo="P-hfva98"),
+                   materiales={**COMPLETE["materiales"], "efectos": {"estado": "pendiente", "falta": "el efecto limpio"}})
+        self.assert_refused(r"No se genera la pieza entera(.|\n)*efectos: pendiente \(el efecto limpio\)")
+
+    def test_closed_materials_do_not_bring_back_a_rejected_piece(self):
+        self.write(eleccion=None)
+        self.assert_refused("falta la `eleccion` de la persona")
+        self.write(heard(encargo="P-hfva98"), heard("rechazada", encargo="P-hfva98"))
+        self.assert_refused("la última Escucha de «c» es «rechazada»")
+
+    def test_each_piece_comes_from_its_own_sample(self):
+        self.write(heard(encargo="P-hfva98"))
+        self.assertIsNone(apertura.check_gate())
+        self.assert_refused("la elegida es «c» y esta pieza nace de «apertura-3-hueste»", (hueste,))
+        self.assert_refused("la elegida es «c» y esta pieza nace de «apertura-4-leyenda»", (leyenda,))
+        self.write(heard(sample="apertura-3-hueste", encargo="P-hfva98"), sample="apertura-3-hueste")
+        self.assertIsNone(apertura.check_gate("apertura-3-hueste"))
 
 
 GENUINE = defectos.defect_problems
@@ -555,7 +569,7 @@ class Make(unittest.TestCase):
                 mock.patch.object(apertura, "picture", picture or (lambda paths, folder, out: shutil.copy(cls.image, out))), \
                 mock.patch.object(arreglos, "ffmpeg", mixed), mock.patch.object(sonido, "loudness", loud), \
                 mock.patch.object(defectos, "defect_problems", defects), mock.patch.object(apertura, "VIDEO_SIZE", (320, 180)), \
-                mock.patch.object(apertura, "check_materials"), mock.patch.object(apertura, "FPS", 5), mock.patch.object(eco, "FONT", FONTS[0]):
+                mock.patch.object(apertura, "check_gate"), mock.patch.object(apertura, "FPS", 5), mock.patch.object(eco, "FONT", FONTS[0]):
             yield
 
     def setUp(self):

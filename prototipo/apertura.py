@@ -554,9 +554,10 @@ def outputs(names):
             *(f"pistas/{n}-{kind}.wav" for n in names for kind in KINDS)}
 
 
-def check_materials():
-    """La puerta de `direccion.py` para la apertura y sus músicas (`hueste.py`, `leyenda.py`): sin la imagen, la voz y los efectos definitivos no se hacen."""
-    refused = direccion.materials_refusal(SHEET)
+def check_gate(sample=None):
+    """La puerta de `direccion.py` entera (la elección y los materiales) para la apertura y sus músicas. `hueste.py` y `leyenda.py` dicen de qué
+    muestra nacen: una rechazada no se rehace porque lleguen la imagen y los efectos."""
+    refused = direccion.script_refusal(SHEET, sample)
     if refused:
         raise SystemExit(refused)
 
@@ -603,7 +604,7 @@ def check_inputs(voice, storm, musics, pictures):
 
 def make(out, storm, musics, voice=VOICE_FOLDER, pictures=PICTURES, redo=False):
     """Monta `musics` ({nombre: wav}) y sustituye `out` entera."""
-    check_materials()
+    check_gate()
     check_folder(out, musics, redo)
     layers, paths, sources = check_inputs(voice, storm, musics, pictures)
     out = Path(out).resolve()

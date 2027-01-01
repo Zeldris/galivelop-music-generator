@@ -192,7 +192,7 @@ class DeliveryTest(unittest.TestCase):
         base = self.folder / "base"
         base.mkdir()
         parts = {"shout_lengths": lambda folder: LENGTHS, **mocks}
-        with mock.patch.object(apertura, "check_materials"), mock.patch.multiple(hueste, **parts), mock.patch.object(hueste.orquesta, "problems", return_value=[]), \
+        with mock.patch.object(apertura, "check_gate"), mock.patch.multiple(hueste, **parts), mock.patch.object(hueste.orquesta, "problems", return_value=[]), \
                 mock.patch.object(hueste.subprocess, "run", side_effect=self.podman):
             hueste.make(base, self.folder / "salida")
 

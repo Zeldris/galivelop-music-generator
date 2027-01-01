@@ -95,3 +95,4 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVMG-94 (2026-12-31, leve): `tonos.py` puede perder una gaviota de 0,15 s tapada por viento fuerte (tono 9 dB por debajo). `AROUND_HZ=400` mejora las de 0,2 s; con 500, un falso positivo.
 - GVMG-94 (2026-12-31, leve): en la tormenta, `pausa-1`, `pausa-3` y `pausa-5` superan a la frase vecina por solo 1 dB; subirlas si en la Escucha no se notan.
 - GVMG-94 (2026-12-31, leve): en `orquesta.py`, un músico suelto baja hasta 15,6 dB al enlazar en trompas 65 y violas trémolo 68: evitar notas largas ahí.
+- GVMG-96 (2026-12-31, media): los caminos anteriores a la Puerta hacen audio sin consultarla: `entera.py` el primero, y `cambia.py`, `relevo.py`, `bases.py`, `taller.py`, `gvterm.py`, `gorhorn.py` y `marcha.py`, entre otros. Al separar la aplicación, que toda pieza entera pase por `direccion.py`.

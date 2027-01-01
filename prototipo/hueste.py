@@ -430,7 +430,7 @@ def ready(base, shouts):
 
 
 def make(base, out, shouts=marcha.VOICES, cache=None, redo=False):
-    apertura.check_materials()
+    apertura.check_gate("apertura-3-hueste")
     ready(base, shouts)
     check_folder(out, redo)
     base, out, shouts = Path(base).resolve(), Path(out).resolve(), Path(shouts).resolve()

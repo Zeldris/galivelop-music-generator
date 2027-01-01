@@ -3,8 +3,8 @@
 
   python3 sa3.py <encargo.json> [semilla ...]
 
-El encargo es una muestra (`"tipo": "muestra"`, 45 s o menos) con `nombre`, `semillas` y `peticion` (`prompt`, `duration` y, si se quiere,
-`steps`). Sin los pesos, o con uno que no tenga la huella fijada aquí, se para y dice cuáles (motor/sa3.md). Cada toma deja en
+El encargo es una muestra (`"tipo": "muestra"`, 45 s o menos y como mucho la mitad de la pieza, que dura lo que diga `pieza_s`) con `nombre`,
+`semillas` y `peticion` (`prompt`, `duration` y, si se quiere, `steps`). Sin los pesos, o con uno que no tenga la huella fijada aquí, se para y dice cuáles (motor/sa3.md). Cada toma deja en
 `~/.local/share/galivelop-audio/sa3/crudo/<nombre>/` el WAV tal como sale del motor (44,1 kHz, 16 bits), su registro y su ficha, con el
 tiempo y la memoria. No masteriza ni descarta: ni las medidas ni este script dicen si la música gusta.
 """
@@ -49,12 +49,12 @@ OUTPUT_LEVEL = ("--peak-normalize-db", "-3", "--no-limiter")
 
 def read_order(path):
     order = json.loads(Path(path).read_text(encoding="utf-8"))
-    request = order.get("peticion") or {}
+    request, whole = order.get("peticion") or {}, order.get("pieza_s")
     if not direccion.is_sample(order.get("tipo"), request.get("duration")):
-        sys.exit(f'{path}: sa3.py solo hace muestras: `"tipo": "muestra"` y `duration` de {direccion.MAX_SAMPLE_S} s o menos')
-    whole = direccion.whole_problem(path, Path(path).stem, request["duration"])
-    if whole:
-        sys.exit(whole)
+        sys.exit(f'{path}: sa3.py solo hace muestras: `"tipo": "muestra"` y `duration` de {direccion.sample_limit(whole if direccion.is_length(whole) else None)}')
+    refused = direccion.whole_problem(path, Path(path).stem, request["duration"])
+    if refused:
+        sys.exit(refused)
     if not re.fullmatch(r"[\w-]+", str(order.get("nombre", ""))):
         sys.exit(f"{path}: `nombre` solo admite letras, números, guiones y guiones bajos")
     if not isinstance(request.get("prompt"), str) or not request["prompt"].strip():
