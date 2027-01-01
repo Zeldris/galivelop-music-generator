@@ -420,6 +420,17 @@
       "licencia_en": "https://freesound.org/people/Artiom_Constantinov/sounds/856540/",
       "comprobada": "2027-01-01"
     },
+    "grito-orco-adulto": {
+      "tipo": "grabacion",
+      "nombre": "Tiger Roar by lauramellis (grito orco calculado sobre ella por galivelop-voice-generator)",
+      "autor": "lauramellis",
+      "url": "https://freesound.org/people/lauramellis/sounds/263115/",
+      "archivo": "efectos/grito-orco-adulto.wav",
+      "sha256": "1026581c57dbf4b1d9f054d75e5cfe79cdcc292f656e29ab6c53b711115b6e38",
+      "licencia": "CC0-1.0",
+      "licencia_en": "https://freesound.org/people/lauramellis/sounds/263115/",
+      "comprobada": "2027-01-01"
+    },
     "ace-step": {
       "tipo": "modelo",
       "para": "musica",

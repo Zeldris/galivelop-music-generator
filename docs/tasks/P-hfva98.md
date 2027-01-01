@@ -84,7 +84,11 @@ menor, para entrar en la escena 5 sin salto. Los segundos de cada frase, en `PHR
    - Arranque grande desde el primer segundo, y cuerpo sostenido que sube antes del golpe de 15,18: un golpe casi solo deja 13,5-15,9 a -5 LU en vez de a +1,5. Ahí el pico no pasa de unos 12 dB sobre la sonoridad; en el final (35,1-36,6), de 11.
    - El final es el único máximo: el montaje falla si no lo es.
    - Las reglas de la partitura (caída, silencio, compases repetidos, registro) se comprueban en cada módulo, y sus `fuentes` salen de las muestras que devuelve `orquesta.play`.
-5. [ ] Eco del grito, cuando llegue limpio.
+5. [ ] Eco del grito (`prototipo/eco_grito.py`). Hecho el 2027-01-01 sobre el grito de `galivelop-voice-generator` (`grito-orco-adulto` en `fuentes.json`), **falta la
+   Escucha de la persona**. Dos versiones en `~/.local/share/galivelop-audio/escuchas/tarkor-eco-grito/`: `1-canon` (tres rebotes a -8, -13 y -18 dB) y `2-lejania`
+   (cola grande y oscura con un rebote a -13 dB). Vídeos de 10 s (41,0-51,0) con la voz y el dibujo del niño; en `pistas/`, WAV de 5,0 s (segundo 0 = 44,0) con la
+   mezcla, el grito seco y el eco solo. La voz cerrada calla de 42,0 a 49,5, así que no se silencia nada. El grito ya lleva tonos que se deslizan (930-1300 Hz) y la
+   sala los repite: si suenan a gaviota lo dice la Escucha. Sin pasar por revisión de código.
 6. [ ] Llevar la elegida a `entera.py` en lugar de las escenas 3 y 4, sello y `gvsd deliver`.
 
 ## Riesgo
