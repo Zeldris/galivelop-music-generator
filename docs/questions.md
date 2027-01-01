@@ -968,7 +968,16 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-108
 - Refs: GVMG-94
-- Status: open
+- Status: answered
 - Asked: 2027-01-01
 - Question: Escucha de las bases de dos instrumentos (tarkor-base-tribu, 15,5 s cada una): ¿sirve de base la 1 (tambor y maderas), la 2 (tambor y manos) o ninguna?
 - Recommendation: La 1: la madera contesta donde calla el tambor y es el ritmo más claro; con la elegida se prueba un tercer instrumento, uno solo
+- Answer: tambor y madera; ahora añadir un cuerno (instrumento de viento), no muy seguido, que armonice y dé algún detalle más
+- Answered: 2027-01-01
+
+## Q-109
+- Refs: GVMG-94
+- Status: open
+- Asked: 2027-01-01
+- Question: Escucha del cuerno sobre tambor y maderas (tarkor-cuerno, 16,6 s cada vídeo): ¿vale el 1 (cuerno que llama), el 2 (cuerno de fondo) o ninguno?
+- Recommendation: El 1: se oye como una llamada de tribu y su respuesta; el 2 solo sostiene

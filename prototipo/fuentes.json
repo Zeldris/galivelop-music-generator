@@ -409,6 +409,17 @@
       "licencia_en": "https://freesound.org/people/kabaalmaker/sounds/880100/",
       "comprobada": "2026-12-31"
     },
+    "cuerno-vikingo": {
+      "tipo": "grabacion",
+      "nombre": "medieval viking horn",
+      "autor": "Artiom_Constantinov",
+      "url": "https://freesound.org/people/Artiom_Constantinov/sounds/856540/",
+      "archivo": "efectos/freesound_856540.mp3",
+      "sha256": "eeb3e1bc145e47b7231409842bb5cde0347d811882251faf2abcf171a072183a",
+      "licencia": "CC0-1.0",
+      "licencia_en": "https://freesound.org/people/Artiom_Constantinov/sounds/856540/",
+      "comprobada": "2027-01-01"
+    },
     "ace-step": {
       "tipo": "modelo",
       "para": "musica",

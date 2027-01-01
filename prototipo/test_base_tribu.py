@@ -45,7 +45,7 @@ class Score(unittest.TestCase):
             base.make(sonido.REPO / "salida-de-prueba")
         with tempfile.TemporaryDirectory() as folder:
             (Path(folder) / "ajeno.txt").write_text("x")
-            with self.assertRaisesRegex(SystemExit, "cosas que no son de base_tribu.py"):
+            with self.assertRaisesRegex(SystemExit, "cosas que no son de esta prueba"):
                 base.check_folder(folder, True)
 
 

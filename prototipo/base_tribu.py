@@ -57,12 +57,12 @@ def end():
     return PHRASE * TOTAL
 
 
-def hits_of(name):
-    """{rótulo: [(sonido, pulso, dB, posición)]} con el golpe final, los dos a la vez."""
+def hits_of(name, alone=ALONE):
+    """{rótulo: [(sonido, pulso, dB, posición)]} con el golpe final, los dos a la vez. `alone`: las frases que el tambor grande toca solo."""
     out = {}
     for i, (label, _, pan, phrase, closing) in enumerate(BASES[name]):
         mine = []
-        for turn in range(ALONE * i, TOTAL):
+        for turn in range(alone * i, TOTAL):
             for voice, steps in (closing if turn == TOTAL - 1 else phrase).items():
                 mine += [(what, turn * PHRASE + at * STEP, FORCE[c], pan) for at, c in enumerate(steps) if c != "." for what in VOICES[voice]]
         first = next(iter(phrase))
@@ -108,35 +108,44 @@ def lateness(x, hits):
     return out
 
 
-def mix(name, folder, base):
-    """(mezcla, {rótulo: suelto}, medidas): sin limitador ni compresor; solo ganancias."""
-    import numpy as np
-    hall, frames, alone, report = orquesta.rooms()["grande"], round(SECONDS * RATE), {}, {"sonidos": {}}
+def stems(name, folder, base, seconds=SECONDS, alone=ALONE):
+    """({rótulo: suelto}, medidas), cada instrumento a su nivel y con sus golpes comprobados."""
+    hall, frames, tracks, report = orquesta.rooms()["grande"], round(seconds * RATE), {}, {"sonidos": {}}
     for i, (label, weight, *_) in enumerate(BASES[name]):
-        used, hits = set(), hits_of(name)[label]
+        used, hits = set(), hits_of(name, alone)[label]
         x = tribe.stem(folder, base, None, hits, hall, used)[:frames]
         late = lateness(x, hits)
         off = [f"{beat:g} ({ms} ms)" for beat, ms in late if abs(ms) > LATE_MS]
         if off:
             raise SystemExit(f"{name}, {label}: golpes fuera de su pulso: {', '.join(off)}")
-        level = apertura.level(apertura.powers(apertura.weighted(x)), (second(PHRASE * ALONE * i), second(end())))
-        alone[label] = x * 10 ** ((tribe.LUFS + weight - level) / 20)
-        report["sonidos"][label] = {"entra_en_s": round(second(PHRASE * ALONE * i), 2), "muestras": sorted(used), "golpes_medidos": len(late),
+        level = apertura.level(apertura.powers(apertura.weighted(x)), (second(PHRASE * alone * i), second(end())))
+        tracks[label] = x * 10 ** ((tribe.LUFS + weight - level) / 20)
+        report["sonidos"][label] = {"entra_en_s": round(second(PHRASE * alone * i), 2), "muestras": sorted(used), "golpes_medidos": len(late),
                                     "peor_desfase_ms": max((ms for _, ms in late), key=abs)}
-    fade = (SECONDS - 1.0, SECONDS)
-    alone = {label: eco.faded(x, fade) for label, x in alone.items()}
-    whole = np.sum(list(alone.values()), axis=0)
+    return tracks, report
+
+
+def together(tracks, seconds=SECONDS):
+    """(mezcla, {rótulo: suelto}): sin limitador ni compresor; solo ganancias."""
+    import numpy as np
+    tracks = {label: eco.faded(x, (seconds - 1.0, seconds)) for label, x in tracks.items()}
+    whole = np.sum(list(tracks.values()), axis=0)
     gain = min(tribe.LUFS - apertura.integrated(apertura.powers(apertura.weighted(whole))), tribe.PEAK - apertura.true_peak(whole))
     gain = 10 ** (gain / 20)
-    body = whole[round(second(PHRASE * ALONE) * RATE):round(second(end()) * RATE)]
-    report["bandas"] = sonido.shares(body, RATE)
-    return whole * gain, {label: x * gain for label, x in alone.items()}, report
+    return whole * gain, {label: x * gain for label, x in tracks.items()}
 
 
-def inside(base, folder):
+def mix(name, folder, base):
+    tracks, report = stems(name, folder, base)
+    whole, tracks = together(tracks)
+    report["bandas"] = sonido.shares(whole[round(second(PHRASE * ALONE) * RATE):round(second(end()) * RATE)], RATE)
+    return whole, tracks, report
+
+
+def inside(base, folder, names=tuple(BASES), mix=mix):
     from scipy.io import wavfile
     folder, reports = Path(folder), {}
-    for name in BASES:
+    for name in names:
         whole, alone, reports[name] = mix(name, folder, base)
         tracks = {name: whole, **{f"{name}-suelto-{i}": x for i, x in enumerate(alone.values(), 1)}}
         for track, x in tracks.items():
@@ -147,24 +156,34 @@ def inside(base, folder):
 
 # --- En el anfitrión ------------------------------------------------------------------------------------------------------------------------------
 
-def check_folder(out, redo=False):
+def check_folder(out, redo=False, names=tuple(BASES)):
     sonido.check_outside_repo(out)
     out = Path(out).resolve()
-    ours = {"pistas", *(f"{name}.mp4" for name in BASES)}
+    ours = {"pistas", *(f"{name}.mp4" for name in names)}
     if out.exists() and (not out.is_dir() or {p.name for p in out.iterdir()} - ours):
-        raise SystemExit(f"en {out} hay cosas que no son de base_tribu.py: elige otra carpeta")
+        raise SystemExit(f"en {out} hay cosas que no son de esta prueba: elige otra carpeta")
     if out.exists() and any(out.iterdir()) and not redo:
         raise SystemExit(f"en {out} ya hay una prueba: para sustituirla, --rehacer")
 
 
 def make(out, base=sonido.BASE, redo=False):
     check_score()
-    check_folder(out, redo)
+    return produce(out, base, redo, __file__, {name: labels_of(name) for name in BASES}, SECONDS)
+
+
+def produce(out, base, redo, script, labels, seconds, grains=()):
+    """Mezcla dentro de la imagen con `script` y deja un vídeo por cada nombre de `labels` ({nombre: rótulos}). `grains`: las grabaciones del catálogo que usa."""
+    check_folder(out, redo, tuple(labels))
     out, base, catalogue = Path(out).resolve(), Path(base).resolve(), procedencia.load()
     out.parent.mkdir(parents=True, exist_ok=True)
     with eco.temporary(base / "trabajo", "base-") as work, eco.temporary(out.parent, ".nueva-") as new:
+        for source in grains:
+            path = procedencia.BASE / catalogue["fuentes"][source]["archivo"]
+            if not path.is_file() or procedencia.file_hash(path) != catalogue["fuentes"][source]["sha256"]:
+                raise SystemExit(f"{path}: falta o no es la grabación del catálogo ({source})")
+            sonido.to_wav(path, work / f"{source}.wav")
         subprocess.run(["podman", "run", "--rm", "--network", "none", "-v", f"{base}:{base}:ro", "-v", f"{work}:{work}", "-v", f"{Path(__file__).resolve().parent}:/p:ro",
-                        sonido.IMAGE, "python3", "-I", "/p/base_tribu.py", "dentro", "--base", str(base), "--trabajo", str(work)], check=True)
+                        sonido.IMAGE, "python3", "-I", f"/p/{Path(script).name}", "dentro", "--base", str(base), "--trabajo", str(work)], check=True)
         reports, pieces, tracks = json.loads((work / "medidas.json").read_text()), {}, new / "pistas"
         tracks.mkdir()
         for name, report in reports.items():
@@ -172,9 +191,9 @@ def make(out, base=sonido.BASE, redo=False):
             for track in report.pop("pistas"):
                 wav = tracks / f"{track}.wav"
                 arreglos.ffmpeg("-i", work / f"{track}.f64.wav", "-ar", RATE, "-c:a", "pcm_s24le", wav)
-                pieces[track] = {"sha256": procedencia.file_hash(wav), "fuentes": tribe.sources_of(used, catalogue), "composicion": procedencia.OWN}
+                pieces[track] = {"sha256": procedencia.file_hash(wav), "fuentes": [*tribe.sources_of(used - set(grains), catalogue), *sorted(used & set(grains))], "composicion": procedencia.OWN}
             wav, mp4 = tracks / f"{name}.wav", new / f"{name}.mp4"
-            tribe.picture(name, wav, work, mp4, labels_of(name), SECONDS)
+            tribe.picture(name, wav, work, mp4, labels[name], seconds)
             found, _ = defectos.defect_problems(wav, {"silencios": [], "final": "cola"}, eco.read_pcm(wav), None)
             report.update(mezcla=sonido.loudness(wav), mp4=sonido.loudness(mp4), defectos=found)
             if max(report["mezcla"]["pico"], report["mp4"]["pico"]) > apertura.MIX_PEAK:
@@ -188,13 +207,13 @@ def make(out, base=sonido.BASE, redo=False):
         for file, data in (("medidas.json", reports), ("fuentes.json", card)):
             (tracks / file).write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n")
         new.chmod(0o755)
-        check_folder(out, redo)
+        check_folder(out, redo, tuple(labels))
         tribu.swap(new, out)
     return reports
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+def main(argv=None, doc=__doc__, inside=inside, make=make):
+    parser = argparse.ArgumentParser(description=doc.split("\n")[0])
     parser.add_argument("orden", choices=("hacer", "dentro"))
     parser.add_argument("--base", default=str(sonido.BASE))
     parser.add_argument("--salida")
@@ -209,7 +228,7 @@ def main(argv=None):
     for name, report in make(args.salida, args.base, args.rehacer).items():
         print(name, json.dumps({k: v for k, v in report.items() if k != "sonidos"}, ensure_ascii=False))
         for label, sound in report["sonidos"].items():
-            print(f"  {sound['entra_en_s']:5.2f} s  {sound['golpes_medidos']} golpes, el peor a {sound['peor_desfase_ms']} ms de su pulso  {label}")
+            print(f"  {label}: {json.dumps({k: v for k, v in sound.items() if k != 'muestras'}, ensure_ascii=False)}")
     return 0
 
 
