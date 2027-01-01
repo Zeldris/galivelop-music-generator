@@ -182,16 +182,51 @@ class Mounting(unittest.TestCase):
 
     def test_the_music_stays_under_the_voice_by_what_the_brief_asks(self):
         pieces = encargo.load(entera.SHEET.with_name("P-knz35d.encargo.json"))["piezas"]
-        self.assertEqual({piece["lu_bajo_la_voz"] for piece in pieces.values()}, {entera.UNDER_LU})
+        self.assertEqual({piece["lu_bajo_la_voz"] for piece in pieces.values()}, {entera.under_voice()})
         voice = stereo(tone(self.folder / "voz.wav", 6, 6000, [(1, 5)]))
         music = stereo(tone(self.folder / "musica.wav", 6, 12000, [(0, 6)]))
         out = self.folder / "mezcla.wav"
-        levels = entera.mix(music, voice, entera.UNDER_LU, out)
+        levels = entera.mix(music, voice, entera.under_voice(), out)
         up = 10 ** (levels["mezcla_db"] / 20)
         said, mixed = left(voice), left(out)
         span = range(2 * gvterm.RATE, 4 * gvterm.RATE)
         under = [mixed[i] / up - said[i] for i in span]
-        self.assertAlmostEqual(10 * math.log10(sum(said[i] ** 2 for i in span) / sum(v * v for v in under)), entera.UNDER_LU, delta=0.5)
+        self.assertAlmostEqual(10 * math.log10(sum(said[i] ** 2 for i in span) / sum(v * v for v in under)), entera.under_voice(), delta=0.5)
+
+    def test_a_mix_off_its_volume_or_peak_is_refused(self):
+        for bad in ({"lufs": -20, "lra": 3, "pico": -1.0}, {"lufs": -19, "lra": 3, "pico": -3}):
+            loose, out = {"lufs": -24, "lra": 3, "pico": -12}, self.folder / "gvterm-es-mezcla.wav"
+            with self.subTest(bad), mock.patch.object(entera.eco, "read_pcm", lambda _: b""), mock.patch.object(entera.montaje, "speech", lambda *_: []), \
+                    mock.patch.object(entera.montaje, "loudness", lambda *_: -20), mock.patch.object(entera.arreglos, "ffmpeg", lambda *a: Path(a[-1]).touch()), \
+                    mock.patch.object(entera.sonido, "loudness", side_effect=[loose, bad]), self.assertRaisesRegex(SystemExit, "gvterm-es-mezcla: .*fuera de -16.0 LUFS"):
+                entera.mix(self.folder / "m.wav", self.folder / "v.wav", 15, out)
+
+    def test_the_card_is_completed_only_with_the_locution_it_was_made_with(self):
+        voice, out = self.folder / "voz", self.folder / "salida"
+        (voice / "es").mkdir(parents=True)
+        (out / "pistas").mkdir(parents=True)
+        files = [tone(voice / "es" / f"{i:02}.wav", length + 0.5, 8000, [(0.25, 0.25 + length)]) for i, length in enumerate(SPOKEN["es"], 1)]
+        spans = [entera.spoken_span(p) for p in files]
+        said = out / "pistas/gvterm-es-voz.wav"
+        entera.place_voice(files, spans, entera.version([b - a for a, b in spans]), said)
+        for name in ("gvterm-es.wav", "gvterm-es-mezcla.wav"):
+            (out / "pistas" / name).write_bytes(name.encode())
+        card = {"versiones": {"es": {"muestras_de_banco": {"piano": ["salamander/Samples/A3v2.flac"], "arpa": ["vcsl/a/b.wav"]}}}}
+        (out / "fuentes.json").write_text(json.dumps(card))
+        before = {p.name: p.read_bytes() for p in (out / "pistas").iterdir()}
+        entera.complete(out, voice)
+        done = json.loads((out / "fuentes.json").read_text())
+        self.assertEqual({p.name: p.read_bytes() for p in (out / "pistas").iterdir()}, before)
+        self.assertEqual((done["licencia"], done["pulsos_por_minuto"], list(done["bancos"])), (entera.LICENCE, 96, ["salamander", "vcsl"]))
+        one = done["versiones"]["es"]
+        self.assertEqual(one["sha256"], {part: hashlib.sha256((out / f"pistas/gvterm-es{end}.wav").read_bytes()).hexdigest()
+                                         for part, end in (("musica", ""), ("voz", "-voz"), ("mezcla", "-mezcla"))})
+        self.assertEqual(one["locucion"], {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in files})
+        tone(files[0], SPOKEN["es"][0] + 0.5, 4000, [(0.25, 0.25 + SPOKEN["es"][0])])
+        written = (out / "fuentes.json").read_bytes()
+        with self.assertRaisesRegex(SystemExit, "no es la de"):
+            entera.complete(out, voice)
+        self.assertEqual((out / "fuentes.json").read_bytes(), written)
 
 
 class Voiced(unittest.TestCase):
@@ -211,20 +246,27 @@ class Voiced(unittest.TestCase):
     def render(self, command, **_):
         work = Path(command[command.index("--trabajo") + 1])
         for language in entera.LANGUAGES:
-            (work / f"gvterm-{language}.json").write_text("{}")
+            (work / f"gvterm-{language}.json").write_text('{"muestras_de_banco": {"piano": ["salamander/Samples/A3v2.flac"]}}')
 
-    def run_it(self):
+    def run_it(self, loudness=None):
         def written(*args):
             Path(args[-1]).write_bytes(b"")
+
+        def placed(*args):
+            args[-1].write_bytes(b"voz")
+
+        def mixed(*args):
+            args[-1].write_bytes(b"mezcla")
+            return {}
         seen = {"segundos": []}
 
         def pcm(path):
             return bytes(round(gvterm.seconds(entera.version(SPOKEN["es" if path.name == "gvterm-es.wav" else "en"])["fin"]) * gvterm.RATE) * 6)
         fakes = [(entera, "check_choice", mock.Mock()), (entera.sonido, "check_outside_repo", mock.Mock()), (entera.gvterm, "problems", mock.Mock(return_value=[])), (entera, "read_text", mock.Mock(return_value=SCRIPT_BEATS)),
                  (entera, "spoken_span", lambda path: (0.25, 0.25 + next(self.lengths[path.parent.name]))), (entera.subprocess, "run", self.inside),
-                 (entera.sonido, "loudness", mock.Mock(return_value={"lufs": -20, "lra": 3, "pico": -3})),
+                 (entera.sonido, "loudness", mock.Mock(return_value=loudness or {"lufs": -20, "lra": 3, "pico": -3})),
                  (entera.sonido, "shared_gain", mock.Mock(return_value=(-20, {"es": 0, "en": 0}))), (entera.arreglos, "ffmpeg", written), (entera.eco, "read_pcm", pcm),
-                 (entera, "place_voice", mock.Mock()), (entera, "mix", mock.Mock(return_value={})), (entera, "guide", mock.Mock()), (entera.eco, "FONT", Path(__file__))]
+                 (entera, "place_voice", mock.Mock(side_effect=placed)), (entera, "mix", mock.Mock(side_effect=mixed)), (entera, "guide", mock.Mock()), (entera.eco, "FONT", Path(__file__))]
         with contextlib.ExitStack() as stack:
             for target, name, fake in fakes:
                 seen[name] = stack.enter_context(mock.patch.object(target, name, fake))
@@ -240,13 +282,39 @@ class Voiced(unittest.TestCase):
                 plan = entera.version(spoken)
                 said, mixed, picture = (seen[name].call_args_list[number].args for name in ("place_voice", "mix", "guide"))
                 self.assertEqual(said[2], plan)
-                self.assertEqual(mixed[2], entera.UNDER_LU)
+                self.assertEqual(mixed[2], 15)
                 self.assertEqual(picture[3], plan)
                 self.assertEqual(picture[0], entera.scene_script(SCRIPT_BEATS, plan))
                 self.assertEqual(table[language]["segundos"], gvterm.seconds(plan["fin"]))
                 for scene, start, at, length in zip(table[language]["escenas"], plan["escenas"], plan["frases"], spoken):
                     self.assertEqual([scene[k] for k in ("empieza_s", "frase_empieza_s", "frase_acaba_s", "archivo_sin_cortar_empezaria_s")],
                                      [round(v, 3) for v in (gvterm.seconds(start), at, at + length, at - 0.25)])
+
+    def test_the_card_says_licence_banks_tempo_and_fingerprints(self):
+        self.run_it()
+        card = json.loads((self.folder / "salida/fuentes.json").read_text())
+        self.assertEqual((card["licencia"], card["pulsos_por_minuto"], list(card["bancos"])), (entera.LICENCE, 96, ["salamander"]))
+        for language in entera.LANGUAGES:
+            self.assertEqual(card["versiones"][language]["sha256"]["mezcla"], hashlib.sha256(b"mezcla").hexdigest())
+            self.assertEqual(len(card["versiones"][language]["locucion"]), 8)
+
+    def test_music_off_its_volume_or_peak_is_refused_and_nothing_is_left(self):
+        for bad in ({"lufs": -20, "lra": 3, "pico": -2}, {"lufs": -21, "lra": 3, "pico": -3}):
+            self.lengths = {language: iter(spoken) for language, spoken in SPOKEN.items()}
+            with self.subTest(bad), self.assertRaisesRegex(SystemExit, "gvterm-es: .*fuera de -20.0 LUFS"):
+                self.run_it(bad)
+            self.assertFalse((self.folder / "salida").exists())
+
+    def test_the_distance_under_the_voice_is_read_from_the_brief(self):
+        brief = json.loads(entera.BRIEF.read_text(encoding="utf-8"))
+        for name in ("gvterm-es", "gvterm-en"):
+            brief["piezas"][name]["lu_bajo_la_voz"] = 18
+        other = self.folder / entera.BRIEF.name
+        other.write_text(json.dumps(brief))
+        with mock.patch.object(entera, "BRIEF", other):
+            seen = self.run_it()
+        self.assertEqual([call.args[2] for call in seen["mix"].call_args_list], [18, 18])
+        self.assertEqual(json.loads((self.folder / "salida/fuentes.json").read_text())["musica_lu_bajo_la_voz"], 18)
 
     def test_the_words_on_screen_stretch_and_shrink_with_their_scene(self):
         plan = entera.version(SPOKEN["es"])
