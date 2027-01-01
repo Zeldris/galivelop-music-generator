@@ -121,7 +121,8 @@ LEAD, TAIL = (0.25, 0.5), 0.4           # s de aire antes de la frase (mínimo y
 TOTAL = (60, 70)                        # s: lo que pide el Origen
 UNDER_LU = 15                           # la distancia voz-música del Encargo, que es una suposición (Q-22)
 MIX_LUFS, MIX_PEAK = -16, -1.2
-SPOKEN_DB, KEPT_S = -55, 0.02           # dBFS desde los que un trozo de 10 ms es frase, y s que se guardan a cada lado al cortar
+SPOKEN_DB, SPOKEN_BELOW = -55, 20       # un trozo de 10 ms es habla a menos de 20 dB del nivel de la frase; desde ahí se sigue mientras pase de -55 dBFS sin cortarse
+KEPT_S, FADE_S = 0.04, 0.03             # s que se guardan a cada lado al cortar, y la rampa, que acaba antes de que empiece la frase
 NAMES = tuple(f"{NAME}-{language}{part}" for language in LANGUAGES for part in ("", "-voz", "-mezcla"))
 
 
@@ -194,14 +195,24 @@ def check_version(plan):
 
 
 def spoken_span(path):
-    """(desde, hasta) en segundos de la frase dentro de su WAV de 16 bits mono, sin el silencio de los extremos."""
+    """(desde, hasta) en segundos de la frase dentro de su WAV de 16 bits mono. La respiración o el ruido que un hueco separa del habla quedan fuera."""
     with wave.open(str(path)) as file:
+        if (file.getnchannels(), file.getsampwidth()) != (1, 2):
+            raise SystemExit(f"{path.name}: tiene que ser de 16 bits mono")
         rate, signal = file.getframerate(), array.array("h", file.readframes(file.getnframes()))
     step, floor = rate // 100, 32768 * 10 ** (SPOKEN_DB / 20)
-    loud = [i for i in range(0, len(signal), step) if math.sqrt(sum(v * v for v in signal[i:i + step]) / len(signal[i:i + step])) > floor]
-    if not loud:
+    levels = [math.sqrt(sum(v * v for v in signal[i:i + step]) / len(signal[i:i + step])) for i in range(0, len(signal), step)]
+    heard = sorted(v for v in levels if v > floor)
+    if not heard:
         raise SystemExit(f"{path.name}: está muda")
-    return loud[0] / rate, min(len(signal), loud[-1] + step) / rate
+    speech = max(floor, heard[int(0.95 * (len(heard) - 1))] * 10 ** (-SPOKEN_BELOW / 20))
+    loud = [i for i, v in enumerate(levels) if v >= speech]
+    first, last = loud[0], loud[-1]
+    while first and levels[first - 1] > floor:
+        first -= 1
+    while last + 1 < len(levels) and levels[last + 1] > floor:
+        last += 1
+    return first * step / rate, min(len(signal), (last + 1) * step) / rate
 
 
 def place_voice(files, spans, plan, out):
@@ -210,8 +221,8 @@ def place_voice(files, spans, plan, out):
     for i, ((begin, end), at) in enumerate(zip(spans, plan["frases"])):
         cut, stop = max(0.0, begin - KEPT_S), end + KEPT_S
         delay = round((at - (begin - cut)) * gvterm.RATE)
-        chains.append(f"[{i}:a]aresample={gvterm.RATE},atrim=start={cut:.4f}:end={stop:.4f},asetpts=PTS-STARTPTS,afade=t=in:d=0.01,"
-                      f"areverse,afade=t=in:d=0.01,areverse,adelay={delay}S:all=1[a{i}]")
+        chains.append(f"[{i}:a]aresample={gvterm.RATE},atrim=start={cut:.4f}:end={stop:.4f},asetpts=PTS-STARTPTS,afade=t=in:d={FADE_S},"
+                      f"areverse,afade=t=in:d={FADE_S},areverse,adelay={delay}S:all=1[a{i}]")
     total = round(seconds(plan["fin"]) * gvterm.RATE)
     graph = ";".join(chains) + ";" + "".join(f"[a{i}]" for i in range(len(files))) + (
         f"amix=inputs={len(files)}:normalize=0:duration=longest,apad,atrim=end_sample={total},aformat=channel_layouts=stereo[v]")
@@ -236,6 +247,14 @@ def mix(music, voice, under, out):
 def scene_script(script, plan):
     """El texto de la guía con sus pulsos encogidos o estirados como la escena."""
     return [{**scene, "ve": [[line, beat * n / own] for line, beat in scene["ve"]]} for scene, (_, own, _), n in zip(script, STORY, plan["compases"])]
+
+
+def timing(language, plan, spans):
+    """La tabla de tiempos de un idioma, para quien monta el vídeo."""
+    return {"segundos": seconds(plan["fin"]), "escenas": [
+        {"escena": scene, "empieza_s": round(seconds(start), 3), "voz_archivo": f"{language}/{i:02}.wav", "frase_empieza_s": round(at, 3),
+         "frase_acaba_s": round(at + d, 3), "archivo_sin_cortar_empezaria_s": round(at - begin, 3)}
+        for i, ((scene, *_), start, at, d, (begin, _)) in enumerate(zip(STORY, plan["escenas"], plan["frases"], plan["duran"], spans), 1)]}
 
 
 def voiced(base, out, voice=VOICE, redo=False):
@@ -282,10 +301,7 @@ def voiced(base, out, voice=VOICE, redo=False):
                             "-movflags", "+faststart", new / f"escucha/{name}.mp4")
             card[language] = {"segundos": length, "compases": plan["compases"], **levels, "musica": sonido.loudness(music), "mezcla": sonido.loudness(mixed),
                               **json.loads((folder / f"{name}.json").read_text())}
-            table[language] = {"segundos": length, "escenas": [
-                {"escena": scene, "empieza_s": round(seconds(start), 3), "voz_archivo": f"{language}/{i:02}.wav", "frase_empieza_s": round(at, 3),
-                 "frase_acaba_s": round(at + d, 3), "archivo_sin_cortar_empezaria_s": round(at - begin, 3)}
-                for i, ((scene, *_), start, at, d, (begin, _)) in enumerate(zip(STORY, plan["escenas"], plan["frases"], plan["duran"], spans[language]), 1)]}
+            table[language] = timing(language, plan, spans[language])
         (new / "tiempos.json").write_text(json.dumps(table, ensure_ascii=False, indent=1) + "\n")
         card = {"que_es": "La música del vídeo de GVTerm ajustada a la locución. Las cifras son hechos, no calidad.", "muestra": SAMPLE,
                 "creditos": arreglos.CREDIT, "semilla": sonido.SEED, "limitador": "no hay", "musica_lu_bajo_la_voz": UNDER_LU, "versiones": card}
