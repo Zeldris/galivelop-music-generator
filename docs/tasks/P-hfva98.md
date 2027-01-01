@@ -126,6 +126,8 @@ menor, para entrar en la escena 5 sin salto. Los segundos de cada frase, en `PHR
 | 44-49 grito y eco | Grito y su eco | La música baja entre 43,7 y 44,0, **sin cortarse**; un hilo de viento |
 | 49-49,5 | Música, baja | Ahí vuelve la voz |
 
+- El eco elegido se apaga hacia el 47,6: de ahí al 49 queda delante la música, baja. Es así a sabiendas.
+- Medidas que lo comprueban (revisión del 2027-01-01): el viento, 3 LU o más sobre la música en 32,2-34,6; la racha de la caída, entre 8 y 14 LU por debajo.
 - **Lo que se elige**, qué queda de la música bajo el grito: `1-tambor-lejano` (tambor y maderas siguen la frase, lejos; el coro se apaga como en la elegida) o
   `2-solo-el-coro` (tambor y maderas callan tras el golpe; el coro se queda tenido hasta el final). Todo lo demás, idéntico y con la misma ganancia.
 - **Imagen:** el clip definitivo de la tormenta (`e03-tormenta.mp4`, su 0,5 es el 24,0) hasta el 35 y el dibujo del niño después, con el rótulo de lo que entra.
