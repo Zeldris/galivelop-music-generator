@@ -7,6 +7,7 @@ const langButton = document.getElementById("lang");
 let texts = null;
 let lang = localStorage.getItem("gvmusic-lang") === "en" ? "en" : "es";
 let player = null;   // { videos, active, toggle, jump, show }
+let notice = null;   // lo que hay que decir al rehacer la decisión: deshecho, o por qué no se ha podido
 const drafts = new Map();   // por Escucha, lo que la persona lleva escrito y marcado: sobrevive a rehacer la pantalla
 
 // Al cambiar de versión: a qué segundo se va en la otra, si suena y qué se recuerda para volver (cuando la otra dura menos).
@@ -14,6 +15,49 @@ function switchPlan(current, playing, kept, end) {
   const from = kept ?? { at: current, playing };
   return { at: Math.min(from.at, end), play: from.playing && from.at < end - 0.05, kept: from.at > end + 0.05 ? from : null };
 }
+
+// Tras deshacer, el formulario vuelve a tener lo que se había puesto; si ya hay otro texto a medio escribir, manda ese.
+function draftAfterUndo(draft, undone, revision) {
+  if (draft && draft.words.trim()) return draft;
+  return { revision, words: undone.palabras ?? "", kind: undone.decision, version: undone.version,
+    second: undone.segundo === null || undone.segundo === undefined ? "" : String(undone.segundo), changed: false, unheard: new Set() };
+}
+
+// --- mando (sin DOM) ---
+// Mapeo `standard`: 0 A, 1 B, 2 X, 4 LB, 5 RB, 12 a 15 cruceta arriba, abajo, izquierda y derecha. Ninguno guarda por sí solo.
+const PAD_BUTTONS = { 0: "pulsar", 1: "volver", 2: "sonar", 4: "version1", 5: "version2", 12: "anterior", 13: "siguiente", 14: "atras", 15: "adelante" };
+const KEY_ACTIONS = { Enter: "pulsar", " ": "pulsar", Escape: "volver", ArrowUp: "anterior", ArrowDown: "siguiente",
+  ArrowLeft: "atras", ArrowRight: "adelante" };
+
+const padsOf = (pads) => Array.from(pads || []).filter((pad) => pad && pad.connected !== false && pad.mapping === "standard");
+
+// Lo nuevo desde la vez anterior: {state, actions}. Todos los mandos cuentan como uno (Steam puede enseñar el mismo dos veces).
+// Lo que ya estaba pulsado al cambiar de pantalla, al volver a la página o al conectarse un mando no hace nada hasta soltarlo.
+function padStep(before, pads, screen, active) {
+  const found = padsOf(pads);
+  const down = (pad) => Object.keys(PAD_BUTTONS).filter((i) => pad.buttons[i] && (pad.buttons[i].pressed || pad.buttons[i].value > 0.5));
+  const held = new Set(found.flatMap(down));
+  const seen = found.map((pad) => pad.index);
+  const deaf = !before || !active || !before.active || before.screen !== screen;
+  const old = new Set(deaf ? held : [...before.held, ...found.filter((pad) => !before.seen.includes(pad.index)).flatMap(down)]);
+  return { state: { screen, active, seen, held: [...held] }, actions: [...held].filter((i) => !old.has(i)).map((i) => PAD_BUTTONS[i]) };
+}
+
+// Steam Input puede mandar además la tecla de cada botón: la misma acción llegada por la otra vía enseguida no cuenta.
+function firstSource(last, action, source, at) {
+  const previous = last[action];
+  if (previous && previous.source !== source && at - previous.at < 200) return false;
+  last[action] = { source, at };
+  return true;
+}
+
+// Qué control toca al subir o bajar (`current` es -1 si el foco no está en ninguno).
+function nextFocus(current, count, delta) {
+  if (!count) return -1;
+  if (current < 0) return delta > 0 ? 0 : count - 1;
+  return (current + delta + count) % count;
+}
+// --- fin del mando ---
 
 function t(key, values = {}) {
   const text = texts[lang][key] ?? key;
@@ -107,6 +151,10 @@ function makePlayer(one) {
   const now = () => videos[state.active];
   const soundOnly = el("div", { className: "audio-only", textContent: t("solo_sonido"), hidden: one.versiones[0].video });
   const playButton = button(t("sonar"), () => state.toggle(), { className: "primary" });
+  // Un mando no siempre basta para que el navegador deje sonar: se dice en vez de no hacer nada.
+  const play = () => now().play().then(() => { warning.textContent = ""; }).catch((error) => {
+    if (error.name === "NotAllowedError") warning.textContent = t("toca_primero");
+  });
   const timeline = el("input", { type: "range", className: "timeline", min: 0, max: 0, step: 0.1, value: 0, "aria-label": t("linea") });
   const time = el("span", { textContent: "0:00 / 0:00" });
   const tabs = one.versiones.map((version, index) =>
@@ -134,7 +182,7 @@ function makePlayer(one) {
     refresh();
   };
   timeline.addEventListener("input", () => seek(Number(timeline.value)));
-  state.toggle = () => { forget(); if (now().paused) now().play().catch(() => {}); else now().pause(); };
+  state.toggle = () => { forget(); if (now().paused) play(); else now().pause(); };
   state.jump = (delta) => seek(now().currentTime + delta);
   state.show = (index) => {
     if (index === state.active || !videos[index]) return;
@@ -148,7 +196,7 @@ function makePlayer(one) {
     seek(plan.at);
     kept = plan.kept;
     ended.hidden = !kept;
-    if (plan.play) now().play().catch(() => {});
+    if (plan.play) play();
     refresh();
   };
   state.time = () => now().currentTime;
@@ -268,6 +316,35 @@ function decisionPanel(one, saved) {
     if (opener) open(draft.kind, opener, true);
   };
 
+  const undoButton = () => {
+    const failure = el("p", { className: "error", role: "alert" });
+    const node = button(t("deshacer"), async () => {
+      node.disabled = true;
+      failure.textContent = "";
+      const body = { id: one.id, revision: one.revision, numero: one.deshacible };
+      try {
+        await api("/api/deshacer", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      } catch (error) {
+        if (["cambiada", "ya_no_es", "nada_que_deshacer"].includes(error.code)) {   // otra ventana o versiones nuevas: se enseña cómo está
+          notice = `e_${error.code}`;
+          await route();
+          return;
+        }
+        failure.textContent = errorText(error.code);
+        node.disabled = false;
+        return;
+      }
+      drafts.set(one.id, draftAfterUndo(drafts.get(one.id), one.decision, one.revision));
+      notice = "deshecho";
+      await route(true);
+      const next = main.querySelector(".undo") ?? main.querySelector('.choices [aria-pressed="true"]');
+      next?.focus({ preventScroll: true });
+    }, { className: "undo" });
+    return el("div", {}, node, failure);
+  };
+  const told = notice ? el("p", { className: "warn told", role: "status", textContent: t(notice) }) : null;
+  notice = null;
+
   const words = (decision) => (decision.palabras ? el("p", { className: "quote", textContent: `«${decision.palabras}»` }) : null);
   let current = null;
   if (one.cambiada) current = el("p", { className: "warn", textContent: t("cambiada") });
@@ -275,15 +352,17 @@ function decisionPanel(one, saved) {
     current = el("div", { className: "saved", role: "status" },
       el("p", {}, el("b", { textContent: `✓ ${saved ? t("guardado") : t("tu_decision")}` })),
       el("p", { textContent: describe(one.decision, one.versiones) }), words(one.decision),
+      one.deshacible === null ? null : undoButton(),
       el("p", { className: "note", textContent: t("corregir") }));
   }
   const history = one.historial.length < 2 && one.historial.every((d) => d.quien === "persona") ? null : el("div", {},
     el("h2", { textContent: t("historial") }),
     el("ul", { className: "history" }, ...one.historial.map((d) => el("li", {},
-      el("span", { textContent: `${new Date(d.fecha).toLocaleString(lang)} · ${describe(d, one.versiones)}` }),
-      d.quien === "agente" ? el("div", { textContent: t("agente") }) : null, words(d)))));
+      el("span", { textContent: `${new Date(d.fecha).toLocaleString(lang)} · ${
+        d.decision === "deshecha" && d.quien === "agente" ? t("d_deshecha_agente") : describe(d, one.versiones)}` }),
+      d.quien === "agente" && d.decision !== "deshecha" ? el("div", { textContent: t("agente") }) : null, words(d)))));
   const changed = draft.changed ? el("p", { className: "error changed", role: "alert", textContent: t("e_cambiada") }) : null;
-  const node = el("aside", { className: "panel" }, changed, current, el("h2", { textContent: t("decide") }), list, form, history);
+  const node = el("aside", { className: "panel" }, changed, told, current, el("h2", { textContent: t("decide") }), list, form, history);
   return { node, restore };
 }
 
@@ -303,6 +382,7 @@ function showOne(one, saved) {
   if (saved && player && player.id === one.id && player.revision === one.revision) {
     const panel = decisionPanel(one, true);
     main.querySelector("aside").replaceWith(panel.node);
+    panel.restore();   // tras deshacer, el formulario vuelve; tras guardar no hay borrador
     panel.node.scrollIntoView({ block: "nearest" });
     return;
   }
@@ -342,6 +422,57 @@ window.addEventListener("hashchange", () => route());
 main.addEventListener("click", (event) => {
   if (event.detail && player && document.activeElement?.tagName === "BUTTON") main.focus({ preventScroll: true });
 });
+const lastAction = {};
+// Antes que nadie: si el mando ya ha hecho esto hace un instante, la tecla que lo repite se descarta.
+window.addEventListener("keydown", (event) => {
+  const action = KEY_ACTIONS[event.key];
+  if (!action || event.repeat || !padState?.seen.length) return;
+  if (firstSource(lastAction, action, "tecla", performance.now())) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+}, true);
+
+const padHint = document.getElementById("pad");
+let padState = null;
+
+function moveFocus(delta) {
+  const controls = [...document.querySelectorAll("header button, main button, main input, main textarea")]
+    .filter((node) => !node.disabled && node.getClientRects().length);
+  const next = controls[nextFocus(controls.indexOf(document.activeElement), controls.length, delta)];
+  if (!next) return;
+  next.focus({ preventScroll: true });
+  next.scrollIntoView({ block: "nearest" });
+}
+
+const padActions = {
+  pulsar: () => { if (document.activeElement?.tagName === "BUTTON") document.activeElement.click(); },
+  volver: () => { if (location.hash.startsWith("#/")) location.hash = ""; },
+  sonar: () => player?.toggle(),
+  version1: () => player?.show(0),
+  version2: () => player?.show(1),
+  atras: () => player?.jump(-5),
+  adelante: () => player?.jump(5),
+  anterior: () => moveFocus(-1),
+  siguiente: () => moveFocus(1),
+};
+
+function pollPads() {
+  const pads = navigator.getGamepads();
+  const connected = padsOf(pads).length > 0;
+  padHint.hidden = !connected || !texts;
+  if (!padHint.hidden) padHint.textContent = t("mando");
+  const step = padStep(padState, pads, location.hash, document.visibilityState === "visible" && document.hasFocus());
+  padState = step.state;
+  for (const action of step.actions) {
+    if (!firstSource(lastAction, action, "mando", performance.now())) continue;
+    document.body.classList.add("pad");   // el foco se ve aunque antes se usara el ratón
+    padActions[action]();
+  }
+}
+
+if (navigator.getGamepads) setInterval(pollPads, 50);
+document.addEventListener("pointerdown", () => document.body.classList.remove("pad"));
+
 document.addEventListener("keydown", (event) => {
   if (!player || event.ctrlKey || event.altKey || event.metaKey) return;
   const tag = event.target.tagName;

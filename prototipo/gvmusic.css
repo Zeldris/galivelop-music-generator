@@ -16,6 +16,8 @@ button:disabled { opacity: .5; cursor: default; }
 button[aria-pressed="true"], button.primary { background: var(--accent); border-color: var(--accent); color: #1a1300; font-weight: 700; }
 :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 main:focus-visible { outline: none; }
+body.pad :is(button, input, textarea):focus { outline: 4px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 8px #000; }
+#pad { margin: 0; padding: 6px 24px 0; text-align: center; }
 .list { display: grid; gap: 10px; }
 .item { display: block; width: 100%; text-align: left; padding: 14px 18px; }
 .item b { display: block; font-size: 21px; }
