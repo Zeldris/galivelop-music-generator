@@ -85,7 +85,7 @@ menor, para entrar en la escena 5 sin salto. Los segundos de cada frase, en `PHR
      vídeos de 16,6 s en `~/.local/share/galivelop-audio/escuchas/tarkor-cuerno/`: `1-cuerno-que-llama` y `2-cuerno-de-fondo`. Es una grabación CC0 de un cuerno
      vikingo (`cuerno-vikingo` en `fuentes.json`). Da un la#; toca re#, fa# y la#, porque las maderas suenan en re# y fa# (medido). Suena un 38 % del tiempo desde que entra.
    - [ ] Capa de fondo: un coro grave de orcos sobre la base y el cuerno, sin tocarlos (D-27). Hecho el 2027-01-01 (`prototipo/coro_tribu.py`); **falta la Escucha**.
-     Dos vídeos de 16,6 s en `~/.local/share/galivelop-audio/trabajo/tarkor-coro/` (revisado, con 6 hallazgos arreglados el 2027-01-01; sin llevar a la pantalla de escuchar), con las mismas notas:
+     Dos vídeos de 16,6 s en `~/.local/share/galivelop-audio/escuchas/tarkor-coro/` (revisado, con 6 hallazgos arreglados el 2027-01-01; pendiente en GVMusic), con las mismas notas:
      `1-coro-de-garganta` (CC0: freesound 816640, y 696463 por debajo, sin su siseo) y `2-coro-de-hombres` (VocalSet, CC BY 4.0, m3 y m7, bajados de tono).
      Seis cantantes en fa#2 y la#2, desde el pulso 16 hasta apagarse tras el golpe del 24; en ese golpe vuelven a atacar los tres de la#2 y los de fa#2 siguen sin
      soltar (antes del 24, el coro suelto cae como mucho 2,3 dB en la 1 y 1,8 en la 2, en ventanas de 150 ms contra el segundo anterior). De los pulsos 16 a 24, 6 LU
