@@ -31,16 +31,16 @@ DETUNE, CENTS, SLIDE = 8, horn.CENTS, horn.SLIDE             # lo que se desafin
 LATE_MS = 80                                                 # un coro que sube a la mitad de su fuerza a menos de esto de su pulso entra en él (criterio propio)
 CORO_LU = -6.0                                               # el coro, respecto al cuerno: de fondo
 ROOM_DB = -14.0                                              # sala corta: es guerra, no iglesia
-GROW = (-5.0, -1.0, 2.0)                                     # dB al entrar, justo antes del golpe final y con él
+GROW = (-7.0, -1.0, 2.0)                                     # dB al entrar, justo antes del golpe final y con él
 ENTER_S, BREATH_S, STRIKE_S = 0.5, 0.3, 0.25                 # lo que tarda en subir al entrar, tras respirar y con el golpe final
-RELEASE_S, DYING_S, BREAK_S = 0.2, 1.4, 0.06                 # lo que tarda en soltar, al final, y el hueco antes de volver a entrar
+RELEASE_S, DYING_S, BREAK_S = 0.2, 1.4, 0.12                 # lo que tarda en soltar, al final, y el hueco antes de volver a entrar
 JOIN_S = 0.3                                                 # lo que se funde una toma con la siguiente
 SAME_S = 0.4                                                 # dos que cantan a la vez la misma toma en la misma nota la leen a esta distancia, o suena a peine
 
 # Grabación del catálogo: (nota MIDI medida, desde, hasta) de cada toma que mantiene la nota.
 TAKES = {
-    "coro-garganta-cueva": ((43.27, 8.45, 11.36), (43.04, 11.52, 16.86), (42.32, 30.53, 33.34)),
-    "coro-garganta-tubo": ((43.86, 3.01, 5.6), (43.89, 8.93, 13.57), (43.74, 22.75, 28.16)),
+    "coro-garganta-cueva": ((43.27, 10.1, 11.36), (43.04, 11.52, 15.2), (42.32, 30.75, 32.6)),          # se recorta donde la voz se va de la nota
+    "coro-garganta-tubo": ((43.86, 3.75, 5.5), (43.9, 5.7, 8.9), (43.89, 9.3, 11.05)),
     "vocalset-m3-a": ((47.47, 0.67, 3.39),),
     "vocalset-m3-o": ((47.52, 0.67, 3.42),),
     "vocalset-m3-u": ((47.59, 0.42, 2.94),),
@@ -63,12 +63,12 @@ VERSIONS = {
 # Cantante: nota MIDI (42, fa#2; 46, la#2), voces, dB, posición, centésimas, ms de adelanto o retraso, pulso en que respira, toma por la que empieza y
 # segundos que se salta de ella. No baja a re#2 (39): las voces de hombre tendrían que bajar 8,5 semitonos.
 SINGERS = (
-    (42, "A", 0, -.25, -5, -25, 19.0, 0, 0.0),
-    (46, "A", -1, .3, 4, 15, 21.0, 1, 0.0),
-    (42, "B", -4, .65, 7, 30, 20.5, 0, 0.0),
-    (46, "B", -5, -.65, -6, -10, 18.5, 2, 0.15),
-    (42, "A", -2, .1, 3, 5, 22.0, 2, 0.55),
-    (42, "B", -5, -.5, -3, -15, 19.75, 1, 0.5),
+    (46, "A", 0, -.25, -5, -25, 19.5, 0, 0.2),
+    (46, "A", -1, .3, 4, 15, 20.0, 2, 0.3),
+    (42, "B", -4, .65, 7, 30, 20.5, 0, 0.2),
+    (46, "B", -5, -.65, -6, -10, 18.5, 2, 0.2),
+    (42, "A", -2, .1, 3, 5, 21.25, 1, 0.6),
+    (42, "B", -5, -.5, -3, -15, 21.0, 1, 0.4),
 )
 
 
@@ -177,7 +177,8 @@ def swelled(x, attack_s, release_s):
 
 
 def arrival(x, beat):
-    """Cuántos ms después de su pulso sube el coro a la mitad de la fuerza que tiene poco después; None si ya la tenía antes de mirar."""
+    """Cuántos ms después de su pulso sube el coro a la mitad de la fuerza que tiene poco después, contando desde su punto más flojo junto al pulso;
+    None si ni ahí baja de esa mitad: no hay ataque."""
     import numpy as np
     at = round(base.second(beat) * RATE)
     wide = round(0.05 * RATE)
@@ -186,9 +187,10 @@ def arrival(x, beat):
     total = np.concatenate([[0], np.cumsum((part ** 2).sum(1))])
     power = np.sqrt(np.maximum(total[wide:] - total[:-wide], 0) / wide)[wide // 2:][:round(1.4 * RATE)]
     half = np.median(power[round(0.5 * RATE):]) / 2
-    if power[0] >= half:
+    low = int(power[:round(0.35 * RATE)].argmin())
+    if power[low] >= half:
         return None
-    return round((start + int(np.argmax(power >= half)) - at) / RATE * 1000)
+    return round((start + low + int(np.argmax(power[low:] >= half)) - at) / RATE * 1000)
 
 
 def choir(name, folder, frames):
@@ -203,7 +205,7 @@ def choir(name, folder, frames):
                 if source not in found:
                     found[source] = recording(folder, source)
                 y, wrong, slide = tuned(found[source], TAKES[source][i], target, jump, TOP_HZ[source])
-                off.append(round(wrong, 1))
+                off.append(round(wrong + cents, 1))                # respecto a la nota del acorde
                 slides.append(round(slide))
                 sounds[key] = y
             return sounds[key]

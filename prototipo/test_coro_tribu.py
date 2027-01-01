@@ -95,7 +95,7 @@ class Sound(unittest.TestCase):
     def test_the_base_and_the_horn_only_change_by_one_common_gain(self):
         import numpy as np
         stems, load = self.layers()
-        with stems, load:
+        with stems, load, mock.patch.object(coro, "arrival", return_value=0):      # las voces sintéticas baten entre sí; su ataque se mide aparte
             _, before, _ = cuerno.mix(coro.LINE, "x", "x")
             for name in coro.VERSIONS:
                 whole, after, report = coro.mix(name, "x", "x")
@@ -111,7 +111,7 @@ class Sound(unittest.TestCase):
                 self.assertFalse(after[coro.LABEL][:round((base.second(coro.ENTRY) - 0.6) * coro.RATE)].any(), "el coro suena antes de tiempo")
                 facts = report["sonidos"][coro.LABEL]
                 self.assertAlmostEqual(facts["respecto_al_cuerno_lu"], coro.CORO_LU, delta=0.15)
-                self.assertLess(abs(facts["desafinacion_centesimas"]), 2)
+                self.assertLessEqual(abs(facts["desafinacion_centesimas"]), coro.DETUNE)
 
     def test_the_note_is_tuned_by_its_fundamental_even_if_a_harmonic_is_louder(self):
         x = self.note(43.3, 5.0)
@@ -158,7 +158,7 @@ class Sound(unittest.TestCase):
 
     def test_a_choir_out_of_tune_or_sliding_is_refused(self):
         frames = round(cuerno.SECONDS * coro.RATE)
-        for wrong, slide, why in ((coro.CENTS + 1, 0, "desafinado"), (0, coro.SLIDE + 1, "resbala demasiado")):
+        for wrong, slide, why in ((coro.CENTS + coro.DETUNE + 1, 0, "desafinado"), (0, coro.SLIDE + 1, "resbala demasiado")):
             with self.layers()[1], mock.patch.object(coro, "tuned", return_value=(self.note(42, 4.0), wrong, slide)), self.assertRaisesRegex(SystemExit, why):
                 coro.choir("1-coro-de-garganta", "x", frames)
 
