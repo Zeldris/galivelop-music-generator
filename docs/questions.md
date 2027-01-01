@@ -977,28 +977,43 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-109
 - Refs: GVMG-94
-- Status: open
+- Status: answered
 - Asked: 2027-01-01
 - Question: Escucha del cuerno sobre tambor y maderas (tarkor-cuerno, 16,6 s cada vídeo): ¿vale el 1 (cuerno que llama), el 2 (cuerno de fondo) o ninguno?
 - Recommendation: El 1: se oye como una llamada de tribu y su respuesta; el 2 solo sostiene
+- Answer: 2: «de el cuerno nos quedamos con la 2!»
+- Answered: 2027-01-01
 
 ## Q-110
 - Refs: GVMG-96
-- Status: open
+- Status: answered
 - Asked: 2027-01-01
 - Question: Vídeo pide (P-0j9ae4) un documento corto de diseño de nuestra app, con la misma idea base que la suya: ¿aceptamos la petición y respondemos con docs/plans/app.md?
 - Recommendation: Sí: la app ya está en nuestro plan (GVMG-96) y el borrador está hecho; cuesta poco
+- Answer: sí: «sí a la petición de la app»
+- Answered: 2027-01-01
 
 ## Q-111
 - Refs: GVMG-96
-- Status: open
+- Status: answered
 - Asked: 2027-01-01
 - Question: La app de música: ¿por qué parte se empieza, se abre en el navegador como GVVideo, y qué nombre lleva a la vista?
 - Recommendation: Por la página de escuchar y decidir, en el navegador y con el nombre GVMusic (la orden sigue siendo gvmg)
+- Answer: sí a empezar por GVMusic (escuchar y decidir); navegador o ventana con Freya pasa a otra pregunta
+- Answered: 2027-01-01
 
 ## Q-112
 - Refs: GVMG-99
-- Status: open
+- Status: answered
 - Asked: 2027-01-01
 - Question: La música de GVTerm, la que aprobaste, ya está ajustada a la locución de verdad. Hay un vídeo de guía por idioma (texto y escenas, no es el vídeo final) en `~/.local/share/galivelop-audio/escuchas/gvterm-locucion/escucha/`: `gvterm-es.mp4` (65 s) y `gvterm-en.mp4` (70 s). Para encajar con la voz, cuatro escenas duran más y llevan un compás nuevo de canto y arpa, y la escena de las dos órdenes es más corta y pierde la segunda llamada. ¿Valen? a) Sí, las dos: se entregan. b) Vale la música, pero más baja bajo la voz. c) Algo no encaja: dime en qué segundo.
 - Recommendation: a
+- Answer: a: «de gvterm todo perfecto»
+- Answered: 2027-01-01
+
+## Q-113
+- Refs: GVMG-96
+- Status: open
+- Asked: 2027-01-01
+- Question: GVMusic, ¿en ventana propia o en el navegador? Te pregunté por el navegador, pero vídeo avisa de que el 1 de enero decidiste que las apps y su instalador se hagan con Freya, como las demás del taller. ¿Vale también para GVMusic?
+- Recommendation: Ventana propia con Freya, como las demás: por dentro enseña la misma página, así que lo que se hace ahora sirve igual

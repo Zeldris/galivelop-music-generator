@@ -495,9 +495,12 @@ class Files(unittest.TestCase):
         self.assertTrue(pairs)
         for path, delivery in pairs:
             asked = encargo.load(path)["piezas"]
-            given = json.loads(delivery.read_text())["piezas"]
-            self.assertEqual(sorted(asked), sorted(given), path.name)
-            for name, piece in asked.items():
+            sent = json.loads(delivery.read_text())
+            given, replaced = sent["piezas"], sent.get("sustituidas", {})      # la que no se entrega dice qué piezas entregadas van en su lugar
+            self.assertEqual(sorted(asked), sorted([*given, *replaced]), path.name)
+            for name, instead in replaced.items():
+                self.assertTrue(instead and set(instead) <= set(given), f"{path.name}: {name} no dice qué piezas entregadas la sustituyen")
+            for name, piece in ((name, piece) for name, piece in asked.items() if name not in replaced):
                 with self.subTest(path.name, pieza=name):
                     volume, found = piece["volumen"], given[name]
                     self.assertLessEqual(abs(found["segundos"] - piece["segundos"]), piece["margen_s"] + 1e-9)

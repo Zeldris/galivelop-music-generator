@@ -298,6 +298,14 @@ def outputs(kind, out):
     return [path for name in family(kind) for end in ends for path in sorted(Path(out).glob(f"{name}{end}"))]
 
 
+def check_no_folders(out, kind):
+    """`swap` aparta y borra lo que case con una salida: una carpeta con ese nombre se llevaría lo que tenga dentro."""
+    folders = [p for p in outputs(kind, out) if p.is_dir() and not p.is_symlink()]
+    if folders:
+        inside = sorted(str(p.relative_to(out)) for folder in folders for p in (folder, *folder.rglob("*")))
+        raise SystemExit(f"en {out} hay cosas que no son de marca.py ({', '.join(inside)}): elige otra carpeta en --salida")
+
+
 def check_folder(out, kind, redo=False):
     """No pisa la ficha de otra cosa y, sin `redo`, tampoco lo ya hecho (ni sus audios, aunque falte la ficha)."""
     path = Path(out) / "fuentes.json"
@@ -308,12 +316,14 @@ def check_folder(out, kind, redo=False):
             card = None
         if not isinstance(card, dict) or FAMILIES[kind] not in card:
             raise SystemExit(f"{path} no es una ficha de «marca.py hacer {kind}»: elige otra carpeta en --salida")
+    check_no_folders(Path(out), kind)
     if not redo and (path.exists() or outputs(kind, out)):
         raise SystemExit(f"en {out} ya hay salidas de «marca.py hacer {kind}»: para sustituirlas, --rehacer")
 
 
 def swap(new, out, kind):
     """Cambia las salidas de la familia en `out` por las de `new`, la ficha la última. Si algo falla, quedan las de antes."""
+    check_no_folders(out, kind)        # otra vez: en lo que dura el render puede haber llegado una
     before = [p for p in (out / "fuentes.json", *outputs(kind, out)) if p.exists()]
     # Fuera de la carpeta temporal de `new`: si tampoco se pudieran devolver, no se borran con ella.
     old = Path(tempfile.mkdtemp(dir=out, prefix=".viejas-"))

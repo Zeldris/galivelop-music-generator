@@ -156,3 +156,16 @@ Cambios a lo ya escrito:
 26. https://www.asoundeffect.com/dune-awakening-game-audio/
 27. https://reasonstudios.com/news/post/thor-demystified-6-standing-on-alien-shorelines
 28. https://sources.debian.org/src/nyquist/3.24%2Bds-2/demos/wind_tutorial.htm
+
+## Componer por capas (2027-01-01)
+
+Pregunta de la persona: si ir de instrumentos principales a secundarios, coros, efectos y voz es un método real.
+
+- **Los niveles son reales:** en orquestación se llaman planos. [Andy Brick](https://personal.stevens.edu/~abrick/orchestration2/files/HMU398_notes_02.html) da tres: delante,
+  en medio y fondo. [Alan Belkin](https://alanbelkinmusic.com/orchestration-basic-notions-pt-2/): no puede haber varios planos delante a la vez, sí varios de fondo; un
+  plano es un instrumento o un grupo mezclado, y el papel de un instrumento puede cambiar dentro de una frase.
+- **El orden también, con un boceto delante:** según Belkin, lo normal es empezar por las líneas principales e ir añadiendo detalle, y después orquestar. Avisa de que escribir
+  para todos todo el rato ni conviene ni es práctico.
+- **En videojuegos** las pistas apiladas y sincronizadas se llaman capas verticales ([Winifred Phillips](https://www.gamedeveloper.com/game-platforms/pure-vertical-layering-for-game-music-composers-from-spyder-to-sackboy-gdc-2021-)).
+- **Sin fuente leída:** el orden exacto «coros, luego efectos» no sale en ninguna; es criterio de la persona y nuestro. Que la voz se tenga en cuenta desde el principio lo
+  dicen resúmenes de búsqueda (Robin Hoffmann y Berklee Online), cuyas páginas no se han leído (las dos de Hoffmann dan 404), y nuestra experiencia con la apertura rechazada.

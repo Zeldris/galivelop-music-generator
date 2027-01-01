@@ -583,6 +583,23 @@ def check_outside_repo(out):
         raise SystemExit(f"--salida está dentro del repo ({out}): el repo es público y el audio no entra en git. Elige una carpeta de fuera.")
 
 
+def only_ours(out, redo, ours, what, full="ya hay una prueba: para sustituirla"):
+    """`--salida` se sustituye entera: fuera del repo y, mirando el árbol entero, solo con lo de `ours` (rutas desde `out`).
+
+    `what`: de quién es lo que puede haber. `full`: lo que se dice si ya hay algo y no se pidió `--rehacer`."""
+    check_outside_repo(out)
+    out = Path(out).resolve()
+    if not out.exists():
+        return
+    if not out.is_dir():
+        raise SystemExit(f"{out} no es una carpeta: elige otra en --salida")
+    there = {str(p.relative_to(out)) for p in out.rglob("*")}
+    if there - ours:
+        raise SystemExit(f"en {out} hay cosas que no son de {what} ({', '.join(sorted(there - ours))}): elige otra carpeta en --salida")
+    if there and not redo:
+        raise SystemExit(f"en {out} {full}, --rehacer")
+
+
 def chosen(extracts=None):
     """Los extractos pedidos, en su orden; sin pedir ninguno, todos."""
     return {name: spec for name, spec in EXCERPTS.items() if extracts is None or name in extracts}

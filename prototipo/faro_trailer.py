@@ -28,6 +28,7 @@ import tribu  # noqa: E402
 RATE = sonido.RATE
 SECONDS, BPM = 18.0, 100
 BEAT = 60 / BPM
+STEMS = ("lecho", "golpes", "notas")             # las pistas sueltas que van a `stems/`
 FINGERPRINT = "f9073867"                        # la huella de las marcas que trae la Petición
 MARKS = ((0.0, "noche"), (4.8, "enciende"), (7.2, "cerca"), (9.6, "linterna"), (10.8, "mar"), (12.0, "chispas"), (13.2, "oscuro"), (14.4, "final"))
 HITS = (4.8, 7.2, 9.6, 10.8, 12.0, 14.4)        # donde tiene que oírse un ataque, ±0,03 s
@@ -376,15 +377,22 @@ def sheet(wav, name, sources):
             "sha256": hashlib.sha256(wav.read_bytes()).hexdigest(), "fuentes": sources, "composicion": procedencia.OWN}
 
 
+def outputs():
+    """Todo lo que escribe la orden, desde `--salida`."""
+    return {"medidas.json", "fuentes.json", "escucha", "stems", *(f"{n}.{kind}" for n in CANDIDATES for kind in ("wav", "json")),
+            *(f"escucha/{n}.mp4" for n in CANDIDATES), *(f"stems/{n}-{s}.wav" for n in CANDIDATES for s in STEMS)}
+
+
+def check_folder(out, redo=False):
+    sonido.only_ours(out, redo, outputs(), "faro_trailer.py", "ya hay pistas: para sustituirlas")
+
+
 def make(base, out, redo=False):
     for candidate in CANDIDATES.values():
         check_music(candidate)
     sonido.check_outside_repo(out)
     out = Path(out).resolve()
-    ours = {*(f"{n}.{k}" for n in CANDIDATES for k in ("wav", "json")), "medidas.json", "fuentes.json", "escucha", "stems"}
-    there = {p.name for p in out.iterdir()} if out.is_dir() else set()
-    if out.exists() and (not out.is_dir() or there - ours or (there and not redo)):
-        raise SystemExit(f"{out} ya tiene cosas: con --rehacer se sustituye, si todas son de faro_trailer.py")
+    check_folder(out, redo)
     found = problems(base)
     if found:
         raise SystemExit("No se puede tocar; instálalo como dice motor/muestreado.md:\n- " + "\n- ".join(found))
@@ -408,7 +416,7 @@ def make(base, out, redo=False):
             check_measured(name, got)
             gain = TRUE_PEAK - sonido.loudness(work / f"{name}.f64.wav")["pico"]
             wav = new / f"{name}.wav"
-            for source, target in [(f"{name}.f64.wav", wav), *((f"{name}-{s}.f64.wav", new / "stems" / f"{name}-{s}.wav") for s in ("lecho", "golpes", "notas"))]:
+            for source, target in [(f"{name}.f64.wav", wav), *((f"{name}-{s}.f64.wav", new / "stems" / f"{name}-{s}.wav") for s in STEMS)]:
                 arreglos.ffmpeg("-i", work / source, "-af", f"volume={gain:.3f}dB:precision=double", "-ar", RATE, "-c:a", "pcm_s24le", target)
             final = sonido.loudness(wav)
             frames = sonido.seconds_of(wav)
@@ -423,6 +431,7 @@ def make(base, out, redo=False):
         (new / "fuentes.json").write_text(json.dumps(delivery, ensure_ascii=False, indent=1) + "\n")
         (new / "medidas.json").write_text(json.dumps(card, ensure_ascii=False, indent=1) + "\n")
         new.chmod(0o755)
+        check_folder(out, redo)        # otra vez: en lo que dura el render puede haber llegado algo ajeno
         tribu.swap(new, out)
         return card
     finally:

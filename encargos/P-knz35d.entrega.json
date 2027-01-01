@@ -1,0 +1,199 @@
+{
+  "id": "P-knz35d",
+  "fecha": "2027-01-01",
+  "que_es": "Entrega por la carpeta local del equipo: el audio no se publica en este repo. La música del vídeo de GVTerm ajustada a la locución, en español y en inglés, aprobada por la persona el 2027-01-01 (Q-112). `archivo` es la música sola; `mezcla`, la música con la voz montada; si se monta la voz aparte, la música queda 15 LU por debajo de ella.",
+  "obra": "Música propia compuesta para este encargo (prototipo/gvterm_entera.py)",
+  "tonalidad": "do mayor",
+  "pulsos_por_minuto": 96,
+  "limitador": "no hay",
+  "margen_lu_bajo_la_voz": 15,
+  "licencia": "se puede publicar en redes y YouTube con el crédito",
+  "creditos": "Salamander Grand Piano, Alexander Holm, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), modificado: ecualizado y mezclado",
+  "instrumentos": {
+    "salamander": {
+      "nombre": "Salamander Grand Piano V3, de Alexander Holm",
+      "url": "https://github.com/sfzinstruments/SalamanderGrandPiano",
+      "commit": "3382bf9496bba2486f5ab0de55a264d1dfc38404",
+      "licencia": "CC BY 3.0 (hay que acreditar)"
+    },
+    "vsco2": {
+      "nombre": "VSCO 2 Community Edition",
+      "url": "https://github.com/sgossner/VSCO-2-CE",
+      "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+      "licencia": "CC0 1.0"
+    },
+    "vcsl": {
+      "nombre": "Versilian Community Sample Library",
+      "url": "https://github.com/sgossner/VCSL",
+      "commit": "c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+      "licencia": "CC0 1.0"
+    }
+  },
+  "tiempos": "~/.local/share/galivelop-audio/escuchas/gvterm-locucion/tiempos.json",
+  "sustituidas": {
+    "gvterm": [
+      "gvterm-es",
+      "gvterm-en"
+    ]
+  },
+  "piezas": {
+    "gvterm-es": {
+      "fuentes": [
+        "salamander",
+        "vsco2",
+        "vcsl"
+      ],
+      "composicion": "propia",
+      "archivo": "~/.local/share/galivelop-audio/escuchas/gvterm-locucion/pistas/gvterm-es.wav",
+      "sha256": "6851a264c7205f868faf2ed482508ffd7587b1664791fd92ab38cd59f6355616",
+      "segundos": 65.0,
+      "formato": {
+        "codec": "pcm_s24le",
+        "hz": 48000,
+        "canales": 2
+      },
+      "lufs": -20.5,
+      "pico_dbtp": -3.4,
+      "mezcla": {
+        "archivo": "~/.local/share/galivelop-audio/escuchas/gvterm-locucion/pistas/gvterm-es-mezcla.wav",
+        "sha256": "851b6fe87108d99b8c8ba1dc50f8eb7e18642dbbdb90200ee09337cf8f18d1e9",
+        "lufs": -16.0,
+        "pico_dbtp": -1.6
+      },
+      "video_de_guia": "~/.local/share/galivelop-audio/escuchas/gvterm-locucion/escucha/gvterm-es.mp4",
+      "escenas": [
+        {
+          "escena": "cifras",
+          "empieza_s": 0.0,
+          "frase_empieza_s": 0.5,
+          "frase_acaba_s": 10.08
+        },
+        {
+          "escena": "se-pierde",
+          "empieza_s": 12.5,
+          "frase_empieza_s": 12.79,
+          "frase_acaba_s": 17.1
+        },
+        {
+          "escena": "general",
+          "empieza_s": 17.5,
+          "frase_empieza_s": 18.0,
+          "frase_acaba_s": 25.95
+        },
+        {
+          "escena": "sesion",
+          "empieza_s": 27.5,
+          "frase_empieza_s": 27.76,
+          "frase_acaba_s": 34.6
+        },
+        {
+          "escena": "procesos",
+          "empieza_s": 35.0,
+          "frase_empieza_s": 35.5,
+          "frase_acaba_s": 41.05
+        },
+        {
+          "escena": "cuanto-pesa",
+          "empieza_s": 42.5,
+          "frase_empieza_s": 43.0,
+          "frase_acaba_s": 50.13
+        },
+        {
+          "escena": "dos-ordenes",
+          "empieza_s": 52.5,
+          "frase_empieza_s": 53.0,
+          "frase_acaba_s": 56.09
+        },
+        {
+          "escena": "pregunta",
+          "empieza_s": 57.5,
+          "frase_empieza_s": 58.0,
+          "frase_acaba_s": 60.19
+        }
+      ],
+      "comprobado": {
+        "sha256": "6851a264c7205f868faf2ed482508ffd7587b1664791fd92ab38cd59f6355616",
+        "encargo_sha256": "e59c8cc170394f2f45af70243a99c0da45bd00936c99c649b16c33f843318bce"
+      }
+    },
+    "gvterm-en": {
+      "fuentes": [
+        "salamander",
+        "vsco2",
+        "vcsl"
+      ],
+      "composicion": "propia",
+      "archivo": "~/.local/share/galivelop-audio/escuchas/gvterm-locucion/pistas/gvterm-en.wav",
+      "sha256": "60d6f4719461eaab5c07738fdd1dcdcf58a4ec6fb60051608057a755f12ce305",
+      "segundos": 70.0,
+      "formato": {
+        "codec": "pcm_s24le",
+        "hz": 48000,
+        "canales": 2
+      },
+      "lufs": -20.5,
+      "pico_dbtp": -3.2,
+      "mezcla": {
+        "archivo": "~/.local/share/galivelop-audio/escuchas/gvterm-locucion/pistas/gvterm-en-mezcla.wav",
+        "sha256": "74b1fdcf0c8bef52d4a6ce293463da651a60952fa4fcc4835df010a653fa91a6",
+        "lufs": -16.0,
+        "pico_dbtp": -1.4
+      },
+      "video_de_guia": "~/.local/share/galivelop-audio/escuchas/gvterm-locucion/escucha/gvterm-en.mp4",
+      "escenas": [
+        {
+          "escena": "cifras",
+          "empieza_s": 0.0,
+          "frase_empieza_s": 0.5,
+          "frase_acaba_s": 10.63
+        },
+        {
+          "escena": "se-pierde",
+          "empieza_s": 12.5,
+          "frase_empieza_s": 13.0,
+          "frase_acaba_s": 17.7
+        },
+        {
+          "escena": "general",
+          "empieza_s": 20.0,
+          "frase_empieza_s": 20.5,
+          "frase_acaba_s": 29.33
+        },
+        {
+          "escena": "sesion",
+          "empieza_s": 30.0,
+          "frase_empieza_s": 30.5,
+          "frase_acaba_s": 39.34
+        },
+        {
+          "escena": "procesos",
+          "empieza_s": 40.0,
+          "frase_empieza_s": 40.5,
+          "frase_acaba_s": 45.88
+        },
+        {
+          "escena": "cuanto-pesa",
+          "empieza_s": 47.5,
+          "frase_empieza_s": 48.0,
+          "frase_acaba_s": 56.07
+        },
+        {
+          "escena": "dos-ordenes",
+          "empieza_s": 57.5,
+          "frase_empieza_s": 58.0,
+          "frase_acaba_s": 61.31
+        },
+        {
+          "escena": "pregunta",
+          "empieza_s": 62.5,
+          "frase_empieza_s": 63.0,
+          "frase_acaba_s": 65.64
+        }
+      ],
+      "comprobado": {
+        "sha256": "60d6f4719461eaab5c07738fdd1dcdcf58a4ec6fb60051608057a755f12ce305",
+        "encargo_sha256": "e59c8cc170394f2f45af70243a99c0da45bd00936c99c649b16c33f843318bce"
+      }
+    }
+  }
+}

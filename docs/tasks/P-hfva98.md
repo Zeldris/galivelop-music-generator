@@ -81,10 +81,10 @@ menor, para entrar en la escena 5 sin salto. Los segundos de cada frase, en `PHR
      fuera pasos y respiración, que suenan artificiales; cinco ritmos distintos a la vez son un batido, y los sonidos de ataque lento entraban de 50 a 106 ms tarde.
    - [x] Base de dos instrumentos (`prototipo/base_tribu.py`), elegida la 1, tambor y maderas (Q-108, 2027-01-01). Dos vídeos de 15,5 s en `~/.local/share/galivelop-audio/escuchas/tarkor-base-tribu/`;
      una sola frase de dos compases, y todos los golpes medidos a 12 ms o menos de su pulso. Sin pasar por revisión de código.
-   - [ ] Tercer instrumento: un cuerno, pedido por la persona (Q-108). Hecho el 2027-01-01 (`prototipo/cuerno_tribu.py`), **falta la Escucha (Q-109)**. Dos
+   - [x] Tercer instrumento: un cuerno, pedido por la persona (Q-108). Hecho el 2027-01-01 (`prototipo/cuerno_tribu.py`); **elegida la 2, `2-cuerno-de-fondo`** (Q-109). Dos
      vídeos de 16,6 s en `~/.local/share/galivelop-audio/escuchas/tarkor-cuerno/`: `1-cuerno-que-llama` y `2-cuerno-de-fondo`. Es una grabación CC0 de un cuerno
      vikingo (`cuerno-vikingo` en `fuentes.json`). Da un la#; toca re#, fa# y la#, porque las maderas suenan en re# y fa# (medido). Suena un 38 % del tiempo desde que entra.
-   - [ ] Un cuarto instrumento solo si el cuerno vale y la persona lo pide.
+   - [ ] Siguiente capa, el fondo: un coro grave de orcos sobre la base y el cuerno, sin tocarlos (D-27); otra muestra corta. Luego, los efectos (tormenta, grito y eco) y la voz.
    - [ ] Al componer: cambiar en `apertura.py` el cero de 16-21 s por una bajada sin corte, y sus tests.
    Las músicas (2026-12-31): las pistas sueltas, en `~/.local/share/galivelop-audio/trabajo/apertura/`. En «La leyenda», la primera parte va a 108,5 pulsos, para que el golpe de 15,18 caiga en pulso; desde 21,3 s, a 110: el cambio cae en el silencio y la escena 5 entra sin salto.
    Estado de la tanda (2026-12-31): orquesta, tormenta y montaje, revisados y fusionados. La tormenta buena, en `~/.local/share/galivelop-audio/escuchas/tarkor-apertura-tormenta-2/`. El encargo de las dos músicas, en `docs/tasks/P-hfva98-musicas.md`. Para las dos:

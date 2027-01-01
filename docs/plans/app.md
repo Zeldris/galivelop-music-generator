@@ -1,7 +1,7 @@
 # `gvmg`, la app (GVMG-96)
 
-> **Estado:** borrador 1 (2027-01-01), escrito por el agente y **sin el sí de la persona**. Lo decidido lleva su número; todo lo demás es propuesta. No hay
-> nada programado. Vídeo pide este documento en `P-0j9ae4`, que la persona aún no ha aceptado; aquí hace falta igual, antes de GVMG-21 (D-25, D-26).
+> **Estado:** idea base aprobada por la persona el 2027-01-01 (Q-110, Q-111, D-28): se llama GVMusic, la orden es `gvmg` y se empieza por escuchar y decidir.
+> El resto es propuesta. No hay nada programado. Es la respuesta a `P-0j9ae4`, de vídeo.
 
 ## La idea base, común a los generadores
 
@@ -13,6 +13,29 @@ Son los seis puntos de la persona (2026-12-31), los mismos que en vídeo (`docs/
 4. **Peticiones a la vista:** las que llegan y las que se hacen, y en qué punto está cada una.
 5. **Trabajo en la propia app:** editar el Encargo, escuchar, rechazar y pedir cambios.
 6. **Validar con nota:** cuánto cumple la pieza lo que se pidió.
+
+### Cómo se aplica cada punto aquí
+
+| Punto | En GVMusic |
+|---|---|
+| 1. Ecosistema | Recibe de vídeo la imagen, los tiempos y los efectos; de voces, la locución; entrega pistas, tiempos y créditos |
+| 2. Desacoplada | Se crea el Encargo en la app y el resultado sale a una carpeta. Sin vídeo ni voz cerrados se llega hasta la Muestra, no a la pieza entera |
+| 3. Tres formas de uso | La misma función por pantalla, por orden y por agente. Componer sin agente es lo que más falta: pide la Receta |
+| 4. Peticiones | Lista con la fase de cada una (guion, muestras, pieza) y qué espera de quién |
+| 5. Trabajo en la app | Escuchar sobre la imagen, elegir, rechazar o pedir un cambio en un segundo concreto, capa a capa |
+| 6. Nota | Lo medible, un script; una propuesta, el agente; la que vale, la de la persona |
+
+### Qué es solo de música
+
+- **Componer por capas** (D-27): cada capa se escucha y se cierra antes de la siguiente, y se compara con ella y sin ella.
+- **El agente no oye.** Puede medir, pero no decir si suena bien.
+- **Comparar exige el mismo volumen:** si no, gana la versión más fuerte.
+- **Los sonidos tienen licencia y autor,** y la app lleva la cuenta de los créditos de cada pieza.
+
+### En qué no encaja la base
+
+- **La nota no basta para validar.** Aquí decide la Escucha: sin ella no hay pieza, aunque todo lo medible esté bien.
+- **Editar el encargo no rehace siempre la pieza:** un cambio de tiempos obliga a volver a la fase que toca, y la app tiene que avisarlo.
 
 ## Qué hace alguien con ella
 
@@ -64,9 +87,8 @@ sea un archivo de datos (la Receta, GVMG-12) que la app sepa tocar y editar, no 
 4. **La Receta** (GVMG-12 y 34): la pieza como datos, y con ella componer por capas desde la pantalla.
 5. **Instalador y cara pública** (GVMG-95).
 
-## Lo que decide la persona
+## Decidido y por decidir
 
-1. Si vale esta idea base y se responde a vídeo con ella.
-2. Por dónde se empieza. Recomendado: por escuchar y decidir.
-3. Si se abre en el navegador, como GVVideo. Recomendado: sí, para que todas se manejen igual.
-4. Cómo se llama a la vista. La orden ya es `gvmg` (D-23). Recomendado: GVMusic, en la línea de GVVideo.
+- **Decidido** (2027-01-01): la idea base, el nombre y por dónde se empieza.
+- **Por decidir** (Q-113): si se ve en una ventana propia con Freya, como vídeo dice que decidió la persona para las apps del taller, o en el navegador. Mientras tanto
+  se hace una página local, que sirve para las dos: la ventana de vídeo también enseña por dentro un panel web local.

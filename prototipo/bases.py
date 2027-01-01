@@ -215,13 +215,7 @@ def check_folder(out, work, redo=False, extra=()):
     """`extra`: otros archivos que también son de la orden (los usa `taller.py`)."""
     out, names = Path(out), work["muestras"]
     ours = {"fuentes.json", "tiempos.json"} | {f"{n}.mp3" for n in names} | {f"{n}{s}.wav" for n in names for s in STEMS} | set(extra)
-    if out.exists() and not out.is_dir():
-        raise SystemExit(f"{out} no es una carpeta: elige otra en --salida")
-    there = {p.name for p in out.iterdir()} if out.is_dir() else set()
-    if there - ours:
-        raise SystemExit(f"en {out} hay cosas que no son de esta orden ({', '.join(sorted(there - ours))}): elige otra carpeta en --salida")
-    if there and not redo:
-        raise SystemExit(f"en {out} ya hay muestras: para sustituirlas, --rehacer")
+    sonido.only_ours(out, redo, ours, "esta orden", "ya hay muestras: para sustituirlas")
 
 
 def check_silence(path, work):

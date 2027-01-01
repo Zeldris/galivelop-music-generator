@@ -321,17 +321,7 @@ def outputs(names):
             *(f"pistas/{track}.wav" for tracks in names.values() for track in tracks)}
 
 
-def only_ours(out, redo, ours, what):
-    """`--salida` se sustituye entera: fuera del repo y, mirando el árbol entero, solo con lo de `ours`."""
-    sonido.check_outside_repo(out)
-    out = Path(out).resolve()
-    if not out.exists():
-        return
-    there = {str(p.relative_to(out)) for p in out.rglob("*")} if out.is_dir() else set()
-    if not out.is_dir() or there - ours:
-        raise SystemExit(f"en {out} hay cosas que no son de {what} ({', '.join(sorted(there - ours)) or 'no es una carpeta'}): elige otra carpeta")
-    if there and not redo:
-        raise SystemExit(f"en {out} ya hay una prueba: para sustituirla, --rehacer")
+only_ours = sonido.only_ours     # la usan también los demás scripts
 
 
 def check_folder(out, redo=False):

@@ -88,8 +88,21 @@ Lo pidió la persona tras rechazar la primera apertura de Tarkor. Vale para cual
   elección de una, que se apunta en la hoja.
   Después se construye por capas (Q-107): una base de **dos** instrumentos sobre una sola frase que se repite; cuando quien decide la da por buena, entra un tercero,
   y luego como mucho otro, cada uno para cambiar algo (ritmo, tempo, carácter). Nunca se juntan de golpe los sonidos que han gustado sueltos.
+  El orden, en «Orden de capas», abajo.
 - **Fase 3, la pieza** (pasos 6 a 10): nace de la Muestra elegida, y solo con la imagen, la voz y los efectos cerrados; la Puerta lo impide si falta algo. Antes se repiten los pasos 1 y 3 con
   los tiempos definitivos.
+
+**Orden de capas (D-27).** Con cada capa cerrada en la Escucha se pasa a la siguiente; lo ya cerrado no se cambia para que quepa lo nuevo.
+
+0. **Boceto**, sin sonido: los tiempos de la voz, el plan entero (dónde crece, dónde baja, el único máximo), el tempo, el tono y el motivo.
+1. **Primer plano y pulso:** la base de dos instrumentos.
+2. **Segundo plano:** uno o dos que contestan o armonizan en los huecos de la base.
+3. **Fondo:** coros y notas tenidas, que dan tamaño.
+4. **Efectos:** tormenta, grito, golpes. Con su segundo exacto desde el boceto.
+5. **Voz:** se coloca y se mezcla al final, pero su sitio se reserva en el paso 0. Si se deja para el final de verdad, obliga a rehacer las capas.
+
+El plano es un papel, no un instrumento: cambia a lo largo de la pieza, y **solo uno va delante a la vez**. Cuando habla la voz, la voz es el primer plano.
+No todos tocan todo el rato. Cada capa nueva se prueba con ella y sin ella: si no cambia nada, sobra.
 
 **Del rechazo de la apertura (Q-103):**
 
@@ -200,3 +213,6 @@ Ninguna. El repo es público, con licencia MIT.
   GitHub va primero en inglés y luego en español, como en los demás repos. Amplía D-12.
 - **D-26** (persona, 2026-12-31): los contenidos de Galivelop son el primer uso, no el objetivo. El producto es `gvmg`, instalable y usable de tres maneras:
   con agentes, sin ellos y con agentes locales. Todo paso se puede hacer desde la propia aplicación; un agente ayuda, nunca es requisito. Amplía D-25.
+- **D-27** (persona, 2027-01-01): la música se hace siempre por capas, de los instrumentos principales a los secundarios, coros, efectos y voz, cerrando cada una antes
+  de la siguiente; lo decidió al oír el cuerno de Tarkor (Q-109). Contrastado con fuentes, se añade un boceto previo que reserva el sitio de la voz (§ 4, «Orden de capas»).
+- **D-28** (persona, 2027-01-01): la app se llama GVMusic, con la orden `gvmg`, y se empieza por la página de escuchar y decidir (Q-110 y Q-111). Plan: `docs/plans/app.md`.

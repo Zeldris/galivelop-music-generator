@@ -418,13 +418,7 @@ def check_folder(out, redo=False):
     old = tribu.old_copy(out)                                   # la aparta `tribu.swap`
     if old.exists():
         raise SystemExit(f"quedó una copia de un intento anterior en {old}: mírala antes de seguir")
-    if not out.exists():
-        return
-    there = {p.name for p in out.iterdir()} if out.is_dir() else {out.name}
-    if there - set(FILES) or not out.is_dir():
-        raise SystemExit(f"en {out} hay cosas que no son de tarkor.py ({', '.join(sorted(there - set(FILES)))}): elige otra carpeta en --salida")
-    if there and not redo:
-        raise SystemExit(f"en {out} ya está la pieza: para sustituirla, --rehacer")
+    sonido.only_ours(out, redo, set(FILES), "tarkor.py", "ya está la pieza: para sustituirla")
 
 
 def sha(path):

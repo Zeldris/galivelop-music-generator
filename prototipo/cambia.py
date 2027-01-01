@@ -309,9 +309,19 @@ def inside(base, folder):
 
 # --- En el anfitrión -------------------------------------------------------------------------------------------------------------------------
 
+def film(number):
+    """El vídeo de `escucha/` de una candidata."""
+    return f"candidatas-{number}.mp4"
+
+
 def files():
     """Todo lo que escribe la orden, además de `fuentes.json`."""
     return [f"{name}.{kind}" for name, *_ in names() for kind in ("wav", "mp3", "json")] + ["medidas.json", "licencia.txt", "escucha"]
+
+
+def tree():
+    """`files()` y lo que va dentro de `escucha/`: el árbol que `--rehacer` puede sustituir."""
+    return [*files(), *(f"escucha/{film(number)}" for number in CANDIDATES)]
 
 
 def check_ending(name, measured):
@@ -348,7 +358,7 @@ def check_listening(out):
     folder = Path(out) / "escucha"
     if not folder.exists() and not folder.is_symlink():
         return
-    ours = {f"candidatas-{number}.mp4" for number in CANDIDATES}
+    ours = {film(number) for number in CANDIDATES}
     if folder.is_symlink() or not folder.is_dir():
         raise SystemExit(f"{folder}: no es una carpeta; no la sustituyo")
     other = sorted(p.name for p in folder.iterdir() if p.name not in ours or p.is_symlink() or not p.is_file())
@@ -393,7 +403,7 @@ def video(number, folder, work, script):
     graph.write_text(video_filter(number, font, texts, script), encoding="utf-8")
     wavs = [folder / f"{mood}-{number}.wav" for mood in MOODS]
     inputs = [part for wav in wavs for part in ("-i", wav)]
-    out = folder / "escucha" / f"candidatas-{number}.mp4"
+    out = folder / "escucha" / film(number)
     arreglos.ffmpeg("-f", "lavfi", "-i", f"color=c=0x0c1120:s=1280x720:r=25:d={SECONDS * len(MOODS)}", *inputs, "-filter_complex",
                     graph.read_text(encoding="utf-8") + ";[1:a][2:a][3:a]concat=n=3:v=0:a=1[a]", "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset",
                     "veryfast", "-crf", 20, "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "256k", "-t", SECONDS * len(MOODS), "-movflags", "+faststart", out)
@@ -407,7 +417,7 @@ def make(base, out, text=TEXT, redo=False):
     sonido.check_outside_repo(out)
     check_listening(out)
     nothing = {"muestras": {}}
-    bases.check_folder(out, nothing, redo, files())
+    bases.check_folder(out, nothing, redo, tree())
     found = problems(base)
     if found:
         raise SystemExit("No se puede tocar; instálalo como dice motor/muestreado.md:\n- " + "\n- ".join(found))
@@ -462,7 +472,7 @@ def make(base, out, text=TEXT, redo=False):
         for number in CANDIDATES:
             video(number, new, folder, script)
         new.chmod(0o755)
-        bases.check_folder(out, nothing, redo, files())
+        bases.check_folder(out, nothing, redo, tree())
         check_listening(out)
         tribu.swap(new, out)
     return card
