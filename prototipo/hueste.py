@@ -392,15 +392,7 @@ def check_folder(out, redo=False):
     out = Path(out).resolve()
     if tribu.old_copy(out).exists():
         raise SystemExit(f"quedó una copia de un intento anterior en {tribu.old_copy(out)}: mírala antes de seguir")
-    if not out.exists():
-        return
-    if not out.is_dir():
-        raise SystemExit(f"{out} existe y no es una carpeta: elige otra en --salida")
-    there = {p.name for p in out.iterdir()}
-    if there - set(FILES):
-        raise SystemExit(f"en {out} hay cosas que no son de hueste.py ({', '.join(sorted(there - set(FILES)))}): elige otra carpeta en --salida")
-    if there and not redo:
-        raise SystemExit(f"en {out} ya hay una música: para sustituirla, --rehacer")
+    sonido.only_ours(out, redo, set(FILES), "hueste.py", "ya hay una música: para sustituirla")
 
 
 def shout_lengths(folder):

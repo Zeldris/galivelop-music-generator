@@ -329,14 +329,8 @@ def check_folder(out, redo=False):
     old = old_copy(out.resolve())
     if old.exists():
         raise SystemExit(f"quedó una copia de un intento anterior en {old}: mírala antes de seguir")
-    if not out.exists():
-        return
     ours = {"fuentes.json"} | {f"{name}.{kind}" for name in PIECES for kind in ("wav", "mp3", "mp4")}
-    there = {p.name for p in out.iterdir()} if out.is_dir() else {out.name}
-    if there - ours:
-        raise SystemExit(f"en {out} hay cosas que no son de tribu.py ({', '.join(sorted(there - ours))}): elige otra carpeta en --salida")
-    if there and not redo:
-        raise SystemExit(f"en {out} ya hay muestras: para sustituirlas, --rehacer")
+    sonido.only_ours(out, redo, ours, "tribu.py", "ya hay muestras: para sustituirlas")
 
 
 def old_copy(out):

@@ -383,16 +383,9 @@ def files_of(name):
 
 
 def check_folder(out, name, redo=False):
-    files = files_of(name)
-    if Path(out).exists() and not Path(out).is_dir():
-        raise SystemExit(f"{out} no es una carpeta: elige otra en --salida")
-    there = {p.name for p in Path(out).iterdir()} if Path(out).is_dir() else set()
     if tribu.old_copy(Path(out).resolve()).exists():
         raise SystemExit(f"quedó una copia de un intento anterior junto a {out}: mírala antes de seguir")
-    if there - files:
-        raise SystemExit(f"en {out} hay cosas que no son de marcha.py ({', '.join(sorted(there - files))}): elige otra carpeta en --salida")
-    if there and not redo:
-        raise SystemExit(f"en {out} ya hay audio: para sustituirlo, --rehacer")
+    sonido.only_ours(out, redo, files_of(name), "marcha.py", "ya hay audio: para sustituirlo")
 
 
 def sha(path):

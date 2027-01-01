@@ -386,13 +386,7 @@ def check_folder(out, names, redo=False):
     old = tribu.old_copy(out.resolve())
     if old.exists():
         raise SystemExit(f"quedó una copia de un intento anterior en {old}: mírala antes de seguir")
-    if not out.exists():
-        return
-    there = {p.name for p in out.iterdir()} if out.is_dir() else {out.name}
-    if there - files_of(names):
-        raise SystemExit(f"en {out} hay cosas que no son de eco.py ({', '.join(sorted(there - files_of(names)))}): elige otra carpeta en --salida")
-    if there and not redo:
-        raise SystemExit(f"en {out} ya hay muestras: para sustituirlas, --rehacer")
+    sonido.only_ours(out, redo, files_of(names), "eco.py", "ya hay muestras: para sustituirlas")
 
 
 temporary = sonido.temporary     # la usan también los demás scripts
