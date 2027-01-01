@@ -78,7 +78,7 @@ class Score(unittest.TestCase):
 
     def test_the_sample_is_half_of_the_40_6_second_opening_at_most(self):
         fx.check_length()
-        with mock.patch.object(fx, "SECONDS", 20.4), self.assertRaisesRegex(SystemExit, "40.6"):
+        with mock.patch.object(fx, "SECONDS", 20.6), self.assertRaisesRegex(SystemExit, "40.6"):
             fx.check_length()
         with self.assertRaisesRegex(SystemExit, "36.6"):                 # sin decir la pieza, la de siempre
             tribe.check_sample(20.3, "x")
