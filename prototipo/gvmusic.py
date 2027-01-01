@@ -5,10 +5,12 @@
   python3 gvmusic.py listar [--json] [--carpeta <raíz>]
   python3 gvmusic.py decidir <id> --quien persona|agente (--elegir <versión> | --ninguna | --cambio --version <versión> --segundo <s>)
                              [--palabras "…"] [--carpeta <raíz>]
+  python3 gvmusic.py deshacer <id> --quien persona|agente [--carpeta <raíz>]
 
 Una Escucha es una carpeta con su `escucha.json` (formato en docs/tasks/GVMG-17.md); sus decisiones se añaden a `decisiones.jsonl`, en la misma
 carpeta. Solo cuenta la decisión de la persona (D-20 y D-21): la de un agente queda a la vista como propuesta. La pantalla y las órdenes llaman a
-las mismas funciones. Solo biblioteca estándar, atada a 127.0.0.1.
+las mismas funciones. Deshacer añade una línea
+`deshecha`: nada se borra. Solo biblioteca estándar, atada a 127.0.0.1.
 """
 import argparse
 import datetime
@@ -35,6 +37,7 @@ MAX_WORDS = 2000
 CHUNK = 64 * 1024
 WHO = ("persona", "agente")
 KINDS = ("elegida", "ninguna", "cambio")
+UNDONE = "deshecha"        # la línea que anula la última decisión vigente de su `quien` en su revisión
 MEDIA = {".mp4": "video/mp4", ".webm": "video/webm", ".m4a": "audio/mp4", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".opus": "audio/ogg",
          ".flac": "audio/flac", ".wav": "audio/wav"}
 PAGE = {"/": ("gvmusic.html", "text/html"), "/gvmusic.js": ("gvmusic.js", "text/javascript"),
@@ -179,7 +182,7 @@ def _parse(path, data):
             if not line.strip():
                 continue
             entry = json.loads(line)
-            if not isinstance(entry, dict) or entry.get("quien") not in WHO or entry.get("decision") not in KINDS:
+            if not isinstance(entry, dict) or entry.get("quien") not in WHO or entry.get("decision") not in (*KINDS, UNDONE):
                 raise ValueError(line)
             entries.append(entry)
     except (ValueError, RecursionError):
@@ -201,16 +204,35 @@ def read_decisions(folder):
     return _parse(path, data)
 
 
-def _append(folder, entry):
-    """Añade una línea entera o ninguna; lo que ya había no se toca."""
+def in_force(history, who, mark=None):
+    """(la que vale, la que se puede deshacer en la revisión `mark`) de `who`.
+
+    Vale la última línea suya; si esa es un deshacer, la anterior no anulada de esa misma revisión, o ninguna."""
+    stacks, current = {}, None
+    for entry in history:
+        if entry["quien"] != who:
+            continue
+        stack = stacks.setdefault(str(entry.get("revision")), [])
+        if entry["decision"] == UNDONE:
+            del stack[-1:]
+            current = stack[-1] if stack else None
+        else:
+            stack.append(entry)
+            current = entry
+    last = stacks.get(str(mark))
+    return current, last[-1] if last else None
+
+
+def _append(folder, build):
+    """Añade una línea entera o ninguna; lo que ya había no se toca. `build(lo apuntado)` la hace, o dice que no, con el cerrojo puesto."""
     path = _decisions_path(folder)
-    line = (json.dumps(entry, ensure_ascii=False) + "\n").encode()
     try:
         descriptor = os.open(path, os.O_RDWR | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW, 0o644)
         with open(descriptor, "rb") as file:    # cerrarlo suelta el cerrojo
             fcntl.flock(file, fcntl.LOCK_EX)
             before = file.read()
-            _parse(path, before)
+            entry = build(_parse(path, before))
+            line = (json.dumps(entry, ensure_ascii=False) + "\n").encode()
             left = memoryview((b"\n" if before and not before.endswith(b"\n") else b"") + line)
             try:
                 while left:    # con el disco lleno, `write` puede escribir solo una parte
@@ -225,6 +247,12 @@ def _append(folder, entry):
     except OSError as error:
         raise Rejected("disco", f"no se ha podido guardar la decisión en {path} ({error.strerror or error}): "
                                 "no se ha apuntado nada; mira si el disco está lleno") from None
+    return entry
+
+
+def _entry(who, via, kind, mark, **extra):
+    return {"formato": FORMAT, "fecha": datetime.datetime.now().astimezone().isoformat(timespec="seconds"), "quien": who, "via": via,
+            "decision": kind, **extra, "revision": mark}
 
 
 def listing(root, lid, folder):
@@ -243,12 +271,14 @@ def _listing(root, lid, folder):
         raise Rejected("nombre", f"el nombre de la carpeta «{_printable(lid)}» no es UTF-8")
     card = load_card(root, folder)
     history = read_decisions(folder)
-    current = next((d for d in reversed(history) if d["quien"] == "persona"), None)
     mark = revision(folder, card)
+    current, last = in_force(history, "persona", mark)
     equalized, levels = volumes([v["sonoridad_lufs"] for v in card["versiones"]])
     changed = current is not None and current.get("revision") != mark
     return {"id": lid, "titulo": card["titulo"], "pregunta": card["pregunta"], "encargo": card["encargo"], "tarea": card["tarea"],
             "estado": "pendiente" if current is None or changed else "decidida", "cambiada": changed, "decision": current,
+            # Qué línea anularía «Deshacer»: la que se ve como decisión.
+            "deshacible": next((n for n, e in enumerate(history) if e is current and e is last), None),
             "historial": history, "revision": mark, "igualadas": equalized,
             "versiones": [{"id": v["id"], "nombre": v["nombre"], "sonoridad_lufs": v["sonoridad_lufs"], "volumen": level,
                            "video": MEDIA[v["path"].suffix.lower()].startswith("video/")} for v, level in zip(card["versiones"], levels)]}
@@ -296,10 +326,33 @@ def decide(root, lid, who, kind, version=None, words="", second=None, seen=None,
     mark = revision(folder, card)
     if seen is not None and seen != mark:
         raise Rejected("cambiada", "las versiones han cambiado desde que se abrieron: hay que volver a escucharlas")
-    entry = {"formato": FORMAT, "fecha": datetime.datetime.now().astimezone().isoformat(timespec="seconds"), "quien": who, "via": via,
-             "decision": kind, "version": version, "palabras": words, "segundo": second, "revision": mark}
-    _append(folder, entry)
-    return entry
+    entry = _entry(who, via, kind, mark, version=version, palabras=words, segundo=second)
+    return _append(folder, lambda history: entry)
+
+
+def undo(root, lid, who, target=None, seen=None, via="orden"):
+    """Anula la decisión en vigor de `who` si es sobre la revisión actual, añadiendo una línea. `target` es el número de línea (desde 0)
+    que quien deshace cree estar anulando; `seen`, la revisión que tenía delante."""
+    if who not in WHO:
+        raise Rejected("quien", "`quien` es persona o agente")
+    folder = folder_of(root, lid)
+    mark = revision(folder, load_card(root, folder))
+    if seen is not None and seen != mark:
+        raise Rejected("cambiada", "las versiones han cambiado desde que se abrieron: hay que volver a escucharlas")
+
+    def build(history):
+        current, last = in_force(history, who, mark)
+        if last is None:
+            raise Rejected("nada_que_deshacer", f"no hay ninguna decisión de {who} sobre estas versiones que deshacer")
+        if current is not last:
+            raise Rejected("nada_que_deshacer", f"la última decisión de {who} sobre estas versiones no es la que está en vigor: "
+                                                "no hay nada que deshacer; decide otra vez")
+        if target is not None and not (0 <= target < len(history) and history[target] is last):
+            raise Rejected("ya_no_es", "esa ya no es la última decisión: mira cómo ha quedado")
+        return _entry(who, via, UNDONE, mark)
+
+    build(read_decisions(folder))    # sin nada que deshacer no se crea ni el archivo
+    return _append(folder, build)
 
 
 def byte_range(header, size):
@@ -412,7 +465,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._refuse(403, "host", "Host ajeno")
         if self.headers.get("Origin") != f"http://{host}":
             return self._refuse(403, "origen", "Origin ajeno: solo decide la propia página")
-        if urlsplit(self.path).path != "/api/decidir":
+        route = urlsplit(self.path).path
+        if route not in ("/api/decidir", "/api/deshacer"):
             return self._refuse(404, "no_existe", "no está")
         if self.headers.get_content_type() != "application/json":
             return self._refuse(415, "tipo", "se pide application/json")
@@ -426,10 +480,15 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(data, dict) or not isinstance(data.get("id"), str) or not _text(data.get("revision")):
                 raise Rejected("cuerpo", "faltan `id` o `revision`")
             # Quien escribe desde la pantalla es la persona: no se lee del cuerpo.
-            entry = decide(self.server.root, data["id"], "persona", data.get("decision"), data.get("version"), data.get("palabras"),
-                           data.get("segundo"), data["revision"], via="pantalla")
+            if route == "/api/deshacer":
+                if type(data.get("numero")) is not int:
+                    raise Rejected("cuerpo", "falta `numero`: la decisión que se quiere deshacer")
+                entry = undo(self.server.root, data["id"], "persona", data["numero"], data["revision"], via="pantalla")
+            else:
+                entry = decide(self.server.root, data["id"], "persona", data.get("decision"), data.get("version"), data.get("palabras"),
+                               data.get("segundo"), data["revision"], via="pantalla")
         except Rejected as error:
-            return self._refuse({"cambiada": 409, "disco": 500}.get(error.code, 400), error.code, str(error))
+            return self._refuse({"cambiada": 409, "ya_no_es": 409, "nada_que_deshacer": 409, "disco": 500}.get(error.code, 400), error.code, str(error))
         except ValueError:
             return self._refuse(400, "cuerpo", "el cuerpo no es JSON")
         except OSError as error:
@@ -462,6 +521,9 @@ def main(argv):
     say.add_argument("--version", help="la versión del cambio")
     say.add_argument("--segundo", type=float)
     say.add_argument("--palabras", default="")
+    back = commands.add_parser("deshacer", parents=[common])
+    back.add_argument("id")
+    back.add_argument("--quien", required=True, choices=WHO)
     args = parser.parse_args(argv)
     root = Path(getattr(args, "carpeta", DEFAULT_ROOT)).expanduser()
     try:
@@ -479,6 +541,8 @@ def main(argv):
             entry = decide(root, args.id, args.quien, chosen, args.elegir if args.elegir is not None else args.version,
                            args.palabras, args.segundo)
             print(json.dumps(entry, ensure_ascii=False))
+        elif args.command == "deshacer":
+            print(json.dumps(undo(root, args.id, args.quien), ensure_ascii=False))
         else:
             if not root.is_dir():
                 print(f"no existe la carpeta de escuchas {root}", file=sys.stderr)

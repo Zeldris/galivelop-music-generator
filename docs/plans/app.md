@@ -96,7 +96,7 @@ simulados; la conexión real está prevista para su 0.8.0. Las voces se deciden 
 
 - **Copiar:** el manejo con mando y teclado (`ui/js/components/shortcuts.js`); la ayuda de atajos con `?` y poder apagar los de una tecla; el estado legible por
   otras apps, con la forma de `gvoice.status/1`; los recordatorios de escucha con fecha (lo que la persona ya rechazó, para no repetirlo).
-- **Adaptar:** deshacer la elección (`decisiones.jsonl` ya lo guarda todo, falta el botón); la forma de onda con marcas por segundo, para pedir cambios; la ficha
+- **Adaptar:** deshacer la elección (hecho en GVMusic, GVMG-17); la forma de onda con marcas por segundo, para pedir cambios; la ficha
   de sí, no o sin oír, como causas opcionales de un rechazo, nunca obligatorias.
 - **No copiar:** la pantalla con datos simulados antes que los reales; comparar sin igualar el volumen; guardar una decisión sin decir quién la tomó.
 - **Igual en las dos:** los nombres de los botones, las teclas y el formato de la decisión. Hoy chocan las flechas: allí cambian de toma y aquí saltan 5 segundos.
