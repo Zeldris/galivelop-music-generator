@@ -4,9 +4,12 @@
   python3 eco_grito.py hacer --salida <carpeta fuera del repo> [--rehacer]
 
 Deja dos versiones del eco sobre el grito que hizo `galivelop-voice-generator`, cada una en un vídeo (41,0-51,0 s, con la voz) y en `pistas/`: la mezcla, el grito seco
-y el eco solo, de 5,0 s exactos cuyo segundo 0 es el 44,0 del vídeo. Al grito solo se le cambia la ganancia. Se comprueba que el eco calla al llegar al 49,0, que
-cada rebote es más flojo y oscuro que el anterior, que los sueltos suman la mezcla y que aguanta en mono. Si suena a lejanía lo dice la persona.
+y el eco solo, de 5,0 s exactos cuyo segundo 0 es el 44,0 del vídeo. Al grito solo se le cambia la ganancia; antes de entrar en el eco se le bajan los tonos que
+sobresalen, para que no queden silbidos que se deslizan. Se comprueba que el eco calla al llegar al 49,0, que cada rebote es más flojo y más oscuro que el anterior,
+que ningún tono del eco que se deslice dura más que el más largo del grito, que los sueltos suman la mezcla, que aguanta en mono y que el MP4 lleva la voz y el grito.
+Si suena a lejanía lo dice la persona.
 """
+import array
 import json
 import math
 import shutil
@@ -17,12 +20,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))     # dentro de la imagen se corre con -I
 import apertura  # noqa: E402
 import arreglos  # noqa: E402
-import base_tribu as base  # noqa: E402
 import defectos  # noqa: E402
 import eco  # noqa: E402
 import orquesta  # noqa: E402
 import procedencia  # noqa: E402
 import sonido  # noqa: E402
+import sonidos_tribu  # noqa: E402
 import tonos  # noqa: E402
 import tribu  # noqa: E402
 
@@ -34,15 +37,19 @@ SILENT_S, SILENT_DB = 0.01, -80.0
 FADE = (3.8, 4.98)                                           # la caída del eco acaba antes de los 10 ms que tienen que ser silencio
 FIRST_DB = (-14.0, -6.0)                                     # el primer rebote respecto al grito: audible sin competir
 MONO_DB = 3.0
-GULL_SPARE_S, GULL_HZ = 0.1, 40
+GULL_HZ = (1000, 1750)                                       # donde la persona oyó como gaviotas los tonos que se deslizan
+TONE_WINDOW, TONE_AROUND_HZ, TONE_OVER_DB = 4096, 250, 3.0   # lo que entra al eco no sobresale más de esto de la mediana de su alrededor
+TONE_KEEP_HZ = 150                                           # con esta anchura (sigma) se le devuelve su reparto de agudos y graves
+BRIGHT_HZ, DARKER_DB = 1000, 1.0                             # cada rebote tiene al menos esto menos de su energía por encima de esa altura
+MP4_DB = -12.0                                               # lo que el audio del MP4 puede apartarse de voz + muestra (el AAC se aparta mucho menos)
 OVER_VOICE_LU = 4.0                                          # el grito, respecto a la voz que vuelve en 49,5 (criterio propio)
 SOUNDS = ("mezcla", "grito", "eco")
 
 # Cada rebote: (segundos de retardo, dB respecto al grito, paso bajo en Hz, cuánto se difumina de 0 a 1, cuánto dura la difusión en s, posición de -1 a 1).
 VERSIONS = {
-    "1-canon": {"rebotes": [(0.95, -8.0, 3500, 0.25, 0.04, -0.45), (1.97, -13.0, 2000, 0.5, 0.09, 0.5), (3.15, -18.0, 1100, 0.75, 0.16, -0.35)],
+    "1-canon": {"rebotes": [(0.95, -8.0, 1200, 0.25, 0.04, -0.45), (1.97, -13.0, 900, 0.5, 0.09, 0.5), (3.15, -18.0, 700, 0.75, 0.16, -0.35)],
                 "cola_db": -18.0},
-    "2-lejania": {"rebotes": [(2.3, -13.0, 1300, 0.5, 0.12, -0.4)], "cola_db": -8.0},
+    "2-lejania": {"rebotes": [(2.3, -13.0, 900, 0.5, 0.12, -0.4)], "cola_db": -8.0},
 }
 FAR = "2-lejania"                                            # la de la cola grande y un solo rebote
 FAR_RT60_S, FAR_RISE_S = 4.5, 0.25
@@ -98,6 +105,21 @@ def placed(mono):
     return out
 
 
+def unpitched(mono):
+    """El grito como entra al eco: cada tono que sobresale de su alrededor, rebajado, con el mismo reparto de graves y agudos. El grito seco no pasa por aquí."""
+    import numpy as np
+    from scipy.ndimage import gaussian_filter1d, median_filter
+    from scipy.signal import istft, stft
+    shape = {"nperseg": TONE_WINDOW, "noverlap": TONE_WINDOW * 7 // 8}
+    freqs, _, bins = stft(mono, RATE, **shape)
+    level = np.abs(bins)
+    floor = median_filter(level, size=(2 * round(TONE_AROUND_HZ / freqs[1]) + 1, 1))
+    flat = bins * np.minimum(1, floor * 10 ** (TONE_OVER_DB / 20) / (level + 1e-20))
+    width = TONE_KEEP_HZ / freqs[1]
+    flat *= np.sqrt(gaussian_filter1d(level ** 2, width, axis=0) / (gaussian_filter1d(np.abs(flat) ** 2, width, axis=0) + 1e-30))
+    return istft(flat, RATE, **shape)[1][:len(mono)]
+
+
 def bounce(mono, hit, seed):
     """Un rebote de 5 s: retrasado, oscurecido, difuminado, a un lado y a su nivel respecto al grito."""
     import numpy as np
@@ -109,7 +131,7 @@ def bounce(mono, hit, seed):
     noise = np.random.default_rng(sonido.SEED + seed).standard_normal((size, 2)) * np.exp(-5 * np.arange(size) / size)[:, None]
     noise /= np.sqrt((noise ** 2).sum(0))
     dry = np.zeros((FRAMES, 2))
-    dry[start:start + len(mono)] = mono[:, None]
+    dry[start:start + len(mono)] = unpitched(mono)[:, None]
     dark = lowpass(dry, hz)
     out = (1 - blur) * dark + blur * eco.wet(dark, noise)
     angle = (pan + 1) * np.pi / 4
@@ -132,7 +154,7 @@ def tail(mono, name):
     """La cola de sala. En la lejanía, además una sala enorme detrás, que se va oscureciendo: el grito se aleja."""
     import numpy as np
     dry = placed(mono)
-    out = eco.wet(dry, orquesta.rooms()["grande"])
+    out = eco.wet(placed(unpitched(mono)), orquesta.rooms()["grande"])
     if name == FAR:
         out = eco.wet(out, long_room())
         far = np.clip((np.arange(FRAMES) / RATE - 0.5) / 2.5, 0, 1)[:, None]         # de oscura a muy oscura
@@ -153,8 +175,24 @@ def mono_loss(x):
 
 
 def sliding(x):
-    """Los tonos de 1 a 1,75 kHz que se deslizan: lo que la persona oyó como gaviotas."""
-    return [t for t in tonos.find(x.mean(1), RATE) if t["desliza"] and t["hz"][0] < 1750 and t["hz"][1] > 1000]
+    """Los tonos que se deslizan, del más largo al más corto."""
+    return [t for t in tonos.find(x.mean(1), RATE) if t["desliza"]]
+
+
+def in_gull_band(tone):
+    return tone["hz"][0] < GULL_HZ[1] and tone["hz"][1] > GULL_HZ[0]
+
+
+def longest(tones):
+    return {"dura_s": tones[0]["dura_s"], "hz": tones[0]["hz"]} if tones else {"dura_s": 0, "hz": None}
+
+
+def bright_db(x):
+    """La parte de la energía de `x` que está por encima de `BRIGHT_HZ`, en dB."""
+    import numpy as np
+    power = (np.abs(np.fft.rfft(x, axis=0)) ** 2).sum(1)
+    high = power[np.fft.rfftfreq(len(x), 1 / RATE) > BRIGHT_HZ].sum()
+    return 10 * float(np.log10(max(float(high), 1e-20) / float(power.sum())))
 
 
 def measure(name, dry, hits, room):
@@ -167,17 +205,23 @@ def measure(name, dry, hits, room):
         raise SystemExit(f"{name}: el primer rebote queda a {levels[0]} dB del grito y va entre {FIRST_DB[0]} y {FIRST_DB[1]}")
     if any(b >= a for a, b in zip(levels, levels[1:])):
         raise SystemExit(f"{name}: las repeticiones no bajan en orden: {levels} dB")
+    bright = [round(bright_db(x), 1) for x in (dry, *hits)]                   # el grito y, detrás, cada rebote
+    if any(b > a - DARKER_DB for a, b in zip(bright, bright[1:])):
+        raise SystemExit(f"{name}: cada rebote va más oscuro que lo anterior y por encima de {BRIGHT_HZ} Hz quedan {bright} dB (del grito al último rebote)")
     last = float(np.abs(whole[-round(SILENT_S * RATE):]).max())
     if len(whole) != FRAMES or last > 10 ** (SILENT_DB / 20):
         raise SystemExit(f"{name}: no acaba en silencio a los {SECONDS:g} s")
     loss = {k: round(mono_loss(x), 2) for k, x in (("mezcla", whole), ("eco", echo))}
     if max(loss.values()) > MONO_DB:
         raise SystemExit(f"{name}: al sumar a mono pierde demasiado: {loss} dB")
-    gulls, own = sliding(echo), sliding(dry)                          # la sala sostiene los del grito; uno largo en otra altura sería nuevo
-    longest = max((t["dura_s"] for t in own), default=0) + GULL_SPARE_S
-    new = [t for t in gulls if not any(o["hz"][0] - GULL_HZ <= t["hz"][0] and t["hz"][1] <= o["hz"][1] + GULL_HZ for o in own)]
-    if any(t["dura_s"] > longest for t in new):
-        raise SystemExit(f"{name}: el eco lleva un tono que se desliza y no está en el grito: {max(new, key=lambda t: t['dura_s'])}")
+    gulls, own = sliding(echo), sliding(dry)
+    tones = {}
+    for where, keep in (("todo", lambda t: True), ("de_1_a_1_75_khz", in_gull_band)):
+        mine, theirs = [t for t in gulls if keep(t)], [t for t in own if keep(t)]
+        tones[where] = {"grito": {"cuantos": len(theirs), **longest(theirs)}, "eco": {"cuantos": len(mine), **longest(mine)}}
+        if longest(mine)["dura_s"] > longest(theirs)["dura_s"]:
+            raise SystemExit(f"{name}: el eco lleva un tono que se desliza {longest(mine)['dura_s']} s, en {mine[0]['hz']} Hz, y el más largo del grito "
+                             f"({where.replace('_', ' ')}) dura {longest(theirs)['dura_s']}")
     alone = {}
     if name == FAR:                                                  # el único rebote se tiene que distinguir de la cola
         a = round(VERSIONS[name]["rebotes"][0][0] * RATE)
@@ -188,8 +232,8 @@ def measure(name, dry, hits, room):
     half = [round(db(echo[round(a * RATE):round((a + 0.5) * RATE)], dry[:RATE // 2]), 1) for a in (3.5, 4.0, 4.5)]
     if not half[0] > half[1] > half[2]:
         raise SystemExit(f"{name}: el final del eco no cae: {half} dB")
-    return {"rebotes_db": levels, "cola_db": round(db(room, dry), 1), "eco_db": round(db(echo, dry), 1), "mono_pierde_db": loss,
-            "ultimos_10_ms_pico": last, "caida_3p5_4_4p5_db": half, "tonos_que_se_deslizan": {"grito": len(own), "eco": len(gulls)}, **alone}
+    return {"rebotes_db": levels, "agudos_grito_y_rebotes_db": bright, "cola_db": round(db(room, dry), 1), "eco_db": round(db(echo, dry), 1), "mono_pierde_db": loss,
+            "ultimos_10_ms_pico": last, "caida_3p5_4_4p5_db": half, "tonos_que_se_deslizan": tones, **alone}
 
 
 def loudness(x):
@@ -201,6 +245,9 @@ def inside(folder):
     folder, reports = Path(folder), {}
     scream = sonido.load(folder / f"{SOURCE}.wav")[1].mean(1)
     voice = sonido.load(folder / "voz.wav")[1]
+    at = round((START - CLIP[0]) * RATE)
+    if len(voice) < round((CLIP[1] - CLIP[0]) * RATE):
+        raise SystemExit(f"el tramo de voz dura {len(voice) / RATE:.2f} s y el vídeo, {CLIP[1] - CLIP[0]:g}")
     back = voice[round((QUIET[1] - CLIP[0]) * RATE):]
     size = apertura.BLOCK
     gain = 10 ** ((loudness(back[:len(back) // size * size]) + OVER_VOICE_LU - loudness(placed(scream)[:len(scream) // size * size])) / 20)
@@ -215,6 +262,9 @@ def inside(folder):
         report["pico_dbtp"] = round(peak, 2)
         for kind, x in zip(SOUNDS, (dry + echo, dry, echo)):
             wavfile.write(folder / f"{name}-{kind}.f64.wav", RATE, x)
+        over = voice[:round((CLIP[1] - CLIP[0]) * RATE)].copy()                  # la banda del vídeo, sumada aquí: `amix` pierde pistas a veces
+        over[at:at + FRAMES] += dry + echo
+        wavfile.write(folder / f"{name}-sobre-voz.f64.wav", RATE, over)
         reports[name] = report
     (folder / "medidas.json").write_text(json.dumps(reports, ensure_ascii=False))
 
@@ -252,21 +302,50 @@ def check_sum(mix, dry, echo):
     return worst
 
 
-def video(name, wav, voice, folder, mp4):
-    """El dibujo del niño, fijo y con su rótulo, de 41,0 a 51,0, con la voz y la muestra desde el 44,0."""
+def video(name, wav, folder, mp4):
+    """El dibujo del niño, fijo y con su rótulo, de 41,0 a 51,0, con `wav` (la voz y la muestra, ya sumadas)."""
     seconds, label = CLIP[1] - CLIP[0], Path(folder) / f"rotulo-{name}.txt"
     label.write_text(f"{name.replace('-', ' · ', 1)} — grito y eco", encoding="utf-8")
-    wait = round((START - CLIP[0]) * 1000)
     graph = ("[0:v]scale=1280:720:force_original_aspect_ratio=increase:flags=lanczos,crop=1280:720,setsar=1,format=yuv420p,"
-             f"drawtext=fontfile={eco.FONT}:textfile={label}:expansion=none:fontsize=40:fontcolor=white:box=1:boxcolor=black@0.6:boxborderw=16:x=(w-text_w)/2:y=h-90[v];"
-             f"[2:a]adelay={wait}:all=1[s];[1:a][s]amix=inputs=2:duration=first:normalize=0[a]")
-    arreglos.ffmpeg("-loop", 1, "-framerate", 30, "-i", PICTURE, "-i", voice, "-i", wav, "-filter_complex", graph, "-map", "[v]", "-map", "[a]", "-c:v", "libx264",
+             f"drawtext=fontfile={eco.FONT}:textfile={label}:expansion=none:fontsize=40:fontcolor=white:box=1:boxcolor=black@0.6:boxborderw=16:x=(w-text_w)/2:y=h-90[v]")
+    arreglos.ffmpeg("-loop", 1, "-framerate", 30, "-i", PICTURE, "-i", wav, "-filter_complex", graph, "-map", "[v]", "-map", "1:a", "-c:v", "libx264",
                     "-preset", "veryfast", "-crf", 18, "-c:a", "aac", "-b:a", "256k", "-t", seconds, "-movflags", "+faststart", mp4)
+
+
+def check_mp4(mp4, voice, mix):
+    """El audio del MP4 es la voz más la muestra desde el 44,0: se mira donde suena el grito y donde vuelve la voz. Devuelve cuánto se aparta, en dB."""
+    heard = array.array("i", subprocess.run(["ffmpeg", "-v", "error", "-i", str(mp4), "-map", "0:a:0", "-f", "s32le", "-ac", "2", "-ar", str(RATE), "-"],
+                                            capture_output=True, check=True).stdout)
+    if sys.byteorder == "big":
+        heard.byteswap()
+    wanted, added = eco.samples_of(eco.read_pcm(voice)), eco.samples_of(eco.read_pcm(mix))
+    at = 2 * round((START - CLIP[0]) * RATE)
+    for i, value in enumerate(added):
+        wanted[at + i] = max(-2 ** 31, min(2 ** 31 - 1, wanted[at + i] + value))
+    apart = {}
+    for what, start, end in (("el grito", START, QUIET[1]), ("la voz", QUIET[1], CLIP[1])):
+        a, b = (2 * round((s - CLIP[0]) * RATE) for s in (start, end))
+        energy = sum(x * x for x in wanted[a:b])
+        error = sum((x - y) * (x - y) for x, y in zip(wanted[a:b], heard[a:b])) + sum(x * x for x in wanted[a:b][len(heard[a:b]):])
+        apart[what] = round(10 * math.log10(max(error, 1) / max(energy, 1)), 1)
+        if not energy or apart[what] > MP4_DB:
+            raise SystemExit(f"{Path(mp4).name}: entre {start:g} y {end:g} s no lleva {what} como voz + muestra (se aparta {apart[what]} dB y como mucho {MP4_DB})")
+    return apart
+
+
+def tracks_of(name):
+    """Los WAV sueltos de una versión, en el orden de `SOUNDS`."""
+    return [name if kind == "mezcla" else f"{name}-{kind}" for kind in SOUNDS]
+
+
+def check_folder(out, redo=False):
+    ours = sonidos_tribu.outputs({name: tracks_of(name) for name in VERSIONS})
+    sonidos_tribu.only_ours(out, redo, ours, "eco_grito.py")
 
 
 def make(out, banks=sonido.BASE, redo=False):
     check_score()
-    base.check_folder(out, redo, tuple(VERSIONS))
+    check_folder(out, redo)
     out, banks, catalogue = Path(out).resolve(), Path(banks).resolve(), procedencia.load()
     entry = catalogue["fuentes"][SOURCE]
     recording = procedencia.BASE / entry["archivo"]
@@ -286,15 +365,17 @@ def make(out, banks=sonido.BASE, redo=False):
         tracks.mkdir()
         for name, report in reports.items():
             paths = []
-            for kind in SOUNDS:
-                track = name if kind == "mezcla" else f"{name}-{kind}"
+            for kind, track in zip(SOUNDS, tracks_of(name)):
                 wav = tracks / f"{track}.wav"
                 arreglos.ffmpeg("-i", work / f"{name}-{kind}.f64.wav", "-ar", RATE, "-c:a", "pcm_s24le", wav)
                 paths.append(wav)
                 pieces[track] = {"sha256": procedencia.file_hash(wav), "fuentes": [SOURCE], "composicion": procedencia.OWN}
             report["suma_se_aparta_pasos"] = check_sum(*paths)
             mp4 = new / f"{name}.mp4"
-            video(name, paths[0], clip, work, mp4)
+            over = work / f"{name}-sobre-voz.wav"
+            arreglos.ffmpeg("-i", work / f"{name}-sobre-voz.f64.wav", "-ar", RATE, "-c:a", "pcm_s24le", over)
+            video(name, over, work, mp4)
+            report["mp4_se_aparta_db"] = check_mp4(mp4, clip, paths[0])
             found, _ = defectos.defect_problems(paths[0], {"silencios": [], "final": "cola"}, eco.read_pcm(paths[0]), None)
             report.update(mezcla=sonido.loudness(paths[0]), mp4=sonido.loudness(mp4), defectos=found, voz_pico_41p8_49p5_dbfs=voice_peak)
             if found:
@@ -309,7 +390,7 @@ def make(out, banks=sonido.BASE, redo=False):
         for file, data in (("medidas.json", reports), ("fuentes.json", card)):
             (tracks / file).write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n")
         new.chmod(0o755)
-        base.check_folder(out, redo, tuple(VERSIONS))
+        check_folder(out, redo)
         tribu.swap(new, out)
     return reports
 
