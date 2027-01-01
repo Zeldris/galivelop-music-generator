@@ -321,9 +321,12 @@ def outputs(names):
             *(f"pistas/{track}.wav" for tracks in names.values() for track in tracks)}
 
 
+only_ours = sonido.only_ours     # la usan también los demás scripts
+
+
 def check_folder(out, redo=False):
     names = {name: [name, f"{name}-sin-voz", *(f"{name}-suelto-{i}" for i in range(1, len(sounds) + 1))] for name, sounds in PALETTES.items()}
-    sonido.only_ours(out, redo, outputs(names), "sonidos_tribu.py", "ya hay una prueba: para sustituirla")
+    only_ours(out, redo, outputs(names), "sonidos_tribu.py")
 
 
 def check_sample(seconds, what):

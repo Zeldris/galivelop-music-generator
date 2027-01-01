@@ -164,7 +164,7 @@ def inside(base, folder, names=tuple(BASES), mix=mix):
 def check_folder(out, redo=False, names=tuple(BASES), loose=2):
     """`loose`: cuántos instrumentos sueltos deja cada vídeo."""
     tracks = {name: [name, *(f"{name}-suelto-{i}" for i in range(1, loose + 1))] for name in names}
-    sonido.only_ours(out, redo, tribe.outputs(tracks), "esta prueba", "ya hay una prueba: para sustituirla")
+    tribe.only_ours(out, redo, tribe.outputs(tracks), "esta prueba")
 
 
 def make(out, base=sonido.BASE, redo=False):

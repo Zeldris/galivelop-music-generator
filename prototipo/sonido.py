@@ -583,7 +583,7 @@ def check_outside_repo(out):
         raise SystemExit(f"--salida está dentro del repo ({out}): el repo es público y el audio no entra en git. Elige una carpeta de fuera.")
 
 
-def only_ours(out, redo, ours, what, full):
+def only_ours(out, redo, ours, what, full="ya hay una prueba: para sustituirla"):
     """`--salida` se sustituye entera: fuera del repo y, mirando el árbol entero, solo con lo de `ours` (rutas desde `out`).
 
     `what`: de quién es lo que puede haber. `full`: lo que se dice si ya hay algo y no se pidió `--rehacer`."""

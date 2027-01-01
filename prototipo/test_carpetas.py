@@ -5,16 +5,20 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))     # para correrlo también desde la raíz
+import base_tribu  # noqa: E402
 import bases  # noqa: E402
 import eco  # noqa: E402
 import hueste  # noqa: E402
 import marca  # noqa: E402
 import marcha  # noqa: E402
+import sonidos_tribu  # noqa: E402
 import tarkor  # noqa: E402
 import tribu  # noqa: E402
 
 # módulo: (una salida suya, su comprobación de la carpeta pidiendo `--rehacer`)
 CHECKS = {
+    "base_tribu": ("pistas", lambda out: base_tribu.check_folder(out, redo=True)),
+    "sonidos_tribu": ("pistas", lambda out: sonidos_tribu.only_ours(out, True, {"pistas"}, "quien la importa de aquí")),
     "bases": ("fuentes.json", lambda out: bases.check_folder(out, bases.WORKS["A"], redo=True)),
     "eco": ("fuentes.json", lambda out: eco.check_folder(out, ["eco-A"], redo=True)),
     "hueste": (hueste.FILES[0], lambda out: hueste.check_folder(out, redo=True)),
