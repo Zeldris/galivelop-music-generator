@@ -58,5 +58,5 @@ guion está en el repo del Origen (`content/marca/youtube/guion-gvterm.md`) y no
    - Escucha de la música ajustada a la locución, aprobada en español y en inglés (Q-112, 2027-01-01: «de gvterm todo perfecto»).
    - Código revisado; los leves de antes de sellar, arreglados: `locucion` comprueba volumen y pico de la música y la mezcla, los LU bajo la voz salen del Encargo y `fuentes.json` lleva licencia, bancos, tempo y huellas. El de la carpeta aprobada se completó con `python3 prototipo/gvterm_entera.py ficha --salida <carpeta>`, sin tocar el audio.
    - `encargos/P-knz35d.entrega.json`, con las piezas `gvterm-es` y `gvterm-en`, selladas («vale»): `python3 prototipo/sellar.py P-knz35d gvterm-es --voz <carpeta>/pistas/gvterm-es-voz.wav --con-voz <carpeta>/pistas/gvterm-es-mezcla.wav --ficha <carpeta>/fuentes.json` (y lo mismo con `en`).
-   - [ ] Decidir qué pasa con la pieza `gvterm` del Encargo (la de voz estimada), que la Entrega no lleva: `test_the_approved_pieces_meet_their_order` (`test_encargo.py`) está en rojo por eso.
+   - La pieza `gvterm` del Encargo (voz estimada, Q-101) no se entrega: la sustituyen las dos ajustadas a la locución, y la Entrega lo dice en `sustituidas`.
    - [ ] `gvsd deliver`, con el commit que lleve la Entrega.

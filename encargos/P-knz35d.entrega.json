@@ -30,6 +30,12 @@
     }
   },
   "tiempos": "~/.local/share/galivelop-audio/escuchas/gvterm-locucion/tiempos.json",
+  "sustituidas": {
+    "gvterm": [
+      "gvterm-es",
+      "gvterm-en"
+    ]
+  },
   "piezas": {
     "gvterm-es": {
       "fuentes": [
