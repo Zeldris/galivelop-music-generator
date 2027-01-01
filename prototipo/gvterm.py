@@ -232,15 +232,21 @@ def check_folder(out, redo=False, names=tuple(SAMPLES), extra=()):
         raise SystemExit(f"en {out} ya hay muestras: para sustituirlas, --rehacer")
 
 
+def check_level(name, wav, target, peak=sonido.PEAK):
+    """El volumen y el pico de un WAV, que tienen que ser `target` LUFS ±0,3 sin pasar de `peak` dBTP."""
+    level = sonido.loudness(wav)
+    if level["pico"] > peak or abs(level["lufs"] - target) > 0.3:
+        raise SystemExit(f"{name}: {level} fuera de {target:.1f} LUFS ±0,3 y {peak} dBTP")
+    return level
+
+
 def finish(name, folder, new, gain, target, length=SECONDS):
     """El WAV de una a su volumen, comprobado, y puesto sobre la guía."""
     wav = new / f"pistas/{name}.wav"
     arreglos.ffmpeg("-i", folder / f"{name}.f64.wav", "-af", f"volume={gain:.3f}dB:precision=double", "-ar", RATE, "-c:a", "pcm_s24le", wav)
     if len(eco.read_pcm(wav)) != round(length * RATE) * 6:
         raise SystemExit(f"{name}: no dura {length} s exactos")
-    final = sonido.loudness(wav)
-    if final["pico"] > sonido.PEAK or abs(final["lufs"] - target) > 0.3:
-        raise SystemExit(f"{name}: {final} fuera de {target:.1f} LUFS ±0,3 y {sonido.PEAK} dBTP")
+    final = check_level(name, wav, target)
     arreglos.ffmpeg("-i", folder / "guia.mp4", "-i", wav, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-t", length,
                     "-movflags", "+faststart", new / f"escucha/{name}.mp4")
     return {**final, "sha256": hashlib.sha256(wav.read_bytes()).hexdigest()}
