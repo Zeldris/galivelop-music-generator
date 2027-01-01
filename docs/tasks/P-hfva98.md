@@ -68,9 +68,9 @@ menor, para entrar en la escena 5 sin salto. Los segundos de cada frase, en `PHR
      contrato; hay que darle la vuelta, también en las comprobaciones). Los defectos del grito los camufla este repo con efectos.
    - **Parada:** no se compone otra pieza entera hasta tener la caída animada y el grito definitivos (Q-104 a Q-106, las tres con un sí, 2026-12-31).
    - [x] Aviso a vídeo en el hilo: qué falta, fecha de cada cosa y un guion con imágenes mientras tanto (2026-12-31). Espera respuesta.
-   - [ ] Método en tres fases en `docs/ddd.md` y en la Puerta (`agent/GVMG-94-puerta`): sin imagen, voz y efectos cerrados no hay pieza entera. Hoy una pieza de
-     36,6 s pasaba por «muestra» (tope de 45 s), y `apertura.py`, `hueste.py` y `leyenda.py` no preguntan a la Puerta.
-   - [ ] Prueba de sonidos de tribu (`agent/GVMG-94-sonidos`): dos paletas de unos 20 s con rótulos y una frase de Gorhorn al final, sin componer la pieza. Escucha.
+   - [x] Método en tres fases en `docs/ddd.md` y en la Puerta (2026-12-31, revisada y arreglada el 2027-01-01, 10 hallazgos): sin imagen, voz y efectos cerrados,
+     o sin elección de la persona, no hay pieza entera; una muestra dura como mucho la mitad de la pieza, que dice `pieza_s` en su encargo.
+   - [ ] Prueba de sonidos de tribu (`prototipo/sonidos_tribu.py`): hecha el 2026-12-31, **falta la Escucha (Q-107)**. Dos vídeos de 24,5 s con rótulos en `~/.local/share/galivelop-audio/escuchas/tarkor-sonidos-tribu/`; −16,0 LUFS los dos.
    - [ ] Al componer: cambiar en `apertura.py` el cero de 16-21 s por una bajada sin corte, y sus tests.
    Las músicas (2026-12-31): las pistas sueltas, en `~/.local/share/galivelop-audio/trabajo/apertura/`. En «La leyenda», la primera parte va a 108,5 pulsos, para que el golpe de 15,18 caiga en pulso; desde 21,3 s, a 110: el cambio cae en el silencio y la escena 5 entra sin salto.
    Estado de la tanda (2026-12-31): orquesta, tormenta y montaje, revisados y fusionados. La tormenta buena, en `~/.local/share/galivelop-audio/escuchas/tarkor-apertura-tormenta-2/`. El encargo de las dos músicas, en `docs/tasks/P-hfva98-musicas.md`. Para las dos:

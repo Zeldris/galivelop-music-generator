@@ -196,3 +196,5 @@ Ninguna. El repo es público, con licencia MIT.
 - **D-24** (persona, 2026-12-24): aprobado el roadmap de `docs/roadmap.md` hasta la 1.0.0, y su fusión en `version/0.1.0`.
 - **D-25** (persona, 2026-12-30): `gvmg` acaba siendo, como `gvig`, una aplicación que cualquiera pueda instalar y usar, aunque se use sobre todo aquí. Lo público en
   GitHub va primero en inglés y luego en español, como en los demás repos. Amplía D-12.
+- **D-26** (persona, 2026-12-31): los contenidos de Galivelop son el primer uso, no el objetivo. El producto es `gvmg`, instalable y usable de tres maneras:
+  con agentes, sin ellos y con agentes locales. Todo paso se puede hacer desde la propia aplicación; un agente ayuda, nunca es requisito. Amplía D-25.
