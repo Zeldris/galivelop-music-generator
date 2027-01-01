@@ -15,6 +15,7 @@ from unittest import mock
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import arreglos  # noqa: E402
+import coro_tribu  # noqa: E402
 import cuerno_tribu  # noqa: E402
 import eco_grito  # noqa: E402
 import efectos  # noqa: E402
@@ -581,7 +582,11 @@ class Repository(unittest.TestCase):
         gorhorn_used = {source for source, *_ in gorhorn.cuts().values()}
         water_used = set(intro_agua.sources_of("agua"))
         tribe_used = {sonidos_tribu.BREATH, sonidos_tribu.STEPS, sonidos_tribu.JAW, cuerno_tribu.HORN, eco_grito.SOURCE}
-        self.assertEqual(set(recordings), set(marca.SOURCES) | used | gorhorn_used | water_used | tribe_used)
+        choir_used = set(coro_tribu.TAKES)
+        self.assertEqual(set(recordings), set(marca.SOURCES) | used | gorhorn_used | water_used | tribe_used | choir_used)
+        for name in choir_used:
+            self.assertIn(recordings[name]["licencia"], ("CC0-1.0", "CC-BY-4.0"), name)
+            self.assertEqual(recordings[name]["archivo"].split("/")[0], "efectos", name)
         for name in gorhorn_used | tribe_used:
             self.assertEqual(recordings[name]["licencia"], "CC0-1.0", name)
             self.assertIn(recordings[name]["archivo"].split("/")[0], ("ambiente", "efectos"), name)
