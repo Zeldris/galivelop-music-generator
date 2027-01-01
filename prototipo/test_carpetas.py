@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))     # para correrlo tam
 import base_tribu  # noqa: E402
 import bases  # noqa: E402
 import eco  # noqa: E402
+import faro_trailer  # noqa: E402
 import hueste  # noqa: E402
 import marca  # noqa: E402
 import marcha  # noqa: E402
@@ -21,6 +22,7 @@ CHECKS = {
     "sonidos_tribu": ("pistas", lambda out: sonidos_tribu.only_ours(out, True, {"pistas"}, "quien la importa de aquí")),
     "bases": ("fuentes.json", lambda out: bases.check_folder(out, bases.WORKS["A"], redo=True)),
     "eco": ("fuentes.json", lambda out: eco.check_folder(out, ["eco-A"], redo=True)),
+    "faro_trailer": ("stems", lambda out: faro_trailer.check_folder(out, redo=True)),
     "hueste": (hueste.FILES[0], lambda out: hueste.check_folder(out, redo=True)),
     "marcha": ("marcha.wav", lambda out: marcha.check_folder(out, "marcha", redo=True)),
     "tarkor": (tarkor.FILES[0], lambda out: tarkor.check_folder(out, redo=True)),
