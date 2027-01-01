@@ -70,7 +70,7 @@ def hits_of(name, alone=ALONE):
     return out
 
 
-def check_score():
+def check_score(alone=ALONE):
     for name, sounds in BASES.items():
         if len(sounds) != 2:
             raise ValueError(f"{name}: una base lleva dos instrumentos y tiene {len(sounds)}")
@@ -81,7 +81,7 @@ def check_score():
         strong = {beat for _, beat, db, _ in hits_of(name)[sounds[0][0]] if db == 0}
         if any(beat not in strong for beat in range(0, end() + 1, 4)):
             raise ValueError(f"{name}: el tambor grande no abre fuerte todos los compases")
-        if tribe.has_motif([hit for hits in hits_of(name).values() for hit in hits]):
+        if tribe.has_motif([hit for hits in hits_of(name, alone).values() for hit in hits]):
             raise ValueError(f"{name}: suenan los tres golpes del motivo reservado (Q-54)")
 
 
@@ -94,17 +94,18 @@ def labels_of(name):
 # --- Dentro de la imagen --------------------------------------------------------------------------------------------------------------------------
 
 def lateness(x, hits):
-    """[(pulso, ms)] de cada golpe fuerte: cuánto después (o antes, en negativo) de su pulso sube el sonido a la mitad de su fuerza."""
+    """[(pulso, ms)] de cada golpe, también los flojos: cuánto después (o antes, en negativo) de su pulso sube el sonido a la mitad de su fuerza.
+    `ms` es None si no se puede medir: el sonido ya está por encima de esa mitad donde empieza a mirarse."""
     import numpy as np
     wide = round(0.005 * RATE)
     power = np.sqrt(np.convolve(x.mean(1) ** 2, np.ones(wide) / wide, "same"))
     out = []
-    for beat in sorted({beat for _, beat, db, _ in hits if db > FORCE["o"]}):
+    for beat in sorted({beat for _, beat, *_ in hits}):
         start = max(0, round((second(beat) - 0.04) * RATE))
         around = power[start:round((second(beat) + 0.1) * RATE)]
         top = int(around.argmax())
         below = np.flatnonzero(around[:top + 1] < around[top] / 2)
-        out.append((beat, round(((start + (int(below[-1]) + 1 if len(below) else 0)) / RATE - second(beat)) * 1000, 1)))
+        out.append((beat, round(((start + int(below[-1]) + 1) / RATE - second(beat)) * 1000, 1) if len(below) else None))
     return out
 
 
@@ -115,6 +116,10 @@ def stems(name, folder, base, seconds=SECONDS, alone=ALONE):
         used, hits = set(), hits_of(name, alone)[label]
         x = tribe.stem(folder, base, None, hits, hall, used)[:frames]
         late = lateness(x, hits)
+        blind = [f"{beat:g}" for beat, ms in late if ms is None]
+        if blind:
+            raise SystemExit(f"{name}, {label}: medidos {len(late) - len(blind)} de {len(late)} golpes; en los pulsos {', '.join(blind)} no se distingue el ataque "
+                             "de lo que ya sonaba")
         off = [f"{beat:g} ({ms} ms)" for beat, ms in late if abs(ms) > LATE_MS]
         if off:
             raise SystemExit(f"{name}, {label}: golpes fuera de su pulso: {', '.join(off)}")
@@ -156,14 +161,10 @@ def inside(base, folder, names=tuple(BASES), mix=mix):
 
 # --- En el anfitrión ------------------------------------------------------------------------------------------------------------------------------
 
-def check_folder(out, redo=False, names=tuple(BASES)):
-    sonido.check_outside_repo(out)
-    out = Path(out).resolve()
-    ours = {"pistas", *(f"{name}.mp4" for name in names)}
-    if out.exists() and (not out.is_dir() or {p.name for p in out.iterdir()} - ours):
-        raise SystemExit(f"en {out} hay cosas que no son de esta prueba: elige otra carpeta")
-    if out.exists() and any(out.iterdir()) and not redo:
-        raise SystemExit(f"en {out} ya hay una prueba: para sustituirla, --rehacer")
+def check_folder(out, redo=False, names=tuple(BASES), loose=2):
+    """`loose`: cuántos instrumentos sueltos deja cada vídeo."""
+    tracks = {name: [name, *(f"{name}-suelto-{i}" for i in range(1, loose + 1))] for name in names}
+    tribe.only_ours(out, redo, tribe.outputs(tracks), "esta prueba")
 
 
 def make(out, base=sonido.BASE, redo=False):
@@ -171,9 +172,10 @@ def make(out, base=sonido.BASE, redo=False):
     return produce(out, base, redo, __file__, {name: labels_of(name) for name in BASES}, SECONDS)
 
 
-def produce(out, base, redo, script, labels, seconds, grains=()):
+def produce(out, base, redo, script, labels, seconds, grains=(), loose=2):
     """Mezcla dentro de la imagen con `script` y deja un vídeo por cada nombre de `labels` ({nombre: rótulos}). `grains`: las grabaciones del catálogo que usa."""
-    check_folder(out, redo, tuple(labels))
+    tribe.check_sample(seconds, Path(script).stem)
+    check_folder(out, redo, tuple(labels), loose)
     out, base, catalogue = Path(out).resolve(), Path(base).resolve(), procedencia.load()
     out.parent.mkdir(parents=True, exist_ok=True)
     with eco.temporary(base / "trabajo", "base-") as work, eco.temporary(out.parent, ".nueva-") as new:
@@ -196,6 +198,8 @@ def produce(out, base, redo, script, labels, seconds, grains=()):
             tribe.picture(name, wav, work, mp4, labels[name], seconds)
             found, _ = defectos.defect_problems(wav, {"silencios": [], "final": "cola"}, eco.read_pcm(wav), None)
             report.update(mezcla=sonido.loudness(wav), mp4=sonido.loudness(mp4), defectos=found)
+            if found:
+                raise SystemExit(f"{name}: " + "; ".join(found))
             if max(report["mezcla"]["pico"], report["mp4"]["pico"]) > apertura.MIX_PEAK:
                 raise SystemExit(f"{name}: {report['mezcla']} y en el mp4 {report['mp4']}; el pico, como mucho {apertura.MIX_PEAK} dBTP")
         ids = {s for piece in pieces.values() for s in piece["fuentes"]}
@@ -207,7 +211,7 @@ def produce(out, base, redo, script, labels, seconds, grains=()):
         for file, data in (("medidas.json", reports), ("fuentes.json", card)):
             (tracks / file).write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n")
         new.chmod(0o755)
-        check_folder(out, redo, tuple(labels))
+        check_folder(out, redo, tuple(labels), loose)
         tribu.swap(new, out)
     return reports
 
