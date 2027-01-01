@@ -1022,7 +1022,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-114
 - Refs: GVMG-94
-- Status: open
+- Status: answered
 - Asked: 2027-01-01
 - Question: El eco del grito del niño, en la apertura de Tarkor. Hay dos vídeos de 10 s en `~/.local/share/galivelop-audio/escuchas/tarkor-eco-grito/`: `1-canon.mp4` (el grito rebota tres veces, cada vez más lejos) y `2-lejania.mp4` (el grito se pierde en un sitio enorme, con un solo rebote). ¿Cuál? a) 1. b) 2. c) Ninguna: dime qué falla y en qué segundo.
 - Recommendation: Sin recomendación de oído: el agente no oye. Por función, la 2, porque deja más limpio el sitio de la voz que vuelve
+- Answer: b: la 2, el grito que se aleja (elegida en la pantalla de GVMusic)
+- Answered: 2027-01-01

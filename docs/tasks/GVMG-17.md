@@ -56,6 +56,7 @@ Se lee y se escribe con `flock`; una línea se añade entera o no se añade (dis
 - [x] Mirada en Chromium sin ventana a 1280×800 con dos vídeos reales: lista, escucha, cambio, guardado, corrección e inglés.
 - [x] Arreglados los ocho hallazgos medios de la revisión (2027-01-01) y el de la lectura a medias; tests en Python y `switchPlan` con `node`; lo de la página, en Chromium
   sin ventana (antes y después). Los leves, en `docs/records/pending.md`.
+- [x] Primera decisión real de la persona, desde la pantalla (2027-01-01): el eco 2 de la apertura de Tarkor.
 
 ## Falta
 
