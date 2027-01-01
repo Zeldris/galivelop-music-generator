@@ -986,17 +986,21 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-110
 - Refs: GVMG-96
-- Status: open
+- Status: answered
 - Asked: 2027-01-01
 - Question: Vídeo pide (P-0j9ae4) un documento corto de diseño de nuestra app, con la misma idea base que la suya: ¿aceptamos la petición y respondemos con docs/plans/app.md?
 - Recommendation: Sí: la app ya está en nuestro plan (GVMG-96) y el borrador está hecho; cuesta poco
+- Answer: sí: «sí a la petición de la app»
+- Answered: 2027-01-01
 
 ## Q-111
 - Refs: GVMG-96
-- Status: open
+- Status: answered
 - Asked: 2027-01-01
 - Question: La app de música: ¿por qué parte se empieza, se abre en el navegador como GVVideo, y qué nombre lleva a la vista?
 - Recommendation: Por la página de escuchar y decidir, en el navegador y con el nombre GVMusic (la orden sigue siendo gvmg)
+- Answer: sí a empezar por GVMusic (escuchar y decidir); navegador o ventana con Freya pasa a otra pregunta
+- Answered: 2027-01-01
 
 ## Q-112
 - Refs: GVMG-99
@@ -1006,3 +1010,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a
 - Answer: a: «de gvterm todo perfecto»
 - Answered: 2027-01-01
+
+## Q-113
+- Refs: GVMG-96
+- Status: open
+- Asked: 2027-01-01
+- Question: GVMusic, ¿en ventana propia o en el navegador? Te pregunté por el navegador, pero vídeo avisa de que el 1 de enero decidiste que las apps y su instalador se hagan con Freya, como las demás del taller. ¿Vale también para GVMusic?
+- Recommendation: Ventana propia con Freya, como las demás: por dentro enseña la misma página, así que lo que se hace ahora sirve igual
