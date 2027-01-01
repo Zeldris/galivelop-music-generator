@@ -1,9 +1,12 @@
 """La pieza entera de GVTerm, sin los bancos: las ocho escenas, el Encargo, la elección de la persona y el texto de la guía."""
+import array
+import hashlib
 import json
 import shutil
 import sys
 import tempfile
 import unittest
+import wave
 from pathlib import Path
 from unittest import mock
 
@@ -15,6 +18,7 @@ import gvterm  # noqa: E402
 import gvterm_entera as entera  # noqa: E402
 import sonido  # noqa: E402
 
+APPROVED = "f5ae27420d94f9d833c2f33f103dfd67169bf22aa4da188653376e9475925ee9"    # las notas tocadas de la pieza que aprobó la persona (Q-101)
 SCRIPT = [{"ve": [["uno: 1", 0], ["dos, 'dos'", 4]], "voz": f"frase: {i}"} for i in range(8)]
 
 
@@ -65,6 +69,42 @@ class Music(unittest.TestCase):
                     ({**good, "eleccion": other}, {**entry, **other}, "la elegida es «gvterm-1-paso»")):
                 with self.subTest(why), self.assertRaisesRegex(SystemExit, why):
                     check(content, listened)
+
+
+SPOKEN = {"es": [9.58, 4.31, 7.95, 6.84, 5.55, 7.13, 3.09, 2.19], "en": [10.62, 4.70, 8.91, 8.84, 5.71, 8.07, 3.73, 2.64]}    # s, medidos en la locución
+
+
+class Voice(unittest.TestCase):
+    def test_the_approved_piece_does_not_change(self):
+        played = [sorted(gvterm.perform(entera.MUSIC, entera.SCENES).items()), entera.PIECE["partes"], entera.PIECE["sala"], entera.SECONDS]
+        self.assertEqual(hashlib.sha256(json.dumps(played).encode()).hexdigest(), APPROVED)
+
+    def test_each_language_fits_its_scenes_and_the_brief(self):
+        pieces = encargo.load(entera.SHEET.with_name("P-knz35d.encargo.json"))["piezas"]
+        for language, spoken in SPOKEN.items():
+            with self.subTest(language):
+                plan, piece = entera.version(spoken), pieces[f"{entera.NAME}-{language}"]
+                self.assertEqual(piece["segundos"], gvterm.seconds(plan["fin"]))
+                self.assertEqual([m["s"] for m in piece["marcas"].values()], [gvterm.seconds(b) for b in plan["escenas"][1:]])
+                self.assertEqual(list(piece["marcas"]), [name for name, *_ in entera.STORY[1:]])
+
+    def test_a_phrase_longer_than_its_scene_or_a_total_out_of_range_is_refused(self):
+        plan = entera.version(SPOKEN["es"])
+        long = {**plan, "duran": [plan["duran"][0], plan["duran"][1] + 0.5, *plan["duran"][2:]]}
+        with self.assertRaisesRegex(ValueError, "se-pierde: la frase.*se sale de su escena"):
+            entera.check_version(long)
+        with mock.patch.object(entera, "TOTAL", (60, 64)), self.assertRaisesRegex(ValueError, "dura 65 s y se piden de 60 a 64"):
+            entera.check_version(plan)
+        with self.assertRaisesRegex(ValueError, "cifras: no hay música escrita para 7 compases"):
+            entera.version([15.0, *SPOKEN["es"][1:]])
+
+    def test_the_silence_around_a_phrase_is_left_out(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "f.wav"
+            with wave.open(str(path), "wb") as file:
+                file.setparams((1, 2, 1000, 0, "NONE", ""))
+                file.writeframes(array.array("h", [0] * 500 + [3000] * 1000 + [0] * 300).tobytes())
+            self.assertEqual(entera.spoken_span(path), (0.5, 1.5))
 
 
 class Guide(unittest.TestCase):

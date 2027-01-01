@@ -215,19 +215,19 @@ def guide(script, folder, out):
 
 # --- En el anfitrión -------------------------------------------------------------------------------------------------------------------------
 
-def files(names):
+def files(names, extra=()):
     """Todo lo que escribe la orden, desde `--salida`."""
-    return {"fuentes.json", *(f"pistas/{n}.wav" for n in names), *(f"escucha/{n}.mp4" for n in names)}
+    return {"fuentes.json", *extra, *(f"pistas/{n}.wav" for n in names), *(f"escucha/{n}.mp4" for n in names)}
 
 
-def check_folder(out, redo=False, names=tuple(SAMPLES)):
+def check_folder(out, redo=False, names=tuple(SAMPLES), extra=()):
     """`--salida` se sustituye entera: solo puede tener lo de esta orden."""
     out = Path(out)
     if out.is_symlink() or out.exists() and not out.is_dir():
         raise SystemExit(f"{out} no es una carpeta: elige otra en --salida")
     there = {str(p.relative_to(out)) for p in out.rglob("*") if p.is_symlink() or not p.is_dir()}
-    if there - files(names):
-        raise SystemExit(f"en {out} hay cosas que no son de esta orden ({', '.join(sorted(there - files(names)))}): elige otra carpeta en --salida")
+    if there - files(names, extra):
+        raise SystemExit(f"en {out} hay cosas que no son de esta orden ({', '.join(sorted(there - files(names, extra)))}): elige otra carpeta en --salida")
     if there and not redo:
         raise SystemExit(f"en {out} ya hay muestras: para sustituirlas, --rehacer")
 

@@ -46,5 +46,11 @@ guion está en el repo del Origen (`content/marca/youtube/guion-gvterm.md`) y no
    - **Se generó sin pasar la Puerta de Dirección:** pide tres muestras y había dos; `check_choice` solo miraba la elección. Lo vio la revisión del 2026-12-31.
      Ya pasa por `direccion.sheet_problems`. La persona decidió ese día que bastan dos, también en adelante (Q-102, a), y la Puerta la deja pasar.
      El audio hecho no se ha tocado.
-4. [ ] Ajuste a la locución (`P-tzyh4v`, pedida por el Origen a `galivelop-voice-generator`). Ver si una sola pieza vale para los dos idiomas.
+4. [x] Ajuste a la locución (`P-tzyh4v`) (2027-01-01). **Falta la Escucha de la persona.** El guion y el Origen no fijan tiempos de montaje.
+   - `python3 prototipo/gvterm_entera.py locucion --salida ~/.local/share/galivelop-audio/escuchas/gvterm-locucion` (2 min 24 s en la Deck). La aprobada (`hacer`) sigue saliendo con la misma huella, `d137b40d…`.
+   - **Una sola pieza no vale:** con la frase más larga de cada escena dura 70 s, pero en español quedan sin voz 3,2 s en la escena 2 y en la 4 (se admitían 2,5 por escena). Hay dos versiones: es, 65 s, compases 5-2-4-3-3-4-2-3; en, 70 s, 5-3-4-4-3-4-2-3.
+   - Instrumentos, tempo, tono, motivos y mezcla, sin cambios; solo compases (`VARIANTS`). Cada frase entra 0,25 a 0,5 s tras empezar su escena (se corta su silencio de los extremos) y acaba al menos 0,4 s antes de la siguiente; en la última, antes del compás de cierre.
+   - En la carpeta: música sola (−20,5 LUFS), voz montada, mezcla (música fija 15 LU bajo la voz; las dos juntas a −16 LUFS), un MP4 por idioma y `tiempos.json` para vídeo.
+   - Comprobador: las dos, «vale» (sin `--entrega`). De 1 a 4 kHz, en el peor tramo, la voz saca a la música 9,6 dB (es) y 9,5 (en) a 15 LU; 12,6 y 12,5 a 18 LU. Los 15 LU siguen siendo una suposición.
+   - El texto en inglés de la guía, fuera del repo: `~/.local/share/galivelop-audio/textos/P-knz35d-entera-en.json`.
 5. [ ] Escucha final, revisión del código, sello con `prototipo/sellar.py` y `gvsd deliver`.
