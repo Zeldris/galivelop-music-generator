@@ -109,3 +109,4 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVMG-17 (2027-01-01, leve): `prototipo/gvmusic_textos.json:25`: con una sola versión el botón dice «Ninguna me vale».
 - GVMG-17 (2027-01-01, leve): `prototipo/gvmusic.js:185`: el tope de 2000 letras repite `MAX_WORDS`; devolverlo en la API.
 - GVMG-17 (2027-01-01, leve): `prototipo/test_gvmusic.py:341`: ningún test pide `/`, `/gvmusic.js` ni `/textos.json`, y el comportamiento de la página en un navegador se comprobó a mano, sin test.
+- GVMG-17 (2027-01-01, leve): `prototipo/gvmusic.js` (`keyStands`): si Steam Input asigna la barra espaciadora al botón X y el foco está en un botón, X lo pulsa y además suena o para. Mirarlo en la prueba con el mando real.
