@@ -209,10 +209,10 @@ def stem(folder, base, shouts, hits, hall, used):
     return out + eco.wet(out, hall) * 10 ** (ROOM_DB / 20)
 
 
-def curve(points):
+def curve(points, frames=FRAMES):
     """Ganancia por muestra, en veces, de unos puntos (segundo, dB) unidos por medio coseno."""
     import numpy as np
-    t, db = np.arange(FRAMES) / RATE, np.full(FRAMES, float(points[0][1]))
+    t, db = np.arange(frames) / RATE, np.full(frames, float(points[0][1]))
     for (a, one), (b, two) in zip(points, points[1:]):
         inside = t >= a
         db[inside] = one + (two - one) * (0.5 - 0.5 * np.cos(np.pi * np.clip((t[inside] - a) / max(b - a, 1e-6), 0, 1)))
@@ -329,9 +329,9 @@ def check_folder(out, redo=False):
     only_ours(out, redo, outputs(names), "sonidos_tribu.py")
 
 
-def check_sample(seconds, what):
-    """Ninguna prueba pasa de muestra: como mucho, la mitad de la apertura (docs/ddd.md § 4)."""
-    whole = apertura_tiempos.SECONDS
+def check_sample(seconds, what, whole=None):
+    """Ninguna prueba pasa de muestra: como mucho, la mitad de la apertura (docs/ddd.md § 4). `whole`: lo que dura la pieza, si no es la de `apertura_tiempos`."""
+    whole = whole or apertura_tiempos.SECONDS
     if not direccion.fits(seconds, whole):
         raise SystemExit(f"{what} no se genera: dura {seconds:g} s y la apertura, {whole:g}; una muestra dura {direccion.sample_limit(whole)}")
 

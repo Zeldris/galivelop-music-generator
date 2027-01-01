@@ -109,8 +109,9 @@ def lateness(x, hits):
     return out
 
 
-def stems(name, folder, base, seconds=SECONDS, alone=ALONE):
-    """({rótulo: suelto}, medidas), cada instrumento a su nivel y con sus golpes comprobados."""
+def stems(name, folder, base, seconds=SECONDS, alone=ALONE, gains=None):
+    """({rótulo: suelto}, medidas), cada instrumento a su nivel y con sus golpes comprobados.
+    En `gains`, si se da, deja {rótulo: factor} de la ganancia de cada uno."""
     hall, frames, tracks, report = orquesta.rooms()["grande"], round(seconds * RATE), {}, {"sonidos": {}}
     for i, (label, weight, *_) in enumerate(BASES[name]):
         used, hits = set(), hits_of(name, alone)[label]
@@ -125,6 +126,8 @@ def stems(name, folder, base, seconds=SECONDS, alone=ALONE):
             raise SystemExit(f"{name}, {label}: golpes fuera de su pulso: {', '.join(off)}")
         level = apertura.level(apertura.powers(apertura.weighted(x)), (second(PHRASE * alone * i), second(end())))
         tracks[label] = x * 10 ** ((tribe.LUFS + weight - level) / 20)
+        if gains is not None:
+            gains[label] = 10 ** ((tribe.LUFS + weight - level) / 20)
         report["sonidos"][label] = {"entra_en_s": round(second(PHRASE * alone * i), 2), "muestras": sorted(used), "golpes_medidos": len(late),
                                     "peor_desfase_ms": max((ms for _, ms in late), key=abs)}
     return tracks, report

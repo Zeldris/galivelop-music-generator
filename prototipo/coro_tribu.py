@@ -75,8 +75,13 @@ SINGERS = (
 )
 
 
-def spans(breath, strikes):
-    """Los trozos que canta un cantante: (pulso en que empieza, pulso en que acaba, segundos de subida, de caída y de hueco al acabar)."""
+def spans(breath, strikes, more=(), last=LAST):
+    """Los trozos que canta un cantante: (pulso en que empieza, pulso en que acaba, segundos de subida, de caída y de hueco al acabar).
+    Para dejar el coro tenido: se apaga en `last` en vez de en `LAST`, y su último trozo se parte en las respiraciones `more`, posteriores al golpe final."""
+    if more or last != LAST:
+        *head, (begin, _, attack, release, gap) = spans(breath, strikes)
+        beats = (begin, *more, last)
+        return (*head, *((a, b, attack if a == begin else BREATH_S, release if b == last else RELEASE_S, gap if b == last else BREAK_S) for a, b in zip(beats, beats[1:])))
     first = (ENTRY, breath, ENTER_S, RELEASE_S, BREAK_S)
     if not strikes:
         return first, (breath, LAST, BREATH_S, DYING_S, 0.0)
@@ -89,11 +94,12 @@ def length(span):
     return base.second(stop) - base.second(begin) - gap + attack / 2
 
 
-def most_silent():
-    """(cuántos cantantes callan a la vez, como mucho, y en qué segundo), según la partitura: desde que sueltan hasta que vuelven a subir."""
+def most_silent(more=None):
+    """(cuántos cantantes callan a la vez, como mucho, y en qué segundo), según la partitura: desde que sueltan hasta que vuelven a subir.
+    `more`: las respiraciones de más de cada cantante, si el coro se queda tenido."""
     quiet = []
-    for *_, late, breath, _, _, strikes in SINGERS:
-        for beat, rise in ((breath, BREATH_S), *(((FINAL, STRIKE_S),) if strikes else ())):
+    for i, (*_, late, breath, _, _, strikes) in enumerate(SINGERS):
+        for beat, rise in ((breath, BREATH_S), *(((FINAL, STRIKE_S),) if strikes else ()), *((b, BREATH_S) for b in (more[i] if more else ()))):
             at = base.second(beat) + late / 1000
             quiet.append((at - BREAK_S - RELEASE_S, at + rise))
     return max((sum(a <= at < b for a, b in quiet), at) for at, _ in quiet)
@@ -242,12 +248,13 @@ def drop(x):
     return float(fall[worst]), float(at[worst] / RATE)
 
 
-def choir(name, folder, frames):
-    """(coro, medidas) de una versión, sin nivelar."""
+def choir(name, folder, frames, hold=None):
+    """(coro, medidas) de una versión, sin nivelar. `hold` = (respiraciones de más de cada cantante, pulso en que se apaga): el coro se queda tenido y,
+    hasta el golpe final, suena muestra a muestra igual."""
     import numpy as np
     version, sounds, found, off, slides, heard = VERSIONS[name], {}, {}, [], [], []
     dry, struck = np.zeros((frames, 2)), np.zeros((frames, 2))       # `struck`: solo los que atacan en el golpe final
-    for note, voices, db, pan, cents, late, breath, first, skip, strikes in SINGERS:
+    for singer, (note, voices, db, pan, cents, late, breath, first, skip, strikes) in enumerate(SINGERS):
         def sound(source, i, jump, target=note + cents / 100):
             key = (source, i, jump, target)
             if key not in sounds:
@@ -258,10 +265,13 @@ def choir(name, folder, frames):
                 slides.append(round(slide))
                 sounds[key] = y
             return sounds[key]
-        for turn, span in enumerate(spans(breath, strikes)):
+        usual = spans(breath, strikes)
+        for turn, span in enumerate(spans(breath, strikes, hold[0][singer], hold[1]) if hold else usual):
             begin, _, attack, release, _ = span
             x, used = phrase(sound, version[voices], note, first + turn, skip, length(span))
             x, before = swelled(x, attack, release)
+            if hold and turn < len(usual) and span != usual[turn]:       # se coloca como en la partitura sin alargar: así no se mueve ni una muestra
+                before = swelled(phrase(sound, version[voices], note, first + turn, skip, length(usual[turn]))[0], *usual[turn][2:4])[1]
             at = base.second(begin) + late / 1000 - before
             for out in (dry, struck) if strikes else (dry,):
                 horn.place(out, x, round(at * RATE), pan, db)
@@ -308,15 +318,19 @@ def change(with_it, without):
     return {f"{a}-{b}": round(float(10 * np.log10(one[(freqs >= a) & (freqs < b)].sum() / two[(freqs >= a) & (freqs < b)].sum())), 1) for a, b in sonido.BANDS}
 
 
-def mix(name, folder, banks):
+def mix(name, folder, banks, gains=None):
+    """En `gains`, si se da, quedan {rótulo: factor} de las cuatro capas antes de la ganancia común."""
     import numpy as np
-    tracks, report = horn.layers(LINE, folder, banks)
+    tracks, report = horn.layers(LINE, folder, banks, gains=gains)
     x, facts = choir(name, folder, round(SECONDS * RATE))
     span = (base.second(ENTRY), base.second(FINAL))
     level = lambda y, s=span: apertura.level(apertura.powers(apertura.weighted(y)), s)      # noqa: E731
     notes = [(base.second(beat), base.second(beat + long)) for _, beat, long, *_ in horn.LINES[LINE] if beat < FINAL]
     horn_lufs = max(level(tracks[horn.LABEL], s) for s in notes)
-    x *= 10 ** ((horn_lufs + CORO_LU - level(x)) / 20)
+    gain = 10 ** ((horn_lufs + CORO_LU - level(x)) / 20)
+    x *= gain
+    if gains is not None:
+        gains[LABEL] = gain
     under = np.sum(list(tracks.values()), axis=0)
     facts.update(entra_en_s=round(span[0], 2), crece_lufs=grows(x),
                  respecto_al_cuerno_lu=round(level(x) - horn_lufs, 1),

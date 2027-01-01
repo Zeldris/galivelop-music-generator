@@ -134,15 +134,19 @@ def horn(name, recording, frames):
     return out + eco.wet(out, orquesta.rooms()["grande"]) * 10 ** (ROOM_DB / 20), off, slides, starts
 
 
-def layers(name, folder, banks):
-    """({rótulo: suelto}, medidas): la base y el cuerno a su nivel, antes de la ganancia común de la mezcla."""
-    tracks, report = base.stems(BASE, folder, banks, SECONDS, alone=0)
+def layers(name, folder, banks, gains=None):
+    """({rótulo: suelto}, medidas): la base y el cuerno a su nivel, antes de la ganancia común de la mezcla.
+    En `gains`, si se da, deja {rótulo: factor} de la ganancia de cada uno."""
+    tracks, report = base.stems(BASE, folder, banks, SECONDS, alone=0, gains=gains)
     recording = sonido.load(Path(folder) / f"{HORN}.wav")[1].mean(1)
     x, off, slides, starts = horn(name, recording, round(SECONDS * RATE))
     notes = [(base.second(beat), base.second(beat + long)) for _, beat, long, *_ in LINES[name] if beat < base.end()]
     level = lambda y: max(apertura.level(apertura.powers(apertura.weighted(y)), span) for span in notes)     # noqa: E731
     under = max(level(y) for y in tracks.values())
-    tracks[LABEL] = x * 10 ** ((under + HORN_LU - level(x)) / 20)
+    gain = 10 ** ((under + HORN_LU - level(x)) / 20)
+    tracks[LABEL] = x * gain
+    if gains is not None:
+        gains[LABEL] = gain
     report["sonidos"][LABEL] = {"entra_en_s": round(notes[0][0], 2), "muestras": [HORN], "desafinacion_centesimas": off, "resbala_centesimas": slides, "arranque_s": starts,
                                 "suena_s": round(sum(b - a for a, b in notes), 1)}
     return tracks, report
