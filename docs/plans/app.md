@@ -100,7 +100,7 @@ simulados; la conexión real está prevista para su 0.8.0. Las voces se deciden 
   de sí, no o sin oír, como causas opcionales de un rechazo, nunca obligatorias.
 - **No copiar:** la pantalla con datos simulados antes que los reales; comparar sin igualar el volumen; guardar una decisión sin decir quién la tomó.
 - **Igual en las dos:** los nombres de los botones, las teclas y el formato de la decisión. Hoy chocan las flechas: allí cambian de toma y aquí saltan 5 segundos.
-  Hay que acordarlo con ese repo.
+  Pedido a ese repo en `P-e2sdy4`.
 - **Error suyo a evitar:** unos cascos Bluetooth se comían los 3 primeros segundos, y parecía un fallo del audio.
 
 **Orden:** 1. mando y botón de deshacer; 2. forma de onda con marcas; 3. tabla común de botones, teclas y decisión; 4. estado legible.
@@ -108,6 +108,7 @@ simulados; la conexión real está prevista para su 0.8.0. Las voces se deciden 
 ## Decidido y por decidir
 
 - **Decidido** (2027-01-01): la idea base, el nombre y por dónde se empieza.
-- **Para Q-113:** la app de voces tiene decidido el navegador para usarla (su D1, 2026-10-25) y Freya para el instalador (2026-12-05); no todas las del taller van en ventana propia.
-- **Por decidir** (Q-113): si se ve en una ventana propia con Freya, como vídeo dice que decidió la persona para las apps del taller, o en el navegador. Mientras tanto
-  se hace una página local, que sirve para las dos: la ventana de vídeo también enseña por dentro un panel web local.
+- **Decidido** (2027-01-01, Q-113): todas las apps viven en una ventana propia con Freya, GVMusic también, y su AppImage va a la carpeta común `galivelop-apps` del
+  escritorio. La página local de ahora es lo que esa ventana enseña por dentro; abrirla en el navegador es solo para probar mientras no haya ventana.
+- **Pedido a `galivelop-voice-generator`** (2027-01-01): `P-e4b617`, pasar su app a Freya y dejarla en esa carpeta; `P-e2sdy4`, acordar botones, teclas y formato de la
+  decisión. Hasta que contesten, la tabla común es propuesta.
