@@ -7,7 +7,7 @@ const langButton = document.getElementById("lang");
 let texts = null;
 let lang = localStorage.getItem("gvmusic-lang") === "en" ? "en" : "es";
 let player = null;   // { videos, active, toggle, jump, show }
-let notice = null;   // lo que hay que decir al rehacer la decisión: deshecho, o por qué no se ha podido
+let notice = null;   // {id, key}: lo que hay que decir en esa Escucha al rehacer la decisión, deshecho o por qué no
 const drafts = new Map();   // por Escucha, lo que la persona lleva escrito y marcado: sobrevive a rehacer la pantalla
 
 // Al cambiar de versión: a qué segundo se va en la otra, si suena y qué se recuerda para volver (cuando la otra dura menos).
@@ -16,18 +16,29 @@ function switchPlan(current, playing, kept, end) {
   return { at: Math.min(from.at, end), play: from.playing && from.at < end - 0.05, kept: from.at > end + 0.05 ? from : null };
 }
 
-// Tras deshacer, el formulario vuelve a tener lo que se había puesto; si ya hay otro texto a medio escribir, manda ese.
+// Tras deshacer, el formulario vuelve a tener lo que se había puesto. Manda lo que la persona haya escrito o puesto a mano y no
+// esté guardado (`hand`: el segundo o la versión de un cambio); lo que restauró la propia página (`restored`), no.
+// Lo que falta por oír de las versiones nuevas no se perdona.
 function draftAfterUndo(draft, undone, revision) {
-  if (draft && draft.words.trim()) return draft;
+  if (draft && !draft.restored && (draft.words.trim() || draft.hand)) return draft;
   return { revision, words: undone.palabras ?? "", kind: undone.decision, version: undone.version,
-    second: undone.segundo === null || undone.segundo === undefined ? "" : String(undone.segundo), changed: false, unheard: new Set() };
+    second: undone.segundo === null || undone.segundo === undefined ? "" : String(undone.segundo),
+    restored: true, hand: false, changed: draft?.changed ?? false, unheard: draft?.unheard ?? new Set() };
 }
 
 // --- mando (sin DOM) ---
 // Mapeo `standard`: 0 A, 1 B, 2 X, 4 LB, 5 RB, 12 a 15 cruceta arriba, abajo, izquierda y derecha. Ninguno guarda por sí solo.
 const PAD_BUTTONS = { 0: "pulsar", 1: "volver", 2: "sonar", 4: "version1", 5: "version2", 12: "anterior", 13: "siguiente", 14: "atras", 15: "adelante" };
-const KEY_ACTIONS = { Enter: "pulsar", " ": "pulsar", Escape: "volver", ArrowUp: "anterior", ArrowDown: "siguiente",
-  ArrowLeft: "atras", ArrowRight: "adelante" };
+const writing = (target) => target.tagName === "TEXTAREA" || (target.tagName === "INPUT" && target.type !== "range");
+
+// De qué acción del mando es copia una tecla y si la página hace algo con ella: {action, acts}, o null.
+function keyStands(key, target, playing) {
+  const onButton = target.tagName === "BUTTON";
+  const moves = playing && !writing(target);
+  const stands = { Enter: ["pulsar", onButton], " ": onButton ? ["pulsar", true] : ["sonar", moves], Escape: ["volver", false],
+    ArrowUp: ["anterior", false], ArrowDown: ["siguiente", false], ArrowLeft: ["atras", moves], ArrowRight: ["adelante", moves] }[key];
+  return stands ? { action: stands[0], acts: stands[1] } : null;
+}
 
 const padsOf = (pads) => Array.from(pads || []).filter((pad) => pad && pad.connected !== false && pad.mapping === "standard");
 
@@ -44,10 +55,11 @@ function padStep(before, pads, screen, active) {
 }
 
 // Steam Input puede mandar además la tecla de cada botón: la misma acción llegada por la otra vía enseguida no cuenta.
-function firstSource(last, action, source, at) {
+// Solo cuenta como hecha (`acts`) si ha hecho algo: una tecla que la página no usa no le quita la acción al mando.
+function firstSource(last, action, source, at, acts = true) {
   const previous = last[action];
   if (previous && previous.source !== source && at - previous.at < 200) return false;
-  last[action] = { source, at };
+  if (acts) last[action] = { source, at };
   return true;
 }
 
@@ -152,7 +164,8 @@ function makePlayer(one) {
   const soundOnly = el("div", { className: "audio-only", textContent: t("solo_sonido"), hidden: one.versiones[0].video });
   const playButton = button(t("sonar"), () => state.toggle(), { className: "primary" });
   // Un mando no siempre basta para que el navegador deje sonar: se dice en vez de no hacer nada.
-  const play = () => now().play().then(() => { warning.textContent = ""; }).catch((error) => {
+  // Al sonar solo se quita el aviso de que hacía falta tocar: el de un archivo roto sigue siendo verdad.
+  const play = () => now().play().then(() => { if (warning.textContent === t("toca_primero")) warning.textContent = ""; }).catch((error) => {
     if (error.name === "NotAllowedError") warning.textContent = t("toca_primero");
   });
   const timeline = el("input", { type: "range", className: "timeline", min: 0, max: 0, step: 0.1, value: 0, "aria-label": t("linea") });
@@ -230,10 +243,10 @@ function decisionPanel(one, saved) {
     press(opener);
     message.textContent = "";
     draft.kind = kind;
-    const words = el("textarea", { id: "words", maxLength: 2000, value: draft.words, oninput: () => { draft.words = words.value; } });
+    const words = el("textarea", { id: "words", maxLength: 2000, value: draft.words, oninput: () => { draft.words = words.value; draft.restored = false; } });
     const second = el("input", { id: "second", type: "number", min: 0, step: 0.1 });
     const noted = el("p", { className: "note noted", role: "status" });
-    const which = one.versiones.map((v, index) => button(`${index + 1}: ${v.nombre}`, () => { pick(index); player.show(index); }));
+    const which = one.versiones.map((v, index) => button(`${index + 1}: ${v.nombre}`, () => { pick(index); byHand(); player.show(index); }));
     // Lo que se va a guardar, siempre a la vista: cambiar de versión arriba no lo mueve; lo mueven estos botones.
     const tell = () => {
       const index = ids.indexOf(draft.version);
@@ -241,13 +254,14 @@ function decisionPanel(one, saved) {
       noted.textContent = t("se_apunta", { n: index + 1, nombre: one.versiones[index].nombre,
         segundo: draft.second === "" ? "—" : Number(draft.second).toLocaleString(lang) });
     };
+    const byHand = (hand = true) => { draft.restored = false; draft.hand = hand; };
     const pick = (index) => { draft.version = ids[index]; tell(); };
     const capture = () => {
       draft.second = moment();
       second.value = draft.second;
       pick(player.active);
     };
-    second.addEventListener("input", () => { draft.second = second.value; tell(); });
+    second.addEventListener("input", () => { draft.second = second.value; byHand(second.value !== ""); tell(); });
     const save = button(t("guardar"), async () => {
       message.textContent = "";
       if (draft.unheard.size) {
@@ -275,7 +289,7 @@ function decisionPanel(one, saved) {
     if (kind === "cambio") {
       if (one.versiones.length > 1) parts.push(el("p", { textContent: t("de_version") }), el("div", { className: "pair" }, ...which));
       parts.push(el("label", { htmlFor: "second", textContent: t("segundo") }),
-        el("div", { className: "row moment" }, second, button(t("este_momento"), capture)), noted);
+        el("div", { className: "row moment" }, second, button(t("este_momento"), () => { capture(); byHand(); })), noted);
     }
     parts.push(el("label", { htmlFor: "words", textContent: t(kind === "cambio" ? "palabras_cambio" : "palabras") }), words,
       el("div", { className: "row" }, save, button(t("cancelar"), () => {
@@ -291,7 +305,10 @@ function decisionPanel(one, saved) {
         second.value = draft.second;
         tell();
         player.show(ids.indexOf(draft.version));
-      } else capture();
+      } else {
+        capture();
+        draft.hand = false;   // el momento que se apunta solo al abrir no es algo que haya puesto la persona
+      }
     }
     if (restoring) return;
     words.focus({ preventScroll: true });
@@ -318,7 +335,15 @@ function decisionPanel(one, saved) {
 
   const undoButton = () => {
     const failure = el("p", { className: "error", role: "alert" });
-    const node = button(t("deshacer"), async () => {
+    const node = button(t("deshacer"), async (event) => {
+      const byKeys = !event.detail;   // teclado o mando
+      const here = location.hash;
+      // Si mientras tanto se ha ido a la lista, se trae al día; si está en otra Escucha, no se le toca la pantalla.
+      const reload = async (keep) => {
+        if (location.hash === here) await route(keep, false);
+        else if (!location.hash.startsWith("#/")) await route();
+        return location.hash === here;
+      };
       node.disabled = true;
       failure.textContent = "";
       const body = { id: one.id, revision: one.revision, numero: one.deshacible };
@@ -326,8 +351,8 @@ function decisionPanel(one, saved) {
         await api("/api/deshacer", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       } catch (error) {
         if (["cambiada", "ya_no_es", "nada_que_deshacer"].includes(error.code)) {   // otra ventana o versiones nuevas: se enseña cómo está
-          notice = `e_${error.code}`;
-          await route();
+          notice = { id: one.id, key: `e_${error.code}` };
+          await reload(false);
           return;
         }
         failure.textContent = errorText(error.code);
@@ -335,15 +360,16 @@ function decisionPanel(one, saved) {
         return;
       }
       drafts.set(one.id, draftAfterUndo(drafts.get(one.id), one.decision, one.revision));
-      notice = "deshecho";
-      await route(true);
-      const next = main.querySelector(".undo") ?? main.querySelector('.choices [aria-pressed="true"]');
-      next?.focus({ preventScroll: true });
+      notice = { id: one.id, key: "deshecho" };
+      if (!await reload(true)) return;
+      // Nunca a otro botón que deshaga o guarde. Con ratón o dedo, a la página: la barra espaciadora vuelve a hacer sonar.
+      const marked = byKeys ? main.querySelector('.choices [aria-pressed="true"]') : null;
+      (marked ?? main).focus({ preventScroll: true });
     }, { className: "undo" });
     return el("div", {}, node, failure);
   };
-  const told = notice ? el("p", { className: "warn told", role: "status", textContent: t(notice) }) : null;
-  notice = null;
+  const told = notice?.id === one.id ? el("p", { className: "warn told", role: "status", textContent: t(notice.key) }) : null;
+  if (told) notice = null;
 
   const words = (decision) => (decision.palabras ? el("p", { className: "quote", textContent: `«${decision.palabras}»` }) : null);
   let current = null;
@@ -371,16 +397,16 @@ function drop() {
   player = null;
 }
 
-function showOne(one, saved) {
+function showOne(one, keep, saved) {
   if (one.estado === "error") {
     drop();
     main.replaceChildren(el("p", { className: "error", textContent: errorText(one.codigo) }));
     return;
   }
   const head = [el("h1", { textContent: one.titulo }), el("p", { className: "question", textContent: one.pregunta })];
-  // Tras guardar no se recarga el vídeo: se queda donde estaba.
-  if (saved && player && player.id === one.id && player.revision === one.revision) {
-    const panel = decisionPanel(one, true);
+  // Tras guardar o deshacer no se recarga el vídeo: se queda donde estaba.
+  if (keep && player && player.id === one.id && player.revision === one.revision) {
+    const panel = decisionPanel(one, saved);
     main.querySelector("aside").replaceWith(panel.node);
     panel.restore();   // tras deshacer, el formulario vuelve; tras guardar no hay borrador
     panel.node.scrollIntoView({ block: "nearest" });
@@ -394,20 +420,21 @@ function showOne(one, saved) {
   panel.restore();
 }
 
-async function route(saved = false) {
+// `keep`: el vídeo se queda como está; `saved`: lo que se enseña se acaba de guardar (tras deshacer, no).
+async function route(keep = false, saved = keep) {
   const id = location.hash.startsWith("#/") ? decodeURIComponent(location.hash.slice(2)) : "";
-  if (!saved) drop();
+  if (!keep) drop();
   document.documentElement.lang = lang;
   langButton.textContent = t("idioma");
   backButton.textContent = t("volver");
   backButton.hidden = !id;
   try {
-    if (id) showOne(await api(`/api/escucha?id=${encodeURIComponent(id)}`), saved);
+    if (id) showOne(await api(`/api/escucha?id=${encodeURIComponent(id)}`), keep, saved);
     else showList(await api("/api/escuchas"));
   } catch (error) {
     main.replaceChildren(el("p", { className: "error", textContent: errorText(error.code) }));
   }
-  if (!saved) main.focus({ preventScroll: true });
+  if (!keep) main.focus({ preventScroll: true });
 }
 
 backButton.addEventListener("click", () => { location.hash = ""; });
@@ -423,13 +450,20 @@ main.addEventListener("click", (event) => {
   if (event.detail && player && document.activeElement?.tagName === "BUTTON") main.focus({ preventScroll: true });
 });
 const lastAction = {};
-// Antes que nadie: si el mando ya ha hecho esto hace un instante, la tecla que lo repite se descarta.
+// Antes que nadie: una tecla mantenida no repite lo de un botón, y si el mando ya ha hecho esto hace un instante, la tecla que
+// lo repite se descarta.
 window.addEventListener("keydown", (event) => {
-  const action = KEY_ACTIONS[event.key];
-  if (!action || event.repeat || !padState?.seen.length) return;
-  if (firstSource(lastAction, action, "tecla", performance.now())) return;
-  event.preventDefault();
-  event.stopImmediatePropagation();
+  const drop = () => { event.preventDefault(); event.stopImmediatePropagation(); };
+  if (event.repeat && (event.key === "Enter" || event.key === " ") && !writing(event.target)) return drop();
+  const stands = keyStands(event.key, event.target, Boolean(player));
+  if (!stands || !padState?.seen.length) return;
+  if (event.repeat) {   // Steam mantiene la tecla mientras el botón siga pulsado
+    if (padState.held.some((i) => PAD_BUTTONS[i] === stands.action)) drop();
+    return;
+  }
+  if (!firstSource(lastAction, stands.action, "tecla", performance.now(), stands.acts)) return drop();
+  // Arriba y abajo mueven el foco con el mando: la copia en tecla no debe cambiar además el segundo escrito.
+  if (event.target.type === "number" && (event.key === "ArrowUp" || event.key === "ArrowDown")) event.preventDefault();
 }, true);
 
 const padHint = document.getElementById("pad");

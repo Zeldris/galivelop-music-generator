@@ -15,13 +15,14 @@ python3 prototipo/gvmusic.py deshacer <id> --quien persona|agente [--carpeta <ra
 - Solo biblioteca estándar, sin nada de internet. La lógica está en funciones (`listings`, `decide`, `undo`) que llaman la página y las órdenes.
 - Lista de Escuchas por decidir y decididas; las versiones sobre su imagen, a igual volumen (se baja la más fuerte, nunca se sube; sin las dos medidas no se toca y se avisa),
   cambio de una a otra en el mismo segundo y decisión: una, ninguna o un cambio en un segundo. Textos en `prototipo/gvmusic_textos.json`, español por defecto e inglés.
-- Teclado: tabulador, 1 y 2, barra espaciadora y flechas. Tras un clic de ratón el foco no se queda en el botón.
+- Teclado: tabulador, 1 y 2, barra espaciadora y flechas. Tras un clic de ratón el foco no se queda en el botón. Una tecla mantenida no repite la acción de un botón.
 - Un cambio apunta la versión y el segundo del momento en que se pulsa «Quiero pedir un cambio» o «Usar el momento que suena»; se ven escritos en el formulario.
 - Lo escrito se conserva al cambiar de opción, de idioma o volver a la lista (no al recargar la página). Si las versiones cambian, la página trae las nuevas y no deja
   guardar hasta haber puesto a sonar cada una.
 - Si una versión dura menos, al cambiar pasado su final se recuerda el sitio y se vuelve a él.
 - «Deshacer», junto a la decisión guardada (también al abrir una Escucha ya decidida), sin ventana de confirmación. El formulario recupera la opción, las palabras y el
-  segundo de lo deshecho; si ya había otro texto a medio escribir, se queda ese. Si otra ventana decidió después o las versiones cambiaron, no se deshace nada y se
+  segundo de lo deshecho; si la persona tenía sin guardar palabras, o un segundo o una versión de un cambio puestos a mano, se queda eso (lo que restauró la página deja
+  paso a lo siguiente deshecho). Lo que faltaba por oír de las versiones nuevas sigue faltando. El foco no pasa a otro «Deshacer» ni a «Guardar». Si otra ventana decidió después o las versiones cambiaron, no se deshace nada y se
   enseña cómo está.
 - Mando (Gamepad API, mapeo `standard`): cruceta izquierda y derecha, 5 s atrás y adelante; arriba y abajo, mover el foco entre los controles visibles; A, pulsar el
   botón enfocado; B, volver a la lista; X, sonar o parar; LB y RB, versión 1 y 2. Y no hace nada. Con un mando conectado se ve una línea con los botones.
@@ -51,13 +52,14 @@ Se lee y se escribe con `flock`; una línea se añade entera o no se añade (dis
 ## Reglas
 
 - Solo cuenta la última decisión con `quien: persona` (D-20, D-21). La de un agente se ve como propuesta.
-- Deshacer añade una línea y no borra nada. Anula la última decisión vigente del mismo `quien` en la revisión actual; queda en vigor la anterior suya de esa revisión y,
+- Deshacer añade una línea y no borra nada. Anula la decisión en vigor del mismo `quien`, y solo si es sobre la revisión actual; queda en vigor la anterior suya de esa revisión y,
   si no la hay, la Escucha vuelve a pendiente (aunque haya decisiones sobre otras versiones). Nadie deshace lo del otro. Sin nada que deshacer se rechaza
   (`nada_que_deshacer`) sin escribir. La página dice qué línea cree estar deshaciendo (`numero`, desde 0); si ya no es la última, `ya_no_es`. La comprobación y la
   escritura van bajo el mismo `flock`. La orden no pide `numero`: deshace la última.
 - `POST /api/deshacer` (`id`, `revision`, `numero`) tiene las mismas defensas que `/api/decidir`.
 - Mando: una pulsación cuenta una vez; lo que ya estaba pulsado al cambiar de pantalla, volver a la página o conectarse un mando no hace nada hasta soltarlo; sin
-  página visible y con foco no se atiende; varios mandos cuentan como uno; la tecla que Steam Input mande a la vez que el botón no cuenta dos veces (200 ms).
+  página visible y con foco no se atiende; varios mandos cuentan como uno; la tecla que Steam Input mande a la vez que el botón no cuenta dos veces (200 ms), llegue antes o
+  después.
   Ningún botón guarda por sí solo: solo A sobre el botón de guardar enfocado.
 - Una Escucha con un valor que no se puede leer o enviar sale como error ella sola; las demás se ven.
 - Si cambian los archivos o la pregunta, la Escucha vuelve a pendiente; lo apuntado se queda.

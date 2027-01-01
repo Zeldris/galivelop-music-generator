@@ -331,7 +331,7 @@ def decide(root, lid, who, kind, version=None, words="", second=None, seen=None,
 
 
 def undo(root, lid, who, target=None, seen=None, via="orden"):
-    """Anula la última decisión vigente de `who` en la revisión actual, añadiendo una línea. `target` es el número de línea (desde 0)
+    """Anula la decisión en vigor de `who` si es sobre la revisión actual, añadiendo una línea. `target` es el número de línea (desde 0)
     que quien deshace cree estar anulando; `seen`, la revisión que tenía delante."""
     if who not in WHO:
         raise Rejected("quien", "`quien` es persona o agente")
@@ -341,9 +341,12 @@ def undo(root, lid, who, target=None, seen=None, via="orden"):
         raise Rejected("cambiada", "las versiones han cambiado desde que se abrieron: hay que volver a escucharlas")
 
     def build(history):
-        last = in_force(history, who, mark)[1]
+        current, last = in_force(history, who, mark)
         if last is None:
             raise Rejected("nada_que_deshacer", f"no hay ninguna decisión de {who} sobre estas versiones que deshacer")
+        if current is not last:
+            raise Rejected("nada_que_deshacer", f"la última decisión de {who} sobre estas versiones no es la que está en vigor: "
+                                                "no hay nada que deshacer; decide otra vez")
         if target is not None and not (0 <= target < len(history) and history[target] is last):
             raise Rejected("ya_no_es", "esa ya no es la última decisión: mira cómo ha quedado")
         return _entry(who, via, UNDONE, mark)
