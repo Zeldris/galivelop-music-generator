@@ -15,6 +15,10 @@ La voz está cerrada (cuatro WAV; la ruta, en el hilo) y sus momentos no se muev
 escena 5 sigue en el 60,6. La caída y el grito son topes: faltan el clip y la grabación. Todo, en `prototipo/apertura_tiempos.py`. La música, hacia el
 **10 de enero de 2027**; el vídeo sale el 14.
 
+**Cambio del 31-12, aún sin pasar a `apertura_tiempos.py`:** el vídeo dura 176,0 s y la apertura va del 24 al 64,6 (40,6 s, no 36,6): la Hondonada se ve limpia y en
+calma de 29,2 a 32,2, sin voz y solo con viento. Grito, de 44,0 a 45,45; eco, hasta 49,0 como tope; la voz vuelve en 49,5. La tabla completa, en el hilo. Cambiarlo
+al componer: con 40,6 s, una muestra puede durar 20,3.
+
 ## Dirección (2026-12-31, tras el rechazo)
 
 **Intención:** la música hace que quien mira sienta que Gorhorn cuenta una leyenda, no un recuerdo: le contesta en las pausas y estalla al final. Pulso 110, en re

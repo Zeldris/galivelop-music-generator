@@ -16,8 +16,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))     # dentro de la imagen se corre con -I
 import apertura  # noqa: E402
+import apertura_tiempos  # noqa: E402
 import arreglos  # noqa: E402
 import defectos  # noqa: E402
+import direccion  # noqa: E402
 import eco  # noqa: E402
 import frases  # noqa: E402
 import marcha  # noqa: E402
@@ -313,17 +315,39 @@ def sources_of(used, catalogue):
     return [s for s in catalogue["fuentes"] if s in found]
 
 
-def check_folder(out, redo=False):
+def outputs(names):
+    """Todo lo que escribe una prueba desde `--salida`; `names`: {vídeo: sus pistas}."""
+    return {"pistas", "pistas/medidas.json", "pistas/fuentes.json", *(f"{name}.mp4" for name in names),
+            *(f"pistas/{track}.wav" for tracks in names.values() for track in tracks)}
+
+
+def only_ours(out, redo, ours, what):
+    """`--salida` se sustituye entera: fuera del repo y, mirando el árbol entero, solo con lo de `ours`."""
     sonido.check_outside_repo(out)
     out = Path(out).resolve()
-    ours = {"pistas", *(f"{name}.mp4" for name in PALETTES)}
-    if out.exists() and (not out.is_dir() or {p.name for p in out.iterdir()} - ours):
-        raise SystemExit(f"en {out} hay cosas que no son de sonidos_tribu.py: elige otra carpeta")
-    if out.exists() and any(out.iterdir()) and not redo:
+    if not out.exists():
+        return
+    there = {str(p.relative_to(out)) for p in out.rglob("*")} if out.is_dir() else set()
+    if not out.is_dir() or there - ours:
+        raise SystemExit(f"en {out} hay cosas que no son de {what} ({', '.join(sorted(there - ours)) or 'no es una carpeta'}): elige otra carpeta")
+    if there and not redo:
         raise SystemExit(f"en {out} ya hay una prueba: para sustituirla, --rehacer")
 
 
+def check_folder(out, redo=False):
+    names = {name: [name, f"{name}-sin-voz", *(f"{name}-suelto-{i}" for i in range(1, len(sounds) + 1))] for name, sounds in PALETTES.items()}
+    only_ours(out, redo, outputs(names), "sonidos_tribu.py")
+
+
+def check_sample(seconds, what):
+    """Ninguna prueba pasa de muestra: como mucho, la mitad de la apertura (docs/ddd.md § 4)."""
+    whole = apertura_tiempos.SECONDS
+    if not direccion.fits(seconds, whole):
+        raise SystemExit(f"{what} no se genera: dura {seconds:g} s y la apertura, {whole:g}; una muestra dura {direccion.sample_limit(whole)}")
+
+
 def make(out, base=sonido.BASE, redo=False):
+    check_sample(SECONDS, "la prueba de sonidos de tribu (ya se escuchó y está cerrada)")
     check_score()
     check_folder(out, redo)
     out, base, catalogue = Path(out).resolve(), Path(base).resolve(), procedencia.load()
@@ -351,6 +375,8 @@ def make(out, base=sonido.BASE, redo=False):
             picture(name, wav, work, mp4, labels_of(name), SECONDS)
             found, _ = defectos.defect_problems(wav, {"silencios": [], "final": "cola"}, eco.read_pcm(wav), None)
             report.update(mezcla=sonido.loudness(wav), mp4=sonido.loudness(mp4), defectos=found, rotulos=[[round(a, 2), round(b, 2), label] for a, b, label in labels_of(name)])
+            if found:
+                raise SystemExit(f"{name}: " + "; ".join(found))
             if max(report["mezcla"]["pico"], report["mp4"]["pico"]) > apertura.MIX_PEAK or abs(report["mezcla"]["lufs"] - LUFS) > .3:
                 raise SystemExit(f"{name}: {report['mezcla']} y en el mp4 {report['mp4']}; tienen que ser {LUFS} LUFS y como mucho {apertura.MIX_PEAK} dBTP")
         ids = {s for piece in pieces.values() for s in piece["fuentes"]}

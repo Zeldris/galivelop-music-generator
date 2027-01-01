@@ -20,6 +20,18 @@ class Line(unittest.TestCase):
         cuerno.check_line()
         self.assertLessEqual(cuerno.SECONDS, 36.6 / 2)
 
+    def test_the_score_is_checked_as_it_sounds_here_with_the_woods_from_the_start(self):
+        with mock.patch.object(base, "check_score") as check, mock.patch.object(base, "produce") as produce:
+            cuerno.make("salida")
+        check.assert_called_once_with(0)
+        self.assertEqual(produce.call_args.args[-1], 3)             # tambor, maderas y cuerno, sueltos
+
+    def test_a_piece_longer_than_a_sample_is_not_made(self):
+        with mock.patch.object(cuerno, "SECONDS", 20.0), mock.patch.object(base.subprocess, "run") as run, \
+                self.assertRaisesRegex(SystemExit, "como mucho la mitad"):
+            cuerno.make("/nonexistent/salida")
+        run.assert_not_called()
+
     def test_a_note_outside_the_chord_of_the_base_is_refused(self):
         self.refused([(52, 8, 1, 0, 0)], "no es del acorde")
 
@@ -53,6 +65,13 @@ class Sound(unittest.TestCase):
             self.assertLess(abs(wrong), 2)
             self.assertLess(slide, 5)
             self.assertAlmostEqual(len(x) / cuerno.RATE, before + 1.0 + cuerno.RELEASE_S, delta=0.01)
+
+    def test_a_louder_harmonic_is_not_taken_for_the_note(self):
+        import numpy as np
+        t = np.arange(2 * cuerno.RATE) / cuerno.RATE
+        low = 440 * 2 ** ((54 - 69) / 12)                          # fa#3: su segundo armónico cae por debajo de 400 Hz
+        x = np.sin(2 * np.pi * low * t) + 1.5 * np.sin(4 * np.pi * low * t)
+        self.assertLess(abs(cuerno.cents(cuerno.pitch(x, 54), 54)), 2)
 
     def test_the_slide_of_a_note_is_measured(self):
         rising = self.blown(lambda t: 233.0 * 2 ** (t / 12))[:2 * cuerno.RATE]          # un semitono por segundo

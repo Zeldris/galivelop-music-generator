@@ -3,16 +3,23 @@
 
   python3 gvterm_entera.py comprobar [--base <carpeta>]
   python3 gvterm_entera.py hacer --salida <carpeta> [--texto <json>] [--base <carpeta>] [--rehacer]
+  python3 gvterm_entera.py locucion --salida <carpeta> [--voz <carpeta>] [--base <carpeta>] [--rehacer]
 
-Ocho escenas con tiempos estimados: cada una se escribe desde su propio pulso 0, para alargarla o acortarla por compases cuando llegue la locución. Los cuatro
-primeros compases son los de la muestra. La guía y su texto, como en `gvterm.py`, de donde salen el sonido, la mezcla y las comprobaciones.
+`hacer` es la pieza que aprobó la persona (Q-101), con tiempos estimados: ocho escenas, cada una escrita desde su propio pulso 0. Los cuatro primeros compases
+son los de la muestra. `locucion` es la misma música ajustada a la locución real, una versión por idioma: cada escena dura los compases que pide su frase, y
+salen la música, la voz montada, la mezcla, el vídeo de guía y la tabla de tiempos. La guía y su texto, como en `gvterm.py`, de donde salen el sonido, la
+mezcla y las comprobaciones.
 """
 import argparse
+import array
 import json
+import math
+import os
 import subprocess
 import sys
 import textwrap
-from concurrent.futures import ThreadPoolExecutor
+import wave
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from itertools import accumulate
 from pathlib import Path
 
@@ -21,6 +28,7 @@ import arreglos  # noqa: E402
 import direccion  # noqa: E402
 import eco  # noqa: E402
 import gvterm  # noqa: E402
+import montaje  # noqa: E402
 import sonido  # noqa: E402
 import tribu  # noqa: E402
 from gvterm import rolled, seconds  # noqa: E402
@@ -104,6 +112,206 @@ MUSIC = {voice: [(pitch, start + beat, length) for start, (*_, notes) in zip(SCE
 PIECE = {**gvterm.SAMPLES[SAMPLE], "musica": MUSIC}
 
 
+# --- La locución ------------------------------------------------------------------------------------------------------------------------------
+
+VOICE = Path.home() / ".local/share/galivelop-voice/proyectos/portal/escucha/entrega-2026-12-31-gvterm"
+LANGUAGES = ("es", "en")
+BAR_S = seconds(4)
+LEAD, TAIL = (0.25, 0.5), 0.4           # s de aire antes de la frase (mínimo y máximo) y después (mínimo)
+TOTAL = (60, 70)                        # s: lo que pide el Origen
+UNDER_LU = 15                           # la distancia voz-música del Encargo, que es una suposición (Q-22)
+MIX_LUFS, MIX_PEAK = -16, -1.2
+SPOKEN_DB, SPOKEN_BELOW = -55, 20       # un trozo de 10 ms es habla a menos de 20 dB del nivel de la frase; desde ahí se sigue mientras pase de -55 dBFS sin cortarse
+KEPT_S, FADE_S = 0.04, 0.03             # s que se guardan a cada lado al cortar, y la rampa, que acaba antes de que empiece la frase
+NAMES = tuple(f"{NAME}-{language}{part}" for language in LANGUAGES for part in ("", "-voz", "-mezcla"))
+
+
+def more(low, high, figure):
+    """Los compases de trama de un compás nuevo."""
+    return weave((0, low, high, figure))
+
+
+# Lo que cambia al alargar o acortar una escena: los compases, en orden. Un número es un compás de la aprobada; lo demás, uno nuevo (pulsos 0 a 4) con el
+# material de la escena. Siempre quedan su primer compás y el último.
+VARIANTS = {
+    ("cifras", 5): (0, 1, {"canto": [(57, 0, 1.9), (60, 2, 1.4)], "contesta": [(57, 2.5, .5), (60, 3, .8)], "bajo": [(41, 0, 2.4), (48, 3, .8)],
+                           **more((53, 57), (60, 64), "a")}, 2, 3),
+    ("se-pierde", 2): (0, 2),
+    ("general", 4): (0, {"canto": [(60, 0, 1.9), (59, 2, 1.4)], "contesta": [(55, 2.5, .5), (60, 3, .8)], "bajo": [(48, 0, 2.4), (43, 3, .8)],
+                         **more((48, 55), (60, 64), "c")}, 1, 2),
+    ("sesion", 4): (0, 1, {"canto": [(55, 0, .9), (59, 1, 2.4)], "contesta": [(55, 2.5, .5), (59, 3, .8)], "bajo": [(40, 0, 2.4), (47, 3, .8)],
+                           **more((55, 52), (64, 59), "violas")}, 2),
+    ("cuanto-pesa", 4): (0, {"canto": [(64, 0, 3)], "contesta": [(55, 2, .5), (60, 2.5, 1.4)], "bajo": [(48, 0, 3.4)]}, 1, 2),
+    ("dos-ordenes", 2): (0, 2),
+    ("pregunta", 3): (0, 2, 3),
+}
+
+
+def scene_notes(index, bars):
+    """Las notas de la escena `index` de `STORY` cuando dura `bars` compases."""
+    name, own, notes = STORY[index]
+    if bars == own:
+        return notes
+    if (name, bars) not in VARIANTS:
+        raise ValueError(f"{name}: no hay música escrita para {bars} compases")
+    out = {}
+    for position, source in enumerate(VARIANTS[name, bars]):
+        if isinstance(source, int):
+            source = {voice: [(p, beat - 4 * source, n) for p, beat, n in line if 4 * source <= beat < 4 * source + 4] for voice, line in notes.items()}
+        for voice, line in source.items():
+            out.setdefault(voice, []).extend((p, 4 * position + beat, n) for p, beat, n in line)
+    return out
+
+
+def version(spoken):
+    """La pieza para las ocho frases que duran `spoken` segundos: compases, notas, dónde empieza cada escena y cada frase. La última lleva además su compás
+    de cierre."""
+    if len(spoken) != len(STORY):
+        raise ValueError(f"hacen falta {len(STORY)} frases y hay {len(spoken)}")
+    closing = [0] * (len(STORY) - 1) + [1]
+    bars = [math.ceil((length + LEAD[0] + TAIL) / BAR_S - 1e-9) + extra for length, extra in zip(spoken, closing)]
+    *scenes, end = accumulate((4 * n for n in bars), initial=0)
+    notes = [scene_notes(i, n) for i, n in enumerate(bars)]
+    music = {voice: [(p, start + beat, n) for start, scene in zip(scenes, notes) for p, beat, n in scene.get(voice, [])] for voice in MUSIC}
+    phrases = []
+    for start, n, length, extra in zip(scenes, bars, spoken, closing):
+        room = (n - extra) * BAR_S - length
+        phrases.append(seconds(start) + min(LEAD[1], room - TAIL))
+    plan = {"compases": bars, "escenas": tuple(scenes), "fin": end, "musica": music, "frases": phrases, "duran": list(spoken)}
+    check_version(plan)
+    return plan
+
+
+def check_version(plan):
+    """Ninguna frase fuera de su escena (ni sobre el cierre), el total dentro de lo pedido y la música como la pide `check_music`."""
+    ends = [*plan["escenas"][1:], plan["fin"] - 4]
+    for (name, *_), start, end, at, length in zip(STORY, plan["escenas"], ends, plan["frases"], plan["duran"]):
+        if at < seconds(start) + LEAD[0] - 1e-6 or at + length > seconds(end) - TAIL + 1e-6:
+            raise ValueError(f"{name}: la frase, de {at:.2f} a {at + length:.2f} s, se sale de su escena")
+    if not TOTAL[0] <= seconds(plan["fin"]) <= TOTAL[1]:
+        raise ValueError(f"la pieza dura {seconds(plan['fin']):g} s y se piden de {TOTAL[0]} a {TOTAL[1]}")
+    motif = tuple(start for start, (name, *_) in zip(plan["escenas"], STORY) if name in ("general", "pregunta"))
+    gvterm.check_music(plan["musica"], plan["escenas"], plan["fin"], motif)
+
+
+def spoken_span(path):
+    """(desde, hasta) en segundos de la frase dentro de su WAV de 16 bits mono. La respiración o el ruido que un hueco separa del habla quedan fuera."""
+    with wave.open(str(path)) as file:
+        if (file.getnchannels(), file.getsampwidth()) != (1, 2):
+            raise SystemExit(f"{path.name}: tiene que ser de 16 bits mono")
+        rate, signal = file.getframerate(), array.array("h", file.readframes(file.getnframes()))
+    step, floor = rate // 100, 32768 * 10 ** (SPOKEN_DB / 20)
+    levels = [math.sqrt(sum(v * v for v in signal[i:i + step]) / len(signal[i:i + step])) for i in range(0, len(signal), step)]
+    heard = sorted(v for v in levels if v > floor)
+    if not heard:
+        raise SystemExit(f"{path.name}: está muda")
+    speech = max(floor, heard[int(0.95 * (len(heard) - 1))] * 10 ** (-SPOKEN_BELOW / 20))
+    loud = [i for i, v in enumerate(levels) if v >= speech]
+    first, last = loud[0], loud[-1]
+    while first and levels[first - 1] > floor:
+        first -= 1
+    while last + 1 < len(levels) and levels[last + 1] > floor:
+        last += 1
+    return first * step / rate, min(len(signal), (last + 1) * step) / rate
+
+
+def place_voice(files, spans, plan, out):
+    """La voz montada: cada frase cortada y puesta en su segundo, a su nivel."""
+    chains = []
+    for i, ((begin, end), at) in enumerate(zip(spans, plan["frases"])):
+        cut, stop = max(0.0, begin - KEPT_S), end + KEPT_S
+        delay = round((at - (begin - cut)) * gvterm.RATE)
+        chains.append(f"[{i}:a]aresample={gvterm.RATE},atrim=start={cut:.4f}:end={stop:.4f},asetpts=PTS-STARTPTS,afade=t=in:d={FADE_S},"
+                      f"areverse,afade=t=in:d={FADE_S},areverse,adelay={delay}S:all=1[a{i}]")
+    total = round(seconds(plan["fin"]) * gvterm.RATE)
+    graph = ";".join(chains) + ";" + "".join(f"[a{i}]" for i in range(len(files))) + (
+        f"amix=inputs={len(files)}:normalize=0:duration=longest,apad,atrim=end_sample={total},aformat=channel_layouts=stereo[v]")
+    arreglos.ffmpeg(*(v for file in files for v in ("-i", file)), "-filter_complex", graph, "-map", "[v]", "-ar", gvterm.RATE, "-c:a", "pcm_s24le", out)
+
+
+def mix(music, voice, under, out):
+    """La voz y la música, con la música fija `under` LU bajo la voz mientras se habla; luego, las dos juntas a `MIX_LUFS` sin pasar de `MIX_PEAK`."""
+    length = len(eco.read_pcm(music)) / 6 / gvterm.RATE
+    spans = montaje.speech(voice, 0.0, length)
+    gain = montaje.loudness(voice, spans) - under - montaje.loudness(music, spans)
+    graph = f"[1:a]volume={gain:.3f}dB:precision=double[m];[0:a][m]amix=inputs=2:normalize=0:duration=longest[x]"
+    loose = out.with_name("suelta.wav")
+    arreglos.ffmpeg("-i", voice, "-i", music, "-filter_complex", graph, "-map", "[x]", "-c:a", "pcm_f32le", loose)
+    level = sonido.loudness(loose)
+    up = min(MIX_LUFS - level["lufs"], MIX_PEAK - level["pico"])
+    arreglos.ffmpeg("-i", loose, "-af", f"volume={up:.3f}dB:precision=double", "-c:a", "pcm_s24le", out)
+    loose.unlink()
+    return {"musica_db": round(gain, 2), "mezcla_db": round(up, 2)}
+
+
+def scene_script(script, plan):
+    """El texto de la guía con sus pulsos encogidos o estirados como la escena."""
+    return [{**scene, "ve": [[line, beat * n / own] for line, beat in scene["ve"]]} for scene, (_, own, _), n in zip(script, STORY, plan["compases"])]
+
+
+def timing(language, plan, spans):
+    """La tabla de tiempos de un idioma, para quien monta el vídeo."""
+    return {"segundos": seconds(plan["fin"]), "escenas": [
+        {"escena": scene, "empieza_s": round(seconds(start), 3), "voz_archivo": f"{language}/{i:02}.wav", "frase_empieza_s": round(at, 3),
+         "frase_acaba_s": round(at + d, 3), "archivo_sin_cortar_empezaria_s": round(at - begin, 3)}
+        for i, ((scene, *_), start, at, d, (begin, _)) in enumerate(zip(STORY, plan["escenas"], plan["frases"], plan["duran"], spans), 1)]}
+
+
+def voiced(base, out, voice=VOICE, redo=False):
+    """`locucion`: las dos versiones. Tocar va dentro de la imagen; lo demás, en el anfitrión."""
+    check_choice()
+    sonido.check_outside_repo(out)
+    extra = ("tiempos.json",)
+    gvterm.check_folder(out, redo, NAMES, extra)
+    texts = {language: read_text(TEXT if language == "es" else TEXT.with_name(f"{TEXT.stem}-{language}.json")) for language in LANGUAGES}
+    files = {language: [Path(voice) / language / f"{i:02}.wav" for i in range(1, len(STORY) + 1)] for language in LANGUAGES}
+    missing = [str(p) for line in files.values() for p in line if not p.is_file()]
+    if missing:
+        raise SystemExit("falta la locución:\n- " + "\n- ".join(missing))
+    spans = {language: [spoken_span(p) for p in line] for language, line in files.items()}
+    plans = {language: version([b - a for a, b in line]) for language, line in spans.items()}
+    if not eco.FONT.is_file():
+        raise SystemExit(f"falta la letra para el vídeo: {eco.FONT}")
+    found = gvterm.problems(base, {language: {**PIECE, "musica": plan["musica"]} for language, plan in plans.items()})
+    if found:
+        raise SystemExit("No se puede tocar; instálalo como dice motor/muestreado.md:\n- " + "\n- ".join(found))
+    base, out = Path(base).resolve(), Path(out).resolve()
+    (base / "trabajo").mkdir(exist_ok=True)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with eco.temporary(base / "trabajo", "gvterm-") as folder, eco.temporary(out.parent, ".nuevas-") as new:
+        for part in ("pistas", "escucha"):
+            (new / part).mkdir()
+        (folder / "planes.json").write_text(json.dumps(plans))
+        subprocess.run(["podman", "run", "--rm", "--network", "none", "-v", f"{base}:{base}:ro", "-v", f"{folder}:{folder}", "-v", f"{Path(__file__).resolve().parent}:/p:ro",
+                        sonido.IMAGE, "python3", "-I", "/p/gvterm_entera.py", "dentro", "--base", str(base), "--trabajo", str(folder)], check=True)
+        target, gains = sonido.shared_gain({language: sonido.loudness(folder / f"{NAME}-{language}.f64.wav") for language in LANGUAGES})
+        card, table = {}, {}
+        for language, plan in plans.items():
+            name, length = f"{NAME}-{language}", seconds(plan["fin"])
+            music, said, mixed = (new / f"pistas/{name}{part}.wav" for part in ("", "-voz", "-mezcla"))
+            arreglos.ffmpeg("-i", folder / f"{name}.f64.wav", "-af", f"volume={gains[language]:.3f}dB:precision=double", "-ar", gvterm.RATE, "-c:a", "pcm_s24le", music)
+            if len(eco.read_pcm(music)) != round(length * gvterm.RATE) * 6:
+                raise SystemExit(f"{name}: no dura {length} s exactos")
+            place_voice(files[language], spans[language], plan, said)
+            levels = mix(music, said, UNDER_LU, mixed)
+            picture = folder / language
+            picture.mkdir()
+            guide(scene_script(texts[language], plan), picture, picture / "guia.mp4", plan)
+            arreglos.ffmpeg("-i", picture / "guia.mp4", "-i", mixed, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-t", length,
+                            "-movflags", "+faststart", new / f"escucha/{name}.mp4")
+            card[language] = {"segundos": length, "compases": plan["compases"], **levels, "musica": sonido.loudness(music), "mezcla": sonido.loudness(mixed),
+                              **json.loads((folder / f"{name}.json").read_text())}
+            table[language] = timing(language, plan, spans[language])
+        (new / "tiempos.json").write_text(json.dumps(table, ensure_ascii=False, indent=1) + "\n")
+        card = {"que_es": "La música del vídeo de GVTerm ajustada a la locución. Las cifras son hechos, no calidad.", "muestra": SAMPLE,
+                "creditos": arreglos.CREDIT, "semilla": sonido.SEED, "limitador": "no hay", "musica_lu_bajo_la_voz": UNDER_LU, "versiones": card}
+        (new / "fuentes.json").write_text(json.dumps(card, ensure_ascii=False, indent=1) + "\n")
+        new.chmod(0o755)
+        gvterm.check_folder(out, redo, NAMES, extra)
+        tribu.swap(new, out)
+    return card
+
+
 def check_music():
     for name, bars, notes in STORY:
         for voice, line in notes.items():
@@ -146,7 +354,7 @@ def read_text(path):
     return script
 
 
-def guide(script, folder, out):
+def guide(script, folder, out, plan=None):
     """Lo que se ve en cada escena, escrito, y debajo lo que dirá la voz y una barra con el avance."""
     texts = folder / "textos"
     texts.mkdir()
@@ -157,16 +365,41 @@ def guide(script, folder, out):
         return (f"drawtext=fontfile='{eco.FONT}':textfile='{path}':expansion=none:x={x}:y={y}:fontsize={size}:fontcolor={color}:line_spacing=10:"
                 f"enable='gte(t,{seconds(start)})*lt(t,{seconds(end)})'")
 
-    drawn = [text("Guía para escuchar la música. No es el vídeo final.", 30, 20, 18, "0x7d879f", 0, END), "drawbox=x=140:y=80:w=1000:h=400:color=0x05070d:t=fill",
-             "drawbox=x=140:y=684:w=1000:h=6:color=0x2a3350:t=fill", *(f"drawbox=x={140 + round(1000 * b / END)}:y=676:w=3:h=22:color=0x5aa9ff:t=fill" for b in SCENES[1:])]
-    for number, (scene, start, end) in enumerate(zip(script, SCENES, (*SCENES[1:], END)), 1):
+    scenes, total = (plan["escenas"], plan["fin"]) if plan else (SCENES, END)
+    length = seconds(total)
+    drawn = [text("Guía para escuchar la música. No es el vídeo final.", 30, 20, 18, "0x7d879f", 0, total), "drawbox=x=140:y=80:w=1000:h=400:color=0x05070d:t=fill",
+             "drawbox=x=140:y=684:w=1000:h=6:color=0x2a3350:t=fill", *(f"drawbox=x={140 + round(1000 * b / total)}:y=676:w=3:h=22:color=0x5aa9ff:t=fill" for b in scenes[1:])]
+    for number, (scene, start, end) in enumerate(zip(script, scenes, (*scenes[1:], total)), 1):
         drawn.append(text(f"Escena {number} de {len(STORY)}", "w-text_w-30", 20, 18, "0x7d879f", start, end))
         drawn += [text(line, "(w-text_w)/2", 130 + 80 * i, 32, "0xffd36b" if i == len(scene["ve"]) - 1 else "white", start + beat, end)
                   for i, (line, beat) in enumerate(scene["ve"])]
         drawn.append(text(textwrap.fill(scene["voz"], 78), "(w-text_w)/2", 530, 26, "0xE8E6E0", start, end))
-    graph = (f"[0:v]{','.join(drawn)}[s];color=c=white:s=6x22:r=25:d={SECONDS}[h];[s][h]overlay=x='140+1000*t/{SECONDS}':y=676:shortest=1[v]")
-    arreglos.ffmpeg("-f", "lavfi", "-i", f"color=c=0x0c1120:s=1280x720:r=25:d={SECONDS}", "-filter_complex", graph, "-map", "[v]",
-                    "-c:v", "libx264", "-preset", "veryfast", "-crf", 20, "-pix_fmt", "yuv420p", "-t", SECONDS, out)
+    graph = (f"[0:v]{','.join(drawn)}[s];color=c=white:s=6x22:r=25:d={length}[h];[s][h]overlay=x='140+1000*t/{length}':y=676:shortest=1[v]")
+    arreglos.ffmpeg("-f", "lavfi", "-i", f"color=c=0x0c1120:s=1280x720:r=25:d={length}", "-filter_complex", graph, "-map", "[v]",
+                    "-c:v", "libx264", "-preset", "veryfast", "-crf", 20, "-pix_fmt", "yuv420p", "-t", length, out)
+
+
+# --- Dentro de la imagen ------------------------------------------------------------------------------------------------------------------------
+
+def render_alone(base, folder, name, *rest):
+    """`gvterm.render` con su propio TMPDIR: `sonido.load` convierte los FLAC en un archivo de nombre fijo, y dos a la vez se lo pisan."""
+    (folder / f"tmp-{name}").mkdir()
+    os.environ["TMPDIR"] = str(folder / f"tmp-{name}")
+    return gvterm.render(base, folder, name, *rest)
+
+
+def inside(base, folder):
+    """La aprobada, o las versiones de `planes.json` si las hay, cada una en su proceso."""
+    if not (folder / "planes.json").is_file():
+        report = gvterm.render(base, folder, NAME, PIECE, SCENES, END)
+        (folder / "medidas.json").write_text(json.dumps(report, ensure_ascii=False, indent=1))
+        return
+    plans = json.loads((folder / "planes.json").read_text())
+    with ProcessPoolExecutor(len(plans)) as pool:
+        jobs = {f"{NAME}-{language}": pool.submit(render_alone, base, folder, f"{NAME}-{language}", {**PIECE, "musica": plan["musica"]}, tuple(plan["escenas"]), plan["fin"])
+                for language, plan in plans.items()}
+        for name, job in jobs.items():
+            (folder / f"{name}.json").write_text(json.dumps(job.result(), ensure_ascii=False))
 
 
 # --- En el anfitrión -------------------------------------------------------------------------------------------------------------------------
@@ -209,16 +442,16 @@ def make(base, out, text=TEXT, redo=False):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("orden", choices=("comprobar", "hacer", "dentro"))
+    parser.add_argument("orden", choices=("comprobar", "hacer", "locucion", "dentro"))
     parser.add_argument("--base", default=str(sonido.BASE))
     parser.add_argument("--salida")
     parser.add_argument("--texto", default=str(TEXT))
     parser.add_argument("--trabajo")
+    parser.add_argument("--voz", default=str(VOICE))
     parser.add_argument("--rehacer", action="store_true", help="sustituye lo que ya haya en --salida")
     args = parser.parse_args(argv)
     if args.orden == "dentro":
-        report = gvterm.render(Path(args.base), Path(args.trabajo), NAME, PIECE, SCENES, END)
-        (Path(args.trabajo) / "medidas.json").write_text(json.dumps(report, ensure_ascii=False, indent=1))
+        inside(Path(args.base), Path(args.trabajo))
         return 0
     if args.orden == "comprobar":
         check_music()
@@ -227,6 +460,10 @@ def main(argv=None):
         return 1 if found else 0
     if not args.salida:
         parser.error("hacer necesita --salida")
+    if args.orden == "locucion":
+        for language, done in voiced(args.base, args.salida, args.voz, args.rehacer)["versiones"].items():
+            print(language, {k: done[k] for k in ("segundos", "compases", "musica", "mezcla", "musica_db", "mezcla_db", "perdida_en_mono_db", "dudosas")})
+        return 0
     card = make(args.base, args.salida, args.texto, args.rehacer)
     print({k: card[k] for k in ("segundos", "escenas_s", "lufs", "lra", "pico", "bandas", "perdida_en_mono_db", "dudosas", "sha256")})
     return 0
