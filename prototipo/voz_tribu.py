@@ -5,7 +5,7 @@
 
 Parte de las pistas de la capa de efectos elegida (`efectos_tribu.py`, el tambor lejano) y de la voz cerrada, sin tocar ninguna: solo cambia la ganancia de la
 música entre el 33,8 y el 42,2. Deja dos vídeos del 29,2 al 49,5 y `pistas/` (de cada uno la mezcla, la música, el viento, el grito con su eco y la voz;
-`medidas.json` y `fuentes.json`). En `1-contesta` la música sube en las dos pausas de la voz; en `2-sigue-debajo` no se mueve. Lo que se mide sobre el audio
+`medidas.json` y `fuentes.json`). En `1-contesta` la música sube en las dos pausas de la voz; en `2-sigue-debajo` baja 0,44 dB antes de la tercera frase y no sube nunca. Lo que se mide sobre el audio
 acabado está en `measure` y `check_same`. El plan, en `docs/tasks/P-hfva98.md`, «Capa de la voz». Si vale lo dice la persona.
 """
 import hashlib
@@ -34,8 +34,7 @@ CHOSEN = "1-tambor-lejano"                                   # la versión de la
 PARTS = ("musica", "viento", "grito-y-eco")                  # sus pistas sueltas, que suman la mezcla
 KINDS = (*fx.KINDS, "voz")
 
-VOICE = Path.home() / ("Desktop/Desarrollos/galivelop-video-generator/content/proyectos/tarkor/2026-12-31/"
-                       "01-grito-mi-nombre-entero/video/voice.wav")
+VOICE = eco_grito.VOICE
 # La huella es la de las muestras de la ventana y no la del archivo: lo de después del 64,6 puede cambiar.
 VOICE_SHA = "3b72b4cc811b356391abdf679766e2d314ab2ccd6e240244fce064113e0848ba"
 VOICE_LUFS, VOICE_SLACK_LU = -16.0, 0.3
@@ -50,19 +49,21 @@ UNDER_MARGIN_LU = 1.0
 UNDER_RANGE_LU = tuple(-lu for lu in reversed(tribe.UNDER_RANGE))    # y siempre entre estos
 FIXED_SPARE_LU = 0.4                                         # lo que se deja sobre el mínimo al fijar el nivel de la que no se mueve: el viento también suma
 FIXED_MOVE_DB = 0.6                                          # lo que se pueden separar sus ganancias de frase a frase, y siempre hacia abajo
-EQ_DB, EQ_SLACK_DB = 5.0, 0.5                                # lo que se recorta de más de 200 Hz a 4 kHz bajo la voz
+EQ_DB, EQ_SLACK_DB = apertura.EXTREMES_DB, 0.5                                # lo que se recorta de más de 200 Hz a 4 kHz bajo la voz
 INNER = ((200, 260), (3200, 4000))                           # dónde se mide el medio...
 OUTER = ((100, 150), (6000, 6500))                           # ...y lo que queda fuera de esto son los extremos
 OVER_LU, OVER_PRESENCE_LU = apertura.VOICE_OVER_LU, apertura.VOICE_OVER_PRESENCE_LU
 WIND_UNDER_LU = 15.0
 PAUSE_LU = (-4.0, 0.0)                                       # la primera pausa de la que contesta, respecto a la voz, en sus 400 ms más fuertes
-RISE_LU, FLAT_LU = 3.0, 0.5                                  # lo que sube como poco en una pausa la que contesta, y como mucho la que no
+RISE_LU, FLAT_LU = 3.0, 0.5                                  # dB de ganancia: lo que sube como poco en una pausa la que contesta, y como mucho la que no
 
-APPROACH, FULL_AT, BACK_AT = 33.8, 35.0, 42.2                # la música sube al nivel de debajo de la voz y, tras ella, vuelve al suyo
+FULL_AT, BACK_AT = fx.FULL_AT, 42.2                          # la música sube al nivel de debajo de la voz y, tras ella, vuelve al suyo
+APPROACH = max(at for at, _ in fx.MUSIC_CURVE if at < FULL_AT)  # desde el punto de la curva de la capa de efectos anterior a ese
 STRETCH = (APPROACH, BACK_AT)                                # fuera de aquí las dos versiones son iguales
 PAUSE_RAMP_S = 0.39                                          # lo que tarda en subir y en bajar en una pausa, si cabe; si no cabe, sube lo que deje `STEEPEST`
 STEEPEST = 60.0                                              # dB/s como mucho, en lo más empinado de cada rampa
 JUMP_S, JUMP_SLACK_DB = 0.1, 1.0                             # sobre el audio: lo que la ganancia aplicada puede moverse en 100 ms, y el margen de medirlo
+CUT_S, CUT_DB = 0.02, 4.0                                    # y en 20 ms: las pistas reales no pasan de 1,5 dB y un corte seco de 6 dB mide 6
 
 
 # --- La partitura ---------------------------------------------------------------------------------------------------------------------------------
@@ -104,7 +105,7 @@ def check_curves(middle, sides):
 
 def labels_of(name):
     """[(desde, hasta, rótulo)] en segundos de la muestra."""
-    marks = ((fx.START, "solo viento"), (fx.MUSIC_IN, "+ música"), (FULL_AT, f"voz · la música {VERSIONS[name]}"), (41.7, "cae de rodillas (falta el dibujo)"),
+    marks = ((fx.START, "solo viento"), (fx.MUSIC_IN, "+ música"), (FULL_AT, f"voz · la música {VERSIONS[name]}"), (fx.FALLING[0], "cae de rodillas (falta el dibujo)"),
              (fx.SCREAM_AT, "grito y eco"), (fx.END, ""))
     return [(fx.local(a), fx.local(b), text) for (a, text), (b, _) in zip(marks, marks[1:])]
 
@@ -175,10 +176,10 @@ def peak_gain(new, old, a, b):
     return max(applied(new, old, at, min(at + JUMP_S, b)) for at in [a + i * step for i in range(max(1, round((b - a - JUMP_S) / step) + 1))])
 
 
-def jump(new, old):
-    """(dB, segundo del vídeo): lo más que se mueve en `JUMP_S` la ganancia aplicada, medida en ventanas de `JUMP_S` cada 10 ms."""
+def jump(new, old, seconds=JUMP_S):
+    """(dB, segundo del vídeo): lo más que se mueve en `seconds` la ganancia aplicada, medida en ventanas de `seconds` cada 10 ms."""
     import numpy as np
-    wide = round(JUMP_S * 100)
+    wide = round(seconds * 100)
     a, b = (np.convolve(apertura.powers(x[fx.span_of(APPROACH - 0.5, BACK_AT + 0.5)]), np.ones(wide) / wide, "valid") for x in (new, old))
     db = 10 * np.log10(np.maximum(a, 1e-20) / np.maximum(b, 1e-20))
     moved = np.where((b[wide:] > 1e-8) & (b[:-wide] > 1e-8), np.abs(db[wide:] - db[:-wide]), 0.0)
@@ -186,18 +187,24 @@ def jump(new, old):
     return float(moved[at]), APPROACH - 0.5 + (at + wide) / 100
 
 
-def measure(name, tracks, chosen, turn=1.0):
-    """Las medidas de una versión acabada (`tracks`: sus pistas ya a su nivel; `chosen`: las de la elegida; `turn`: la ganancia común); para si no cumple."""
+def measure(name, tracks, chosen, said_voice, turn=1.0):
+    """Las medidas de una versión acabada (`tracks`: sus pistas ya a su nivel; `chosen`: las de la elegida; `said_voice`: la ventana de la voz, sin nivelar;
+    `turn`: la ganancia común); para si no cumple."""
     import numpy as np
     music, wind, shout, voice = (tracks[kind] for kind in KINDS[1:])
     others, report = music + wind + shout, {}
 
     def refuse(why):
         raise SystemExit(f"{name}: {why}")
-    for kind, x, span in (("musica", music, slice(fx.span_of(BACK_AT, fx.END).start, None)), ("viento", wind, slice(None)), ("grito-y-eco", shout, slice(None))):
+    ends = np.r_[fx.span_of(fx.START, APPROACH), fx.span_of(BACK_AT, fx.END).start:len(music)]        # antes y después de lo que esta capa mueve
+    for kind, x, span in (("musica", music, ends), ("viento", wind, slice(None)), ("grito-y-eco", shout, slice(None))):
         off = float(np.abs(x[span] - turn * chosen[kind][span]).max())
         if off > 2 ** -23:
             refuse(f"la pista {kind} no es la de la elegida (se aparta {20 * math.log10(off):.0f} dBFS)")
+    gain = float((voice * said_voice).sum() / max((said_voice ** 2).sum(), 1e-20))
+    off = float(np.abs(voice - gain * said_voice).max())
+    if off > 2 ** -22:                                       # un paso de 24 bits
+        refuse(f"la pista voz no es la original por una sola ganancia (se aparta {20 * math.log10(off):.0f} dBFS)")
     said = apertura.powers(apertura.weighted(voice))
     report["voz_lufs"] = round(float(apertura.integrated(said)), 1)
     want = VOICE_LUFS + 20 * math.log10(turn)                # la ganancia común también la mueve
@@ -229,19 +236,26 @@ def measure(name, tracks, chosen, turn=1.0):
         if row["viento_bajo_la_voz_lu"] < WIND_UNDER_LU:
             refuse(f"frase {number}: el viento queda {row['viento_bajo_la_voz_lu']} LU bajo la voz y hacen falta {WIND_UNDER_LU:g}")
     phrase_gains = [applied(*inner, a, b) for a, b in PHRASES]          # de 200 Hz a 4 kHz, donde la ganancia no depende de lo que suene
+    side_gains = [applied(*outer, a, b) for a, b in PHRASES]
+    heavy = [apertura.weighted(x) for x in (music, chosen["musica"])]
+    heavy_gains = [applied(*heavy, a, b) for a, b in PHRASES]
     report["pausas"] = []
     for number, (a, b) in enumerate(PAUSES, 1):
         top = fx.loudest(music, a, b)[0]
         row = {"desde_s": a, "hasta_s": b, "musica_respecto_a_la_voz_lu": round(top - whole_voice, 1),
-               "sube_lu": round(peak_gain(*inner, a, b) - max(phrase_gains), 1)}
+               "sube_db": round(peak_gain(*inner, a, b) - max(phrase_gains), 1),
+               "sube_extremos_db": round(peak_gain(*outer, a, b) - max(side_gains), 1),
+               "sube_lu": round(peak_gain(*heavy, a, b) - max(heavy_gains), 1)}
         report["pausas"].append(row)
         if name == ANSWERS:
-            if row["sube_lu"] < RISE_LU:
-                refuse(f"pausa {number}: la música no sube: {row['sube_lu']} LU y hacen falta {RISE_LU:g}")
+            if row["sube_db"] < RISE_LU:
+                refuse(f"pausa {number}: la música no sube: {row['sube_db']} dB y hacen falta {RISE_LU:g}")
             if number == 1 and not PAUSE_LU[0] <= row["musica_respecto_a_la_voz_lu"] <= PAUSE_LU[1]:
                 refuse(f"pausa 1: la música queda a {row['musica_respecto_a_la_voz_lu']} LU de la voz y va entre {PAUSE_LU[0]:g} y {PAUSE_LU[1]:g}")
-        elif row["sube_lu"] > FLAT_LU:
-            refuse(f"pausa {number}: la música sube {row['sube_lu']} LU y aquí no sube")
+        else:
+            for where, rise in (("en el medio", row["sube_db"]), ("en los extremos", row["sube_extremos_db"])):
+                if rise > FLAT_LU:
+                    refuse(f"pausa {number}: la música sube {rise} dB {where} y aquí no sube")
     if name != ANSWERS:
         moves = [two - one for one, two in zip(phrase_gains, phrase_gains[1:])]
         report["nivel_fijo_se_mueve_db"] = round(max(phrase_gains) - min(phrase_gains), 2)
@@ -250,6 +264,9 @@ def measure(name, tracks, chosen, turn=1.0):
     report["viento_sobre_la_musica_al_volver_lu"] = round(fx.lufs(wind, *fx.RISING) - fx.lufs(music, *fx.RISING), 1)
     if report["viento_sobre_la_musica_al_volver_lu"] < fx.OVER_LU:
         refuse(f"antes del {fx.RISING[1]} s el viento va delante: queda {report['viento_sobre_la_musica_al_volver_lu']} LU sobre la música y hacen falta {fx.OVER_LU:g}")
+    under_music = report["racha_de_la_caida_bajo_la_musica_lu"] = round(fx.lufs(music, *fx.FALLING) - fx.lufs(wind, *fx.FALLING), 1)
+    if not fx.FALLING_LU[0] <= under_music <= fx.FALLING_LU[1]:
+        refuse(f"la racha de la caída queda a {under_music} LU de la música y va entre {fx.FALLING_LU[0]:g} y {fx.FALLING_LU[1]:g}")
     dip, when = tribe.quietest(apertura.powers(apertura.weighted(music)), fx.local(fx.UNCUT[0]), fx.local(fx.UNCUT[1]))
     report["musica_mas_callada"] = {"lufs_en_0,3_s": dip, "en_s": round(fx.START + when, 2)}
     if dip < tribe.NEVER_BELOW:
@@ -259,6 +276,10 @@ def measure(name, tracks, chosen, turn=1.0):
     report["salto_mayor"] = {"db_en_100_ms": round(most, 1), "en_s": round(at, 2)}
     if most > STEEPEST * JUMP_S + JUMP_SLACK_DB:
         refuse(f"la música salta {most:.1f} dB en {JUMP_S * 1000:.0f} ms en el {at:.2f} s; como mucho {STEEPEST * JUMP_S + JUMP_SLACK_DB:g}")
+    most, at = max(jump(x, y, CUT_S) for x, y in (inner, outer))
+    report["salto_mayor_en_20_ms"] = {"db": round(most, 1), "en_s": round(at, 2)}
+    if most > CUT_DB:
+        refuse(f"la música da un corte: {most:.1f} dB en {CUT_S * 1000:.0f} ms en el {at:.2f} s; como mucho {CUT_DB:g}")
     return report
 
 
@@ -304,7 +325,7 @@ def mixes(chosen, said_voice):
     for name, (tracks, report) in made.items():
         tracks = {kind: x * turn for kind, x in tracks.items()}
         whole = sum(tracks.values())
-        report.update(measure(name, tracks, chosen, turn))
+        report.update(measure(name, tracks, chosen, said_voice, turn))
         report.update(ganancia_comun_db=round(gain, 2), mezcla_lufs=round(float(apertura.integrated(apertura.powers(apertura.weighted(whole)))), 2))
         out[name] = (whole, tracks, report)
     check_same(out)

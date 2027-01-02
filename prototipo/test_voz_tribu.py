@@ -90,6 +90,105 @@ class Score(unittest.TestCase):
             v.check_loudness([-17.3, -17.7], "mp4")
 
 
+class Borrowed(unittest.TestCase):
+    def test_the_values_of_other_modules_come_from_them_even_if_they_move(self):
+        curve = tuple((33.5 if at == v.APPROACH else at, db) for at, db in fx.MUSIC_CURVE)
+        spec = importlib.util.spec_from_file_location("voz_tribu_otra", v.__file__)
+        other = importlib.util.module_from_spec(spec)
+        with mock.patch.multiple(fx, MUSIC_CURVE=curve, FULL_AT=34.9, FALLING=(41.6, 44.0)), \
+                mock.patch.object(v.eco_grito, "VOICE", Path("otra.wav")), mock.patch.object(v.apertura, "EXTREMES_DB", 4.0):
+            spec.loader.exec_module(other)
+            middle = other.curves("1-contesta", [-13.0] * 3)[0]
+            caption = [round(a + fx.START, 2) for a, _, text in other.labels_of("1-contesta") if text.startswith("cae")]
+        self.assertEqual((other.VOICE, other.EQ_DB, other.FULL_AT, other.APPROACH, caption), (Path("otra.wav"), 4.0, 34.9, 33.5, [41.6]))
+        self.assertIn((33.5, -13.0), middle)
+
+
+@unittest.skipUnless(NUMPY, "hacen falta numpy y scipy")
+class Inside(unittest.TestCase):
+    def test_each_track_of_each_version_goes_to_its_file(self):
+        import numpy as np
+        from scipy.io import wavfile
+        with tempfile.TemporaryDirectory() as folder:
+            work = Path(folder)
+            for number, stem in enumerate((*(f"elegida-{kind}" for kind in v.PARTS), "voz"), 1):
+                wavfile.write(work / f"{stem}.wav", fx.RATE, np.full((48, 2), number / 10))
+            made = {name: (np.full((48, 2), base), {kind: np.full((48, 2), base + i / 100) for i, kind in enumerate(v.KINDS[1:], 1)}, {"n": base})
+                    for name, base in zip(v.VERSIONS, (0.2, 0.5))}
+            with mock.patch.object(v, "mixes", return_value=made) as mixes:
+                v.inside(work)
+            chosen, said = mixes.call_args.args
+            self.assertEqual([float(chosen[kind][0, 0]) for kind in v.PARTS] + [float(said[0, 0])], [0.1, 0.2, 0.3, 0.4])
+            for name, base in zip(v.VERSIONS, (0.2, 0.5)):
+                for i, kind in enumerate(v.KINDS):
+                    self.assertAlmostEqual(float(wavfile.read(work / f"{fx.track_of(name, kind)}.f64.wav")[1][0, 0]), base + i / 100)
+            self.assertEqual(json.loads((work / "medidas.json").read_text()), {name: {"n": base} for name, base in zip(v.VERSIONS, (0.2, 0.5))})
+
+
+class Make(unittest.TestCase):
+    """`make` con podman, ffmpeg, las entradas y el catálogo sustituidos."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        self.out, there = self.folder / "salida", self.folder / "hay"
+        there.write_text("x")
+        (self.folder / "bancos/trabajo").mkdir(parents=True)
+        paths = {}
+        for kind in fx.KINDS:
+            paths[kind] = self.folder / f"{kind}.wav"
+            paths[kind].write_text(kind)
+        self.peak = -2.0
+
+        run = v.subprocess.run
+
+        def podman(command, **how):
+            if command[0] != "podman":                       # el git de `check_folder`
+                return run(command, **how)
+            work = Path(command[-1])
+            self.assertEqual([(work / f"elegida-{kind}.wav").read_text() for kind in v.PARTS], list(v.PARTS))
+            for name in v.VERSIONS:
+                for kind in v.KINDS:
+                    (work / f"{fx.track_of(name, kind)}.f64.wav").write_text(f"{name}/{kind}")
+            (work / "medidas.json").write_text(json.dumps({name: {} for name in v.VERSIONS}))
+
+        def ffmpeg(*args):
+            args[-1].write_bytes(args[1].read_bytes())
+
+        source = {"nombre": "n", "autor": "a", "licencia": "l", "url": "u"}
+        for patch in (mock.patch.object(v.subprocess, "run", podman), mock.patch.object(v.arreglos, "ffmpeg", ffmpeg),
+                      mock.patch.object(v, "check_voice", lambda path, out: out.write_text("voz")),
+                      mock.patch.object(v, "check_chosen", lambda _: (paths, {kind: [f"de-{kind}"] for kind in fx.KINDS})),
+                      mock.patch.object(fx, "CLIP", there), mock.patch.object(v.eco_grito, "PICTURE", there),
+                      mock.patch.object(fx, "video", lambda name, wav, work, mp4, clip, marks: mp4.write_text("mp4")),
+                      mock.patch.object(v.eco, "read_pcm", return_value=b""), mock.patch.object(v.defectos, "defect_problems", return_value=([], None)),
+                      mock.patch.object(v.sonido, "loudness", lambda path: {"lufs": -17.0, "pico": self.peak}),
+                      mock.patch.object(v.procedencia, "load", return_value={"fuentes": {f"de-{kind}": source for kind in fx.KINDS}}),
+                      mock.patch.object(v.procedencia, "credits", return_value=[]), mock.patch.object(v.procedencia, "delivery_problems", return_value=([], []))):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def test_each_track_goes_to_its_file_and_the_voice_apart_in_the_card(self):
+        v.make(self.out, self.folder / "bancos")
+        tracks = self.out / "pistas"
+        for name in v.VERSIONS:
+            self.assertTrue((self.out / f"{name}.mp4").is_file())
+            for kind in v.KINDS:
+                self.assertEqual((tracks / f"{fx.track_of(name, kind)}.wav").read_text(), f"{name}/{kind}")
+        card = json.loads((tracks / "fuentes.json").read_text())
+        self.assertEqual({stem: piece["fuentes"] for stem, piece in card["piezas"].items()},
+                         {fx.track_of(name, kind): [f"de-{kind}"] for name in v.VERSIONS for kind in fx.KINDS})
+        self.assertEqual(sorted(card["voz"]["pistas"]), sorted(f"{name}-voz" for name in v.VERSIONS))
+        self.assertEqual(card["voz"]["sha256_de_las_muestras_de_la_ventana"], v.VOICE_SHA)
+
+    def test_a_peak_over_the_limit_leaves_nothing(self):
+        self.peak = -1.0
+        with self.assertRaisesRegex(SystemExit, "el pico, como mucho"):
+            v.make(self.out, self.folder / "bancos")
+        self.assertFalse(self.out.exists())
+
+
 class Inputs(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -123,6 +222,13 @@ class Inputs(unittest.TestCase):
         path = self.voice()[0]
         with mock.patch.object(fx, "END", 1.0), self.assertRaisesRegex(SystemExit, "acaba antes"):
             v.check_voice(path, self.folder / "v.wav")
+
+    def test_the_real_test_is_skipped_with_the_reason_when_the_voice_is_another(self):
+        path = self.voice()[0]
+        with self.assertRaisesRegex(unittest.SkipTest, "ya no es la que se midió"):
+            measured_window(self, path, self.folder / "v.wav")
+        with self.assertRaisesRegex(SystemExit, "falta la voz"):
+            measured_window(self, self.folder / "no.wav", self.folder / "v.wav")
 
     def chosen(self, off=0, frames=48):
         stems = {"musica": [1000] * frames, "viento": [200] * frames, "grito-y-eco": [30] * frames, "mezcla": [1230 + off] * frames}
@@ -160,7 +266,7 @@ class Measures(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         music = cls.noise(-17.0, fx.MUSIC_IN, fx.END, 1) * fx.music_gain()
-        wind = cls.noise(-26.0, fx.START, 34.6, 2) + cls.noise(-38.0, 34.6, fx.END, 3)
+        wind = cls.noise(-26.0, fx.START, 34.6, 2) + cls.noise(-38.0, 34.6, fx.END, 3) + cls.noise(-29.0, *fx.FALLING, 40)       # la racha de la caída
         cls.chosen = {"musica": music, "viento": wind, "grito-y-eco": cls.noise(-18.0, 44.0, 45.45, 4)}
         cls.said = sum(cls.noise(-20.0, a, b, 5 + i) for i, (a, b) in enumerate(v.PHRASES))
         cls.made = v.mixes(cls.chosen, cls.said)
@@ -179,7 +285,7 @@ class Measures(unittest.TestCase):
 
     def refused(self, why, tracks, chosen, name="1-contesta"):
         with self.assertRaisesRegex(SystemExit, why):
-            v.measure(name, tracks, chosen)
+            v.measure(name, tracks, chosen, self.said)
 
     def louder(self, x, db, a, b):
         x[fx.span_of(a, b)] *= 10 ** (db / 20)
@@ -196,8 +302,8 @@ class Measures(unittest.TestCase):
             for row in report["frases"]:
                 self.assertAlmostEqual(-row["musica_respecto_a_la_voz_lu"], below, delta=1.0)
                 self.assertAlmostEqual(row["recorte_de_mas_en_el_medio_db"], 5.0, delta=0.2)
-        self.assertTrue(all(row["sube_lu"] >= v.RISE_LU for row in one["pausas"]))
-        self.assertTrue(all(row["sube_lu"] <= v.FLAT_LU for row in two["pausas"]))
+        self.assertTrue(all(row["sube_db"] >= v.RISE_LU for row in one["pausas"]))
+        self.assertTrue(all(max(row["sube_db"], row["sube_extremos_db"]) <= v.FLAT_LU for row in two["pausas"]))
         self.assertNotIn("nivel_fijo_se_mueve_db", one)
 
     def test_from_42_2_the_tracks_are_the_chosen_ones_and_the_voice_only_takes_a_gain(self):
@@ -216,6 +322,35 @@ class Measures(unittest.TestCase):
             tracks, chosen = self.parts()
             self.louder(tracks[kind], 0.1, at, at + 0.2)
             self.refused(f"la pista {kind} no es la de la elegida", tracks, chosen)
+
+    def test_music_changed_before_33_8_is_refused(self):
+        tracks, chosen = self.parts()
+        self.louder(tracks["musica"], 0.1, 32.8, 33.0)
+        self.refused("la pista musica no es la de la elegida", tracks, chosen)
+
+    def test_a_voice_that_is_not_the_original_by_one_gain_is_refused(self):
+        tracks, chosen = self.parts()
+        self.louder(tracks["voz"], 0.2, 38.62, 40.01)
+        self.refused("la pista voz no es la original por una sola ganancia", tracks, chosen)
+
+    def test_the_other_one_must_not_go_up_in_a_pause_at_the_ends_either(self):
+        tracks, chosen = self.parts("2-sigue-debajo")
+        middle = v.apertura.banded(tracks["musica"], *v.apertura.MIDDLE)
+        ends = tracks["musica"] - middle
+        self.louder(ends, 8.0, 37.83, 38.62)
+        tracks["musica"] = middle + ends
+        self.refused("pausa 1: la música sube .* dB en los extremos y aquí no sube", tracks, chosen, "2-sigue-debajo")
+
+    def test_a_gust_of_the_fall_too_close_to_the_music_is_refused(self):
+        tracks, chosen = self.parts()
+        self.added(tracks, chosen, "viento", self.noise(-22.0, 42.3, 44.0, 41))
+        self.refused("la racha de la caída queda a .* LU de la música y va entre 8 y 14", tracks, chosen)
+
+    def test_a_dry_cut_of_20_ms_is_refused(self):
+        for at in (41.0, 41.003, 41.007):
+            tracks, chosen = self.parts()
+            self.louder(tracks["musica"], -6.0, at, at + 0.02)
+            self.refused("la música da un corte: .* dB en 20 ms en el (40.9|41.0)", tracks, chosen)
 
     def test_a_voice_off_its_loudness_is_refused(self):
         tracks, chosen = self.parts()
@@ -336,13 +471,23 @@ class Measures(unittest.TestCase):
             np.testing.assert_allclose(tracks["viento"], chosen["viento"] * 10 ** (gains[0] / 20), atol=1e-4)
 
 
+def measured_window(test, path, out):
+    """`v.check_voice`, saltando el test, con el motivo, si vídeo ha rehecho la voz en la ventana. Rechazarla es cosa de `make`."""
+    try:
+        v.check_voice(path, out)
+    except SystemExit as why:
+        if "ya no es la que se midió" not in str(why):
+            raise
+        test.skipTest(str(why))
+
+
 @unittest.skipUnless(NUMPY and (REAL / "fuentes.json").is_file() and v.VOICE.is_file(), "faltan numpy, las pistas elegidas o la voz")
 class Real(unittest.TestCase):
     def test_the_real_layer_keeps_every_rule(self):
         paths, _ = v.check_chosen(REAL)
         with tempfile.TemporaryDirectory() as folder:
             window = Path(folder) / "voz.wav"
-            v.check_voice(v.VOICE, window)
+            measured_window(self, v.VOICE, window)
             made = v.mixes({kind: v.sonido.load(paths[kind])[1] for kind in v.PARTS}, v.sonido.load(window)[1])
         for whole, _, report in made.values():
             self.assertEqual(report["ganancia_comun_db"], 0.0)
