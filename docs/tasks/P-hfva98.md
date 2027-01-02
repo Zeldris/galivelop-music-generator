@@ -158,6 +158,19 @@ arreglos: lo que llama `sube_lu` son dB de ganancia. La revisión dio 4 medios y
 
 **La voz de vídeo dura ahora 181,0 s** (antes 176,0; visto el 2027-01-02): hasta el 64,6, donde acaba la apertura, no se mueve nada; lo de después sí. Preguntado en el hilo.
 
+## El montaje con los tiempos nuevos (diseño, 2027-01-02)
+
+Prepara `apertura.py` para la pieza entera de 40,6 s. No compone nada: se prueba con pistas sintéticas.
+
+- **Tiempos:** `apertura_tiempos.py` pasa a los vigentes, en segundos desde el 24,0: dura 40,6; las frases, de `tiempos.json` de vídeo; viento solo, 5,2-8,2; voz parada en
+  17,54; caída, 17,8-19,6; grito, 20,0-21,45; eco, hasta 25,0. Los viejos (36,6 s) pasan tal cual a un módulo aparte, para lo que nació con ellos: `hueste.py`, `leyenda.py`,
+  `frases.py` y `tormenta.py`, cuyo resultado no cambia.
+- **Grito y eco:** pista nueva del montaje, con el mismo contrato que las demás. La música llega sin bajar y **no puede callar** de la caída al párrafo 3: `check_scream` deja de
+  exigir cero y exige −45 LUFS o más en ventanas de 0,3 s. El montaje la baja, y los 400 ms más fuertes del grito quedan 10 LU o más sobre ella, como en la capa de efectos.
+- **Viento solo (5,2-8,2):** tramo nuevo; manda el viento y la música calla o queda 10 LU o más por debajo. Es el único sitio donde puede callar: lo pide el guion.
+- **Bajo la voz:** 12 LU por debajo y respuesta en las pausas, como en la elegida (Q-119). Son ya las cifras de `apertura.py`.
+- **La hoja** (`encargos/P-hfva98.direccion.json`): escenas con los tiempos nuevos y efectos cerrados (Q-114 y Q-118). La imagen sigue pendiente, y la Puerta cerrada.
+
 ## Riesgo
 
 La Entrega de `P-nqezbg` no se sella hasta que lleve dentro esta apertura.
