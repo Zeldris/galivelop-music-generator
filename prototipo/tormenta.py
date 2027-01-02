@@ -166,10 +166,10 @@ def steady(x):
     return x * (UNIT / np.sqrt(np.mean(x ** 2)))
 
 
-def bed(name, x):
-    """{banda: señal} de una capa; `x` empieza `PRE_S` antes de su tramo."""
+def bed(name, x, spec=None):
+    """{banda: señal} de una capa; `x` empieza `PRE_S` antes de su tramo. `spec`: una capa que no es de `BEDS`, con sus mismas claves."""
     from scipy.signal import butter, resample_poly, sosfilt
-    spec = BEDS[name]
+    spec = spec or BEDS[name]
     pre, size = round(gorhorn.PRE_S * RATE), round((spec["acaba"] - spec["entra"]) * RATE)
     if spec.get("doble"):
         x, pre = resample_poly(x, 2, 1, axis=0), 2 * pre
