@@ -92,7 +92,7 @@ menor, para entrar en la escena 5 sin salto. Los segundos de cada frase, en `PHR
      por debajo de la nota más fuerte que da el cuerno antes del 24; con el golpe final (24,5-26,5), a 1,8 LU del cuerno en la 1 y a 2,7 en la 2. Los dos vídeos llevan
      la misma ganancia común (0,66 dB menos que el cuerno elegido) y miden -16,6 LUFS. Sin re#2: las voces de hombre tendrían que bajar 8,5 semitonos, y el tope es 7.
    - [x] Capa de efectos (tormenta, grito y eco 2) sobre tambor, maderas, cuerno y coro de hombres: **elegida la 1, el tambor lejano** (Q-118, 2027-01-02). «Capa de efectos», abajo.
-   - [ ] Capa de la voz (`prototipo/voz_tribu.py`): hecha y revisada el 2027-01-02, con los arreglos de la revisión; **a la espera de la Escucha (Q-119)**. «Capa de la voz», abajo.
+   - [x] Capa de la voz (`prototipo/voz_tribu.py`), hecha y revisada el 2027-01-02: **elegida la 1, `1-contesta`** (Q-119, 2027-01-02). «Capa de la voz», abajo.
    - [ ] Al componer: cambiar en `apertura.py` el cero de 16-21 s por una bajada sin corte, y sus tests.
    Las músicas (2026-12-31): las pistas sueltas, en `~/.local/share/galivelop-audio/trabajo/apertura/`. En «La leyenda», la primera parte va a 108,5 pulsos, para que el golpe de 15,18 caiga en pulso; desde 21,3 s, a 110: el cambio cae en el silencio y la escena 5 entra sin salto.
    Estado de la tanda (2026-12-31): orquesta, tormenta y montaje, revisados y fusionados. La tormenta buena, en `~/.local/share/galivelop-audio/escuchas/tarkor-apertura-tormenta-2/`. El encargo de las dos músicas, en `docs/tasks/P-hfva98-musicas.md`. Para las dos:
