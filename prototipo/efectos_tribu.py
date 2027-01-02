@@ -365,9 +365,9 @@ def check_length():
     tribe.check_sample(SECONDS, "la capa de efectos", WHOLE)
 
 
-def check_folder(out, redo=False):
-    ours = tribe.outputs({name: [track_of(name, kind) for kind in KINDS] for name in VERSIONS})
-    tribe.only_ours(out, redo, ours, "efectos_tribu.py")
+def check_folder(out, redo=False, names=VERSIONS, kinds=KINDS, what="efectos_tribu.py"):
+    ours = tribe.outputs({name: [track_of(name, kind) for kind in kinds] for name in names})
+    tribe.only_ours(out, redo, ours, what)
 
 
 def check_peak(name, wav, mp4):
@@ -376,11 +376,11 @@ def check_peak(name, wav, mp4):
         raise SystemExit(f"{name}: {wav} y en el mp4 {mp4}; el pico, como mucho {apertura.MIX_PEAK} dBTP")
 
 
-def video(name, wav, folder, mp4, clip):
-    """El clip de la tormenta hasta el 35,0 (su 0,5 es el 24,0), fundido con el dibujo del niño, y abajo el rótulo de lo que entra."""
+def video(name, wav, folder, mp4, clip, marks=None):
+    """El clip de la tormenta hasta el 35,0 (su 0,5 es el 24,0), fundido con el dibujo del niño, y abajo el rótulo de lo que entra (`marks`, como los de `labels_of`)."""
     dissolve, cut = 0.6, local(35.0)
     labels = []
-    for i, (a, b, text) in enumerate(labels_of(name)):
+    for i, (a, b, text) in enumerate(marks or labels_of(name)):
         file = Path(folder) / f"rotulo-{name}-{i}.txt"
         file.write_text(text, encoding="utf-8")
         labels.append(f"drawtext=fontfile={eco.FONT}:textfile={file}:expansion=none:fontsize=40:fontcolor=white:box=1:boxcolor=black@0.6:boxborderw=16:"
