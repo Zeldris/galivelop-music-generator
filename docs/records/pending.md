@@ -13,6 +13,8 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - `prototipo/tomas.py`: un corte entre las sustituciones finales deja audio sin Ficha; la siguiente pasada lo rehace, y en ese estado un encargo cambiado no para.
 - CI: `Install` (`apt-get` de `ffmpeg`) se quedó parado casi 10 minutos el 2026-12-22 en el PR #2; repetido, pasó. Si vuelve a pasar, plazo y reintentos en `ciInstall`.
 - Flujo (para Galivelop-workflow): `agent-signatures.py` lee la ruta de `--body-file` con el `;` pegado y rechaza la orden; mientras, `gh pr create` va sin nada detrás.
+- Flujo (para Galivelop-workflow): con `core.hooksPath` en la carpeta principal, el `pre-commit` de un worktree mete en el commit el ledger de la principal, y el del worktree sale luego con
+  líneas de menos. No se pierde nada: `git restore docs/metrics/ledger.jsonl` en el worktree (2027-01-02).
 - `prototipo/lofi.mjs`: ningún test lo ejecuta tras mover sus instrumentos a `instrumentos.mjs`.
 - `.claude/gw.json`: el patrón `related` de `.mjs` solo lanza `node --check` de `lofi`, `muestras` y `synth`; faltan `prueba`, `prueba2` e `instrumentos`.
 - `prototipo/prueba.mjs`: en la Ficha de las pruebas, el `.strip()` de `tomas.output()` come el espacio inicial de la primera línea de `git status --porcelain`.
