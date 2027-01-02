@@ -91,7 +91,8 @@ menor, para entrar en la escena 5 sin salto. Los segundos de cada frase, en `PHR
      soltar (antes del 24, el coro suelto cae como mucho 2,3 dB en la 1 y 1,8 en la 2, en ventanas de 150 ms contra el segundo anterior). De los pulsos 16 a 24, 6 LU
      por debajo de la nota más fuerte que da el cuerno antes del 24; con el golpe final (24,5-26,5), a 1,8 LU del cuerno en la 1 y a 2,7 en la 2. Los dos vídeos llevan
      la misma ganancia común (0,66 dB menos que el cuerno elegido) y miden -16,6 LUFS. Sin re#2: las voces de hombre tendrían que bajar 8,5 semitonos, y el tope es 7.
-   - [ ] Capa de efectos (tormenta, grito y eco 2) sobre tambor, maderas, cuerno y coro de hombres: diseño, en «Capa de efectos», abajo. Después, la voz.
+   - [x] Capa de efectos (tormenta, grito y eco 2) sobre tambor, maderas, cuerno y coro de hombres: **elegida la 1, el tambor lejano** (Q-118, 2027-01-02). «Capa de efectos», abajo.
+   - [ ] Capa de la voz: diseño, en «Capa de la voz», abajo.
    - [ ] Al componer: cambiar en `apertura.py` el cero de 16-21 s por una bajada sin corte, y sus tests.
    Las músicas (2026-12-31): las pistas sueltas, en `~/.local/share/galivelop-audio/trabajo/apertura/`. En «La leyenda», la primera parte va a 108,5 pulsos, para que el golpe de 15,18 caiga en pulso; desde 21,3 s, a 110: el cambio cae en el silencio y la escena 5 entra sin salto.
    Estado de la tanda (2026-12-31): orquesta, tormenta y montaje, revisados y fusionados. La tormenta buena, en `~/.local/share/galivelop-audio/escuchas/tarkor-apertura-tormenta-2/`. El encargo de las dos músicas, en `docs/tasks/P-hfva98-musicas.md`. Para las dos:
@@ -130,9 +131,26 @@ menor, para entrar en la escena 5 sin salto. Los segundos de cada frase, en `PHR
 - Medidas que lo comprueban (revisión del 2027-01-01): el viento, 3 LU o más sobre la música en 32,2-34,6; la racha de la caída, entre 8 y 14 LU por debajo.
 - **Lo que se elige**, qué queda de la música bajo el grito: `1-tambor-lejano` (tambor y maderas siguen la frase, lejos; el coro se apaga como en la elegida) o
   `2-solo-el-coro` (tambor y maderas callan tras el golpe; el coro se queda tenido hasta el final). Todo lo demás, idéntico y con la misma ganancia.
-- **Estado (2027-01-02):** hecha, revisada y fusionada; a la espera de la Escucha (Q-118). Sale a −17,9 y −18,0 LUFS: el pico limita la ganancia y no se comprime.
+- **Estado (2027-01-02):** hecha, revisada y fusionada; **elegida la 1, `1-tambor-lejano`** (Q-118). Sale a −17,9 y −18,0 LUFS: el pico limita la ganancia y no se comprime.
 - **Imagen:** el clip definitivo de la tormenta (`e03-tormenta.mp4`, su 0,5 es el 24,0) hasta el 35 y el dibujo del niño después, con el rótulo de lo que entra.
 - `apertura_tiempos.py` y `tormenta.py` siguen en los tiempos viejos hasta componer: esta capa lleva su curva de viento en segundos del vídeo.
+
+## Capa de la voz (diseño, 2027-01-02)
+
+`prototipo/voz_tribu.py`, dos vídeos de la misma ventana, del 29,2 al 49,5. Parte de las pistas de la elegida (`tarkor-efectos/pistas/1-tambor-lejano-*.wav`): no se
+vuelve a tocar nada, solo cambia la ganancia de la música. Viento, grito y eco, iguales. La voz es el párrafo 2 cerrado, en el 35,0, sin tocarla, a −16 LUFS.
+
+- **Frases** (vídeo): 35,04-37,83, 38,62-40,01 y 40,58-41,54. Pausas: 0,79 y 0,57 s.
+- **Antes de la voz:** la música ya no llega a su nivel en el 35; sube solo hasta el de debajo de la voz. El viento sigue delante hasta el 34,6.
+- **Tras la voz:** sube seguida desde el 41,54 y está a su nivel en el 42,2. De ahí al final, igual que la elegida.
+- **Lo que se elige**, qué hace la música mientras habla Gorhorn:
+  - `1-contesta`: 12 LU por debajo de cada frase, y sube en las dos pausas (la primera, entre −4 y 0 LU respecto a la voz; la segunda, hasta donde quepa sin salto).
+  - `2-sigue-debajo`: un nivel fijo, 10,5 LU por debajo, de la primera frase a la última, sin subir en las pausas.
+- **En las dos:** bajo la voz se recorta 5 dB más de 200 Hz a 4 kHz que en los extremos; en cada frase la voz queda 10 LU o más sobre todo lo demás junto, y 8 o más de 1 a
+  4 kHz; la música no baja de −45 LUFS; el viento, 15 LU o más por debajo de la voz.
+- **Fuera de esta capa:** los párrafos 1, 3 y 4, que llegan al componer la pieza entera.
+
+**La voz de vídeo dura ahora 181,0 s** (antes 176,0; visto el 2027-01-02): hasta el 64,6, donde acaba la apertura, no se mueve nada; lo de después sí. Preguntado en el hilo.
 
 ## Riesgo
 

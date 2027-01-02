@@ -1058,7 +1058,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-118
 - Refs: GVMG-94
-- Status: open
+- Status: answered
 - Asked: 2027-01-02
 - Question: La capa de efectos de Tarkor (tormenta, grito y eco). Dos vídeos de 20,3 s en `~/.local/share/galivelop-audio/escuchas/tarkor-efectos/`: `1-tambor-lejano.mp4` y `2-solo-el-coro.mp4`; solo cambia lo que suena bajo el grito. ¿Cuál? a) 1. b) 2. c) Ninguna: dime qué falla y en qué segundo.
 - Recommendation: Sin recomendación de oído: el agente no oye
+- Answer: a: la 1, el tambor lejano
+- Answered: 2027-01-02
