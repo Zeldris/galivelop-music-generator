@@ -130,6 +130,7 @@ menor, para entrar en la escena 5 sin salto. Los segundos de cada frase, en `PHR
 - Medidas que lo comprueban (revisión del 2027-01-01): el viento, 3 LU o más sobre la música en 32,2-34,6; la racha de la caída, entre 8 y 14 LU por debajo.
 - **Lo que se elige**, qué queda de la música bajo el grito: `1-tambor-lejano` (tambor y maderas siguen la frase, lejos; el coro se apaga como en la elegida) o
   `2-solo-el-coro` (tambor y maderas callan tras el golpe; el coro se queda tenido hasta el final). Todo lo demás, idéntico y con la misma ganancia.
+- **Estado (2027-01-02):** hecha, revisada y fusionada; a la espera de la Escucha (Q-118). Sale a −17,9 y −18,0 LUFS: el pico limita la ganancia y no se comprime.
 - **Imagen:** el clip definitivo de la tormenta (`e03-tormenta.mp4`, su 0,5 es el 24,0) hasta el 35 y el dibujo del niño después, con el rótulo de lo que entra.
 - `apertura_tiempos.py` y `tormenta.py` siguen en los tiempos viejos hasta componer: esta capa lleva su curva de viento en segundos del vídeo.
 

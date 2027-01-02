@@ -1055,3 +1055,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí, y con el 15 de enero: va después de Tarkor, que se cierra como tarde el 13, y es una pieza corta con los cortes y la voz ya cerrados. Las colas acaban antes de cada grabación y el final no se corta.
 - Answer: a: sí, para el 15 de enero
 - Answered: 2027-01-01
+
+## Q-118
+- Refs: GVMG-94
+- Status: open
+- Asked: 2027-01-02
+- Question: La capa de efectos de Tarkor (tormenta, grito y eco). Dos vídeos de 20,3 s en `~/.local/share/galivelop-audio/escuchas/tarkor-efectos/`: `1-tambor-lejano.mp4` y `2-solo-el-coro.mp4`; solo cambia lo que suena bajo el grito. ¿Cuál? a) 1. b) 2. c) Ninguna: dime qué falla y en qué segundo.
+- Recommendation: Sin recomendación de oído: el agente no oye
