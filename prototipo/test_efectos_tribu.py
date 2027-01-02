@@ -49,8 +49,8 @@ class Score(unittest.TestCase):
 
     def test_the_held_choir_must_breathe_after_the_final_stroke_each_on_its_own_and_never_mostly_silent(self):
         self.refused("ninguna a la vez que otra", HOLD=((26.0,),) * 6)
-        self.refused("entre el golpe final y el pulso 36", HOLD=((24.5,), (28.0,), (29.25,), (30.75,), (26.5,), (32.5,)))
-        self.refused("no da ni para subir y caer", HOLD=((25.5,), (28.0,), (29.25,), (30.75,), (26.5,), (35.9,)))
+        self.refused("entre el golpe final y el pulso 38.5", HOLD=((24.5,), (28.0,), (29.25,), (30.75,), (26.5,), (32.5,)))
+        self.refused("no da ni para subir y caer", HOLD=((25.5,), (28.0,), (29.25,), (30.75,), (26.5,), (38.4,)))
         self.refused("se vacía: .* callan a la vez", HOLD=((26.0,), (26.05,), (26.1,), (26.15,), (26.2,), (26.25,)))
 
     def test_the_held_choir_sings_the_same_as_the_chosen_one_until_the_final_stroke(self):
@@ -68,6 +68,16 @@ class Score(unittest.TestCase):
         self.assertEqual([at for at, d in fx.MUSIC_CURVE if d == 0], [35.0, 43.7])
         self.assertEqual(fx.MUSIC_CURVE[-1], (fx.END, fx.DUCK_DB))
         self.assertEqual(dict(fx.MUSIC_CURVE)[44.0], fx.DUCK_DB)
+
+    def test_a_held_choir_that_starts_dying_inside_the_sample_is_refused(self):
+        self.assertGreaterEqual(fx.START + fx.SHIFT + base.second(fx.HOLD_LAST) - coro.DYING_S, fx.END)
+        self.refused("empieza a caer en el 48.33 s, dentro de la muestra", HOLD_LAST=36.0, HOLD=((25.5,), (28.0,), (29.25,), (30.75,), (26.5,), (32.5,)))
+
+    def test_music_that_jumps_falls_back_or_is_not_full_at_35_is_refused(self):
+        head, tail = fx.MUSIC_CURVE[:2], ((43.7, 0.0), (44.0, fx.DUCK_DB), (fx.END, fx.DUCK_DB))
+        self.refused("sin salto", MUSIC_CURVE=(*head, (34.9, -17.0), (35.0, 0.0), *tail))
+        self.refused("sube seguida", MUSIC_CURVE=(*head, (33.0, -20.0), (35.0, 0.0), *tail))
+        self.refused("a su nivel en el 35", MUSIC_CURVE=(*head, (36.0, 0.0), *tail))
 
     def test_the_captions_say_what_comes_in_and_when(self):
         for name, last in fx.VERSIONS.items():
@@ -107,9 +117,10 @@ class Measures(unittest.TestCase):
         x[part] = np.random.default_rng(seed).standard_normal(x[part].shape)
         return x * 10 ** ((lufs - fx.lufs(x, a, b)) / 20)
 
-    def parts(self, music=-18.0, wind=-36.0, scream=-10.0, echo=-22.0, calm=-28.0):
-        w = self.noise(wind, 32.2, fx.END) + self.noise(calm, fx.START, 32.2, 2)
-        m = self.noise(music, 32.3, 43.9, 3) + self.noise(music - 15, 43.9, fx.END, 4)
+    def parts(self, rising=-22.0, music_in=-30.0, music=-18.0, wind=-36.0, gust=-29.0, thread=-38.0, scream=-10.0, echo=-22.0, calm=-28.0):
+        w = (self.noise(calm, fx.START, 32.2, 2) + self.noise(rising, 32.2, 35.0) + self.noise(wind, 35.0, 41.7, 12) + self.noise(gust, 41.7, 44.0, 13)
+             + self.noise(thread, 44.0, fx.END, 14))
+        m = self.noise(music_in, 32.3, 35.0, 15) + self.noise(music, 35.0, 43.9, 3) + self.noise(music - 15, 43.9, fx.END, 4)
         return m, w, self.noise(scream, 44.0, 45.45, 5), self.noise(echo, 45.5, 49.0, 6)
 
     def refused(self, why, parts):
@@ -133,6 +144,135 @@ class Measures(unittest.TestCase):
     def test_a_wind_too_near_the_music_is_refused(self):
         self.refused("el viento queda a 6.0 LU de la música", self.parts(wind=-24.0))
 
+    def test_a_wind_that_does_not_lead_as_the_sand_comes_back_is_refused(self):
+        self.refused("manda el viento: queda 0.* LU", self.parts(music_in=-22.0))
+
+    def test_a_wind_that_does_not_grow_is_refused(self):
+        self.refused("el viento no crece", self.parts(rising=-26.0, music_in=-34.0))
+
+    def test_a_gust_too_far_from_the_music_or_too_near_is_refused(self):
+        self.refused("la racha de la caída queda a 1[789].* LU", self.parts(gust=-36.0))
+        self.refused("la racha de la caída queda a [345].* LU", self.parts(gust=-22.0))
+
+    def test_no_thread_of_wind_after_the_scream_is_refused(self):
+        self.refused("ni un hilo de viento", self.parts(thread=-60.0))
+
+    def test_a_held_choir_that_fades_away_is_refused_only_in_its_version(self):
+        music, wind, dry, echo = self.parts()
+        music[fx.span_of(48.2, fx.END)] *= 0.5
+        with self.assertRaisesRegex(SystemExit, "el coro tenido se va"):
+            fx.measure("2-solo-el-coro", music, wind, dry, echo)
+        self.assertNotIn("coro_tenido_baja_lu", fx.measure("1-tambor-lejano", music, wind, dry, echo))
+
+    def test_the_stroke_is_measured_on_the_sample_counting_from_the_knees(self):
+        import numpy as np
+        def drum(at):
+            x = np.zeros((fx.FRAMES, 2))
+            x[round(at * fx.RATE):round((at + 0.2) * fx.RATE)] = 0.5
+            return x
+        self.assertAlmostEqual(fx.landing(drum(43.18 - 29.2)), 43.18, delta=0.005)
+        for off in (-1.0, 1.0, 0.05):
+            with self.assertRaisesRegex(SystemExit, "las rodillas son el 43.18"):
+                fx.landing(drum(43.18 - 29.2 + off))
+
+    def musics(self):
+        """`musics` con cada capa reducida a un toque en su segundo de la base, sobre las ganancias que da la mezcla elegida."""
+        import numpy as np
+        held = []
+
+        def tap(second, level):
+            x = np.zeros((fx.MUSIC_FRAMES, 2))
+            x[round(second * fx.RATE):round((second + 0.1) * fx.RATE)] = level
+            return x
+        drum, woods = (label for label, *_ in base.BASES[fx.horn.BASE])
+
+        def mix(name, folder, banks, gains=None):
+            gains.update({drum: 2.0, woods: 3.0, fx.horn.LABEL: 5.0, coro.LABEL: 7.0})
+            return None, None, {"sonidos": {}}
+
+        def one(name, label, folder, banks, gain, used):
+            return tap(base.second(base.end()) if label == drum else 4.0, 0.01 * gain), [(base.end(), 0.0)]
+
+        def choir(name, folder, frames, hold=None):
+            held.append(hold)
+            return tap(16.0 if hold else 17.0, 0.01), {}
+        with mock.patch.object(fx.coro, "mix", mix), mock.patch.object(fx.coro, "choir", choir), mock.patch.object(fx, "woods", one), \
+                mock.patch.object(fx.horn, "horn", return_value=(tap(8.0, 0.01),)), mock.patch.object(fx.sonido, "load", return_value=(fx.RATE, np.zeros((10, 2)))):
+            return (*fx.musics("f", "b"), held)
+
+    def test_each_layer_keeps_its_chosen_gain_in_its_place_under_the_music_curve(self):
+        out, reports, held = self.musics()
+        self.assertEqual(held, [None, (fx.HOLD, fx.HOLD_LAST)])                  # la que sigue con tambor es la primera y no tiene el coro tenido
+        self.assertEqual(list(out), ["1-tambor-lejano", "2-solo-el-coro"])
+
+        def at(name, second):
+            return out[name][round((fx.SHIFT + second + 0.05) * fx.RATE), 0]
+        gain = fx.music_gain()
+        curve = lambda second: gain[round((fx.SHIFT + second + 0.05) * fx.RATE), 0]      # noqa: E731
+        for second, level in ((4.0, 0.03), (8.0, 0.05), (13.340909, 0.02), (17.0, 0.07)):
+            self.assertAlmostEqual(at("1-tambor-lejano", second), level * curve(second), delta=1e-6)
+        self.assertAlmostEqual(at("2-solo-el-coro", 16.0), 0.07 * curve(16.0), delta=1e-6)
+        self.assertAlmostEqual(reports["1-tambor-lejano"]["golpe_final_en_s"], 43.18, delta=0.012)
+
+    def test_music_moved_a_second_in_the_sample_misses_the_knees(self):
+        with mock.patch.object(fx, "SHIFT", fx.SHIFT + 1), self.assertRaisesRegex(SystemExit, "las rodillas son el 43.18"):
+            self.musics()
+
+    def test_the_music_curve_is_applied_at_its_video_seconds(self):
+        gain = fx.music_gain()
+        for second, db in ((30.0, -17.0), (33.8, -13.0), (38.0, 0.0), (46.0, -15.0)):
+            self.assertAlmostEqual(20 * math.log10(gain[round((second - 29.2) * fx.RATE), 0]), db, delta=0.01)
+
+    def test_the_wind_follows_its_curve_at_video_seconds_with_the_high_bands_under(self):
+        import numpy as np
+        flat = {part: np.ones((fx.FRAMES, 2)) for part in fx.tormenta.PARTS}
+        with mock.patch.object(fx.tormenta, "bed", return_value=flat), mock.patch.object(fx.tormenta, "flatness", return_value=0.0):
+            x = fx.wind_of(lambda name: None)
+        whole = 3 * (1 + 10 ** -0.3 + 10 ** -0.6)                                 # tres capas; grave 0, cuerpo -6 y alta -12 dB
+        for second, db in ((31.0, 0.0), (34.6, 8.0), (38.0, -9.0), (43.0, 4.0), (46.0, -11.0)):
+            self.assertAlmostEqual(x[round((second - 29.2) * fx.RATE), 0], whole * 10 ** (db / 20), delta=0.01)
+
+    def test_a_bed_of_ones_own_is_read_by_its_own_card(self):
+        import numpy as np
+        raw = np.random.default_rng(3).standard_normal((round((2 + fx.gorhorn.PRE_S) * fx.RATE), 2))
+        found = fx.tormenta.bed("lejos-1", raw, {"desde": 0.0, "entra": 0.0, "acaba": 2.0, "db": {"cuerpo": 0}})
+        self.assertEqual({part: len(x) for part, x in found.items()}, {"cuerpo": 2 * fx.RATE})
+
+    def test_the_clip_starts_where_the_sample_falls_in_it(self):
+        with mock.patch.object(fx.arreglos, "ffmpeg") as run, mock.patch.object(Path, "write_text"):
+            fx.video("1-tambor-lejano", "w.wav", "f", "out.mp4", "clip.mp4")
+        args = run.call_args.args
+        self.assertEqual(args[:2], ("-ss", 5.7))                                  # su 0,5 es el 24,0
+        self.assertEqual(args[args.index("clip.mp4") - 1], "-i")
+
+    def test_the_real_echo_takes_the_scream_and_lands_from_44(self):
+        import numpy as np
+        mono = np.random.default_rng(11).standard_normal(round(1.2 * fx.RATE)) * np.hanning(round(1.2 * fx.RATE))
+        dry, echo = fx.scream_of(mono, self.noise(-18.0))
+        start = round((44.0 - 29.2) * fx.RATE)
+        self.assertEqual(np.abs(dry[:start]).max(), 0)
+        self.assertEqual(np.abs(echo[:start]).max(), 0)
+        self.assertAlmostEqual(fx.loudest(dry, 44.0, 45.45)[0], -18.0 + fx.SCREAM_OVER, delta=0.1)
+        self.assertGreater(np.abs(echo[round((46.0 - 29.2) * fx.RATE):]).max(), 0)
+
+    def test_the_held_choir_is_sample_for_sample_the_chosen_one_up_to_the_final_stroke(self):
+        import numpy as np
+        rng = np.random.default_rng(21)
+        takes = {}
+
+        def tuned(x, take, note, skip, top=5000):
+            if (take, note, skip) not in takes:
+                takes[take, note, skip] = rng.standard_normal(12 * fx.RATE) * np.linspace(0.6, 1.0, 12 * fx.RATE)      # cada vez más fuerte: su `before` depende de lo que dura
+            return takes[take, note, skip], 0.0, 0.0
+        frames = fx.MUSIC_FRAMES
+        with mock.patch.multiple(coro, tuned=tuned, recording=lambda folder, name: None, SAME_S=0.0, arrival=lambda x, beat: 0, drop=lambda x: (0.0, 0.0)), \
+                mock.patch.object(coro.eco, "wet", lambda x, room: 0 * x), mock.patch.object(coro.orquesta, "rooms", return_value={"corta": None}):
+            usual = coro.choir(fx.CHOIR, "f", frames)[0]
+            held = coro.choir(fx.CHOIR, "f", frames, (fx.HOLD, fx.HOLD_LAST))[0]
+        until = round((base.second(base.end()) + 0.4) * fx.RATE)
+        np.testing.assert_array_equal(held[:until], usual[:until])
+        self.assertGreater(np.abs(held[until:] - usual[until:]).max(), 0.1)
+
     def test_a_scream_without_room_is_refused(self):
         self.refused("el grito queda .* y hacen falta 10", self.parts(scream=-26.0, echo=-32.0))
 
@@ -151,6 +291,13 @@ class Measures(unittest.TestCase):
         part = fx.span_of(47.0, 48.0)
         wind[part] += 0.05 * np.sin(2 * np.pi * (1200 * t[part] + 300 * (t[part] - t[part][0]) ** 2))[:, None]
         self.refused("el viento silba", (music, wind, dry, echo))
+
+    def test_a_tone_that_holds_still_in_the_wind_is_refused_too(self):
+        import numpy as np
+        music, wind, dry, echo = self.parts()
+        part = fx.span_of(47.0, 48.0)
+        wind[part] += 0.05 * np.sin(2 * np.pi * 1200 * np.arange(part.stop - part.start) / fx.RATE)[:, None]
+        self.refused("el viento silba, 1 tonos", (music, wind, dry, echo))
 
     def test_the_scream_and_echo_keep_their_balance_at_any_level(self):
         import numpy as np
@@ -172,9 +319,10 @@ class Measures(unittest.TestCase):
         music, wind, dry, echo = self.parts()
         other = music + self.noise(-40.0, 44.0, fx.END, 8)
         with mock.patch.object(fx, "scream_of", return_value=(dry, echo)):
-            made = fx.mixes({"1-tambor-lejano": music, "2-solo-el-coro": other}, None, wind)
+            made = fx.mixes({"1-tambor-lejano": music, "2-solo-el-coro": other}, None, 0.1 * wind)      # el viento, sin nivelar
         (one, a, first), (two, b, second) = made.values()
         self.assertEqual(first["ganancia_db"], second["ganancia_db"])
+        self.assertAlmostEqual(first["calma_lufs"], fx.WIND_LUFS, delta=1.0)
         for kind in ("viento", "grito-y-eco"):
             np.testing.assert_allclose(a[kind], b[kind])
         np.testing.assert_allclose(one[:fx.span_of(29.2, 44.0).stop], two[:fx.span_of(29.2, 44.0).stop])

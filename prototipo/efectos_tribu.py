@@ -6,7 +6,8 @@
 Deja dos vídeos del 29,2 al 49,5 de la apertura y `pistas/` (cada mezcla, la música, el viento y el grito con su eco; `medidas.json` y `fuentes.json`). Cambian en
 lo que queda de música bajo el grito: tambor y maderas que siguen, lejos, o solo el coro tenido. Hasta el golpe final, y en el viento y el grito, son iguales, con
 la misma ganancia. Los segundos de este módulo son los del vídeo de 176,0 s. Se comprueban lo que dura, los golpes en su pulso y las rodillas en el 43,18, que la
-calma sea solo viento, quién va delante en cada tramo, que la música no se corte, que el eco se oiga, que el viento no silbe y el pico. El plan, en
+calma sea solo viento, quién va delante en cada tramo, que el viento crezca, acompañe la caída y quede en un hilo, que la música entre sin saltos y no se corte,
+que el coro tenido no se vaya, que el eco se oiga, que el viento no tenga ningún tono y el pico. El plan, en
 `docs/tasks/P-hfva98.md`, «Capa de efectos». Si vale lo dice la persona.
 """
 import json
@@ -50,24 +51,30 @@ ECHO = "2-lejania"
 # Rótulo final de cada versión.
 VERSIONS = {"1-tambor-lejano": "tambor lejano", "2-solo-el-coro": "solo el coro"}
 GOES_ON = "1-tambor-lejano"                                  # la que sigue con tambor y maderas; en la otra se queda el coro
-HOLD_LAST = 36.0                                             # el pulso en que se apagaría el coro tenido, ya fuera de la muestra
-HOLD = ((25.5,), (28.0,), (29.25,), (30.75,), (26.5,), (32.5,))        # lo que respira cada cantante del coro tenido tras el golpe, en el orden de `coro.SINGERS`
+HOLD_LAST = 38.5                                             # el pulso en que se apagaría el coro tenido: empieza a caer pasado el final de la muestra
+HOLD = ((25.5,), (29.0,), (35.5,), (29.75,), (34.5,), (28.25,))        # lo que respira cada cantante del coro tenido tras el golpe, en el orden de `coro.SINGERS`
 
 # La ganancia de toda la música: (segundo del vídeo, dB). Nunca llega a cero: la música no se corta.
-LOW_DB, DUCK_DB = -9.0, -15.0
-MUSIC_CURVE = ((START, LOW_DB), (MUSIC_IN, LOW_DB), (35.0, 0.0), (43.7, 0.0), (44.0, DUCK_DB), (END, DUCK_DB))
+LOW_DB, DUCK_DB = -17.0, -15.0
+MUSIC_CURVE = ((START, LOW_DB), (MUSIC_IN, LOW_DB), (33.8, -13.0), (35.0, 0.0), (43.7, 0.0), (44.0, DUCK_DB), (END, DUCK_DB))
 OUT_FROM = 49.2                                              # desde aquí se va la muestra entera; ahí vuelve la voz
+FULL_AT, STEEPEST = 35.0, 25.0                               # cuando la música está a su nivel, y lo más deprisa que sube hasta ahí, en dB/s
 SCREAM_OVER = 3.0                                            # LU de los 400 ms más fuertes del grito sobre la música entera
 
 # El viento: capas lejanas de `tormenta.py` con su propio tramo, el reparto de bandas y su curva de fuerza en (segundo del vídeo, dB sobre la calma).
 # De cada capa, otro segundo de la grabación: los de la tormenta dejan en estos 20,3 s un tono que se desliza.
 WIND_BEDS = {name: {**tormenta.BEDS[name], "desde": at, "entra": 0.0, "acaba": SECONDS} for name, at in (("lejos-1", 4.5), ("lejos-2", 158.3), ("lejos-doble", 50.4))}
 TILT = {"grave": 0.0, "cuerpo": -6.0, "alta": -12.0}         # suave: lo agudo, muy por debajo
-WIND_CURVE = ((START, 0.0), (32.2, 0.0), (34.6, 4.0), (35.0, -9.0), (41.7, -9.0), (43.0, -3.0), (44.0, -11.0), (49.0, -11.0), (END, -9.0))
+WIND_CURVE = ((START, 0.0), (32.2, 0.0), (34.6, 8.0), (35.0, -9.0), (41.7, -9.0), (42.4, 4.0), (43.5, 4.0), (44.0, -11.0), (49.0, -11.0), (END, -9.0))
 WIND_LUFS = -28.0                                            # la calma, en la mezcla acabada
 
 CALM, CALM_LUFS = (START, 32.2), (-32.0, -24.0)              # solo viento, y que se oiga
-BEHIND, BEHIND_LU = (35.0, 41.5), 12.0                       # el viento, al menos esto por debajo de la música
+RISING, OVER_LU = (32.2, 34.6), 3.0                          # volviendo la arena, el viento, al menos esto por encima de la música
+SWELL, SWELL_LU = (34.2, 34.6), 4.0                          # donde acaba de crecer, al menos esto sobre la calma
+BEHIND, BEHIND_LU = (35.0, 41.7), 12.0                       # el viento, al menos esto por debajo de la música
+FALLING, FALLING_LU = (41.7, 44.0), (8.0, 14.0)              # la racha de la caída: entre esto y esto por debajo de la música
+THREAD, THREAD_LUFS = (45.0, 49.0), -55.0                    # bajo el grito y el eco queda un hilo de viento: nunca por debajo, en 0,3 s
+HELD, HELD_DROP_LU = (47.5, 49.2), 3.0                       # el coro tenido: lo que puede bajar la música respecto a lo que traía
 SCREAM_LU = 10.0                                             # los 400 ms más fuertes del grito, sobre la música que tienen debajo
 UNCUT = (33.0, 49.2)                                         # la música, nunca por debajo de `tribe.NEVER_BELOW`
 HEARD, HEARD_LU = (45.6, 47.0), 3.0                          # el eco: la música, como mucho esto por encima
@@ -109,11 +116,20 @@ def check_score():
         for span in coro.spans(breath, strikes, more, HOLD_LAST):
             if coro.length(span) <= span[2] + span[3]:
                 raise ValueError(f"el coro tenido: el trozo del pulso {span[0]:g} al {span[1]:g} no da ni para subir y caer")
+    dying = START + SHIFT + base.second(HOLD_LAST) - coro.DYING_S
+    if dying < END:
+        raise ValueError(f"el coro tenido empieza a caer en el {dying:.2f} s, dentro de la muestra, que acaba en el {END}")
     silent, at = coro.most_silent(HOLD)
     if silent > len(coro.SINGERS) // 2:
         raise ValueError(f"el coro tenido se vacía: {silent} de {len(coro.SINGERS)} callan a la vez en el segundo {at:.2f} de la base")
-    if min(db for _, db in MUSIC_CURVE) == -math.inf or abs(MUSIC_IN - (START + SHIFT + base.second(FIRST))) > 1e-6:
-        raise ValueError("la música no entra en su pulso o su curva la apaga del todo")
+    if min(db for _, db in MUSIC_CURVE) == -math.inf:
+        raise ValueError("la curva de la música la apaga del todo")
+    entry = [(at, db) for at, db in MUSIC_CURVE if MUSIC_IN <= at <= FULL_AT]
+    if entry[-1] != (FULL_AT, 0.0):
+        raise ValueError(f"la música tiene que estar a su nivel en el {FULL_AT} s")
+    for (a, one), (b, two) in zip(entry, entry[1:]):
+        if not 0 <= (two - one) * math.pi / 2 / (b - a) <= STEEPEST:          # lo más empinado de un medio coseno
+            raise ValueError(f"la música no sube seguida y sin salto: de {one:g} a {two:g} dB entre el {a:.2f} y el {b:.2f} s")
 
 
 def labels_of(name):
@@ -125,14 +141,30 @@ def labels_of(name):
 
 
 def check_landing(ms):
-    """El golpe final, medido `ms` después de su pulso, cae en las rodillas. Devuelve el segundo del vídeo."""
-    at = START + SHIFT + base.second(base.end()) + (math.inf if ms is None else ms / 1000)
+    """El golpe final, medido `ms` después de las rodillas, cae en ellas. Devuelve el segundo del vídeo."""
+    at = KNEES + (math.inf if ms is None else ms / 1000)
     if not abs(at - KNEES) <= base.LATE_MS / 1000 + 1e-9:
         raise SystemExit(f"el golpe final, el pulso {base.end()}, cae en el {at:.3f} s y las rodillas son el {KNEES}: como mucho {base.LATE_MS} ms")
     return round(at, 3)
 
 
 # --- Dentro de la imagen --------------------------------------------------------------------------------------------------------------------------
+
+def landing(drum):
+    """El segundo del vídeo en que suena el golpe final, medido sobre el tambor ya colocado en la muestra y contando desde las rodillas, no desde `SHIFT`."""
+    head = round((local(KNEES) - base.second(base.end())) * RATE)
+    return check_landing(dict(base.lateness(drum[head:], [(None, base.end())]))[base.end()])
+
+
+def falls(x, a, b, wide=0.4):
+    """(LU, segundo del vídeo) de la mayor bajada de `x` entre dos segundos: cada ventana de `wide` s contra la más fuerte que la precede."""
+    import numpy as np
+    power = apertura.powers(apertura.weighted(x))[round(local(a) * 100):round(local(b) * 100)]
+    found = 10 * np.log10(np.maximum(np.convolve(power, np.ones(round(wide * 100)) / round(wide * 100), "valid"), 1e-12))
+    fall = np.maximum.accumulate(found) - found
+    at = int(fall.argmax())
+    return float(fall[at]), a + at / 100
+
 
 def span_of(a, b):
     return slice(round(local(a) * RATE), round(local(b) * RATE))
@@ -202,8 +234,9 @@ def musics(folder, banks):
             layers.append(x)
         sung, facts = coro.choir(CHOIR, folder, MUSIC_FRAMES, None if name == GOES_ON else (HOLD, HOLD_LAST))
         layers.append(sung * gains[coro.LABEL])
-        landed = check_landing(dict(late[base.BASES[horn.BASE][0][0]])[base.end()])
-        out[name] = placed(np.sum(layers, axis=0), SHIFT) * music_gain()
+        layers = [placed(x, SHIFT) for x in layers]
+        landed = landing(layers[1])                          # el tambor, el primero tras el cuerno
+        out[name] = np.sum(layers, axis=0) * music_gain()
         reports[name] = {"golpe_final_en_s": landed, "peor_desfase_ms": max((ms for found in late.values() for _, ms in found), key=abs),
                          "coro": facts, "muestras": sorted(taken | used)}
     return out, reports
@@ -248,9 +281,22 @@ def measure(name, music, wind, dry, echo):
         raise SystemExit(f"{name}: entre {CALM[0]} y {CALM[1]} s solo suena el viento, y hay algo más (pico {20 * math.log10(rest):.0f} dBFS)")
     if not CALM_LUFS[0] <= report["calma_lufs"] <= CALM_LUFS[1]:
         raise SystemExit(f"{name}: el viento de la calma queda a {report['calma_lufs']} LUFS y va entre {CALM_LUFS[0]} y {CALM_LUFS[1]}")
+    report["viento_sobre_la_musica_al_volver_lu"] = round(lufs(wind, *RISING) - lufs(music, *RISING), 1)
+    if report["viento_sobre_la_musica_al_volver_lu"] < OVER_LU:
+        raise SystemExit(f"{name}: entre {RISING[0]} y {RISING[1]} s manda el viento: queda {report['viento_sobre_la_musica_al_volver_lu']} LU sobre la música y hacen falta {OVER_LU:g}")
+    report["viento_crece_sobre_la_calma_lu"] = round(lufs(wind, *SWELL) - lufs(wind, *CALM), 1)
+    if report["viento_crece_sobre_la_calma_lu"] < SWELL_LU:
+        raise SystemExit(f"{name}: el viento no crece: en el {SWELL[0]}-{SWELL[1]} s queda {report['viento_crece_sobre_la_calma_lu']} LU sobre la calma y hacen falta {SWELL_LU:g}")
     report["viento_bajo_la_musica_lu"] = round(lufs(music, *BEHIND) - lufs(wind, *BEHIND), 1)
     if report["viento_bajo_la_musica_lu"] < BEHIND_LU:
         raise SystemExit(f"{name}: entre {BEHIND[0]} y {BEHIND[1]} s el viento queda a {report['viento_bajo_la_musica_lu']} LU de la música y hacen falta {BEHIND_LU:g}")
+    under = report["racha_bajo_la_musica_lu"] = round(lufs(music, *FALLING) - lufs(wind, *FALLING), 1)
+    if not FALLING_LU[0] <= under <= FALLING_LU[1]:
+        raise SystemExit(f"{name}: la racha de la caída queda a {under} LU de la música y va entre {FALLING_LU[0]:g} y {FALLING_LU[1]:g}")
+    thin, when = tribe.quietest(apertura.powers(apertura.weighted(wind)), local(THREAD[0]), local(THREAD[1]))
+    report["hilo_de_viento"] = {"lufs_en_0,3_s": thin, "en_s": round(START + when, 2)}
+    if thin < THREAD_LUFS:
+        raise SystemExit(f"{name}: tras el grito no queda ni un hilo de viento: {thin} LUFS en el {START + when:.2f} s (el suelo, {THREAD_LUFS:g})")
     top, at = loudest(dry, SCREAM_AT, SCREAM_END)
     report["grito_sobre_la_musica_lu"], report["grito_mas_fuerte_en_s"] = round(top - lufs(music, at, at + 0.4), 1), round(at, 2)
     if report["grito_sobre_la_musica_lu"] < SCREAM_LU:
@@ -259,13 +305,18 @@ def measure(name, music, wind, dry, echo):
     report["musica_mas_callada"] = {"lufs_en_0,3_s": dip, "en_s": round(START + when, 2)}
     if dip < tribe.NEVER_BELOW:
         raise SystemExit(f"{name}: la música se corta en el {START + when:.2f} s ({dip} LUFS; el suelo, {tribe.NEVER_BELOW:g})")
+    if name != GOES_ON:
+        fall, when = falls(music, *HELD)
+        report["coro_tenido_baja_lu"] = round(fall, 1)
+        if fall > HELD_DROP_LU:
+            raise SystemExit(f"{name}: el coro tenido se va: la música baja {fall:.1f} LU en el {when:.2f} s; como mucho {HELD_DROP_LU:g}")
     report["musica_sobre_el_eco_lu"] = round(lufs(music, *HEARD) - lufs(echo, *HEARD), 1)
     if report["musica_sobre_el_eco_lu"] > HEARD_LU:
         raise SystemExit(f"{name}: la música tapa el eco: {report['musica_sobre_el_eco_lu']} LU por encima entre {HEARD[0]} y {HEARD[1]} s, y como mucho {HEARD_LU:g}")
     tones = tonos.find(wind.mean(1), RATE)
-    report["tonos_que_se_deslizan_en_el_viento"] = sum(t["desliza"] for t in tones)
-    if report["tonos_que_se_deslizan_en_el_viento"]:
-        raise SystemExit(f"{name}: el viento silba:\n- " + "\n- ".join(tonos.line(t) for t in tones if t["desliza"]))
+    report["tonos_en_el_viento"] = tonos.summary(tones)
+    if tones:
+        raise SystemExit(f"{name}: el viento silba, {len(tones)} tonos:\n- " + "\n- ".join(map(tonos.line, tones[:5])))
     report["lufs_por_tramos"] = {f"{a}-{b}": {k: round(lufs(x, a, b), 1) for k, x in (("mezcla", whole), ("musica", music), ("viento", wind), ("grito_y_eco", dry + echo))}
                                  for a, b in ((START, 32.2), (32.2, 35.0), (35.0, 41.7), (41.7, 44.0), (44.0, SCREAM_END), HEARD, (47.0, 49.0), (49.0, END))}
     return report
