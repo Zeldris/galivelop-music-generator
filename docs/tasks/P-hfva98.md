@@ -92,7 +92,7 @@ menor, para entrar en la escena 5 sin salto. Los segundos de cada frase, en `PHR
      por debajo de la nota más fuerte que da el cuerno antes del 24; con el golpe final (24,5-26,5), a 1,8 LU del cuerno en la 1 y a 2,7 en la 2. Los dos vídeos llevan
      la misma ganancia común (0,66 dB menos que el cuerno elegido) y miden -16,6 LUFS. Sin re#2: las voces de hombre tendrían que bajar 8,5 semitonos, y el tope es 7.
    - [x] Capa de efectos (tormenta, grito y eco 2) sobre tambor, maderas, cuerno y coro de hombres: **elegida la 1, el tambor lejano** (Q-118, 2027-01-02). «Capa de efectos», abajo.
-   - [ ] Capa de la voz: diseño, en «Capa de la voz», abajo.
+   - [ ] Capa de la voz (`prototipo/voz_tribu.py`): hecha y revisada el 2027-01-02, con los arreglos de la revisión; **a la espera de la Escucha (Q-119)**. «Capa de la voz», abajo.
    - [ ] Al componer: cambiar en `apertura.py` el cero de 16-21 s por una bajada sin corte, y sus tests.
    Las músicas (2026-12-31): las pistas sueltas, en `~/.local/share/galivelop-audio/trabajo/apertura/`. En «La leyenda», la primera parte va a 108,5 pulsos, para que el golpe de 15,18 caiga en pulso; desde 21,3 s, a 110: el cambio cae en el silencio y la escena 5 entra sin salto.
    Estado de la tanda (2026-12-31): orquesta, tormenta y montaje, revisados y fusionados. La tormenta buena, en `~/.local/share/galivelop-audio/escuchas/tarkor-apertura-tormenta-2/`. El encargo de las dos músicas, en `docs/tasks/P-hfva98-musicas.md`. Para las dos:
@@ -145,10 +145,16 @@ vuelve a tocar nada, solo cambia la ganancia de la música. Viento, grito y eco,
 - **Tras la voz:** sube seguida desde el 41,54 y está a su nivel en el 42,2. De ahí al final, igual que la elegida.
 - **Lo que se elige**, qué hace la música mientras habla Gorhorn:
   - `1-contesta`: 12 LU por debajo de cada frase, y sube en las dos pausas (la primera, entre −4 y 0 LU respecto a la voz; la segunda, hasta donde quepa sin salto).
-  - `2-sigue-debajo`: un nivel fijo, 10,5 LU por debajo, de la primera frase a la última, sin subir en las pausas.
+  - `2-sigue-debajo`: de 10,4 a 11,5 LU por debajo, de la primera frase a la última, sin subir en las pausas. No es una sola ganancia: baja 0,44 dB antes de la tercera
+    frase, o la voz no quedaría 10 LU sobre todo lo demás.
 - **En las dos:** bajo la voz se recorta 5 dB más de 200 Hz a 4 kHz que en los extremos; en cada frase la voz queda 10 LU o más sobre todo lo demás junto, y 8 o más de 1 a
   4 kHz; la música no baja de −45 LUFS; el viento, 15 LU o más por debajo de la voz.
 - **Fuera de esta capa:** los párrafos 1, 3 y 4, que llegan al componer la pieza entera.
+
+**Estado (2027-01-02):** dos vídeos en `~/.local/share/galivelop-audio/escuchas/tarkor-voz/`, a −17,3 y −17,4 LUFS y pico de −1,7 dBFS. Medido aparte sobre las pistas: la
+voz queda 11,2 LU o más sobre lo demás en la 1 y 10,1 en la 2; la música solo cambia del 33,8 al 42,2 y no baja de −43,2 LUFS en 100 ms; viento, grito y eco, los de la
+elegida. En la 1, la segunda pausa apenas contesta (de 0,5 a 2,4 LU más que bajo las frases): en 0,57 s no cabe más sin salto. Su `medidas.json` es anterior a los
+arreglos: lo que llama `sube_lu` son dB de ganancia. La revisión dio 4 medios y 7 leves, todos arreglados sin tocar el sonido.
 
 **La voz de vídeo dura ahora 181,0 s** (antes 176,0; visto el 2027-01-02): hasta el 64,6, donde acaba la apertura, no se mueve nada; lo de después sí. Preguntado en el hilo.
 

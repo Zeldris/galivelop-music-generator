@@ -341,6 +341,12 @@ class Measures(unittest.TestCase):
         tracks["musica"] = middle + ends
         self.refused("pausa 1: la música sube .* dB en los extremos y aquí no sube", tracks, chosen, "2-sigue-debajo")
 
+    def test_music_louder_just_before_the_voice_than_under_it_is_refused(self):
+        for name in v.VERSIONS:
+            tracks, chosen = self.parts(name)
+            self.louder(tracks["musica"], 6.0, 34.6, 35.04)
+            self.refused("antes de la voz la música sube .* dB más que bajo la primera frase en el medio", tracks, chosen, name)
+
     def test_a_gust_of_the_fall_too_close_to_the_music_is_refused(self):
         tracks, chosen = self.parts()
         self.added(tracks, chosen, "viento", self.noise(-22.0, 42.3, 44.0, 41))

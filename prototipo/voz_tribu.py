@@ -63,6 +63,7 @@ STRETCH = (APPROACH, BACK_AT)                                # fuera de aquí la
 PAUSE_RAMP_S = 0.39                                          # lo que tarda en subir y en bajar en una pausa, si cabe; si no cabe, sube lo que deje `STEEPEST`
 STEEPEST = 60.0                                              # dB/s como mucho, en lo más empinado de cada rampa
 JUMP_S, JUMP_SLACK_DB = 0.1, 1.0                             # sobre el audio: lo que la ganancia aplicada puede moverse en 100 ms, y el margen de medirlo
+BEFORE_SLACK_DB = 0.5                                        # lo que la música puede pasarse, justo antes de la voz, de su ganancia bajo la primera frase
 CUT_S, CUT_DB = 0.02, 4.0                                    # y en 20 ms: las pistas reales no pasan de 1,5 dB y un corte seco de 6 dB mide 6
 
 
@@ -237,6 +238,11 @@ def measure(name, tracks, chosen, said_voice, turn=1.0):
             refuse(f"frase {number}: el viento queda {row['viento_bajo_la_voz_lu']} LU bajo la voz y hacen falta {WIND_UNDER_LU:g}")
     phrase_gains = [applied(*inner, a, b) for a, b in PHRASES]          # de 200 Hz a 4 kHz, donde la ganancia no depende de lo que suene
     side_gains = [applied(*outer, a, b) for a, b in PHRASES]
+    gap, report["antes_de_la_voz_db"] = (fx.RISING[1], PHRASES[0][0]), {}
+    for where, (new, old), level in (("el medio", inner, phrase_gains[0]), ("los extremos", outer, side_gains[0])):
+        over = report["antes_de_la_voz_db"][where] = round(peak_gain(new, old / fx.music_gain(), *gap) - level, 1)       # contra la música sin curva: ahí la elegida sube
+        if over > BEFORE_SLACK_DB:
+            refuse(f"antes de la voz la música sube {over} dB más que bajo la primera frase en {where}; como mucho {BEFORE_SLACK_DB:g}")
     heavy = [apertura.weighted(x) for x in (music, chosen["musica"])]
     heavy_gains = [applied(*heavy, a, b) for a, b in PHRASES]
     report["pausas"] = []

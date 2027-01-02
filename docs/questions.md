@@ -1064,3 +1064,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sin recomendación de oído: el agente no oye
 - Answer: a: la 1, el tambor lejano
 - Answered: 2027-01-02
+
+## Q-119
+- Refs: GVMG-94
+- Status: open
+- Asked: 2027-01-02
+- Question: Capa de la voz de Tarkor (GVMusic, «Tarkor: la voz de Gorhorn»): mientras habla Gorhorn, ¿a) 1-contesta (la música sube en las pausas) o b) 2-sigue-debajo (se queda baja)?
+- Recommendation: a: la 1; la idea aprobada para la apertura es que la música le conteste al narrador
